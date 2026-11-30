@@ -271,7 +271,11 @@
                                                 <c:forEach var="detail" items="${payment.booking.details}">
                                                     <li>
                                                         <div class="payment-history-room">
-                                                            <strong><ui:text key="screen.6c8c6af24c9b021c"/>${detail.roomNumber}</strong>
+                                                            <strong><c:choose>
+                                                                        <c:when test="${empty detail.roomNumber}">Phòng sẽ được xếp khi nhận phòng</c:when>
+                                                                        <c:otherwise><ui:text key="screen.6c8c6af24c9b021c"/>${detail.roomNumber}</c:otherwise>
+                                                                    </c:choose>
+                                                                    <c:if test="${not empty detail.roomTypeName}"> · <c:out value="${detail.roomTypeName}"/></c:if></strong>
                                                             <span><ui:text key="screen.1ac580f9fde7374f"/> ${detail.guestCount}</span>
                                                         </div>
                                                         <dl class="payment-history-breakdown">

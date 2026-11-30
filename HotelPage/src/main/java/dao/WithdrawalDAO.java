@@ -442,9 +442,7 @@ public class WithdrawalDAO {
 
                     ps.setString(
                             3,
-                            (reference.startsWith("DEMO-WD-")
-                                    ? "DEMO ONLY - simulated withdrawal request #"
-                                    : "Withdrawal request #") + withdrawalId
+                            "Withdrawal request #" + withdrawalId
                     );
 
                     if (ps.executeUpdate() != 1) {

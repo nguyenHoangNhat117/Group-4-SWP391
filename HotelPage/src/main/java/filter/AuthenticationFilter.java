@@ -23,6 +23,7 @@ import java.util.Objects;
         urlPatterns = {
             "/booking",
             "/checkout",
+            "/booking-confirmation",
             "/payment",
             "/review",
             "/profile",
@@ -33,6 +34,7 @@ import java.util.Objects;
             "/booking-management",
             "/room",
             "/room-type",
+            "/amenity",
             "/discounts",
             "/reports",
             "/dashboard",
@@ -246,7 +248,7 @@ public class AuthenticationFilter implements Filter {
             return;
         }
 
-        if ("/room-type".equals(servletPath)
+        if ("/room-type".equals(servletPath) || "/amenity".equals(servletPath)
                 || "/discounts".equals(servletPath)
                 || fullPath.startsWith("/admin/")) {
 
@@ -283,8 +285,17 @@ public class AuthenticationFilter implements Filter {
             HttpServletRequest req,
             String servletPath
     ) {
-        if (!"/booking".equals(servletPath)
-                || !"GET".equalsIgnoreCase(req.getMethod())) {
+        if (!"GET".equalsIgnoreCase(req.getMethod())) {
+            return;
+        }
+        if ("/booking-confirmation".equals(servletPath)) {
+            String token = req.getParameter("draft");
+            if (token != null && token.matches("[0-9a-f-]{36}")) {
+                req.getSession().setAttribute("pendingBookingUrl", servletPath + "?draft=" + token);
+            }
+            return;
+        }
+        if (!"/booking".equals(servletPath)) {
             return;
         }
 
@@ -328,11 +339,12 @@ public class AuthenticationFilter implements Filter {
         }
 
         return "POST".equalsIgnoreCase(req.getMethod())
-                && "search".equalsIgnoreCase(action);
+                && ("search".equalsIgnoreCase(action) || "check-selection".equals(action));
     }
 
     private boolean isCustomerPath(String path) {
         return "/booking".equals(path)
+                || "/booking-confirmation".equals(path)
                 || "/checkout".equals(path)
                 || "/payment".equals(path)
                 || "/review".equals(path)
@@ -343,13 +355,15 @@ public class AuthenticationFilter implements Filter {
     private boolean isRoomManagementAction(String action) {
         return "create".equalsIgnoreCase(action)
                 || "update".equalsIgnoreCase(action)
-                || "delete".equalsIgnoreCase(action);
+                || "delete".equalsIgnoreCase(action)
+                || "update-room-limit".equalsIgnoreCase(action);
     }
 
     private boolean isRoomManagementView(String view) {
         return "create".equalsIgnoreCase(view)
                 || "update".equalsIgnoreCase(view)
-                || "delete".equalsIgnoreCase(view);
+                || "delete".equalsIgnoreCase(view)
+                || "preview".equalsIgnoreCase(view);
     }
 
     private boolean isRole(String currentRole, String expectedRole) {

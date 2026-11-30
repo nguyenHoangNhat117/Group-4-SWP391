@@ -7,11 +7,14 @@ public class BookingDetail {
 
     private int id;
     private int bookingId;
-    private int roomNumber;
+    private Integer roomNumber;
+    private String roomTypeName;
     private LocalDate checkInDate;
     private LocalDate checkOutDate;
     private BigDecimal pricePerNight;
     private int guestCount;
+    private Integer bookedAdults;
+    private Integer bookedChildren;
     private String specialRequest;
 
     public BookingDetail() {
@@ -48,12 +51,20 @@ public class BookingDetail {
         this.bookingId = bookingId;
     }
 
-    public int getRoomNumber() {
+    public Integer getRoomNumber() {
         return roomNumber;
     }
 
-    public void setRoomNumber(int roomNumber) {
+    public void setRoomNumber(Integer roomNumber) {
         this.roomNumber = roomNumber;
+    }
+
+    public String getRoomTypeName() {
+        return roomTypeName;
+    }
+
+    public void setRoomTypeName(String roomTypeName) {
+        this.roomTypeName = roomTypeName;
     }
 
     public LocalDate getCheckInDate() {
@@ -87,6 +98,11 @@ public class BookingDetail {
     public void setGuestCount(int guestCount) {
         this.guestCount = guestCount;
     }
+
+    public Integer getBookedAdults() { return bookedAdults; }
+    public void setBookedAdults(Integer value) { bookedAdults = value; }
+    public Integer getBookedChildren() { return bookedChildren; }
+    public void setBookedChildren(Integer value) { bookedChildren = value; }
 
     public String getSpecialRequest() {
         return specialRequest;

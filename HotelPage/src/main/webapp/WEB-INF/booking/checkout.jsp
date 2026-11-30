@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/general.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/luxe-shared-shell.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/room-checkout.css">
+    <link rel="stylesheet" href="<c:url value='/assets/css/online-booking-select.css?v=2'/>">
 </head>
 <body class="body-wrapper">
     <%@ include file="../include/header.jsp" %>
@@ -46,7 +47,6 @@
                 </div>
             </aside>
             <div class="col-lg-7">
-                <c:if test="${checkoutError}"><p class="alert alert-warning" role="alert"><ui:text key="room.booking.contact.error"/></p></c:if>
                 <c:if test="${paymentChoiceError}"><p class="alert alert-warning" role="alert"><ui:text key="room.checkout.choice.error"/></p></c:if>
                 <c:if test="${not empty paymentError}">
                     <p class="alert alert-warning" role="alert">
@@ -67,48 +67,26 @@
                 <form id="checkout-form" class="stay-panel p-3 p-md-4" action="<c:url value='/payment'/>" method="post" data-total="${total}">
                     <input type="hidden" name="action" value="confirm">
                     <input type="hidden" name="draft" value="${draftToken}">
+                    <input type="hidden" name="csrfToken" value="${checkoutCsrfToken}">
+                    <c:if test="${contactError}"><p class="alert alert-warning" role="alert"><ui:text key="room.booking.contact.error"/></p></c:if>
                     <fieldset class="mb-4">
-                      <legend class="h5 stay-form-heading"><i class="bi bi-person me-2" aria-hidden="true"></i><ui:text key="room.booking.contact.title"/></legend>
-                      <div class="row g-3">
-                        <div class="col-md-6">
-                            <label for="contact-name" class="form-label"><ui:text key="room.contact.name"/></label>
-                            <input id="contact-name" name="contact-name" autocomplete="name" maxlength="120" required class="form-control"
-                                   ${not empty bookingContact ? 'readonly' : ''}
-                                   value="<c:out value="${not empty bookingContact ? bookingContact.name : checkoutError ? param['contact-name'] : contactName}"/>">
-                        </div>
-                        <div class="col-md-6">
-                            <label for="contact-phone" class="form-label"><ui:text key="room.contact.phone"/></label>
-                            <input id="contact-phone" name="contact-phone" type="tel" autocomplete="tel" maxlength="32" required class="form-control"
-                                   ${not empty bookingContact ? 'readonly' : ''}
-                                   value="<c:out value="${not empty bookingContact ? bookingContact.phone : checkoutError ? param['contact-phone'] : customer.phone}"/>">
-                        </div>
-                        <div class="col-md-6">
-                            <label for="contact-email" class="form-label"><ui:text key="room.contact.email"/></label>
-                            <input id="contact-email" name="contact-email" type="email" autocomplete="email" maxlength="254" required class="form-control"
-                                   ${not empty bookingContact ? 'readonly' : ''}
-                                   value="<c:out value="${not empty bookingContact ? bookingContact.email : checkoutError ? param['contact-email'] : customer.email}"/>">
-                        </div>
-                        <div class="col-md-6">
-                            <label for="contact-country" class="form-label"><ui:text key="room.contact.country"/></label>
-                            <input id="contact-country" name="contact-country" autocomplete="country-name" maxlength="80" required class="form-control"
-                                   ${not empty bookingContact ? 'readonly' : ''}
-                                   value="<c:out value="${not empty bookingContact ? bookingContact.country : checkoutError ? param['contact-country'] : customer.country}"/>">
-                        </div>
-                      </div>
+                        <legend class="h5 stay-form-heading"><ui:text key="room.booking.contact.representative"/></legend>
+                        <%@ include file="booking-contact-fields.jspf" %>
                     </fieldset>
                     <fieldset class="border-top pt-4">
                         <legend class="h5 stay-form-heading"><i class="bi bi-credit-card me-2" aria-hidden="true"></i><ui:text key="room.booking.payment.title"/></legend>
                         <div class="mb-3">
-                            <label for="payment-plan" class="form-label"><ui:text key="room.checkout.method"/></label>
-                            <select id="payment-plan" name="payment-plan" class="form-select" required>
+                            <label for="payment-plan" class="form-label booking-select-label"><ui:text key="room.checkout.method"/></label>
+                            <select id="payment-plan" name="payment-plan" class="form-select booking-select" required
+                                    aria-describedby="${canDeposit ? '' : 'deposit-note'}">
                                 <option value="deposit" ${canDeposit ? '' : 'disabled'}><c:out value="${requestScope.i18n['room.checkout.deposit']}"/></option>
                                 <option value="transfer" ${!canDeposit || selectedPlan == 'transfer' ? 'selected' : ''}><c:out value="${requestScope.i18n['room.checkout.transfer']}"/></option>
                             </select>
                             <div id="deposit-note" class="form-text" ${canDeposit ? 'hidden' : ''}><ui:text key="room.checkout.deposit.unavailable"/></div>
                         </div>
                         <div class="mb-4">
-                            <label for="discount-code" class="form-label"><ui:text key="room.checkout.discount"/></label>
-                            <select id="discount-code" name="discount-code" class="form-select">
+                            <label for="discount-code" class="form-label booking-select-label"><ui:text key="room.checkout.discount"/></label>
+                            <select id="discount-code" name="discount-code" class="form-select booking-select">
                                 <option value=""><c:out value="${requestScope.i18n['room.checkout.no.voucher']}"/></option>
                                 <c:forEach var="voucher" items="${voucherTotals}">
                                     <option value="<c:out value='${voucher.key}'/>" data-total="${voucher.value}"
@@ -119,6 +97,7 @@
                             </select>
                         </div>
                     </fieldset>
+                    <%@ include file="booking-consent.jspf" %>
                     <button class="btn stay-action w-100" type="submit"><ui:text key="room.booking.payment.confirm"/></button>
                 </form>
                 </c:if>
@@ -136,6 +115,6 @@
     </main>
     <%@ include file="../include/footer.jsp" %>
     <script src="${pageContext.request.contextPath}/assets/js/bootstrap.bundle.min.js"></script>
-    <script src="${pageContext.request.contextPath}/assets/js/room-checkout.js" defer></script>
+    <script src="<c:url value='/assets/js/room-checkout.js?v=2'/>" defer></script>
 </body>
 </html>

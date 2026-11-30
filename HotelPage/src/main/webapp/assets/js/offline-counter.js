@@ -27,6 +27,33 @@
         update();
     });
 
+    document.querySelectorAll('[data-check-in]').forEach(form => {
+        const selected = Array.from(form.querySelectorAll('[data-assigned-room]'));
+        const selectors = selected.filter(input => input.tagName === 'SELECT');
+        const auto = form.querySelector('[data-auto-assign]');
+        const message = form.querySelector('[data-assignment-message]');
+
+        const checkSelection = () => {
+            const used = new Set();
+            selected.filter(input => input.type === 'hidden').forEach(input => used.add(input.value));
+            selectors.forEach(input => {
+                const duplicate = input.value && used.has(input.value);
+                input.setCustomValidity(duplicate ? 'Phòng này đã được chọn cho dòng khác.' : '');
+                if (input.value) used.add(input.value);
+            });
+            message.textContent = '';
+        };
+        selectors.forEach(input => input.addEventListener('change', checkSelection));
+        if (auto) {
+            auto.hidden = false;
+            auto.addEventListener('click', () => {
+                selectors.forEach(input => { input.value = input.dataset.autoRoom; });
+                checkSelection();
+                message.textContent = 'Đã chọn phòng đề xuất. Kiểm tra lại trước khi xác nhận.';
+            });
+        }
+    });
+
     document.querySelectorAll('.oc-form').forEach(form => {
         form.addEventListener('submit', event => {
             if (form.dataset.submitting === 'true') {

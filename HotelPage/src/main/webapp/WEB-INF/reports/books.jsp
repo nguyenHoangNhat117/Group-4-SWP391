@@ -120,9 +120,13 @@
                                                     <div class="report-room">
 
                                                         <strong>
-                                                            <a href="${ctx}/details?roomNumber=${detail.roomNumber}">
-                                                                <ui:text key="screen.6c8c6af24c9b021c"/>${detail.roomNumber}
-                                                            </a>
+                                                            <c:choose>
+                                                                <c:when test="${empty detail.roomNumber}">Chưa xếp phòng</c:when>
+                                                                <c:otherwise><a href="${ctx}/details?roomNumber=${detail.roomNumber}">
+                                                                    <ui:text key="screen.6c8c6af24c9b021c"/>${detail.roomNumber}
+                                                                    </a></c:otherwise>
+                                                            </c:choose>
+                                                            <c:if test="${not empty detail.roomTypeName}"> · <c:out value="${detail.roomTypeName}"/></c:if>
                                                         </strong>
 
                                                         <span class="report-muted">
