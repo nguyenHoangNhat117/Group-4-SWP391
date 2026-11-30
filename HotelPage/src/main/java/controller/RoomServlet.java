@@ -11,15 +11,21 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import model.Room;
+import model.OnlineBookingDraft;
 import model.RoomPriceBand;
 import java.sql.SQLException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import model.RoomType;
 import model.User;
 import util.OnlineStayDates;
+import util.OnlineStayPolicy;
 import util.ReportPeriod;
 
 @WebServlet(name = "RoomServlet", urlPatterns = {"/room"})
@@ -45,11 +51,24 @@ public class RoomServlet extends HttpServlet {
         request.setAttribute("roomTypes", types);
     }
 
-    private void showCreateForm(HttpServletRequest request, HttpServletResponse response)
+    private void showCreateForm(HttpServletRequest request, HttpServletResponse response, RoomDAO roomDAO)
             throws ServletException, IOException {
         showRoomTypes(request);
-        request.setAttribute("maxQuantity", RoomDAO.MAX_CREATE_QUANTITY);
+        try {
+            setRoomCapacity(request, roomDAO);
+        } catch (SQLException ex) {
+            throw new ServletException("Could not load the hotel room capacity", ex);
+        }
         request.getRequestDispatcher("/WEB-INF/room/create.jsp").forward(request, response);
+    }
+
+    private static void setRoomCapacity(HttpServletRequest request, RoomDAO roomDAO) throws SQLException {
+        RoomDAO.RoomCapacity capacity = roomDAO.roomCapacity();
+        int remaining = capacity.getRemaining();
+        request.setAttribute("registeredRoomCount", capacity.getRegistered());
+        request.setAttribute("roomLimit", capacity.getLimit());
+        request.setAttribute("remainingRoomSlots", remaining);
+        request.setAttribute("maxQuantity", Math.min(remaining, RoomDAO.MAX_CREATE_QUANTITY));
     }
 
     private Integer positiveInt(String value) {
@@ -100,8 +119,19 @@ public class RoomServlet extends HttpServlet {
         util.AuthSupport.token(session);
         RoomDAO roomDAO = new RoomDAO();
         switch (view) {
+            case "preview": {
+                Integer roomNumber = positiveInt(request.getParameter("roomNumber"));
+                Room room = roomNumber == null ? null : roomDAO.getRoomByNumber(roomNumber);
+                if (room == null) {
+                    response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                    return;
+                }
+                request.setAttribute("adminPreviewRoom", room);
+                request.getRequestDispatcher("/details?action=preview").forward(request, response);
+                return;
+            }
             case "create":
-                showCreateForm(request, response);
+                showCreateForm(request, response, roomDAO);
                 return;
             case "update": {
                 Integer roomNumber = positiveInt(request.getParameter("roomNumber"));
@@ -189,38 +219,144 @@ public class RoomServlet extends HttpServlet {
             return;
         }
 
-        Integer guestCount = session.getAttribute("guestCount") instanceof Integer
-                ? (Integer) session.getAttribute("guestCount") : 1;
-        if (guestCount <= 0) {
-            guestCount = 1;
+        int guestCount = session.getAttribute("guestCount") instanceof Integer
+                ? (Integer) session.getAttribute("guestCount") : 0;
+        int adults = searchAdults(session);
+        if (adults < 1 || guestCount < adults) {
+            redirect(request, response, "/booking?error=invalid-guests");
+            return;
         }
 
-        Integer selectedRoomTypeId = session.getAttribute("searchRoomTypeId") instanceof Integer
-                ? (Integer) session.getAttribute("searchRoomTypeId") : null;
-        RoomPriceBand band = RoomPriceBand.parse((String) session.getAttribute("searchPriceBand"));
-        String sort = (String) session.getAttribute("searchSortBy");
+        String sort = searchSort(session.getAttribute("searchSortBy"));
+        int children = guestCount - adults;
         List<RoomDAO.AvailableType> types;
         try {
-            types = roomDAO.findAvailableTypes(checkIn, checkOut, guestCount,
-                    selectedRoomTypeId, band, sort == null ? "room_asc" : sort);
+            types = roomDAO.findRoomSelectionTypes(checkIn, checkOut, adults, children, sort);
         } catch (SQLException ex) {
             throw new ServletException("Unable to load room inventory", ex);
         }
-        int totalPages = (types.size() + PAGE_SIZE - 1) / PAGE_SIZE;
-        Integer parsedPage = positiveInt(request.getParameter("page-index"));
-        int page = parsedPage == null ? 1 : Math.min(parsedPage, Math.max(1, totalPages));
-        int offset = (page - 1) * PAGE_SIZE;
-        request.setAttribute("roomTypes", new RoomTypeDAO().getAllActive());
-        request.setAttribute("availableTypes", types.subList(offset, Math.min(offset + PAGE_SIZE, types.size())));
-        request.setAttribute("totalPages", totalPages);
-        request.setAttribute("pageIndex", page);
-
-        if (request.getParameter("page-index") == null && totalPages > 0) {
-            redirect(request, response, "/room?page-index=1");
-            return;
-        }
+        request.setAttribute("availableTypes", types);
+        request.setAttribute("searchSortBy", sort);
+        request.setAttribute("searchAdults", adults);
+        request.setAttribute("searchChildren", children);
+        request.setAttribute("searchNights", ChronoUnit.DAYS.between(checkIn, checkOut));
+        request.setAttribute("searchCriteria", searchCriteria(checkIn, checkOut, adults, guestCount));
+        request.setAttribute("selectionCsrfToken", util.AuthSupport.token(session));
         request.getRequestDispatcher("/WEB-INF/room/room.jsp")
                 .forward(request, response);
+    }
+
+    private static int searchAdults(HttpSession session) {
+        return session.getAttribute("searchAdults") instanceof Integer
+                ? (Integer) session.getAttribute("searchAdults") : 0;
+    }
+
+    private static String searchCriteria(LocalDate from, LocalDate to, int adults, int guests) {
+        return from + "|" + to + "|" + adults + "|" + guests;
+    }
+
+    private static String searchSort(Object value) {
+        return "price_desc".equals(value) ? "price_desc" : "price_asc";
+    }
+
+    private void checkSelection(HttpServletRequest request, HttpServletResponse response)
+            throws IOException, ServletException {
+        HttpSession session = request.getSession(false);
+        LocalDate from = session == null ? null : (LocalDate) session.getAttribute("checkInDate");
+        LocalDate to = session == null ? null : (LocalDate) session.getAttribute("checkOutDate");
+        int guests = session != null && session.getAttribute("guestCount") instanceof Integer
+                ? (Integer) session.getAttribute("guestCount") : 0;
+        int adults = session == null ? 0 : searchAdults(session);
+        if (!OnlineStayDates.isValid(from, to, ReportPeriod.today()) || adults < 1 || guests < adults
+                || !searchCriteria(from, to, adults, guests).equals(request.getParameter("criteria"))) {
+            writeSelectionResponse(response, HttpServletResponse.SC_CONFLICT, Map.of("status", "search-changed"));
+            return;
+        }
+        if (!util.AuthSupport.checkCsrf(request, response)) {
+            return;
+        }
+
+        String[] ids = request.getParameterValues("roomTypeId");
+        String[] roomAdults = request.getParameterValues("roomAdults");
+        String[] roomChildren = request.getParameterValues("roomChildren");
+        if (ids == null || roomAdults == null || roomChildren == null
+                || ids.length == 0 || ids.length != roomAdults.length || ids.length != roomChildren.length) {
+            writeSelectionResponse(response, HttpServletResponse.SC_BAD_REQUEST, Map.of("status", "capacity"));
+            return;
+        }
+        Map<Integer, List<OnlineBookingDraft.RoomParty>> selected = new HashMap<>();
+        long cartGuests = 0;
+        for (int index = 0; index < ids.length; index++) {
+            Integer id = positiveInt(ids[index]);
+            Integer partyAdults = positiveInt(roomAdults[index]);
+            Integer partyChildren = "0".equals(roomChildren[index]) ? Integer.valueOf(0) : positiveInt(roomChildren[index]);
+            if (id == null || partyAdults == null || partyChildren == null) {
+                writeSelectionResponse(response, HttpServletResponse.SC_BAD_REQUEST, Map.of("status", "capacity"));
+                return;
+            }
+            cartGuests += (long) partyAdults + partyChildren;
+            if (cartGuests > 1000) {
+                writeSelectionResponse(response, HttpServletResponse.SC_BAD_REQUEST, Map.of("status", "capacity"));
+                return;
+            }
+            selected.computeIfAbsent(id, key -> new ArrayList<>())
+                    .add(new OnlineBookingDraft.RoomParty(partyAdults, partyChildren));
+        }
+
+        List<RoomDAO.AvailableType> inventory;
+        try {
+            new dao.BookingDAO().expirePendingBookings();
+            inventory = new RoomDAO().findAvailableTypes(from, to, 1, null, RoomPriceBand.ALL, "price_asc");
+        } catch (SQLException ex) {
+            throw new ServletException("Unable to check room selection", ex);
+        }
+        Map<Integer, Integer> stock = new HashMap<>();
+        for (RoomDAO.AvailableType type : inventory) {
+            stock.put(type.getType().getId(), type.getAvailable());
+        }
+        if (selected.entrySet().stream().anyMatch(entry -> entry.getValue().size() > stock.getOrDefault(entry.getKey(), 0))) {
+            writeSelectionResponse(response, HttpServletResponse.SC_CONFLICT, Map.of("status", "stock", "stock", stock));
+            return;
+        }
+        List<OnlineBookingDraft.RoomLine> lines = new ArrayList<>();
+        for (RoomDAO.AvailableType type : inventory) {
+            List<OnlineBookingDraft.RoomParty> parties = selected.get(type.getType().getId());
+            if (parties == null) {
+                continue;
+            }
+            OnlineBookingDraft.RoomLine line = new OnlineBookingDraft.RoomLine(type.getType(), parties);
+            if (!OnlineStayPolicy.fitsParty(line.getMaxAdultsPerRoom(), line.getMaxChildrenPerRoom(),
+                    type.getType().getCapacity(), type.getMaxChildren())) {
+                writeSelectionResponse(response, HttpServletResponse.SC_BAD_REQUEST, Map.of("status", "capacity"));
+                return;
+            }
+            lines.add(line);
+        }
+        OnlineBookingDraft draft = new OnlineBookingDraft(from, to, lines);
+        synchronized (session) {
+            if (!from.equals(session.getAttribute("checkInDate")) || !to.equals(session.getAttribute("checkOutDate"))
+                    || !Integer.valueOf(guests).equals(session.getAttribute("guestCount"))
+                    || adults != searchAdults(session)) {
+                writeSelectionResponse(response, HttpServletResponse.SC_CONFLICT, Map.of("status", "search-changed"));
+                return;
+            }
+            Object previous = session.getAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE);
+            if (previous instanceof OnlineBookingDraft) {
+                draft.copyContactFrom((OnlineBookingDraft) previous);
+            }
+            session.setAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE, draft);
+        }
+        writeSelectionResponse(response, HttpServletResponse.SC_OK, Map.of(
+                "status", "available", "nextUrl", request.getContextPath() + draft.getPath(),
+                "requestKey", draft.getToken()));
+    }
+
+    private static void writeSelectionResponse(HttpServletResponse response, int status, Map<String, ?> body)
+            throws IOException {
+        response.setStatus(status);
+        response.setContentType("application/json");
+        response.setHeader("Cache-Control", "no-store");
+        new ObjectMapper().writeValue(response.getOutputStream(), body);
     }
 
     private void showAdminList(HttpServletRequest request, HttpServletResponse response,
@@ -242,6 +378,7 @@ public class RoomServlet extends HttpServlet {
         int page = 1;
         List<Room> rooms = Collections.emptyList();
         try {
+            setRoomCapacity(request, roomDAO);
             if (!invalidRoomNumber) {
                 totalPages = roomDAO.getTotalPages(roomTypeId, roomNumber, status);
                 if (totalPages > 0) {
@@ -272,6 +409,10 @@ public class RoomServlet extends HttpServlet {
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
         String action = request.getParameter("action");
+        if ("check-selection".equals(action)) {
+            checkSelection(request, response);
+            return;
+        }
         // Search is public for Guest/Customer. Create a session so the selected
         // dates survive until the user logs in and proceeds to booking.
         if ("search".equals(action)) {
@@ -293,6 +434,26 @@ public class RoomServlet extends HttpServlet {
 
         RoomDAO roomDAO = new RoomDAO();
         switch (action == null ? "" : action) {
+            case "update-room-limit": {
+                if (!util.AuthSupport.checkCsrf(request, response)) {
+                    return;
+                }
+                Integer limit = positiveInt(util.AuthSupport.text(request.getParameter("room-limit")));
+                String outcome;
+                if (limit == null) {
+                    outcome = "invalid";
+                } else {
+                    try {
+                        outcome = roomDAO.updateRoomLimit(limit) ? "updated" : "below-count";
+                    } catch (SQLException ex) {
+                        log("Could not update the hotel room capacity", ex);
+                        outcome = "failed";
+                    }
+                }
+                response.setStatus(HttpServletResponse.SC_SEE_OTHER);
+                response.setHeader("Location", request.getContextPath() + "/room?room-limit-result=" + outcome);
+                return;
+            }
             case "create": {
                 String status = request.getParameter("status");
                 Integer roomTypeId = positiveInt(request.getParameter("room-type-id"));
@@ -306,20 +467,24 @@ public class RoomServlet extends HttpServlet {
                 } else if (roomTypeId == null || new RoomTypeDAO().getRoomTypeById(roomTypeId) == null) {
                     error = "invalid-room-type";
                 } else {
-                    List<Integer> roomNumbers = roomDAO.create(status, roomTypeId, quantity);
-                    if (!roomNumbers.isEmpty()) {
-                        synchronized (session) {
-                            session.setAttribute(CREATED_ROOMS, roomNumbers);
+                    try {
+                        List<Integer> roomNumbers = roomDAO.create(status, roomTypeId, quantity);
+                        if (!roomNumbers.isEmpty()) {
+                            synchronized (session) {
+                                session.setAttribute(CREATED_ROOMS, roomNumbers);
+                            }
+                            response.setStatus(HttpServletResponse.SC_SEE_OTHER);
+                            response.setHeader("Location", request.getContextPath() + "/room");
+                            return;
                         }
-                        response.setStatus(HttpServletResponse.SC_SEE_OTHER);
-                        response.setHeader("Location", request.getContextPath() + "/room");
-                        return;
+                        error = "create-failed";
+                    } catch (RoomDAO.RoomLimitExceededException ex) {
+                        error = "capacity-limit";
                     }
-                    error = "create-failed";
                 }
                 request.setAttribute("createError", error);
                 request.setAttribute("selectedRoomTypeId", roomTypeId);
-                showCreateForm(request, response);
+                showCreateForm(request, response, roomDAO);
                 return;
             }
             case "update": {
@@ -335,12 +500,16 @@ public class RoomServlet extends HttpServlet {
                     response.sendError(HttpServletResponse.SC_BAD_REQUEST);
                     return;
                 }
-                int changed = roomDAO.update(roomNumber, status, roomTypeId);
+                int changed;
+                try {
+                    changed = roomDAO.update(roomNumber, status, roomTypeId);
+                } catch (RoomDAO.InventoryConflict conflict) {
+                    redirect(request, response, "/room?view=update&roomNumber=" + roomNumber + conflictQuery(conflict));
+                    return;
+                }
                 if (changed <= 0) {
-                    String error = changed == RoomDAO.CHANGE_BLOCKED_BY_BOOKING
-                            ? "active-booking" : "update-failed";
                     redirect(request, response, "/room?view=update&roomNumber="
-                            + roomNumber + "&error=" + error);
+                            + roomNumber + "&error=update-failed");
                     return;
                 }
                 redirect(request, response, "/room?page-index=1");
@@ -354,9 +523,11 @@ public class RoomServlet extends HttpServlet {
                     response.sendError(HttpServletResponse.SC_BAD_REQUEST);
                     return;
                 }
-                int changed = roomDAO.delete(roomNumber);
-                if (changed == RoomDAO.CHANGE_BLOCKED_BY_BOOKING) {
-                    redirect(request, response, "/room?error=active-booking");
+                int changed;
+                try {
+                    changed = roomDAO.delete(roomNumber);
+                } catch (RoomDAO.InventoryConflict conflict) {
+                    redirect(request, response, "/room?page-index=1" + conflictQuery(conflict));
                     return;
                 }
                 if (changed <= 0) {
@@ -369,6 +540,10 @@ public class RoomServlet extends HttpServlet {
             default:
                 response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Thao tác không hợp lệ.");
         }
+    }
+
+    private static String conflictQuery(RoomDAO.InventoryConflict conflict) {
+        return "&error=active-booking&stayFrom=" + conflict.getFrom() + "&stayTo=" + conflict.getTo();
     }
 
     private void handleSearch(HttpServletRequest request, HttpServletResponse response,
@@ -402,74 +577,35 @@ public class RoomServlet extends HttpServlet {
             return;
         }
 
-        // 2. Validate Guest Count (BR-15 & Exception 4b)
-        int guestCount = 0;
-        String guestCountParam = request.getParameter("guest-count");
-        if (guestCountParam != null && !guestCountParam.isBlank()) {
-            try {
-                guestCount = Integer.parseInt(guestCountParam.trim());
-            } catch (NumberFormatException ex) {
-                redirect(request, response, errorTarget + "error=invalid-filter");
-                return;
-            }
-        } else {
-            // Support adults + children fields from search.jsp if submitted separately
-            String adultsParam = request.getParameter("adults");
-            String childrenParam = request.getParameter("children");
-            try {
-                int adults = (adultsParam == null || adultsParam.isBlank()) ? 1 : Integer.parseInt(adultsParam.trim());
-                int children = (childrenParam == null || childrenParam.isBlank()) ? 0 : Integer.parseInt(childrenParam.trim());
-                if (adults <= 0 || children < 0) {
-                    redirect(request, response, errorTarget + "error=invalid-filter");
-                    return;
-                }
-                guestCount = adults + children;
-            } catch (NumberFormatException ex) {
-                redirect(request, response, errorTarget + "error=invalid-filter");
-                return;
-            }
-        }
-
-        if (guestCount <= 0) {
-            redirect(request, response, errorTarget + "error=invalid-filter");
-            return;
-        }
-
-        // 3. Validate Optional RoomType & Price Range Filters (BR-16, BR-32 & Exception 4b)
-        String roomTypeParam = request.getParameter("room-type-id");
-        Integer roomTypeId = null;
-        if (roomTypeParam != null && !roomTypeParam.isBlank()) {
-            roomTypeId = positiveInt(roomTypeParam.trim());
-            if (roomTypeId == null) {
-                redirect(request, response, errorTarget + "error=invalid-filter");
-                return;
-            }
-        }
-
-        RoomPriceBand band;
+        String adultsParam = request.getParameter("adults");
+        String childrenParam = request.getParameter("children");
+        Integer adults = positiveInt(adultsParam == null ? null : adultsParam.strip());
+        int children;
+        int guestCount;
         try {
-            band = RoomPriceBand.parse(request.getParameter("price-band"));
-        } catch (IllegalArgumentException ex) {
-            redirect(request, response, errorTarget + "error=invalid-filter");
+            children = Integer.parseInt(childrenParam == null ? "" : childrenParam.strip());
+            if (adults == null || children < 0) {
+                redirect(request, response, errorTarget + "error=invalid-guests");
+                return;
+            }
+            guestCount = Math.addExact(adults, children);
+        } catch (NumberFormatException | ArithmeticException ex) {
+            redirect(request, response, errorTarget + "error=invalid-guests");
             return;
         }
 
-        String sortBy = request.getParameter("sort-by");
-        if (sortBy == null || (!"price_asc".equals(sortBy)
-                && !"price_desc".equals(sortBy)
-                && !"capacity_desc".equals(sortBy))) {
-            sortBy = "room_asc";
+        synchronized (session) {
+            session.setAttribute("dates", OnlineStayDates.formatSearchRange(checkIn, checkOut));
+            session.setAttribute("checkInDate", checkIn);
+            session.setAttribute("checkOutDate", checkOut);
+            session.setAttribute("searchAdults", adults);
+            session.setAttribute("searchChildren", children);
+            session.setAttribute("guestCount", guestCount);
+            session.removeAttribute("searchRoomTypeId");
+            session.removeAttribute("searchPriceBand");
+            session.setAttribute("searchSortBy", searchSort(request.getParameter("sort-by")));
+            session.removeAttribute("availableRooms");
         }
-
-        // 4. Retain search criteria in session (UC06 Postconditions)
-        session.setAttribute("dates", OnlineStayDates.formatSearchRange(checkIn, checkOut));
-        session.setAttribute("checkInDate", checkIn);
-        session.setAttribute("checkOutDate", checkOut);
-        session.setAttribute("guestCount", guestCount);
-        session.setAttribute("searchRoomTypeId", roomTypeId);
-        session.setAttribute("searchPriceBand", band.name());
-        session.setAttribute("searchSortBy", sortBy);
-        session.removeAttribute("availableRooms"); // prevent stale results
 
         redirect(request, response, "/room?page-index=1");
     }

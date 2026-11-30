@@ -126,6 +126,11 @@
                     <c:if test="${empty offlineCreator and booking.onlineDepositPolicy and booking.status ne 'cancelled'}">
                         <%@include file="online-actions.jspf"%>
                     </c:if>
+                    <c:if test="${empty offlineCreator and not booking.onlineDepositPolicy and booking.status eq 'confirmed'
+                                  and sessionScope.loggedUser.role eq 'staff'}">
+                        <a class="btn btn-primary mb-3"
+                           href="<c:url value='/counter-payment?bookingId=${booking.id}'/>">Xếp phòng và nhận phòng</a>
+                    </c:if>
                     <c:if test="${not empty nextStatuses}">
                     <div class="card mb-4">
                         <div class="card-header">
@@ -249,10 +254,13 @@
                                                 <tr>
                                                     <th scope="row" class="booking-room">
                                                         <span class="booking-table-id">
-                                                            <ui:text key="screen.6c8c6af24c9b021c"/>${detail.roomNumber}
+                                                            <c:choose>
+                                                                <c:when test="${empty detail.roomNumber}">Chưa xếp phòng</c:when>
+                                                                <c:otherwise><ui:text key="screen.6c8c6af24c9b021c"/>${detail.roomNumber}</c:otherwise>
+                                                            </c:choose>
                                                         </span>
-                                                        <c:if test="${not empty roomTypeNames[detail.roomNumber]}">
-                                                            <span class="booking-room-type"><c:out value="${roomTypeNames[detail.roomNumber]}"/></span>
+                                                        <c:if test="${not empty detail.roomTypeName}">
+                                                            <span class="booking-room-type"><c:out value="${detail.roomTypeName}"/></span>
                                                         </c:if>
                                                     </th>
                                                     <td class="booking-stay-date">
@@ -261,7 +269,16 @@
                                                     <td class="booking-stay-date">
                                                         <time datetime="${detail.checkOutDate}">${detail.checkOutDate.format(dateFormat)}</time>
                                                     </td>
-                                                    <td class="text-center">${detail.guestCount}</td>
+                                                    <td class="text-center">
+                                                        <c:choose>
+                                                            <c:when test="${not empty detail.bookedAdults}">
+                                                                ${detail.bookedAdults} <ui:text key="room.selection.adultUnit"/>
+                                                                · ${detail.bookedChildren} <ui:text key="room.selection.childUnit"/>
+                                                            </c:when>
+                                                            <c:when test="${not booking.offline}"><ui:text key="room.booking.party.unknown"/></c:when>
+                                                            <c:otherwise>${detail.guestCount}</c:otherwise>
+                                                        </c:choose>
+                                                    </td>
                                                     <td class="text-end">
                                                         <span class="booking-money">
                                                             <fmt:formatNumber value="${detail.pricePerNight}" maxFractionDigits="0"/>
@@ -282,6 +299,42 @@
                             </c:otherwise>
                         </c:choose>
                     </section>
+
+                    <c:if test="${booking.status eq 'checked_in' and not empty booking.details}">
+                        <section class="card booking-data-card mb-4" id="stay-extension" aria-labelledby="stay-extension-heading">
+                            <h2 class="card-header" id="stay-extension-heading">Gia hạn thời gian lưu trú</h2>
+                            <div class="card-body">
+                                <c:if test="${not empty stayExtensionMessage}">
+                                    <div class="alert alert-info" role="status"><c:out value="${stayExtensionMessage}"/></div>
+                                </c:if>
+                                <p class="text-muted">Gia hạn tất cả phòng trong booking. Hệ thống kiểm tra phòng còn trống và tính tiền theo giá mỗi đêm đã đặt; khoản thu được ghi nhận ngay khi xác nhận.</p>
+                                <form action="${pageContext.request.contextPath}/booking-management" method="post" class="row g-3 align-items-end">
+                                    <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                                    <input type="hidden" name="action" value="extend-stay">
+                                    <input type="hidden" name="booking-id" value="${booking.id}">
+                                    <input type="hidden" name="request-key" value="${stayExtensionKey}">
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="new-checkout">Ngày trả phòng mới</label>
+                                        <input class="form-control" type="date" id="new-checkout" name="new-checkout" required>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label" for="extension-payment-method">Phương thức thu</label>
+                                        <select class="form-select" id="extension-payment-method" name="payment-method" required>
+                                            <option value="cash">Tiền mặt</option>
+                                            <option value="bank_transfer">Chuyển khoản đã đối chiếu</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label" for="extension-reference">Mã giao dịch (bắt buộc khi chuyển khoản)</label>
+                                        <input class="form-control" id="extension-reference" name="reference" maxlength="100">
+                                    </div>
+                                    <div class="col-md-2">
+                                        <button class="btn btn-primary w-100" type="submit">Gia hạn và thu tiền</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </section>
+                    </c:if>
 
                     <section class="card booking-data-card mb-4" aria-labelledby="payment-heading">
                         <h2 class="card-header" id="payment-heading"><ui:text key="screen.e9143587ebf6f078"/></h2>

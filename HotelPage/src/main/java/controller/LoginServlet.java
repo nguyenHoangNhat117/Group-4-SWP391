@@ -65,20 +65,16 @@ public class LoginServlet extends HttpServlet {
                         if (remembered.length() <= 100
                                 && remembered.chars()
                                         .noneMatch(Character::isISOControl)) {
-
                             req.setAttribute(
                                     "enteredUsername",
                                     remembered);
-
                             req.setAttribute(
                                     "rememberChecked",
                                     Boolean.TRUE);
                         }
-
                     } catch (IllegalArgumentException ignored) {
                         // Cookie sai định dạng không làm lỗi trang login.
                     }
-
                     break;
                 }
             }
@@ -120,8 +116,8 @@ public class LoginServlet extends HttpServlet {
         // Không trim mật khẩu hoặc áp dụng quy tắc mật khẩu mới.
         String password = req.getParameter("password");
 
-        boolean remember =
-                "on".equals(req.getParameter("remember"));
+        boolean remember
+                = "on".equals(req.getParameter("remember"));
 
         req.setAttribute("enteredUsername", identifier);
         req.setAttribute("rememberChecked", remember);
@@ -132,9 +128,7 @@ public class LoginServlet extends HttpServlet {
                 "login-ip:" + req.getRemoteAddr(),
                 50,
                 15 * 60 * 1000L)) {
-
             res.setStatus(429);
-
             fail(req, res,
                     "Too many login requests. Please try again later.");
             return;
@@ -146,21 +140,18 @@ public class LoginServlet extends HttpServlet {
                 || password == null
                 || password.isEmpty()
                 || password.length() > 128) {
-
             fail(req, res,
                     "Enter a valid username or email and password.");
             return;
         }
 
-        UserDAO.AuthenticationResult result =
-                new UserDAO().authenticate(identifier, password);
+        UserDAO.AuthenticationResult result
+                = new UserDAO().authenticate(identifier, password);
 
         if (!result.isSuccess()) {
             if (UserDAO.LOGIN_RATE_LIMITED.equals(
                     result.getStatus())) {
-
                 res.setStatus(429);
-
                 fail(req, res,
                         "Too many failed login attempts. "
                         + "Login is temporarily blocked. "
@@ -170,7 +161,6 @@ public class LoginServlet extends HttpServlet {
 
             if (UserDAO.LOGIN_ERROR.equals(result.getStatus())) {
                 res.setStatus(503);
-
                 fail(req, res,
                         "Login is temporarily unavailable. "
                         + "Please try again later.");
@@ -191,11 +181,9 @@ public class LoginServlet extends HttpServlet {
             try {
                 customer = new CustomerDAO()
                         .getCustomerByUserID(user.getId());
-
             } catch (RuntimeException ex) {
                 log("Customer profile lookup failed", ex);
                 res.setStatus(503);
-
                 fail(req, res,
                         "Customer profile is temporarily unavailable.");
                 return;
@@ -203,7 +191,6 @@ public class LoginServlet extends HttpServlet {
 
             if (customer == null) {
                 res.setStatus(503);
-
                 fail(req, res,
                         "Customer profile could not be loaded.");
                 return;
@@ -254,24 +241,27 @@ public class LoginServlet extends HttpServlet {
 
                 // Giữ nguyên các đường quay lại đặt phòng hiện tại.
                 if ("customer".equalsIgnoreCase(user.getRole())) {
-                    Object pending =
-                            loginSession.getAttribute("pendingBookingUrl");
+                    Object pending
+                            = loginSession.getAttribute("pendingBookingUrl");
 
                     if (pending instanceof String) {
                         String pendingUrl = ((String) pending).trim();
 
                         if (pendingUrl.matches(
                                 "/booking\\?roomNumber=[0-9]+")) {
-
                             target = pendingUrl.replaceFirst(
                                     "^/booking",
                                     "/details");
 
+                        } else if (pendingUrl.matches("/booking\\?roomTypeId=[0-9]+")) {
+                            target = pendingUrl;
+
+                        } else if (pendingUrl.matches("/booking-confirmation\\?draft=[0-9a-f-]{36}")) {
+                            target = pendingUrl;
                         } else if (pendingUrl.matches(
                                 "/details\\?roomNumber=[0-9]+")
                                 || pendingUrl.matches(
-                                "/(?:payment|checkout)\\?draft=[0-9a-f-]{36}")) {
-
+                                        "/(?:payment|checkout)\\?draft=[0-9a-f-]{36}")) {
                             target = pendingUrl.replaceFirst(
                                     "^/checkout",
                                     "/payment");
@@ -284,7 +274,6 @@ public class LoginServlet extends HttpServlet {
                 res.sendRedirect(
                         req.getContextPath() + target);
             }
-
         } catch (IllegalStateException ex) {
             expiredForm(res);
         }
@@ -319,11 +308,9 @@ public class LoginServlet extends HttpServlet {
                 try {
                     current = new UserDAO()
                             .getUserById(previous.getId());
-
                 } catch (IllegalStateException ex) {
                     log("Unable to validate existing login", ex);
                     res.setStatus(503);
-
                     fail(req, res,
                             "Login is temporarily unavailable. "
                             + "Please try again later.");
@@ -364,13 +351,11 @@ public class LoginServlet extends HttpServlet {
                         + homeForRole(current.getRole()));
                 return true;
             }
-
         } catch (IllegalStateException ex) {
             if ("POST".equalsIgnoreCase(req.getMethod())) {
                 expiredForm(res);
                 return true;
             }
-
             return false;
         }
     }
@@ -400,7 +385,6 @@ public class LoginServlet extends HttpServlet {
 
     private void expiredForm(HttpServletResponse res)
             throws IOException {
-
         res.sendError(
                 HttpServletResponse.SC_FORBIDDEN,
                 "Form expired. Reload the page and try again.");

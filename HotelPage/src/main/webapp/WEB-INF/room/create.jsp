@@ -6,6 +6,7 @@
 <html lang="vi">
     <head>
         <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
 
         <title>${requestScope.i18n['screen.3f855ba1babcbd8a']}</title>
 
@@ -18,6 +19,8 @@
             rel="stylesheet">
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-shared-shell.css" />
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css" />
+        <link rel="stylesheet" href="<c:url value='/assets/css/online-booking-select.css?v=4'/>">
+        <script type="module" src="<c:url value='/assets/js/admin-room-controls.js'/>"></script>
 </head>
 
     <body class="bg-light">
@@ -36,6 +39,12 @@
                     <c:when test="${createError == 'invalid-quantity'}">
                         <p class="alert alert-danger text-center" role="alert">
                             <ui:text key="room.admin.quantity.invalid"/>
+                        </p>
+                    </c:when>
+
+                    <c:when test="${createError == 'capacity-limit'}">
+                        <p class="alert alert-warning text-center" role="alert">
+                            <ui:text key="room.admin.capacity.exceeded"/>
                         </p>
                     </c:when>
 
@@ -60,11 +69,11 @@
                 </c:choose>
 
                 <div
-                    class="form-card shadow rounded-4
-                           bg-white p-5 w-50">
+                    class="form-card shadow rounded-4 bg-white col-11 col-md-8 col-lg-6 p-3 p-sm-4 p-lg-5">
 
                     <form
                         id="create-rooms-form"
+                        data-at-capacity="${maxQuantity eq 0}"
                         action="${pageContext.request.contextPath}/room?action=create"
                         method="post"
                         class="d-flex flex-column">
@@ -72,6 +81,15 @@
                         <h2 class="mb-4 text-center">
                             <ui:text key="screen.4494068281a6d314"/>
                         </h2>
+
+                        <p class="text-muted mb-4">
+                            <ui:text key="room.admin.capacity.registered"/>
+                            <strong>${registeredRoomCount} / ${roomLimit}</strong>
+                            &middot; <ui:text key="room.admin.capacity.remaining"/> <strong>${remainingRoomSlots}</strong>
+                        </p>
+                        <c:if test="${maxQuantity eq 0}">
+                            <p class="alert alert-warning" role="status"><ui:text key="room.admin.capacity.full"/></p>
+                        </c:if>
 
                         <!--
                             Room Number is NOT entered manually.
@@ -96,7 +114,7 @@
                             <select
                                 id="status"
                                 name="status"
-                                class="form-select form-select-lg"
+                                class="form-select booking-select" data-room-admin-select
                                 required>
 
                                 <option value="available" ${param.status == 'available' ? 'selected' : ''}>
@@ -129,7 +147,7 @@
                             <select
                                 id="room-type"
                                 name="room-type-id"
-                                class="form-select form-select-lg"
+                                class="form-select booking-select" data-room-admin-select
                                 required>
 
                                 <c:forEach
@@ -156,9 +174,15 @@
                             </label>
                             <input id="room-quantity" name="quantity" class="form-control form-control-lg"
                                    type="number" min="1" max="${maxQuantity}" step="1" required
+                                   ${maxQuantity eq 0 ? 'disabled' : ''}
                                    aria-describedby="room-quantity-help"
                                    value="<c:out value='${param.quantity}' default='1'/>">
-                            <div id="room-quantity-help" class="form-text"><ui:text key="room.admin.quantity.help"/></div>
+                            <div id="room-quantity-help" class="form-text">
+                                <c:if test="${maxQuantity gt 0}">
+                                    <ui:text key="room.admin.quantity.limit"/> ${maxQuantity}.
+                                </c:if>
+                                <ui:text key="room.admin.quantity.help"/>
+                            </div>
                         </div>
 
                         <!-- Submit -->
@@ -167,6 +191,7 @@
                             <button
                                 id="create-rooms-submit"
                                 type="submit"
+                                ${maxQuantity eq 0 ? 'disabled' : ''}
                                 class="btn btn-primary
                                        fs-5 px-4 rounded-3">
 
@@ -207,7 +232,7 @@
             });
 
             window.addEventListener('pageshow', () => {
-                createRoomsButton.disabled = false;
+                createRoomsButton.disabled = createRoomsForm.dataset.atCapacity === 'true';
                 createRoomsLabel.hidden = false;
                 createRoomsPendingLabel.hidden = true;
             });
