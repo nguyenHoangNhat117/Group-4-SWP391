@@ -36,7 +36,8 @@ public final class OnlinePaymentGateway {
     private static JsonNode createPayOSLink(long paymentId, long orderCode, long amount,
             String returnUrl, String cancelUrl, Long expiresAt) throws Exception {
         if (!OnlinePaymentConfig.payosConfigured()) throw new IllegalStateException("payOS credentials are not configured");
-        String description = ("HOTEL " + paymentId);
+        // payOS limits descriptions to 9 characters for some receiving accounts.
+        String description = "H" + Long.toString(paymentId, 36).toUpperCase(java.util.Locale.ROOT);
         String signatureData = "amount=" + amount + "&cancelUrl=" + cancelUrl + "&description=" + description
                 + "&orderCode=" + orderCode + "&returnUrl=" + returnUrl;
         ObjectNode body = JSON.createObjectNode();
@@ -58,7 +59,8 @@ public final class OnlinePaymentGateway {
         String code = root.path("code").asText();
         if ((response.statusCode() >= 200 && response.statusCode() < 300 && !code.isEmpty() && !"00".equals(code))
                 || response.statusCode() == 400 || response.statusCode() == 401 || response.statusCode() == 403) {
-            throw new PayOSLinkRejectedException();
+            throw new PayOSLinkRejectedException("payOS rejected checkout link: HTTP " + response.statusCode()
+                    + ", code " + code + " / " + root.path("desc").asText());
         }
         if (response.statusCode() < 200 || response.statusCode() >= 300 || !"00".equals(code)) {
             throw new IllegalStateException("payOS create link failed: HTTP " + response.statusCode()
@@ -70,8 +72,8 @@ public final class OnlinePaymentGateway {
     }
 
     public static final class PayOSLinkRejectedException extends java.io.IOException {
-        private PayOSLinkRejectedException() {
-            super("payOS rejected the checkout link");
+        private PayOSLinkRejectedException(String message) {
+            super(message);
         }
     }
 

@@ -64,7 +64,7 @@
                     </div>
                 </c:if>
                 <c:if test="${!paymentSubmitted}">
-                <form id="checkout-form" class="stay-panel p-3 p-md-4" action="<c:url value='/payment'/>" method="post" data-total="${total}">
+                <form id="checkout-form" class="stay-panel p-3 p-md-4" action="<c:url value='/checkout'/>" method="post" data-total="${total}">
                     <input type="hidden" name="action" value="confirm">
                     <input type="hidden" name="draft" value="${draftToken}">
                     <input type="hidden" name="csrfToken" value="${checkoutCsrfToken}">
