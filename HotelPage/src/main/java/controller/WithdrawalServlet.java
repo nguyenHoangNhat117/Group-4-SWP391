@@ -206,7 +206,7 @@ public class WithdrawalServlet extends HttpServlet {
 
             response.sendRedirect(
                     request.getContextPath()
-                    + "/withdrawal?success=1");
+                    + "/my-withdrawal");
 
         } catch (SQLException e) {
             getServletContext().log(
