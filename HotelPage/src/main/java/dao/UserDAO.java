@@ -20,23 +20,18 @@ public class UserDAO extends DBContext {
     public static final String LOGIN_ERROR = "error";
     public static final String LOGIN_RATE_LIMITED = "rate_limited";
 
-    private static final Logger LOG
-            = Logger.getLogger(UserDAO.class.getName());
+    private static final Logger LOG = Logger.getLogger(UserDAO.class.getName());
 
     private static final String COLUMNS
-            = "UserID, Username, [Password], [Role], "
-            + "DisplayName, AccountStatus, CreatedAt";
+            = "UserID, Username, [Password], [Role], DisplayName, AccountStatus, CreatedAt";
 
-    private static final String DUMMY
-            = PasswordUtil.hash("dummy-password-not-an-account");
+    private static final String DUMMY = PasswordUtil.hash("dummy-password-not-an-account");
 
     public User login(String identifier, String password) {
         return authenticate(identifier, password).getUser();
     }
 
-    public AuthenticationResult authenticate(
-            String identifier, String password) {
-
+    public AuthenticationResult authenticate(String identifier, String password) {
         identifier = AuthSupport.text(identifier);
 
         if (identifier.isEmpty()
@@ -49,7 +44,6 @@ public class UserDAO extends DBContext {
         }
 
         User user;
-
         try {
             user = findUserForLogin(identifier);
         } catch (SQLException ex) {
@@ -61,11 +55,7 @@ public class UserDAO extends DBContext {
                 ? "unknown:" + identifier.toLowerCase(Locale.ROOT)
                 : "user:" + user.getId();
 
-        /*
-     * Cùng tài khoản vẫn xử lý tuần tự.
-     * Không giữ khóa AuthRateLimiter.class trong lúc chạy PBKDF2.
-     * Một số tài khoản có thể chung nhóm lock, nhưng không khóa toàn hệ thống.
-         */
+        // Xử lý tuần tự theo tài khoản khi kiểm tra mật khẩu và bộ đếm.
         synchronized (util.AuthUcPolicy.loginLock(rateKey)) {
             if (AuthRateLimiter.isLoginBlocked(rateKey)) {
                 return new AuthenticationResult(LOGIN_RATE_LIMITED, null);
@@ -96,15 +86,11 @@ public class UserDAO extends DBContext {
         }
     }
 
-    private AuthenticationResult failedLogin(
-            String rateKey,
-            String status) {
-
+    private AuthenticationResult failedLogin(String rateKey, String status) {
         AuthRateLimiter.recordLoginFailure(rateKey);
 
         if (AuthRateLimiter.isLoginBlocked(rateKey)) {
-            return new AuthenticationResult(
-                    LOGIN_RATE_LIMITED, null);
+            return new AuthenticationResult(LOGIN_RATE_LIMITED, null);
         }
 
         return new AuthenticationResult(status, null);
@@ -117,18 +103,18 @@ public class UserDAO extends DBContext {
                 || "manager".equalsIgnoreCase(role);
     }
 
-    private User findUserForLogin(String identifier)
-            throws SQLException {
-
+    private User findUserForLogin(String identifier) throws SQLException {
+        // Hồ sơ khách hàng và luồng OTP cùng dùng Customer.Email.
         String sql = "SELECT u.* "
                 + "FROM [User] u "
-                + "LEFT JOIN AccountContact c ON c.UserID = u.UserID "
-                + "WHERE u.Username = ? OR c.Email = ?";
+                + "LEFT JOIN Customer c ON c.UserID = u.UserID AND u.[Role] = 'customer' "
+                + "LEFT JOIN AccountContact a ON a.UserID = u.UserID AND u.[Role] <> 'customer' "
+                + "WHERE u.Username = ? OR c.Email = ? OR a.Email = ?";
 
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-
             ps.setString(1, identifier);
             ps.setString(2, identifier);
+            ps.setString(3, identifier);
 
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
@@ -137,10 +123,9 @@ public class UserDAO extends DBContext {
 
                 User user = mapUser(rs);
 
-                // Không chọn tùy ý khi dữ liệu cũ trùng định danh.
+                // Từ chối định danh khớp với nhiều tài khoản.
                 if (rs.next()) {
-                    throw new SQLException(
-                            "Ambiguous username/email login identifier.");
+                    throw new SQLException("Ambiguous username/email login identifier.");
                 }
 
                 return user;
@@ -162,7 +147,6 @@ public class UserDAO extends DBContext {
         lastName = AuthSupport.text(lastName);
         phone = AuthSupport.text(phone);
 
-        
         if (!AuthSupport.validUsername(username)
                 || !AuthSupport.validEmail(email)
                 || !AuthSupport.validPhone(phone)
@@ -188,9 +172,7 @@ public class UserDAO extends DBContext {
             conn.setAutoCommit(false);
 
             try {
-                
-                if (registrationIdentifiersTaken(
-                        conn, username, email, true)) {
+                if (registrationIdentifiersTaken(conn, username, email, true)) {
                     conn.rollback();
                     return false;
                 }
@@ -198,13 +180,11 @@ public class UserDAO extends DBContext {
                 int userId;
 
                 String userSql = "INSERT INTO [User] "
-                        + "(Username, [Password], [Role], "
-                        + "DisplayName, AccountStatus) "
+                        + "(Username, [Password], [Role], DisplayName, AccountStatus) "
                         + "VALUES (?, ?, 'customer', ?, 'active')";
 
                 try (PreparedStatement ps = conn.prepareStatement(
                         userSql, Statement.RETURN_GENERATED_KEYS)) {
-
                     ps.setString(1, username);
                     ps.setString(2, hash);
                     ps.setString(3, displayName);
@@ -215,15 +195,12 @@ public class UserDAO extends DBContext {
 
                     try (ResultSet keys = ps.getGeneratedKeys()) {
                         if (!keys.next()) {
-                            throw new SQLException(
-                                    "Missing generated UserID");
+                            throw new SQLException("Missing generated UserID");
                         }
-
                         userId = keys.getInt(1);
                     }
                 }
 
-                
                 String[] contactInserts = {
                     "INSERT INTO AccountContact "
                     + "(UserID, FirstName, LastName, Email, Phone) "
@@ -234,9 +211,7 @@ public class UserDAO extends DBContext {
                 };
 
                 for (String sql : contactInserts) {
-                    try (PreparedStatement ps
-                            = conn.prepareStatement(sql)) {
-
+                    try (PreparedStatement ps = conn.prepareStatement(sql)) {
                         ps.setInt(1, userId);
                         ps.setString(2, firstName);
                         ps.setString(3, lastName);
@@ -244,8 +219,7 @@ public class UserDAO extends DBContext {
                         ps.setString(5, phone);
 
                         if (ps.executeUpdate() != 1) {
-                            throw new SQLException(
-                                    "Registration contact not inserted");
+                            throw new SQLException("Registration contact not inserted");
                         }
                     }
                 }
@@ -269,10 +243,6 @@ public class UserDAO extends DBContext {
         }
     }
 
-    /*
-     * Chỉ dùng trong UC01.
-     * Không thay đổi các hàm kiểm tra hiện có của module khác.
-     */
     public boolean isRegistrationIdentifierTaken(String identifier) {
         String value = AuthSupport.text(identifier);
 
@@ -281,11 +251,9 @@ public class UserDAO extends DBContext {
         }
 
         try (Connection conn = getConnection()) {
-            return registrationIdentifiersTaken(
-                    conn, value, value, false);
+            return registrationIdentifiersTaken(conn, value, value, false);
         } catch (SQLException ex) {
-            throw new IllegalStateException(
-                    "Database unavailable", ex);
+            throw new IllegalStateException("Database unavailable", ex);
         }
     }
 
@@ -297,21 +265,11 @@ public class UserDAO extends DBContext {
 
         String hint = lock ? " WITH (UPDLOCK, HOLDLOCK)" : "";
 
-        /*
-         * Kiểm tra chéo cả hai giá trị:
-         * - Username mới với username/email đã tồn tại.
-         * - Email mới với username/email đã tồn tại.
-         *
-         * Customer.Email được kiểm tra thêm để nhận diện dữ liệu cũ
-         * chưa có AccountContact.
-         */
+        // Kiểm tra chéo tên đăng nhập và email, kể cả hồ sơ khách cũ.
         String[] checks = {
-            "SELECT 1 FROM [User]" + hint
-            + " WHERE Username IN (?, ?)",
-            "SELECT 1 FROM AccountContact" + hint
-            + " WHERE Email IN (?, ?)",
-            "SELECT 1 FROM Customer" + hint
-            + " WHERE Email IN (?, ?)"
+            "SELECT 1 FROM [User]" + hint + " WHERE Username IN (?, ?)",
+            "SELECT 1 FROM AccountContact" + hint + " WHERE Email IN (?, ?)",
+            "SELECT 1 FROM Customer" + hint + " WHERE Email IN (?, ?)"
         };
 
         for (String sql : checks) {
@@ -331,15 +289,11 @@ public class UserDAO extends DBContext {
     }
 
     public boolean isUsernameExists(String username) {
-        return exists(
-                "SELECT 1 FROM [User] WHERE Username = ?",
-                username);
+        return exists("SELECT 1 FROM [User] WHERE Username = ?", username);
     }
 
     public boolean checkEmailExists(String email) {
-        return exists(
-                "SELECT 1 FROM AccountContact WHERE Email = ?",
-                email);
+        return exists("SELECT 1 FROM AccountContact WHERE Email = ?", email);
     }
 
     private boolean exists(String sql, String value) {
@@ -348,7 +302,6 @@ public class UserDAO extends DBContext {
         }
 
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-
             ps.setString(1, value.trim());
 
             try (ResultSet rs = ps.executeQuery()) {
@@ -356,17 +309,14 @@ public class UserDAO extends DBContext {
             }
 
         } catch (SQLException ex) {
-            throw new IllegalStateException(
-                    "Database unavailable", ex);
+            throw new IllegalStateException("Database unavailable", ex);
         }
     }
 
     public User getUserById(int id) {
-        String sql = "SELECT " + COLUMNS
-                + " FROM [User] WHERE UserID = ?";
+        String sql = "SELECT " + COLUMNS + " FROM [User] WHERE UserID = ?";
 
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-
             ps.setInt(1, id);
 
             try (ResultSet rs = ps.executeQuery()) {
@@ -374,8 +324,7 @@ public class UserDAO extends DBContext {
             }
 
         } catch (SQLException ex) {
-            throw new IllegalStateException(
-                    "Database unavailable", ex);
+            throw new IllegalStateException("Database unavailable", ex);
         }
     }
 
@@ -388,7 +337,6 @@ public class UserDAO extends DBContext {
                 + "AND u.AccountStatus = 'active'";
 
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-
             ps.setString(1, email);
 
             try (ResultSet rs = ps.executeQuery()) {
@@ -396,27 +344,20 @@ public class UserDAO extends DBContext {
             }
 
         } catch (SQLException ex) {
-            throw new IllegalStateException(
-                    "Database unavailable", ex);
+            throw new IllegalStateException("Database unavailable", ex);
         }
     }
 
-    public int resetPassword(
-            int userId,
-            String expectedHash,
-            String newHash) {
-
+    public int resetPassword(int userId, String expectedHash, String newHash) {
         String sql = "UPDATE [User] SET [Password] = ? "
                 + "WHERE UserID = ? AND [Password] = ? "
                 + "AND AccountStatus = 'active' "
                 + "AND [Role] = 'customer'";
 
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-
             ps.setString(1, newHash);
             ps.setInt(2, userId);
             ps.setString(3, expectedHash);
-
             return ps.executeUpdate();
 
         } catch (SQLException ex) {
@@ -436,10 +377,8 @@ public class UserDAO extends DBContext {
                 + "(SELECT UserID FROM Customer WHERE Email = ?)";
 
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-
             ps.setString(1, newHash);
             ps.setString(2, email.trim());
-
             return ps.executeUpdate();
 
         } catch (SQLException ex) {
@@ -471,18 +410,15 @@ public class UserDAO extends DBContext {
         return name != null
                 && !name.trim().isEmpty()
                 && update(
-                        "UPDATE [User] SET DisplayName = ? "
-                        + "WHERE UserID = ?",
+                        "UPDATE [User] SET DisplayName = ? WHERE UserID = ?",
                         name.trim(),
                         id);
     }
 
     private boolean update(String sql, String value, int id) {
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-
             ps.setString(1, value);
             ps.setInt(2, id);
-
             return ps.executeUpdate() == 1;
 
         } catch (SQLException ex) {
