@@ -2,6 +2,7 @@ package controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import dao.BookingDAO;
+import dao.CustomerDAO;
 import dao.DiscountDAO;
 import dao.PaymentDAO;
 import jakarta.servlet.DispatcherType;
@@ -137,6 +138,9 @@ public class PaymentServlet
         if ("unavailable".equals(state) && deadline > 0 && Instant.now().toEpochMilli() >= deadline) {
             state = "expired";
         }
+        if ("payment-failed".equals(request.getParameter("error"))) {
+            state = "payment-failed";
+        }
         if (statusOnly) {
             writeQrStatus(response, state);
             return;
@@ -174,13 +178,21 @@ public class PaymentServlet
     }
 
     private void startOnlineQr(HttpServletRequest request, HttpServletResponse response, PaymentDAO payments,
-            Customer customer, Booking booking, String voucher, Integer percent) throws IOException {
+            Customer customer, Booking booking, String voucher, Integer percent) throws ServletException, IOException {
         if (!OnlinePaymentConfig.callbacksConfigured() || !OnlinePaymentConfig.payosConfigured()) {
+            if ("GET".equalsIgnoreCase(request.getMethod())) {
+                showOnlineQr(request, response, customer, booking);
+                return;
+            }
             response.sendRedirect(request.getContextPath() + "/payment?bookingId=" + booking.getId()
                     + "&error=online-not-configured");
             return;
         }
         if (percent == null || (percent != 50 && percent != 100)) {
+            if ("GET".equalsIgnoreCase(request.getMethod())) {
+                showOnlineQr(request, response, customer, booking);
+                return;
+            }
             response.sendRedirect(request.getContextPath() + "/payment?bookingId=" + booking.getId()
                     + "&error=invalid-payment-percent");
             return;
@@ -192,35 +204,38 @@ public class PaymentServlet
             Payment existing = payments.findPendingPayOSPayment(booking.getId(), customerId);
             reservedVoucher = booking.getOnlineRequestKey() != null && existing != null
                     && existing.getDiscountAmount() != null && existing.getDiscountAmount().signum() > 0;
-            if (existing == null || reservedVoucher) {
-                Instant checkedAt = Instant.now();
-                long seconds = payments.getOnlineHoldSeconds(booking.getId(), customerId);
-                if (seconds > 0) {
-                    paymentId = existing == null ? payments.createPendingOnlinePayment(booking.getId(), customerId,
-                            "bank_transfer", voucher, percent) : existing.getId();
-                    long amount = payments.getPaymentAmountById(paymentId).longValueExact();
-                    long orderCode = payments.getPayOSOrderCode(paymentId);
-                    if (reservedVoucher && hasPayOSLink(orderCode, amount, checkedAt)) {
-                        response.sendRedirect(request.getContextPath() + qrPath(booking.getId()));
+            Instant checkedAt = Instant.now();
+            long seconds = payments.getOnlineHoldSeconds(booking.getId(), customerId);
+            if (seconds > 0) {
+                paymentId = existing == null ? payments.createPendingOnlinePayment(booking.getId(), customerId,
+                        "bank_transfer", voucher, percent) : existing.getId();
+                long amount = payments.getPaymentAmountById(paymentId).longValueExact();
+                long orderCode = payments.getPayOSOrderCode(paymentId);
+                if (existing != null && hasPayOSLink(orderCode, amount, checkedAt)) {
+                    if ("GET".equalsIgnoreCase(request.getMethod())) {
+                        showOnlineQr(request, response, customer, booking);
                         return;
                     }
-                    String returnUrl = OnlinePaymentConfig.publicBaseUrl() + qrPath(booking.getId());
-                    Instant expiresAt = checkedAt.plusSeconds(seconds);
-                    JsonNode details = OnlinePaymentGateway.createEmbeddedPayOSLink(paymentId, orderCode,
-                            amount, returnUrl, expiresAt.getEpochSecond());
-                    String checkoutUrl = details.path("checkoutUrl").asText();
-                    if ("PENDING".equals(details.path("status").asText())
-                            && orderCode == details.path("orderCode").asLong(-1)
-                            && amount == details.path("amount").asLong(-1)
-                            && details.path("paymentLinkId").asText().matches("[a-fA-F0-9]{32}")
-                            && isPayOSCheckoutUrl(checkoutUrl)) {
-                        PayOSCheckoutStore store = checkoutStore();
-                        store.save(orderCode, details, returnUrl, expiresAt);
-                        store.removeExpired(Instant.now());
-                    }
+                    response.sendRedirect(request.getContextPath() + qrPath(booking.getId()));
+                    return;
+                }
+                String returnUrl = OnlinePaymentConfig.publicBaseUrl() + qrPath(booking.getId());
+                Instant expiresAt = checkedAt.plusSeconds(seconds);
+                JsonNode details = OnlinePaymentGateway.createEmbeddedPayOSLink(paymentId, orderCode,
+                        amount, returnUrl, expiresAt.getEpochSecond());
+                String checkoutUrl = details.path("checkoutUrl").asText();
+                if ("PENDING".equals(details.path("status").asText())
+                        && orderCode == details.path("orderCode").asLong(-1)
+                        && amount == details.path("amount").asLong(-1)
+                        && details.path("paymentLinkId").asText().matches("[a-fA-F0-9]{32}")
+                        && isPayOSCheckoutUrl(checkoutUrl)) {
+                    PayOSCheckoutStore store = checkoutStore();
+                    store.save(orderCode, details, returnUrl, expiresAt);
+                    store.removeExpired(Instant.now());
                 }
             }
         } catch (OnlinePaymentGateway.PayOSLinkRejectedException ex) {
+            log("payOS rejected checkout link for booking " + booking.getId() + ": " + ex.getMessage());
             if (!reservedVoucher) {
                 try {
                     payments.markOnlinePaymentFailed(payments.getTransactionCodeByPaymentId(paymentId), "bank_transfer");
@@ -236,6 +251,10 @@ public class PaymentServlet
         } catch (Exception ex) {
             // A timeout can leave a valid provider link. Keep the same order code for lookup.
             log("Unable to start payOS checkout for booking " + booking.getId(), ex);
+        }
+        if ("GET".equalsIgnoreCase(request.getMethod())) {
+            showOnlineQr(request, response, customer, booking);
+            return;
         }
         response.sendRedirect(request.getContextPath() + qrPath(booking.getId()));
     }
@@ -279,12 +298,7 @@ public class PaymentServlet
                 request.getSession(false);
 
         if (session == null
-                || session.getAttribute(
-                        "loggedUser"
-                ) == null
-                || session.getAttribute(
-                        "customer"
-                ) == null) {
+                || !(session.getAttribute("loggedUser") instanceof User)) {
 
             response.sendRedirect(
                     request.getContextPath()
@@ -303,6 +317,21 @@ public class PaymentServlet
                 (Customer) session.getAttribute(
                         "customer"
                 );
+
+        // Older sessions can retain the authenticated user without the
+        // customer profile. Restore it here so payment does not bounce
+        // between /payment and /login for an already signed-in customer.
+        if (customer == null && "customer".equalsIgnoreCase(user.getRole())) {
+            customer = new CustomerDAO().getCustomerByUserID(user.getId());
+            if (customer != null) {
+                session.setAttribute("customer", customer);
+            }
+        }
+
+        if (customer == null) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
 
         /*
          * UC10 belongs to Customer.
@@ -371,6 +400,14 @@ public class PaymentServlet
         }
 
         if (booking.isOnlineDepositPolicy()) {
+            if ("pending".equalsIgnoreCase(booking.getStatus())
+                    && request.getParameter("error") == null
+                    && OnlinePaymentConfig.callbacksConfigured()
+                    && OnlinePaymentConfig.payosConfigured()) {
+                startOnlineQr(request, response, new PaymentDAO(), customer, booking, null,
+                        booking.getOnlinePaymentPercent() == null ? 100 : booking.getOnlinePaymentPercent());
+                return;
+            }
             showOnlineQr(request, response, customer, booking);
             return;
         }
