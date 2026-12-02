@@ -3,11 +3,13 @@ package controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import dao.PaymentDAO;
 import dao.CounterQrDAO;
+import dao.WalletTopUpDAO;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import util.OnlinePaymentGateway;
+import util.WalletTopUpService;
 import java.io.IOException;
 
 @WebServlet("/payment/payos-webhook")
@@ -42,6 +44,24 @@ public class PayOSWebhookServlet extends HttpServlet {
             long amount = data.path("amount").asLong(-1);
             if (orderCode <= 0 || amount <= 0) {
                 resp.sendError(400, "Invalid payment data");
+                return;
+            }
+            if (WalletTopUpDAO.owns(orderCode)) {
+                try {
+                    if (!new WalletTopUpService().reconcile(orderCode)) {
+                        resp.sendError(400, "Unknown wallet top-up");
+                        return;
+                    }
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    resp.sendError(503, "Wallet reconciliation temporarily unavailable");
+                    return;
+                } catch (Exception ex) {
+                    log("Wallet webhook reconciliation failed: " + orderCode, ex);
+                    resp.sendError(503, "Wallet reconciliation temporarily unavailable");
+                    return;
+                }
+                resp.getWriter().write("{\"received\":true}");
                 return;
             }
             if (CounterQrDAO.owns(orderCode)) {

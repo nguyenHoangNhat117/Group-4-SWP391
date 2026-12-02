@@ -368,20 +368,6 @@
                                         <ui:text key="account.bookingHistory"/>
                                     </a>
 
-                                    <a class="luxe-account-item"
-                                       href="${pageContext.request.contextPath}/history?view=payments">
-
-                                        <svg viewBox="0 0 24 24"
-                                             aria-hidden="true">
-
-                                        <rect x="3" y="5" width="18"
-                                              height="14" rx="2"/>
-
-                                        <path d="M3 10h18M7 15h3"/>
-                                        </svg>
-
-                                        <ui:text key="account.paymentHistory"/>
-                                    </a>
 
                                     <a class="luxe-account-item"
                                        href="${pageContext.request.contextPath}/wallet">

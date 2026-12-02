@@ -33,11 +33,21 @@ public final class OnlinePaymentGateway {
         return createPayOSLink(paymentId, orderCode, amount, checkoutPageUrl, checkoutPageUrl, expiresAt);
     }
 
+    public static JsonNode createWalletPayOSLink(long topUpId, long orderCode, long amount,
+            String returnUrl, String cancelUrl, long expiresAt) throws Exception {
+        return createPayOSLink(topUpId, orderCode, amount, returnUrl, cancelUrl, expiresAt, "W");
+    }
+
     private static JsonNode createPayOSLink(long paymentId, long orderCode, long amount,
             String returnUrl, String cancelUrl, Long expiresAt) throws Exception {
+        return createPayOSLink(paymentId, orderCode, amount, returnUrl, cancelUrl, expiresAt, "H");
+    }
+
+    private static JsonNode createPayOSLink(long paymentId, long orderCode, long amount,
+            String returnUrl, String cancelUrl, Long expiresAt, String prefix) throws Exception {
         if (!OnlinePaymentConfig.payosConfigured()) throw new IllegalStateException("payOS credentials are not configured");
         // payOS limits descriptions to 9 characters for some receiving accounts.
-        String description = "H" + Long.toString(paymentId, 36).toUpperCase(java.util.Locale.ROOT);
+        String description = prefix + Long.toString(paymentId, 36).toUpperCase(java.util.Locale.ROOT);
         String signatureData = "amount=" + amount + "&cancelUrl=" + cancelUrl + "&description=" + description
                 + "&orderCode=" + orderCode + "&returnUrl=" + returnUrl;
         ObjectNode body = JSON.createObjectNode();
@@ -134,6 +144,27 @@ public final class OnlinePaymentGateway {
             throw new PayOSOrderMismatchException();
         }
         return data;
+    }
+
+    public static void cancelExpiredWalletLink(long orderCode, String paymentLinkId)
+            throws java.io.IOException, InterruptedException {
+        if (!dao.WalletTopUpDAO.owns(orderCode)) throw new IllegalArgumentException("Not a wallet order");
+        if (paymentLinkId == null || !paymentLinkId.matches("[a-fA-F0-9]{32}")) {
+            throw new IllegalArgumentException("Invalid payOS link ID");
+        }
+        ObjectNode body = JSON.createObjectNode();
+        body.put("cancellationReason", "Wallet top-up expired");
+        HttpRequest request = HttpRequest.newBuilder(URI.create(OnlinePaymentConfig.payosBaseUrl()
+                + "/v2/payment-requests/" + paymentLinkId + "/cancel"))
+                .timeout(Duration.ofSeconds(5))
+                .header("Content-Type", "application/json")
+                .header("x-client-id", OnlinePaymentConfig.payosClientId())
+                .header("x-api-key", OnlinePaymentConfig.payosApiKey())
+                .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body))).build();
+        HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (response.statusCode() != 200 || !"00".equals(JSON.readTree(response.body()).path("code").asText())) {
+            throw new java.io.IOException("payOS cancellation not confirmed: HTTP " + response.statusCode());
+        }
     }
 
     public static final class PayOSOrderMismatchException extends java.io.IOException {
