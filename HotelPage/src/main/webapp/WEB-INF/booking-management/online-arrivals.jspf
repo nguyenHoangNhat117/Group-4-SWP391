@@ -1,0 +1,112 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:if test="${not summary.offline and summary.status eq 'checked_in'
+              and sessionScope.loggedUser.role eq 'staff' and not counterUnavailable}">
+    <c:set var="canEditArrivals" value="${operations.onlineArrivalCanUpdate and not operations.onlineArrivalCountsUnavailable}"/>
+    <section class="online-arrivals" id="online-arrivals" aria-labelledby="online-arrivals-heading">
+        <header class="online-arrivals-header">
+            <h2 id="online-arrivals-heading">Ghi nhận khách đến bổ sung</h2>
+        </header>
+
+        <c:choose>
+            <c:when test="${operations.onlineArrivalCountsUnavailable}">
+                <p class="online-arrivals-note" role="status">Cơ sở dữ liệu chưa có cột lưu số khách từng phòng. Báo quản trị viên để cập nhật.</p>
+            </c:when>
+            <c:otherwise>
+                <dl class="online-arrivals-totals">
+                    <div>
+                        <dt>Khách đã đặt</dt>
+                        <dd><c:out value="${operations.onlineArrivalBookedTotal}" default="—"/></dd>
+                    </div>
+                    <div>
+                        <dt>Khách đã đến</dt>
+                        <dd class="online-arrivals-accent"><c:out value="${operations.onlineArrivalTotal}" default="—"/></dd>
+                    </div>
+                    <div>
+                        <dt>Khách chưa đến</dt>
+                        <dd><c:out value="${operations.onlineArrivalMissing}" default="—"/></dd>
+                    </div>
+                </dl>
+
+                <c:if test="${canEditArrivals and operations.onlineArrivalNeedsBaseline}">
+                    <p class="online-arrivals-note">Đơn cũ chỉ lưu tổng khách. Nhập số khách hiện có ở tất cả các phòng, kể cả khách vừa đến. Nhập 0 nếu phòng chưa có khách.</p>
+                </c:if>
+
+                <c:if test="${not empty operations.onlineArrivalRooms}">
+                    <div class="online-arrivals-table-wrap" tabindex="0" role="region" aria-label="Số khách từng phòng">
+                        <table class="online-arrivals-table">
+                            <caption class="visually-hidden">Số khách đã đặt, số đã đến và giới hạn ghi nhận của từng phòng</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Phòng</th>
+                                    <th scope="col">Đã đặt</th>
+                                    <th scope="col">Đã đến</th>
+                                    <th scope="col">Tối đa</th>
+                            <c:if test="${canEditArrivals}"><th scope="col">Số khách hiện có</th></c:if>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <c:set var="allArrivalRoomsFull" value="${true}"/>
+                            <c:forEach var="entry" items="${operations.onlineArrivalRooms}">
+                                <c:set var="arrivalRoom" value="${entry.value}"/>
+                                <c:if test="${empty arrivalRoom.number or empty arrivalRoom.arrived
+                                              or arrivalRoom.limit le 0 or arrivalRoom.arrived lt arrivalRoom.limit}">
+                                    <c:set var="allArrivalRoomsFull" value="${false}"/>
+                                </c:if>
+                                <tr>
+                                    <th scope="row">
+                                <c:choose>
+                                    <c:when test="${empty arrivalRoom.number}">Chưa xếp</c:when>
+                                    <c:otherwise>#<c:out value="${arrivalRoom.number}"/></c:otherwise>
+                                </c:choose>
+                                </th>
+                                <td><c:out value="${arrivalRoom.booked}"/></td>
+                                <td><strong class="online-arrivals-count"><c:out value="${arrivalRoom.arrived}" default="—"/></strong></td>
+                                <td><c:out value="${arrivalRoom.limit}"/></td>
+                                <c:if test="${canEditArrivals}">
+                                    <td>
+                                        <label class="visually-hidden" for="online-arrived-${arrivalRoom.id}">
+                                            Số khách hiện có ở phòng #${arrivalRoom.number}
+                                        </label>
+                                        <input type="number" class="online-arrivals-input" id="online-arrived-${arrivalRoom.id}"
+                                               form="online-arrivals-form" name="arrived-${arrivalRoom.id}"
+                                               min="${empty arrivalRoom.arrived ? 0 : arrivalRoom.arrived}"
+                                               max="${arrivalRoom.limit}" value="${arrivalRoom.arrived}" step="1" required>
+                                    </td>
+                                </c:if>
+                                </tr>
+                            </c:forEach>
+                            </tbody>
+                        </table>
+                    </div>
+                </c:if>
+
+                <c:choose>
+                    <c:when test="${canEditArrivals}">
+                        <form id="online-arrivals-form" class="online-arrivals-footer" method="post" action="<c:url value='/counter-payment'/>">
+                            <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                            <input type="hidden" name="paymentKey" value="${paymentKey}">
+                            <input type="hidden" name="action" value="update_arrived_guests">
+                            <c:if test="${operations.onlineArrivalNeedsBaseline}">
+                                <input type="hidden" name="arrivals-baseline" value="yes">
+                            </c:if>
+                            <label class="online-arrivals-confirm">
+                                <input type="checkbox" name="identityVerified" value="yes" required>
+                                <span>Đã đối chiếu giấy tờ của khách</span>
+                            </label>
+                            <button type="submit" class="online-arrivals-save">Lưu số khách</button>
+                        </form>
+                    </c:when>
+                    <c:when test="${operations.onlineArrivalOverLimit}">
+                        <p class="online-arrivals-note" role="status">Số khách đã ghi nhận vượt giới hạn của đơn. Kiểm tra lại số liệu trước khi cập nhật.</p>
+                    </c:when>
+                    <c:when test="${allArrivalRoomsFull and not empty operations.onlineArrivalRooms}">
+                        <p class="online-arrivals-note" role="status">Các phòng đã đạt số khách tối đa theo đơn đặt.</p>
+                    </c:when>
+                    <c:otherwise>
+                        <p class="online-arrivals-note" role="status">Chưa thể cập nhật. Kiểm tra phòng đã xếp và số khách đã đặt.</p>
+                    </c:otherwise>
+                </c:choose>
+            </c:otherwise>
+        </c:choose>
+    </section>
+</c:if>

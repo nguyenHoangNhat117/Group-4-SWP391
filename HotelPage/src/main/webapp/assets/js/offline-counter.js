@@ -12,7 +12,8 @@
             if (target && Number.isFinite(amount)) {
                 target.textContent = new Intl.NumberFormat('vi-VN').format(amount) + ' VND';
             }
-            if (!paymentForm) return;
+            if (!paymentForm)
+                return;
             const qr = method.value === "bank_transfer";
             action.value = qr ? "qr" : "pay";
             button.textContent = qr
@@ -23,7 +24,8 @@
                     : "Chỉ xác nhận sau khi nhận đủ số tiền cần thu hiển thị bên dưới.";
         };
         select.addEventListener('change', update);
-        if (paymentForm) method.addEventListener('change', update);
+        if (paymentForm)
+            method.addEventListener('change', update);
         update();
     });
 
@@ -32,6 +34,15 @@
         const selectors = selected.filter(input => input.tagName === 'SELECT');
         const auto = form.querySelector('[data-auto-assign]');
         const message = form.querySelector('[data-assignment-message]');
+        const guestInputs = Array.from(form.querySelectorAll('[data-check-in-guests]'));
+        const total = form.querySelector('[data-check-in-total]');
+        if (total) {
+            const updateTotal = () => {
+                total.value = guestInputs.reduce((sum, input) => sum + (Number(input.value) || 0), 0);
+            };
+            guestInputs.forEach(input => input.addEventListener('input', updateTotal));
+            updateTotal();
+        }
 
         const checkSelection = () => {
             const used = new Set();
@@ -39,7 +50,8 @@
             selectors.forEach(input => {
                 const duplicate = input.value && used.has(input.value);
                 input.setCustomValidity(duplicate ? 'Phòng này đã được chọn cho dòng khác.' : '');
-                if (input.value) used.add(input.value);
+                if (input.value)
+                    used.add(input.value);
             });
             message.textContent = '';
         };
@@ -47,7 +59,9 @@
         if (auto) {
             auto.hidden = false;
             auto.addEventListener('click', () => {
-                selectors.forEach(input => { input.value = input.dataset.autoRoom; });
+                selectors.forEach(input => {
+                    input.value = input.dataset.autoRoom;
+                });
                 checkSelection();
                 message.textContent = 'Đã chọn phòng đề xuất. Kiểm tra lại trước khi xác nhận.';
             });

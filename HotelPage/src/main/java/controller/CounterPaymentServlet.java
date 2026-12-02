@@ -101,8 +101,8 @@ public class CounterPaymentServlet extends HttpServlet {
             return;
         }
         int id = (Integer) quote.get("bookingId");
+        String action = AuthSupport.text(r.getParameter("action"));
         try {
-            String action = AuthSupport.text(r.getParameter("action"));
             if (!"qr".equals(action) && new CounterQrDAO().active(id) != null) {
                 throw new IllegalArgumentException("QR đang chờ đối soát. Mở lại QR để kiểm tra trước khi thao tác.");
             }
@@ -139,10 +139,11 @@ public class CounterPaymentServlet extends HttpServlet {
                     break;
                 case "check_in": {
                     String message;
+                    boolean checkedIn = false;
                     try {
                         ops.checkIn(id, actor.getId(), key, "yes".equals(r.getParameter("identityVerified")),
-                                Boolean.TRUE.equals(quote.get("offline")) ? 0 : positive(r.getParameter("actualGuests")),
                                 r.getParameterMap());
+                        checkedIn = true;
                         message = "Đã nhận phòng thành công.";
                     } catch (IllegalArgumentException ex) {
                         message = ex.getMessage();
@@ -152,7 +153,10 @@ public class CounterPaymentServlet extends HttpServlet {
                     }
                     r.getSession(false).setAttribute("offlineMessage:" + id, message);
                     s.setStatus(HttpServletResponse.SC_SEE_OTHER);
-                    s.setHeader("Location", r.getContextPath() + "/counter-payment?bookingId=" + id);
+                    boolean currentOnline = !Boolean.TRUE.equals(quote.get("offline"))
+                            && !Boolean.TRUE.equals(quote.get("legacyOnline"));
+                    String destination = checkedIn && currentOnline ? bookingDetail(id) : "/counter-payment?bookingId=" + id;
+                    s.setHeader("Location", r.getContextPath() + destination);
                     return;
                 }
                 case "update_arrived_guests":
@@ -188,7 +192,8 @@ public class CounterPaymentServlet extends HttpServlet {
             r.getSession(false).setAttribute("offlineMessage:" + id, message);
         }
         s.setStatus(303);
-        String destination = Boolean.TRUE.equals(quote.get("offline"))
+        boolean legacyArrivals = Boolean.TRUE.equals(quote.get("legacyOnline")) && "update_arrived_guests".equals(action);
+        String destination = Boolean.TRUE.equals(quote.get("offline")) || legacyArrivals
                 ? "/counter-payment?bookingId=" + id : bookingDetail(id);
         s.setHeader("Location", r.getContextPath() + destination);
     }

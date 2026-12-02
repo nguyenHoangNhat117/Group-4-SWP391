@@ -23,7 +23,10 @@ html.stay-page {
     text-decoration: none;
 }
 
-.stay-back:hover { color: #483221; text-decoration: underline; }
+.stay-back:hover {
+    color: #483221;
+    text-decoration: underline;
+}
 
 .stay-heading {
     margin-block: 1.25rem 2rem;
@@ -53,9 +56,17 @@ html.stay-page {
     border-radius: 1.25rem;
 }
 
-.stay-room-info { padding-block: 1.5rem; }
-.stay-description { color: #59483a; line-height: 1.75; }
-.stay-features { color: #745335; font-weight: 650; }
+.stay-room-info {
+    padding-block: 1.5rem;
+}
+.stay-description {
+    color: #59483a;
+    line-height: 1.75;
+}
+.stay-features {
+    color: #745335;
+    font-weight: 650;
+}
 
 .stay-amenities {
     display: grid;
@@ -67,7 +78,9 @@ html.stay-page {
 
 .stay-amenities i,
 .stay-form-heading i,
-.stay-policy h2 i { color: #926b45; }
+.stay-policy h2 i {
+    color: #926b45;
+}
 
 .stay-panel {
     border: 1px solid #e4d7c8;
@@ -138,9 +151,7 @@ html.stay-page {
 
 .stay-overview-room {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
-    gap: .375rem 1rem;
+    gap: .625rem;
     padding-block: .9375rem;
 }
 
@@ -152,8 +163,21 @@ html.stay-page {
     padding-bottom: 0;
 }
 
-.stay-overview-room h3 {
+.stay-overview-group {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .25rem .75rem;
+}
+
+.stay-overview-group h3 {
     overflow-wrap: anywhere;
+}
+
+.stay-overview-group strong,
+.stay-overview-nightly strong {
+    color: #624023;
 }
 
 .stay-overview-room-parties {
@@ -162,20 +186,22 @@ html.stay-page {
 }
 
 .stay-overview-room-party {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: .125rem .625rem;
-    padding: .375rem .625rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .5rem 1rem;
+    padding: .5rem .75rem;
     background: #f8f1e8;
     border-radius: .5rem;
 }
 
-.stay-overview-price {
+.stay-overview-room-party > div {
     display: flex;
-    flex-direction: column;
-    gap: .125rem .75rem;
-    color: #624023;
+    flex-wrap: wrap;
+    gap: .125rem .625rem;
+}
+
+.stay-overview-nightly {
     text-align: end;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
@@ -191,14 +217,14 @@ html.stay-page {
         padding-top: .625rem;
         border-top: 1px solid #e8d9c7;
     }
+}
 
-    .stay-overview-room {
+@media (max-width: 360px) {
+    .stay-overview-room-party {
         grid-template-columns: 1fr;
     }
 
-    .stay-overview-price {
-        flex-flow: row wrap;
-        align-items: baseline;
+    .stay-overview-nightly {
         text-align: start;
     }
 }
@@ -210,7 +236,9 @@ html.stay-page {
     font-weight: 700;
 }
 
-.stay-rate small { font-size: .84rem; }
+.stay-rate small {
+    font-size: .84rem;
+}
 
 .stay-stock {
     display: inline-block;
@@ -228,8 +256,13 @@ html.stay-page {
     padding-top: .85rem;
 }
 
-.stay-summary #checkout-due { color: #754e2b; font-weight: 750; }
-.stay-summary dt { font-weight: 600; }
+.stay-summary #checkout-due {
+    color: #754e2b;
+    font-weight: 750;
+}
+.stay-summary dt {
+    font-weight: 600;
+}
 
 .stay-panel .form-control,
 .stay-panel .form-select {
@@ -264,10 +297,15 @@ html.stay-page {
     background: #f5ede2;
 }
 
-.stay-policy li + li { margin-top: .5rem; }
+.stay-policy li + li {
+    margin-top: .5rem;
+}
 
 @media (min-width: 992px) {
-    .stay-summary { position: sticky; top: 1.25rem; }
+    .stay-summary {
+        position: sticky;
+        top: 1.25rem;
+    }
 }
 
 .stay-page .stay-summary dd {
@@ -322,7 +360,9 @@ html.stay-page {
     color: #6e5540;
 }
 
-.checkout-stay-meta i { color: #926b45; }
+.checkout-stay-meta i {
+    color: #926b45;
+}
 
 .stay-page .stay-summary dl > .checkout-due-row {
     align-items: center;
@@ -332,9 +372,13 @@ html.stay-page {
     background: #f5ede2;
 }
 
-.checkout-due-row #checkout-due { font-size: 1.2rem; }
+.checkout-due-row #checkout-due {
+    font-size: 1.2rem;
+}
 
-.qr-heading h1 { font-size: clamp(1.9rem, 4vw, 3.25rem); }
+.qr-heading h1 {
+    font-size: clamp(1.9rem, 4vw, 3.25rem);
+}
 
 .qr-layout,
 .qr-methods {
@@ -343,7 +387,9 @@ html.stay-page {
 }
 
 .qr-layout > *,
-.qr-methods > * { min-width: 0; }
+.qr-methods > * {
+    min-width: 0;
+}
 
 .qr-time {
     background: #f5ede2;
@@ -416,7 +462,9 @@ html.stay-page {
 }
 
 @keyframes qr-spinner-turn {
-    to { transform: rotate(360deg); }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .qr-copy {
@@ -429,12 +477,22 @@ html.stay-page {
     font-weight: 650;
 }
 
-.qr-copy:hover { background: #ead9c4; }
-.qr-copy:focus-visible { outline: 2px solid #936841; outline-offset: 2px; }
-.qr-copy.is-copied { background: #e7f2e8; color: #27623a; }
+.qr-copy:hover {
+    background: #ead9c4;
+}
+.qr-copy:focus-visible {
+    outline: 2px solid #936841;
+    outline-offset: 2px;
+}
+.qr-copy.is-copied {
+    background: #e7f2e8;
+    color: #27623a;
+}
 
 @media (prefers-reduced-motion: reduce) {
-    .qr-spinner { animation: none; }
+    .qr-spinner {
+        animation: none;
+    }
 }
 
 .qr-actions {
@@ -458,15 +516,32 @@ html.stay-page {
     border-bottom: 1px solid #ebdfd1;
 }
 
-.qr-transfer-list dt { color: #6e5540; font-size: .85rem; font-weight: 600; }
-.qr-transfer-list dd { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .25rem 0 0; font-weight: 650; overflow-wrap: anywhere; }
+.qr-transfer-list dt {
+    color: #6e5540;
+    font-size: .85rem;
+    font-weight: 600;
+}
+.qr-transfer-list dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+    margin: .25rem 0 0;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
 
 @media (min-width: 768px) {
-    .qr-methods-split { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); align-items: start; }
+    .qr-methods-split {
+        grid-template-columns: minmax(0, 1fr) minmax(0, .8fr);
+        align-items: start;
+    }
 }
 
 @media (min-width: 1200px) {
-    .qr-layout { grid-template-columns: minmax(13rem, .28fr) minmax(0, 1fr); }
+    .qr-layout {
+        grid-template-columns: minmax(13rem, .28fr) minmax(0, 1fr);
+    }
 }
 
 .stay-page .luxe-shared-footer {

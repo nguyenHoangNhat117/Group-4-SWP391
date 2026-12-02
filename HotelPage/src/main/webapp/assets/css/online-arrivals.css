@@ -1,0 +1,223 @@
+/*
+Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/CascadeStyleSheet.css to edit this template
+*/
+/* 
+    Created on : Dec 2, 2026, 11:19:22 PM
+    Author     : Nguyen Hoang Nhat
+*/
+.online-arrivals {
+    --arrivals-ink: #30251d;
+    --arrivals-muted: #66594d;
+    --arrivals-line: #e6dbce;
+    --arrivals-green: #245745;
+
+    margin-block-end: 1rem;
+    overflow: hidden;
+    border: 1px solid var(--arrivals-line);
+    border-radius: 1rem;
+    background: #fffdf9;
+    color: var(--arrivals-ink);
+}
+
+.online-arrivals-header {
+    padding: 1.125rem 1.25rem .875rem;
+}
+
+.online-arrivals .online-arrivals-header h2 {
+    margin: 0 !important;
+    color: var(--arrivals-ink);
+    font-family: var(--lx-sans, system-ui, sans-serif);
+    font-size: clamp(1.125rem, 2vw, 1.35rem);
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.online-arrivals-totals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0 1.25rem 1rem;
+    padding: .375rem 0;
+    border: 1px solid var(--arrivals-line);
+    border-radius: .75rem;
+    background: #f6f1e9;
+}
+
+.online-arrivals-totals > div {
+    padding: .5rem 1rem;
+}
+
+.online-arrivals-totals > div + div {
+    border-inline-start: 1px solid var(--arrivals-line);
+}
+
+.online-arrivals-totals dt {
+    color: var(--arrivals-muted);
+    font-size: .8125rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.online-arrivals-totals dd {
+    margin: .125rem 0 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.online-arrivals-accent {
+    color: var(--arrivals-green);
+}
+
+.online-arrivals-table-wrap {
+    margin-inline: 1.25rem;
+    overflow-x: auto;
+    border: 1px solid var(--arrivals-line);
+    border-radius: .75rem;
+}
+
+.online-arrivals-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--arrivals-ink);
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.online-arrivals-table th,
+.online-arrivals-table td {
+    padding: .625rem .875rem;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.online-arrivals-table th:first-child {
+    text-align: start;
+    white-space: nowrap;
+}
+
+.online-arrivals-table thead {
+    background: #f6f1e9;
+    color: var(--arrivals-muted);
+}
+
+.online-arrivals-table tbody tr {
+    border-top: 1px solid var(--arrivals-line);
+}
+
+.online-arrivals-table thead th {
+    white-space: nowrap;
+}
+
+.online-arrivals-table thead th:last-child {
+    white-space: normal;
+    text-wrap: balance;
+}
+
+.online-arrivals-count {
+    display: inline-block;
+    min-width: 2rem;
+    padding: .125rem .375rem;
+    border-radius: .375rem;
+    background: #eaf3ed;
+    color: var(--arrivals-green);
+}
+
+.online-arrivals-input {
+    width: 4.5rem;
+    max-width: 100%;
+    min-height: 2.25rem;
+    padding: .25rem .5rem;
+    border: 1px solid #b9aa9a;
+    border-radius: .5rem;
+    background: #fff;
+    color: var(--arrivals-ink);
+    font: inherit;
+}
+
+.online-arrivals-input:focus-visible,
+.online-arrivals-table-wrap:focus-visible,
+.online-arrivals-save:focus-visible {
+    outline: 2px solid var(--arrivals-green);
+    outline-offset: -2px;
+}
+
+.online-arrivals-note {
+    margin: 0;
+    padding: .75rem 1.25rem;
+    color: var(--arrivals-muted);
+    font-size: .875rem;
+}
+
+.online-arrivals-totals + .online-arrivals-note {
+    padding-top: 0;
+}
+
+.online-arrivals-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem 1rem;
+    margin: 0;
+    padding: .875rem 1.25rem;
+}
+
+.online-arrivals-confirm {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: .625rem;
+    margin: 0;
+    font-size: .875rem;
+    color: var(--arrivals-muted);
+}
+
+.online-arrivals-confirm input {
+    margin-top: .19rem;
+    accent-color: var(--arrivals-green);
+}
+
+.online-arrivals-save {
+    padding: .5rem .875rem;
+    border: 1px solid var(--arrivals-green);
+    border-radius: .5rem;
+    background: var(--arrivals-green);
+    color: #fff;
+    font: inherit;
+    font-size: .875rem;
+    font-weight: 700;
+}
+
+.online-arrivals-save:hover {
+    background: #194333;
+}
+
+.online-arrivals-save:focus-visible {
+    outline-color: #fff;
+    outline-offset: -4px;
+}
+
+@media (max-width: 575px) {
+    .online-arrivals-header,
+    .online-arrivals-footer,
+    .online-arrivals-note {
+        padding-inline: .75rem;
+    }
+
+    .online-arrivals-totals,
+    .online-arrivals-table-wrap {
+        margin-inline: .75rem;
+    }
+
+    .online-arrivals-totals > div,
+    .online-arrivals-table th,
+    .online-arrivals-table td {
+        padding-inline: .4rem;
+    }
+
+    .online-arrivals-input {
+        width: 3.25rem;
+    }
+}
+
