@@ -22,6 +22,7 @@
         <link rel="stylesheet"
               href="${pageContext.request.contextPath}/assets/css/luxe-ui.css">
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-management.css'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/online-arrivals.css?v=1'/>">
     </head>
 
     <body>
@@ -33,15 +34,15 @@
                     <c:set var="dateFormat" value="${DateTimeFormatter.ofPattern('dd/MM/uuuu')}"/>
                     <c:set var="dateTimeFormat" value="${DateTimeFormatter.ofPattern('dd/MM/uuuu HH:mm')}"/>
                     <c:set var="bookingTone" value="${booking.status == 'completed' ? 'success'
-                           : booking.status == 'cancelled' ? 'danger'
-                           : booking.status == 'pending' ? 'warning'
-                           : booking.status == 'confirmed' or booking.status == 'checked_in' ? 'info' : 'neutral'}"/>
+                                                      : booking.status == 'cancelled' ? 'danger'
+                                                      : booking.status == 'pending' ? 'warning'
+                                                      : booking.status == 'confirmed' or booking.status == 'checked_in' ? 'info' : 'neutral'}"/>
                     <c:set var="bookingStatusKey" value="${booking.status == 'pending' ? 'screen.331551b0de4157c9'
-                           : booking.status == 'confirmed' ? 'screen.fe00b67b6dd1143f'
-                           : booking.status == 'checked_in' ? 'screen.17c05c08a9ac3e5a'
-                           : booking.status == 'checked_out' ? 'screen.cbe2b33735c6335c'
-                           : booking.status == 'completed' ? 'screen.22a970d2e5b1cc23'
-                           : booking.status == 'cancelled' ? 'screen.d353a99eb4556847' : ''}"/>
+                                                           : booking.status == 'confirmed' ? 'screen.fe00b67b6dd1143f'
+                                                           : booking.status == 'checked_in' ? 'screen.17c05c08a9ac3e5a'
+                                                           : booking.status == 'checked_out' ? 'screen.cbe2b33735c6335c'
+                                                           : booking.status == 'completed' ? 'screen.22a970d2e5b1cc23'
+                                                           : booking.status == 'cancelled' ? 'screen.d353a99eb4556847' : ''}"/>
 
                     <div class="booking-detail-heading">
                         <div>
@@ -51,8 +52,8 @@
                                 <c:choose>
                                     <c:when test="${not empty booking.bookingDate}">
                                         <time datetime="${booking.bookingDate}">${booking.bookingDate.format(dateTimeFormat)}</time>
-                                    </c:when>
-                                    <c:otherwise>—</c:otherwise>
+                                        </c:when>
+                                        <c:otherwise>—</c:otherwise>
                                 </c:choose>
                             </p>
                         </div>
@@ -73,11 +74,11 @@
                             </span>
 
                             <c:if test="${sessionScope.loggedUser.role eq 'staff'}">
-                            <a class="btn btn-primary"
-                               href="${pageContext.request.contextPath}/counter-payment?bookingId=${booking.id}">
-                                <ui:text key="screen.feb1966292f16b45"/>
-                            </a>
-                        </c:if>
+                                <a class="btn btn-primary"
+                                   href="${pageContext.request.contextPath}/counter-payment?bookingId=${booking.id}">
+                                    <ui:text key="screen.feb1966292f16b45"/>
+                                </a>
+                            </c:if>
                         </div>
                     </c:if>
 
@@ -128,106 +129,111 @@
                     </c:if>
                     <c:if test="${empty offlineCreator and not booking.onlineDepositPolicy and booking.status eq 'confirmed'
                                   and sessionScope.loggedUser.role eq 'staff'}">
-                        <a class="btn btn-primary mb-3"
-                           href="<c:url value='/counter-payment?bookingId=${booking.id}'/>">Xếp phòng và nhận phòng</a>
+                          <a class="btn btn-primary mb-3"
+                             href="<c:url value='/counter-payment?bookingId=${booking.id}'/>">Xếp phòng và nhận phòng</a>
+                    </c:if>
+                    <c:if test="${empty offlineCreator and not booking.onlineDepositPolicy and booking.status eq 'checked_in'
+                                  and sessionScope.loggedUser.role eq 'staff'}">
+                          <a class="btn btn-outline-primary mb-3"
+                             href="<c:url value='/counter-payment?bookingId=${booking.id}'/>#online-arrivals">Ghi nhận khách đến bổ sung</a>
                     </c:if>
                     <c:if test="${not empty nextStatuses}">
-                    <div class="card mb-4">
-                        <div class="card-header">
-                            <strong><ui:text key="screen.d275eb2a59741cbf"/></strong>
-                        </div>
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <strong><ui:text key="screen.d275eb2a59741cbf"/></strong>
+                            </div>
 
-                        <div class="card-body">
-                                    <p class="small text-muted mb-3"><ui:text key="booking.detail.status.hint"/></p>
-                                    <form id="booking-status-form" action="${pageContext.request.contextPath}/booking-management"
-                                          method="post"
-                                          class="row g-3 align-items-end">
+                            <div class="card-body">
+                                <p class="small text-muted mb-3"><ui:text key="booking.detail.status.hint"/></p>
+                                <form id="booking-status-form" action="${pageContext.request.contextPath}/booking-management"
+                                      method="post"
+                                      class="row g-3 align-items-end">
 
-                                        <input type="hidden"
-                                               name="csrfToken"
-                                               value="${sessionScope.csrfToken}">
+                                    <input type="hidden"
+                                           name="csrfToken"
+                                           value="${sessionScope.csrfToken}">
 
-                                        <input type="hidden"
-                                               name="action"
-                                               value="update-status">
+                                    <input type="hidden"
+                                           name="action"
+                                           value="update-status">
 
-                                        <input type="hidden"
-                                               name="booking-id"
-                                               value="${booking.id}">
+                                    <input type="hidden"
+                                           name="booking-id"
+                                           value="${booking.id}">
 
-                                        <div class="col-md-8">
-                                            <label for="status"
-                                                   class="form-label fw-semibold">
-                                                <ui:text key="screen.6355462edd94e4b2"/>
-                                            </label>
+                                    <div class="col-md-8">
+                                        <label for="status"
+                                               class="form-label fw-semibold">
+                                            <ui:text key="screen.6355462edd94e4b2"/>
+                                        </label>
 
-                                            <select id="status"
-                                                    name="status"
-                                                    class="form-select"
-                                                    required>
+                                        <select id="status"
+                                                name="status"
+                                                class="form-select"
+                                                required>
 
-                                                <option value="" selected disabled>
-                                                    ${requestScope.i18n['screen.b575d3e1b784356d']}
+                                            <option value="" selected disabled>
+                                                ${requestScope.i18n['screen.b575d3e1b784356d']}
+                                            </option>
+
+                                            <c:forEach var="status"
+                                                       items="${nextStatuses}">
+                                                <option value="${status}">
+                                                    <c:choose>
+                                                        <c:when test="${status == 'confirmed'}">
+                                                            ${requestScope.i18n['screen.fe00b67b6dd1143f']}
+                                                        </c:when>
+                                                        <c:when test="${status == 'cancelled'}">
+                                                            ${requestScope.i18n['screen.d353a99eb4556847']}
+                                                        </c:when>
+                                                        <c:when test="${status == 'checked_in'}">
+                                                            ${requestScope.i18n['screen.17c05c08a9ac3e5a']}
+                                                        </c:when>
+                                                        <c:when test="${status == 'checked_out'}">
+                                                            ${requestScope.i18n['screen.cbe2b33735c6335c']}
+                                                        </c:when>
+                                                        <c:when test="${status == 'completed'}">
+                                                            ${requestScope.i18n['screen.22a970d2e5b1cc23']}
+                                                        </c:when>
+                                                        <c:otherwise>
+                                                            <c:out value="${status}"/>
+                                                        </c:otherwise>
+                                                    </c:choose>
                                                 </option>
+                                            </c:forEach>
+                                        </select>
+                                    </div>
 
-                                                <c:forEach var="status"
-                                                           items="${nextStatuses}">
-                                                    <option value="${status}">
-                                                        <c:choose>
-                                                            <c:when test="${status == 'confirmed'}">
-                                                                ${requestScope.i18n['screen.fe00b67b6dd1143f']}
-                                                            </c:when>
-                                                            <c:when test="${status == 'cancelled'}">
-                                                                ${requestScope.i18n['screen.d353a99eb4556847']}
-                                                            </c:when>
-                                                            <c:when test="${status == 'checked_in'}">
-                                                                ${requestScope.i18n['screen.17c05c08a9ac3e5a']}
-                                                            </c:when>
-                                                            <c:when test="${status == 'checked_out'}">
-                                                                ${requestScope.i18n['screen.cbe2b33735c6335c']}
-                                                            </c:when>
-                                                            <c:when test="${status == 'completed'}">
-                                                                ${requestScope.i18n['screen.22a970d2e5b1cc23']}
-                                                            </c:when>
-                                                            <c:otherwise>
-                                                                <c:out value="${status}"/>
-                                                            </c:otherwise>
-                                                        </c:choose>
-                                                    </option>
-                                                </c:forEach>
-                                            </select>
+                                    <div class="col-md-4">
+                                        <button type="submit"
+                                                class="btn btn-primary w-100">
+                                            <ui:text key="screen.3030ddce9921f3f9"/>
+                                        </button>
+                                    </div>
+                                </form>
+
+                                <dialog class="booking-status-dialog" id="booking-status-dialog"
+                                        aria-labelledby="booking-dialog-title" aria-describedby="booking-dialog-description">
+                                    <div class="booking-dialog-content">
+                                        <h2 id="booking-dialog-title"><ui:text key="booking.detail.confirm.title"/></h2>
+                                        <p id="booking-dialog-description"><ui:text key="booking.detail.confirm.description"/></p>
+                                        <div class="booking-dialog-transition">
+                                            <span id="booking-dialog-current"></span>
+                                            <span aria-hidden="true">&rarr;</span>
+                                            <strong id="booking-dialog-next"></strong>
                                         </div>
-
-                                        <div class="col-md-4">
-                                            <button type="submit"
-                                                    class="btn btn-primary w-100">
-                                                <ui:text key="screen.3030ddce9921f3f9"/>
+                                        <div class="booking-dialog-actions">
+                                            <button type="button" class="btn btn-outline-secondary" id="booking-dialog-back" autofocus>
+                                                <ui:text key="booking.detail.confirm.back"/>
+                                            </button>
+                                            <button type="button" class="btn btn-primary" id="booking-dialog-submit">
+                                                <ui:text key="booking.detail.confirm.submit"/>
                                             </button>
                                         </div>
-                                    </form>
-
-                                    <dialog class="booking-status-dialog" id="booking-status-dialog"
-                                            aria-labelledby="booking-dialog-title" aria-describedby="booking-dialog-description">
-                                        <div class="booking-dialog-content">
-                                            <h2 id="booking-dialog-title"><ui:text key="booking.detail.confirm.title"/></h2>
-                                            <p id="booking-dialog-description"><ui:text key="booking.detail.confirm.description"/></p>
-                                            <div class="booking-dialog-transition">
-                                                <span id="booking-dialog-current"></span>
-                                                <span aria-hidden="true">&rarr;</span>
-                                                <strong id="booking-dialog-next"></strong>
-                                            </div>
-                                            <div class="booking-dialog-actions">
-                                                <button type="button" class="btn btn-outline-secondary" id="booking-dialog-back" autofocus>
-                                                    <ui:text key="booking.detail.confirm.back"/>
-                                                </button>
-                                                <button type="button" class="btn btn-primary" id="booking-dialog-submit">
-                                                    <ui:text key="booking.detail.confirm.submit"/>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </dialog>
+                                    </div>
+                                </dialog>
+                            </div>
                         </div>
-                    </div>
                     </c:if>
 
                     <section class="card booking-data-card mb-4" aria-labelledby="stay-heading">
@@ -270,6 +276,8 @@
                                                         <time datetime="${detail.checkOutDate}">${detail.checkOutDate.format(dateFormat)}</time>
                                                     </td>
                                                     <td class="text-center">
+                                                        <c:set var="arrival" value="${operations.onlineArrivalRooms[detail.id]}"/>
+                                                        <c:if test="${not empty arrival}"><span class="small">Đã đặt: </span></c:if>
                                                         <c:choose>
                                                             <c:when test="${not empty detail.bookedAdults}">
                                                                 ${detail.bookedAdults} <ui:text key="room.selection.adultUnit"/>
@@ -278,6 +286,11 @@
                                                             <c:when test="${not booking.offline}"><ui:text key="room.booking.party.unknown"/></c:when>
                                                             <c:otherwise>${detail.guestCount}</c:otherwise>
                                                         </c:choose>
+                                                        <c:if test="${not empty arrival}">
+                                                            <div class="small mt-1">
+                                                                Đã đến: <strong><c:out value="${arrival.arrived}" default="Chưa có số liệu theo phòng"/></strong>
+                                                            </div>
+                                                        </c:if>
                                                     </td>
                                                     <td class="text-end">
                                                         <span class="booking-money">
@@ -356,16 +369,16 @@
                                         <tbody>
                                             <c:forEach var="payment" items="${payments}">
                                                 <c:set var="paymentTone" value="${payment.paymentStatus == 'paid' ? 'success'
-                                                       : payment.paymentStatus == 'pending' ? 'warning'
-                                                       : payment.paymentStatus == 'failed' ? 'danger' : 'neutral'}"/>
+                                                                                  : payment.paymentStatus == 'pending' ? 'warning'
+                                                                                  : payment.paymentStatus == 'failed' ? 'danger' : 'neutral'}"/>
                                                 <tr>
                                                     <th scope="row" class="booking-table-id">#${payment.id}</th>
                                                     <td>
                                                         <c:choose>
                                                             <c:when test="${not empty payment.paymentDate}">
                                                                 <time datetime="${payment.paymentDate}">${payment.paymentDate.format(dateTimeFormat)}</time>
-                                                            </c:when>
-                                                            <c:otherwise>—</c:otherwise>
+                                                                </c:when>
+                                                                <c:otherwise>—</c:otherwise>
                                                         </c:choose>
                                                     </td>
                                                     <td class="text-end">
@@ -491,8 +504,8 @@
                                     <c:choose>
                                         <c:when test="${not empty booking.bookingDate}">
                                             <time datetime="${booking.bookingDate}">${booking.bookingDate.format(dateTimeFormat)}</time>
-                                        </c:when>
-                                        <c:otherwise>—</c:otherwise>
+                                            </c:when>
+                                            <c:otherwise>—</c:otherwise>
                                     </c:choose>
                                 </div>
 
@@ -510,8 +523,8 @@
                                         <c:choose>
                                             <c:when test="${not empty booking.cancellationDate}">
                                                 <time datetime="${booking.cancellationDate}">${booking.cancellationDate.format(dateTimeFormat)}</time>
-                                            </c:when>
-                                            <c:otherwise>—</c:otherwise>
+                                                </c:when>
+                                                <c:otherwise>—</c:otherwise>
                                         </c:choose>
                                     </div>
 

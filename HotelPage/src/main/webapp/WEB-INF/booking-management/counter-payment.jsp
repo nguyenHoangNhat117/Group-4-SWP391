@@ -21,7 +21,8 @@
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/luxe-ui.css">
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/offline-booking.css?v=stable-1">
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/offline-counter.css?v=rooms-2">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/offline-counter.css?v=rooms-3">
+        <link rel="stylesheet" href="<c:url value='/assets/css/online-arrivals.css?v=1'/>">
     </head><body class="offline-booking-page management-page counter-payment-page"><div class="body-wrapper">
             <%@include file="/WEB-INF/include/header.jsp"%>
             <main class="ob-page">
@@ -193,6 +194,9 @@
                         <p>Tiền phòng theo lịch đã chốt được giữ nguyên, không tự giảm hoặc hoàn tiền cho những đêm chưa ở. Nhân viên cần thông báo cho khách trước khi thu tiền.</p>
                     </details>
                 </section>
+                <c:if test="${summary.legacyOnline and empty activeQr}">
+                    <%@include file="online-arrivals.jspf"%>
+                </c:if>
                 <c:if test="${not empty activeQr}">
                     <section class="ob-panel">
                         <h2>Đang đối soát QR</h2>
@@ -217,7 +221,7 @@
                                     <input type="hidden" name="action" value="promotion">
                                     <input class="ob-input" name="promotionCode" maxlength="50" value="${fn:escapeXml(summary.promotionCode)}"><button type="submit" class="ob-button ob-primary"><ui:text key="offline.promotion"/></button></form></section></c:if>
                                 <c:if test="${summary.status eq 'confirmed'}">
-                            <section class="ob-panel">
+                            <section class="ob-panel ${not summary.offline and not summary.canPay ? 'oc-checkin-full' : ''}">
                                 <h2>Nhận phòng</h2>
                                 <c:choose>
                                     <c:when test="${not empty operations.checkInError}">
@@ -229,55 +233,68 @@
                                             <input type="hidden" name="paymentKey" value="${paymentKey}">
                                             <input type="hidden" name="action" value="check_in">
                                             <c:set var="hasUnassignedSlot" value="${false}"/>
-                                            <fieldset>
+                                            <fieldset class="${summary.offline ? '' : 'oc-checkin-rooms'}">
                                                 <legend class="fs-6">Chọn đủ ${fn:length(operations.checkIn.slots)} phòng</legend>
                                                 <c:forEach items="${operations.checkIn.slots}" var="slot" varStatus="line">
-                                                    <c:choose>
-                                                        <c:when test="${slot.retained}">
-                                                            <input type="hidden" name="room-${slot.id}" value="${slot.assigned}" data-assigned-room>
-                                                            <p>${line.count}. <c:out value="${slot.typeName}"/> · Giữ phòng #${slot.assigned}</p>
-                                                        </c:when>
-                                                        <c:otherwise>
-                                                            <c:set var="hasUnassignedSlot" value="${true}"/>
-                                                            <label>
-                                                                ${line.count}. <c:out value="${slot.typeName}"/>
-                                                                <c:if test="${not empty slot.bookedAdults}">
-                                                                    · ${slot.bookedAdults} <ui:text key="room.selection.adultUnit"/>
-                                                                    · ${slot.bookedChildren} <ui:text key="room.selection.childUnit"/>
-                                                                </c:if>
-                                                                <select class="ob-input" name="room-${slot.id}" required
-                                                                        data-assigned-room data-auto-room="${operations.checkIn.suggested[slot.id]}">
-                                                                    <option value="">Chọn phòng</option>
-                                                                    <c:forEach items="${slot.options}" var="roomNumber">
-                                                                        <option value="${roomNumber}" ${slot.provisional and operations.checkIn.suggested[slot.id] == roomNumber ? 'selected' : ''}>Phòng #${roomNumber}</option>
-                                                                    </c:forEach>
-                                                                </select>
+                                                    <div class="${summary.offline ? '' : 'oc-checkin-room'}">
+                                                        <c:choose>
+                                                            <c:when test="${slot.retained}">
+                                                                <input type="hidden" name="room-${slot.id}" value="${slot.assigned}" data-assigned-room>
+                                                                <p class="mb-1"><strong><c:out value="${slot.typeName}"/></strong> · Giữ phòng #${slot.assigned}</p>
+                                                                    </c:when>
+                                                                    <c:otherwise>
+                                                                        <c:set var="hasUnassignedSlot" value="${true}"/>
+                                                                <label for="assign-room-${slot.id}">
+                                                                    <span><strong><c:out value="${slot.typeName}"/></strong> · Chọn phòng</span>
+                                                                    <select class="ob-input" id="assign-room-${slot.id}" name="room-${slot.id}" required
+                                                                            data-assigned-room data-auto-room="${operations.checkIn.suggested[slot.id]}">
+                                                                        <option value="">Chọn phòng</option>
+                                                                        <c:forEach items="${slot.options}" var="roomNumber">
+                                                                            <option value="${roomNumber}" ${slot.provisional and operations.checkIn.suggested[slot.id] == roomNumber ? 'selected' : ''}>Phòng #${roomNumber}</option>
+                                                                        </c:forEach>
+                                                                    </select>
+                                                                </label>
+                                                            </c:otherwise>
+                                                        </c:choose>
+                                                        <c:if test="${summary.offline}">
+                                                            <c:set var="stayRoom" value="${operations.offlineRoomGuests[slot.id]}"/>
+                                                            <label>Số khách thực tế ở phòng ${line.count}, gồm cả trẻ em
+                                                                <input class="ob-input" type="number" name="guests-${slot.id}" min="1"
+                                                                       max="${stayRoom.capacity}" value="${stayRoom.plannedGuests}" required>
                                                             </label>
-                                                        </c:otherwise>
-                                                    </c:choose>
-                                                    <c:if test="${summary.offline}">
-                                                        <c:set var="stayRoom" value="${operations.offlineRoomGuests[slot.id]}"/>
-                                                        <label>Số khách thực tế ở phòng ${line.count}, gồm cả trẻ em
-                                                            <input class="ob-input" type="number" name="guests-${slot.id}" min="1"
-                                                                   max="${stayRoom.capacity}" value="${stayRoom.plannedGuests}" required>
-                                                        </label>
-                                                        <label class="oc-check">
-                                                            <input type="checkbox" name="adultPresent-${slot.id}" value="yes" required>
-                                                            Đã đối chiếu giấy tờ và xác nhận có người từ đủ 18 tuổi ở phòng này
-                                                        </label>
-                                                    </c:if>
+                                                            <label class="oc-check">
+                                                                <input type="checkbox" name="adultPresent-${slot.id}" value="yes" required>
+                                                                Đã đối chiếu giấy tờ và xác nhận có người từ đủ 18 tuổi ở phòng này
+                                                            </label>
+                                                        </c:if>
+                                                        <c:if test="${not summary.offline}">
+                                                            <div class="oc-checkin-count">
+                                                                <p class="ob-note mb-2">
+                                                                    Đã đặt <strong>${slot.guests} khách</strong>
+                                                                    <c:if test="${not empty slot.bookedAdults}">
+                                                                        · ${slot.bookedAdults} người lớn · ${slot.bookedChildren} trẻ em
+                                                                    </c:if>
+                                                                </p>
+                                                                <label for="checkin-arrived-${slot.id}">Khách đã đến
+                                                                    <input class="ob-input" id="checkin-arrived-${slot.id}" type="number"
+                                                                           name="arrived-${slot.id}" min="0" max="${slot.arrivalLimit}"
+                                                                           value="${slot.guests}" step="1" required data-check-in-guests>
+                                                                </label>
+                                                            </div>
+                                                        </c:if>
+                                                    </div>
                                                 </c:forEach>
                                             </fieldset>
                                             <c:if test="${hasUnassignedSlot}">
                                                 <button type="button" class="ob-button ob-secondary" data-auto-assign hidden>Tự gán</button>
                                             </c:if>
-                                            <p class="ob-note" role="status" data-assignment-message></p>
+                                            <p class="ob-note oc-assignment-message" role="status" data-assignment-message></p>
                                             <c:if test="${not summary.offline}">
-                                                <label>Số khách thực tế
-                                                    <input class="ob-input" type="number" name="actualGuests" min="1"
-                                                           max="${operations.checkIn.capacity lt 1000 ? operations.checkIn.capacity : 1000}"
-                                                           value="${operations.checkIn.guests}" required>
-                                                </label>
+                                                <p class="ob-note oc-checkin-total">
+                                                    <strong><output data-check-in-total aria-live="polite">${operations.checkIn.guests}</output>
+                                                        / ${operations.checkIn.guests}</strong> khách đã đến
+                                                    <span>Nhập 0 nếu phòng đó chưa có khách đến.</span>
+                                                </p>
                                             </c:if>
                                             <label class="oc-check">
                                                 <input type="checkbox" name="identityVerified" value="yes" required> Đã đối chiếu giấy tờ
@@ -344,5 +361,5 @@
                                 </tbody></table></div></details>
                     <a class="ob-button ob-secondary" href="${pageContext.request.contextPath}/offline-booking"><ui:text key="offline.newBooking"/></a>
             </main><%@include file="/WEB-INF/include/footer.jsp"%></div>
-        <script defer src="${pageContext.request.contextPath}/assets/js/offline-counter.js?v=check-in-1"></script>
+        <script defer src="${pageContext.request.contextPath}/assets/js/offline-counter.js?v=check-in-2"></script>
     </body></html>

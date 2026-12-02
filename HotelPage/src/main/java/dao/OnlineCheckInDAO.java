@@ -86,9 +86,25 @@ public final class OnlineCheckInDAO {
             return retained;
         }
 
-        public Integer getBookedAdults() { return bookedAdults; }
-        public Integer getBookedChildren() { return bookedChildren; }
-        public boolean isProvisional() { return provisional; }
+        public int getGuests() {
+            return guests;
+        }
+
+        public int getArrivalLimit() {
+            return OnlineStayArrivals.roomLimit(guests, capacity, childCapacity, bookedChildren == null ? 0 : bookedChildren);
+        }
+
+        public Integer getBookedAdults() {
+            return bookedAdults;
+        }
+
+        public Integer getBookedChildren() {
+            return bookedChildren;
+        }
+
+        public boolean isProvisional() {
+            return provisional;
+        }
 
         private boolean fitsParty(int maxAdults, int maxChildren) {
             return bookedAdults == null ? guests <= maxAdults
@@ -130,10 +146,21 @@ public final class OnlineCheckInDAO {
                 "capacity", checkInCapacity(party, adultCapacity, childCapacity));
     }
 
-    static void assignRooms(Connection c, int bookingId, int actualGuests, Map<String, String[]> form)
-            throws SQLException {
+    static Map<Integer, Integer> assignRooms(Connection c, int bookingId, Map<String, String[]> form,
+            Integer offlineGuests) throws SQLException {
         LocalDate today = ReportPeriod.today();
         List<Slot> slots = loadSlots(c, bookingId, today);
+        Map<Integer, Integer> onlineCounts = new LinkedHashMap<>();
+        if (offlineGuests == null) {
+            for (Slot slot : slots) {
+                onlineCounts.put(slot.id, OnlineStayArrivals.guestCount(form.get(OnlineStayArrivals.ARRIVED_PREFIX + slot.id)));
+            }
+            if (form.keySet().stream().filter(name -> name.startsWith(OnlineStayArrivals.ARRIVED_PREFIX)).count() != slots.size()) {
+                throw new IllegalArgumentException("Nhập số khách cho đúng các phòng trong đơn.");
+            }
+        }
+        int actualGuests = offlineGuests == null
+                ? onlineCounts.values().stream().mapToInt(Integer::intValue).sum() : offlineGuests;
         if (actualGuests < 1 || actualGuests > 1000) {
             throw new IllegalArgumentException("Số khách thực tế không hợp lệ hoặc vượt sức chứa.");
         }
@@ -180,8 +207,18 @@ public final class OnlineCheckInDAO {
                     if (!rows.next() || !slot.fitsParty(rows.getInt(1), rows.getInt(2))) {
                         throw new IllegalArgumentException(ROOM_CHANGED);
                     }
-                    adultCapacity += rows.getInt(1);
-                    childCapacity += rows.getInt(2);
+                    int adults = rows.getInt(1);
+                    int children = rows.getInt(2);
+                    if (offlineGuests == null) {
+                        int limit = OnlineStayArrivals.roomLimit(slot.guests, adults, children,
+                                slot.bookedChildren == null ? 0 : slot.bookedChildren);
+                        if (onlineCounts.get(slot.id) > limit) {
+                            throw new IllegalArgumentException("Phòng #" + assignments.get(slot.id)
+                                    + " chỉ được ghi nhận tối đa " + limit + " khách.");
+                        }
+                    }
+                    adultCapacity += adults;
+                    childCapacity += children;
                 }
             }
         }
@@ -209,6 +246,8 @@ public final class OnlineCheckInDAO {
                 throw new IllegalArgumentException("Phòng đã chọn cần giữ cho đơn khác. Vui lòng chọn phòng khác.");
             }
         }
+        onlineCounts.values().removeIf(count -> count == 0);
+        return onlineCounts;
     }
 
     private static int checkInCapacity(BookedParty party, int adultCapacity, int childCapacity) {
@@ -227,6 +266,7 @@ public final class OnlineCheckInDAO {
     }
 
     private static final class BookedParty {
+
         private final int guests;
         private final int children;
 

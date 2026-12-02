@@ -1,3 +1,4 @@
+<%@ page pageEncoding="UTF-8" %>
 <section id="booking-actions" class="card mb-4">
     <div class="card-body">
         <c:if test="${not empty operationMessage}">
@@ -24,14 +25,14 @@
                     <c:param name="view" value="qr"/>
                     <c:param name="orderCode" value="${activeQr.OrderCode}"/>
                 </c:url>
-                <p>?ang ??i so·t QR</p>
+                <p><ui:text key="counter.online.qrPending"/></p>
                 <a class="btn btn-primary" href="${resumeQrUrl}"><ui:text key="counter.online.resumeQr"/></a>
             </c:when>
             <c:otherwise>
                 <div class="d-flex gap-2 flex-wrap">
                     <c:if test="${booking.status eq 'confirmed' and sessionScope.loggedUser.role eq 'staff'}">
                         <a class="btn btn-primary"
-                           href="<c:url value='/counter-payment?bookingId=${booking.id}'/>">X?p phÚng v‡ nh?n phÚng</a>
+                           href="<c:url value='/counter-payment?bookingId=${booking.id}'/>">X·∫øp ph√≤ng v√† nh·∫≠n ph√≤ng</a>
                     </c:if>
                     <c:if test="${booking.status eq 'confirmed' or booking.status eq 'pending'}">
                         <form method="post" action="<c:url value='/booking-management'/>">
@@ -71,6 +72,8 @@
                         </form>
                     </details>
                 </c:if>
+
+                <%@include file="online-arrivals.jspf"%>
 
                 <c:if test="${summary.status eq 'checked_in' and summary.remaining le 0}">
                     <form class="oc-form" method="post" action="<c:url value='/counter-payment'/>" data-online-checkout>

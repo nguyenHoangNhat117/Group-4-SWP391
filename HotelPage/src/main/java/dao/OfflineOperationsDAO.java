@@ -202,20 +202,20 @@ public class OfflineOperationsDAO extends DBContext {
         });
     }
 
-    public void checkIn(int id, int staff, String key, boolean identityVerified, int actualGuests,
+    public void checkIn(int id, int staff, String key, boolean identityVerified,
             Map<String, String[]> requestedRooms) throws SQLException {
         String token = requestKey(key);
         try {
-            checkInTransaction(id, staff, token, identityVerified, actualGuests, requestedRooms);
+            checkInTransaction(id, staff, token, identityVerified, requestedRooms);
         } catch (SQLException ex) {
             if (ex.getErrorCode() != 1205) {
                 throw ex;
             }
-            checkInTransaction(id, staff, token, identityVerified, actualGuests, requestedRooms);
+            checkInTransaction(id, staff, token, identityVerified, requestedRooms);
         }
     }
 
-    private void checkInTransaction(int id, int staff, String token, boolean identityVerified, int actualGuests,
+    private void checkInTransaction(int id, int staff, String token, boolean identityVerified,
             Map<String, String[]> requestedRooms) throws SQLException {
         transaction(c -> {
             require(money(c, "SELECT COUNT_BIG(*) FROM [User] WITH(HOLDLOCK) "
@@ -252,18 +252,18 @@ public class OfflineOperationsDAO extends DBContext {
             require(money(c, "SELECT COUNT_BIG(*) FROM CounterQrCheckout WITH(HOLDLOCK) WHERE BookingID=? "
                     + "AND (Active=1 OR State='review')", id).signum() == 0,
                     "Đang đối soát QR. Kiểm tra kết quả trước khi nhận phòng.");
-            Map<Integer, Integer> guestsByRoom = Collections.emptyMap();
-            int guests = actualGuests;
+            require(OfflineChildStayDAO.hasActualRoomGuestCount(c),
+                    "Cơ sở dữ liệu chưa có cột lưu số khách từng phòng. Báo quản trị viên cập nhật trước khi nhận phòng.");
+            Map<Integer, Integer> guestsByRoom;
             if (offline) {
-                require(OfflineChildStayDAO.hasActualRoomGuestCount(c),
-                        "Cơ sở dữ liệu chưa có cột lưu số khách từng phòng. Báo quản trị viên cập nhật trước khi nhận phòng.");
                 guestsByRoom = OfflineChildStayDAO.arrivalGuestsByRoom(c, id, requestedRooms);
-                guests = guestsByRoom.values().stream().mapToInt(Integer::intValue).sum();
+                OnlineCheckInDAO.assignRooms(c, id, requestedRooms,
+                        guestsByRoom.values().stream().mapToInt(Integer::intValue).sum());
+            } else {
+                guestsByRoom = OnlineCheckInDAO.assignRooms(c, id, requestedRooms, null);
             }
-            OnlineCheckInDAO.assignRooms(c, id, guests, requestedRooms);
-            if (offline) {
-                OfflineChildStayDAO.saveArrivalGuests(c, id, guestsByRoom);
-            }
+            int guests = guestsByRoom.values().stream().mapToInt(Integer::intValue).sum();
+            OfflineChildStayDAO.saveArrivalGuests(c, id, guestsByRoom);
             require(execute(c, "UPDATE Booking SET Status='checked_in',ActualCheckInAt=SYSUTCDATETIME(),"
                     + "IdentityVerifiedBy=?,ActualGuestCount=? WHERE BookingID=? AND Status='confirmed'",
                     staff, guests, id) == 1, "Trạng thái đơn vừa thay đổi. Vui lòng mở lại đơn.");
@@ -282,9 +282,9 @@ public class OfflineOperationsDAO extends DBContext {
         transaction(c -> {
             actor(c, staff);
             List<Map<String, Object>> bookings = rows(c,
-                    "SELECT Status,ActualGuestCount FROM Booking WITH(UPDLOCK,HOLDLOCK) "
-                    + "WHERE BookingID=? AND CreatedByUserID IS NOT NULL", id);
-            require(!bookings.isEmpty(), "Không tìm thấy đơn đặt phòng tại quầy.");
+                    "SELECT Status,ActualGuestCount,CreatedByUserID FROM Booking WITH(UPDLOCK,HOLDLOCK) "
+                    + "WHERE BookingID=?", id);
+            require(!bookings.isEmpty(), "Không tìm thấy đơn đặt phòng.");
             if (already(c, id, staff, token, "update_arrived_guests")) {
                 return null;
             }
@@ -293,6 +293,18 @@ public class OfflineOperationsDAO extends DBContext {
             require(identityVerified, "Cần đối chiếu giấy tờ của khách trước khi cập nhật.");
             require(OfflineChildStayDAO.hasActualRoomGuestCount(c),
                     "Cơ sở dữ liệu chưa có cột lưu số khách từng phòng.");
+
+            if (booking.get("CreatedByUserID") == null) {
+                require(money(c, "SELECT COUNT_BIG(*) FROM CounterQrCheckout WITH(HOLDLOCK) WHERE BookingID=? "
+                        + "AND (Active=1 OR State='review')", id).signum() == 0,
+                        "QR đang chờ hoặc cần đối soát.");
+                OnlineStayArrivals arrivals = OnlineStayArrivals.load(c, id, (Integer) booking.get("ActualGuestCount"));
+                Map<Integer, Integer> changes = arrivals.changes(form);
+                if (!changes.isEmpty()) {
+                    saveArrivedGuests(c, id, staff, token, arrivals.totalAfter(changes), changes, arrivals.roomNumbers());
+                }
+                return null;
+            }
 
             Map<Integer, Map<String, Object>> rooms = OfflineChildStayDAO.roomGuests(c, id, true);
             Map<Integer, Integer> changes = new LinkedHashMap<>();
@@ -330,77 +342,101 @@ public class OfflineOperationsDAO extends DBContext {
                 return null;
             }
 
-            OfflineChildStayDAO.saveArrivalGuests(c, id, changes);
-            require(execute(c, "UPDATE Booking SET ActualGuestCount=? WHERE BookingID=? AND Status='checked_in'",
-                    total, id) == 1, "Trạng thái đơn vừa thay đổi. Vui lòng mở lại đơn.");
-            StringBuilder note = new StringBuilder("Tổng số khách đã đến: ").append(total).append(".");
-            for (Map.Entry<Integer, Integer> change : changes.entrySet()) {
-                String roomNote = " Phòng #" + rooms.get(change.getKey()).get("roomNumber")
-                        + ": " + change.getValue() + " khách.";
-                if (note.length() + roomNote.length() > 496) {
-                    note.append(" …");
-                    break;
-                }
-                note.append(roomNote);
-            }
-            event(c, id, staff, token, "update_arrived_guests", note.toString(), BigDecimal.ZERO);
+            Map<Integer, Object> roomNumbers = new LinkedHashMap<>();
+            rooms.forEach((detailId, room) -> roomNumbers.put(detailId, room.get("roomNumber")));
+            saveArrivedGuests(c, id, staff, token, total, changes, roomNumbers);
             return null;
         });
     }
 
-    /** Extends every room on an in-house booking and collects the added room charge atomically. */
-    public BigDecimal extendStay(int id,int staff,String key,LocalDate newCheckout,String method,String reference) throws SQLException {
-        final String token=requestKey(key), ref=reference(method,reference);
-        require(newCheckout!=null,"Chọn ngày trả phòng mới.");
+    private static void saveArrivedGuests(Connection c, int id, int staff, String token,
+            int total, Map<Integer, Integer> changes, Map<Integer, ?> roomNumbers) throws SQLException {
+        OfflineChildStayDAO.saveArrivalGuests(c, id, changes);
+        require(execute(c, "UPDATE Booking SET ActualGuestCount=? WHERE BookingID=? AND Status='checked_in'",
+                total, id) == 1, "Trạng thái đơn vừa thay đổi. Vui lòng mở lại đơn.");
+        StringBuilder note = new StringBuilder("Tổng số khách đã đến: ").append(total).append(".");
+        for (Map.Entry<Integer, Integer> change : changes.entrySet()) {
+            String roomNote = " Phòng #" + roomNumbers.get(change.getKey())
+                    + ": " + change.getValue() + " khách.";
+            if (note.length() + roomNote.length() > 496) {
+                note.append(" …");
+                break;
+            }
+            note.append(roomNote);
+        }
+        event(c, id, staff, token, "update_arrived_guests", note.toString(), BigDecimal.ZERO);
+    }
+
+    /**
+     * Extends every room on an in-house booking and collects the added room
+     * charge atomically.
+     */
+    public BigDecimal extendStay(int id, int staff, String key, LocalDate newCheckout, String method, String reference) throws SQLException {
+        final String token = requestKey(key), ref = reference(method, reference);
+        require(newCheckout != null, "Chọn ngày trả phòng mới.");
         return transaction(c -> {
-            actor(c,staff); BookingRow b=booking(c,id,true);
-            if(already(c,id,staff,token,"stay_extension")) {
-                try(PreparedStatement ps=c.prepareStatement("SELECT Amount FROM OfflineBookingEvent WHERE RequestKey=?")) {
-                    ps.setString(1,token);
-                    try(ResultSet rs=ps.executeQuery()) { return rs.next()?rs.getBigDecimal(1):BigDecimal.ZERO; }
+            actor(c, staff);
+            BookingRow b = booking(c, id, true);
+            if (already(c, id, staff, token, "stay_extension")) {
+                try (PreparedStatement ps = c.prepareStatement("SELECT Amount FROM OfflineBookingEvent WHERE RequestKey=?")) {
+                    ps.setString(1, token);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        return rs.next() ? rs.getBigDecimal(1) : BigDecimal.ZERO;
+                    }
                 }
             }
-            require("checked_in".equals(b.status),"Chỉ có thể gia hạn booking khách đã nhận phòng.");
-            requireSettledPayments(c,id);
+            require("checked_in".equals(b.status), "Chỉ có thể gia hạn booking khách đã nhận phòng.");
+            requireSettledPayments(c, id);
 
-            LocalDate oldCheckout=null;
-            BigDecimal nightlyTotal=BigDecimal.ZERO;
-            int roomCount=0;
-            try(PreparedStatement ps=c.prepareStatement("SELECT d.RoomNumber,d.CheckOutDate,d.PricePerNight FROM BookingDetail d WITH(UPDLOCK,HOLDLOCK) WHERE d.BookingID=? ORDER BY d.RoomNumber")) {
-                ps.setInt(1,id);
-                try(ResultSet rs=ps.executeQuery()) { while(rs.next()) {
-                    LocalDate checkout=rs.getObject("CheckOutDate",LocalDate.class);
-                    require(checkout!=null,"Lịch lưu trú không hợp lệ.");
-                    if(oldCheckout==null) oldCheckout=checkout;
-                    require(oldCheckout.equals(checkout),"Các phòng có ngày trả khác nhau; không thể gia hạn cùng lúc.");
-                    nightlyTotal=nightlyTotal.add(rs.getBigDecimal("PricePerNight")); roomCount++;
-                }}
+            LocalDate oldCheckout = null;
+            BigDecimal nightlyTotal = BigDecimal.ZERO;
+            int roomCount = 0;
+            try (PreparedStatement ps = c.prepareStatement("SELECT d.RoomNumber,d.CheckOutDate,d.PricePerNight FROM BookingDetail d WITH(UPDLOCK,HOLDLOCK) WHERE d.BookingID=? ORDER BY d.RoomNumber")) {
+                ps.setInt(1, id);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        LocalDate checkout = rs.getObject("CheckOutDate", LocalDate.class);
+                        require(checkout != null, "Lịch lưu trú không hợp lệ.");
+                        if (oldCheckout == null) {
+                            oldCheckout = checkout;
+                        }
+                        require(oldCheckout.equals(checkout), "Các phòng có ngày trả khác nhau; không thể gia hạn cùng lúc.");
+                        nightlyTotal = nightlyTotal.add(rs.getBigDecimal("PricePerNight"));
+                        roomCount++;
+                    }
+                }
             }
-            require(roomCount>0 && oldCheckout!=null,"Booking không có phòng để gia hạn.");
+            require(roomCount > 0 && oldCheckout != null, "Booking không có phòng để gia hạn.");
             require(!newCheckout.isBefore(oldCheckout.plusDays(1)) && !newCheckout.isAfter(oldCheckout.plusDays(365)),
                     "Ngày trả mới phải thêm từ 1 đến 365 đêm.");
 
             // Keep the existing room assignment. Reject the extension if any other active booking overlaps it.
-            String conflictSql="SELECT COUNT_BIG(*) FROM BookingDetail d WITH(UPDLOCK,HOLDLOCK) "
-                    +"JOIN Booking other WITH(UPDLOCK,HOLDLOCK) ON other.BookingID=d.BookingID "
-                    +"WHERE d.RoomNumber IN (SELECT RoomNumber FROM BookingDetail WHERE BookingID=?) "
-                    +"AND other.BookingID<>? AND (other.Status IN ('checked_in','confirmed') OR "
-                    +"(other.Status='pending' AND other.HoldExpiresAt>SYSUTCDATETIME())) "
-                    +"AND d.CheckInDate<? AND d.CheckOutDate>?";
-            try(PreparedStatement ps=c.prepareStatement(conflictSql)) {
-                ps.setInt(1,id); ps.setInt(2,id); ps.setObject(3,newCheckout); ps.setObject(4,oldCheckout);
-                try(ResultSet rs=ps.executeQuery()) { rs.next(); require(rs.getLong(1)==0,"Phòng đã được đặt trong khoảng ngày gia hạn. Vui lòng chọn ngày khác hoặc đổi phòng."); }
+            String conflictSql = "SELECT COUNT_BIG(*) FROM BookingDetail d WITH(UPDLOCK,HOLDLOCK) "
+                    + "JOIN Booking other WITH(UPDLOCK,HOLDLOCK) ON other.BookingID=d.BookingID "
+                    + "WHERE d.RoomNumber IN (SELECT RoomNumber FROM BookingDetail WHERE BookingID=?) "
+                    + "AND other.BookingID<>? AND (other.Status IN ('checked_in','confirmed') OR "
+                    + "(other.Status='pending' AND other.HoldExpiresAt>SYSUTCDATETIME())) "
+                    + "AND d.CheckInDate<? AND d.CheckOutDate>?";
+            try (PreparedStatement ps = c.prepareStatement(conflictSql)) {
+                ps.setInt(1, id);
+                ps.setInt(2, id);
+                ps.setObject(3, newCheckout);
+                ps.setObject(4, oldCheckout);
+                try (ResultSet rs = ps.executeQuery()) {
+                    rs.next();
+                    require(rs.getLong(1) == 0, "Phòng đã được đặt trong khoảng ngày gia hạn. Vui lòng chọn ngày khác hoặc đổi phòng.");
+                }
             }
-            long addedNights=java.time.temporal.ChronoUnit.DAYS.between(oldCheckout,newCheckout);
-            BigDecimal amount=nightlyTotal.multiply(BigDecimal.valueOf(addedNights));
-            require(amount.signum()>0 && amount.stripTrailingZeros().scale()<=0,"Không tính được số tiền gia hạn hợp lệ.");
-            require(amount.compareTo(new BigDecimal("1000000000"))<=0,"Tiền gia hạn vượt giới hạn cho phép.");
-            int updated=execute(c,"UPDATE BookingDetail SET CheckOutDate=? WHERE BookingID=? AND CheckOutDate=?",newCheckout,id,oldCheckout);
-            require(updated==roomCount,"Lịch booking đã thay đổi. Tải lại trang và thử lại.");
-            execute(c,"UPDATE Booking SET TotalPrice=TotalPrice+? WHERE BookingID=?",amount,id);
-            execute(c,"INSERT Payment(BookingID,PaymentDate,Amount,PaymentMethod,PaymentStatus,TransactionCode,DiscountAmount,CollectedByUserID,CounterRequestKey,CounterReference) VALUES(?,SYSDATETIME(),?,?,'paid',?,0,?,?,?)",
-                    id,amount,method,"EXTEND-"+token,staff,token,ref);
-            event(c,id,staff,token,"stay_extension","Gia hạn đến "+newCheckout+" ("+addedNights+" đêm), thu bằng "+method,amount);
+            long addedNights = java.time.temporal.ChronoUnit.DAYS.between(oldCheckout, newCheckout);
+            BigDecimal amount = nightlyTotal.multiply(BigDecimal.valueOf(addedNights));
+            require(amount.signum() > 0 && amount.stripTrailingZeros().scale() <= 0, "Không tính được số tiền gia hạn hợp lệ.");
+            require(amount.compareTo(new BigDecimal("1000000000")) <= 0, "Tiền gia hạn vượt giới hạn cho phép.");
+            int updated = execute(c, "UPDATE BookingDetail SET CheckOutDate=? WHERE BookingID=? AND CheckOutDate=?", newCheckout, id, oldCheckout);
+            require(updated == roomCount, "Lịch booking đã thay đổi. Tải lại trang và thử lại.");
+            execute(c, "UPDATE Booking SET TotalPrice=TotalPrice+? WHERE BookingID=?", amount, id);
+            execute(c, "INSERT Payment(BookingID,PaymentDate,Amount,PaymentMethod,PaymentStatus,TransactionCode,DiscountAmount,CollectedByUserID,CounterRequestKey,CounterReference) VALUES(?,SYSDATETIME(),?,?,'paid',?,0,?,?,?)",
+                    id, amount, method, "EXTEND-" + token, staff, token, ref);
+            event(c, id, staff, token, "stay_extension", "Gia hạn đến " + newCheckout + " (" + addedNights + " đêm), thu bằng " + method, amount);
             return amount;
         });
     }
@@ -654,6 +690,19 @@ public class OfflineOperationsDAO extends DBContext {
                     data.put("canUpdateArrivals", hasActualCounts && allAssigned && canEditRoom
                             && "checked_in".equals(booking.get("Status")));
                     data.put("offlineRoomGuests", rooms);
+                } else if (List.of("checked_in", "checked_out", "completed").contains(booking.get("Status"))) {
+                    boolean hasActualCounts = OfflineChildStayDAO.hasActualRoomGuestCount(c);
+                    data.put("onlineArrivalCountsUnavailable", !hasActualCounts);
+                    if (hasActualCounts) {
+                        OnlineStayArrivals arrivals = OnlineStayArrivals.load(c, id, (Integer) booking.get("ActualGuestCount"));
+                        data.put("onlineArrivalRooms", arrivals.roomViews());
+                        data.put("onlineArrivalTotal", arrivals.recordedTotal());
+                        data.put("onlineArrivalBookedTotal", arrivals.bookedTotal());
+                        data.put("onlineArrivalMissing", arrivals.missingGuests());
+                        data.put("onlineArrivalNeedsBaseline", arrivals.needsBaseline());
+                        data.put("onlineArrivalCanUpdate", arrivals.canUpdate());
+                        data.put("onlineArrivalOverLimit", arrivals.hasRecordedOverLimit());
+                    }
                 }
                 if ("confirmed".equals(booking.get("Status"))) {
                     try {

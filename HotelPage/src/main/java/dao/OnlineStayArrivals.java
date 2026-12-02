@@ -1,0 +1,189 @@
+package dao;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+final class OnlineStayArrivals {
+
+    private static final int MAX_GUESTS = 1000;
+    static final String ARRIVED_PREFIX = "arrived-";
+
+    private final List<Room> rooms;
+    private final Integer previousTotal;
+    private final boolean needsBaseline;
+
+    OnlineStayArrivals(List<Room> rooms, Integer previousTotal) {
+        this.rooms = List.copyOf(rooms);
+        this.previousTotal = previousTotal;
+        boolean hasRoomCounts = rooms.stream().anyMatch(room -> room.savedCount != null);
+        this.needsBaseline = !hasRoomCounts && (rooms.size() != 1 || previousTotal == null);
+    }
+
+    static OnlineStayArrivals load(Connection c, int bookingId, Integer previousTotal) throws SQLException {
+        String sql = "SELECT d.BookingDetailID,r.RoomNumber,d.ActualGuestCount,t.Capacity,"
+                + "d.BookedChildren,t.MaxChildren,d.GuestCount FROM BookingDetail d "
+                + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber AND d.IsProvisionalRoom=0 "
+                + "LEFT JOIN RoomType t ON t.RoomTypeID=r.RoomTypeID "
+                + "WHERE d.BookingID=? ORDER BY d.BookingDetailID";
+        List<Room> rooms = new ArrayList<>();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, bookingId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int booked = rs.getInt("GuestCount");
+                    rooms.add(new Room(rs.getInt("BookingDetailID"), rs.getObject("RoomNumber", Integer.class),
+                            roomLimit(booked, rs.getInt("Capacity"), rs.getInt("MaxChildren"), rs.getInt("BookedChildren")),
+                            booked, rs.getObject("ActualGuestCount", Integer.class)));
+                }
+            }
+        }
+        return new OnlineStayArrivals(rooms, previousTotal);
+    }
+
+    Integer recordedTotal() {
+        return previousTotal;
+    }
+
+    static int roomLimit(int bookedGuests, int adultCapacity, int childCapacity, int bookedChildren) {
+        int capacity = adultCapacity + Math.min(bookedChildren, childCapacity);
+        return Math.min(MAX_GUESTS, Math.min(bookedGuests, capacity));
+    }
+
+    static int guestCount(String[] values) {
+        return Arrays.equals(values, new String[]{"0"}) ? 0 : OfflineChildStayDAO.guestCount(values);
+    }
+
+    int bookedTotal() {
+        return rooms.stream().mapToInt(room -> room.booked).sum();
+    }
+
+    Integer missingGuests() {
+        if (needsBaseline) {
+            return previousTotal == null ? null : Math.max(0, bookedTotal() - previousTotal);
+        }
+        return rooms.stream().mapToInt(room -> Math.max(0, room.booked - currentCount(room))).sum();
+    }
+
+    boolean needsBaseline() {
+        return needsBaseline;
+    }
+
+    boolean hasRecordedOverLimit() {
+        if (rooms.isEmpty() || rooms.stream().anyMatch(room -> room.number == null)) {
+            return false;
+        }
+        if (previousTotal != null && previousTotal > rooms.stream().mapToInt(room -> room.limit).sum()) {
+            return true;
+        }
+        return !needsBaseline && rooms.stream().anyMatch(room -> currentCount(room) > room.limit);
+    }
+
+    boolean canUpdate() {
+        return !rooms.isEmpty() && rooms.stream().allMatch(room -> room.number != null && room.limit > 0)
+                && !hasRecordedOverLimit()
+                && (needsBaseline || rooms.stream().anyMatch(room -> currentCount(room) < room.limit));
+    }
+
+    Map<Integer, Map<String, Object>> roomViews() {
+        Map<Integer, Map<String, Object>> views = new LinkedHashMap<>();
+        for (Room room : rooms) {
+            Map<String, Object> view = new LinkedHashMap<>();
+            view.put("id", room.id);
+            view.put("number", room.number);
+            view.put("limit", room.limit);
+            view.put("booked", room.booked);
+            view.put("arrived", needsBaseline ? null : currentCount(room));
+            views.put(room.id, view);
+        }
+        return views;
+    }
+
+    Map<Integer, Integer> roomNumbers() {
+        Map<Integer, Integer> numbers = new LinkedHashMap<>();
+        for (Room room : rooms) {
+            numbers.put(room.id, room.number);
+        }
+        return numbers;
+    }
+
+    Map<Integer, Integer> changes(Map<String, String[]> form) {
+        boolean baselineSubmitted = Arrays.equals(form.get("arrivals-baseline"), new String[]{"yes"});
+        if (baselineSubmitted != needsBaseline) {
+            throw new IllegalArgumentException("Số khách vừa thay đổi. Tải lại đơn trước khi cập nhật.");
+        }
+        if (!canUpdate()) {
+            throw new IllegalArgumentException("Không thể cập nhật khách. Kiểm tra phòng đã xếp và số khách đã đặt.");
+        }
+        Map<Integer, Integer> changes = new LinkedHashMap<>();
+        int submitted = 0;
+        for (Room room : rooms) {
+            String[] values = form.get(ARRIVED_PREFIX + room.id);
+            if (values == null) {
+                if (needsBaseline) {
+                    throw new IllegalArgumentException("Nhập số khách đã đến cho tất cả các phòng.");
+                }
+                continue;
+            }
+            submitted++;
+            int count = guestCount(values);
+            int current = currentCount(room);
+            if (count < current) {
+                throw new IllegalArgumentException("Số khách phòng #" + room.number + " thấp hơn số đã ghi nhận. Tải lại đơn.");
+            }
+            if (count != current) {
+                if (count > room.limit) {
+                    throw new IllegalArgumentException("Phòng #" + room.number + " chỉ được ghi nhận tối đa " + room.limit + " khách.");
+                }
+                // Phòng có 0 khách giữ NULL, vì ràng buộc hiện tại chỉ cho lưu số dương.
+                changes.put(room.id, count);
+            }
+        }
+        if (submitted == 0 || form.keySet().stream().filter(name -> name.startsWith(ARRIVED_PREFIX)).count() != submitted) {
+            throw new IllegalArgumentException("Thông tin khách chưa khớp với các phòng trong đơn. Vui lòng mở lại đơn.");
+        }
+        int total = totalAfter(changes);
+        if (total < 1 || total > MAX_GUESTS) {
+            throw new IllegalArgumentException("Tổng khách thực tế phải từ 1 đến 1000.");
+        }
+        if (previousTotal != null && total < previousTotal) {
+            throw new IllegalArgumentException("Tổng số khách hiện tại phải ít nhất bằng số đã ghi nhận: " + previousTotal + ".");
+        }
+        return changes;
+    }
+
+    int totalAfter(Map<Integer, Integer> changes) {
+        return rooms.stream().mapToInt(room -> changes.getOrDefault(room.id, currentCount(room))).sum();
+    }
+
+    private int currentCount(Room room) {
+        if (room.savedCount != null) {
+            return room.savedCount;
+        }
+        // Đơn một phòng có thể lấy số khách từ lần nhận phòng, không cần nhập lại.
+        return rooms.size() == 1 && previousTotal != null ? previousTotal : 0;
+    }
+
+    static final class Room {
+
+        private final int id;
+        private final Integer number;
+        private final int limit;
+        private final int booked;
+        private final Integer savedCount;
+
+        Room(int id, Integer number, int limit, int booked, Integer savedCount) {
+            this.id = id;
+            this.number = number;
+            this.limit = limit;
+            this.booked = booked;
+            this.savedCount = savedCount;
+        }
+    }
+}
