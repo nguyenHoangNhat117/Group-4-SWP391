@@ -292,6 +292,7 @@ public class BookingDAO extends DBContext {
     }
 
     public static final class SelectionConflict extends Exception {
+
         private final String reason;
         private final String roomName;
         private final int available;
@@ -302,9 +303,17 @@ public class BookingDAO extends DBContext {
             this.available = available;
         }
 
-        public String getReason() { return reason; }
-        public String getRoomName() { return roomName; }
-        public int getAvailable() { return available; }
+        public String getReason() {
+            return reason;
+        }
+
+        public String getRoomName() {
+            return roomName;
+        }
+
+        public int getAvailable() {
+            return available;
+        }
     }
 
     public int confirmOnlineSelection(int customerId, OnlineBookingDraft draft, int percent,
@@ -1074,7 +1083,7 @@ public class BookingDAO extends DBContext {
         }
     }
 
-    private static void creditRefund(Connection conn, int bookingId, int customerId, BigDecimal amount) throws SQLException {
+    static void creditRefund(Connection conn, int bookingId, int customerId, BigDecimal amount) throws SQLException {
         // Legacy installations still require Wallet.UserID (NOT NULL).
         // CustomerID and UserID are different keys: resolve UserID from Customer.
         boolean legacyUserIdColumn;
@@ -1432,8 +1441,7 @@ public class BookingDAO extends DBContext {
                 + "ON returned.DiscountID=d.DiscountID;";
         try (Connection conn = getConnection()) {
             conn.setAutoCommit(false);
-            try (PreparedStatement expire = conn.prepareStatement(sql);
-                    PreparedStatement release = conn.prepareStatement(releaseVouchers)) {
+            try (PreparedStatement expire = conn.prepareStatement(sql); PreparedStatement release = conn.prepareStatement(releaseVouchers)) {
                 int expired = expire.executeUpdate();
                 release.executeUpdate();
                 conn.commit();

@@ -70,6 +70,8 @@ Với HotelDB đang dùng, chạy [migration giữ phòng online](HotelPage/src/
 
 Với HotelDB đã cài, chọn database đó trong SSMS rồi chạy [migration xóa bảng thông số phòng](HotelPage/src/main/resources/db/drop_room_type_specifications.sql). Bản cài mới từ `NewDB.sql` đã bỏ bảng này.
 
+Trước khi triển khai UC65, chạy [migration đối soát thanh toán online](HotelPage/src/main/resources/db/online_payos_reconciliation.sql) trên database ứng dụng sau khi nhập schema gốc hoặc khi nâng cấp. Migration bổ sung dữ liệu đối soát cho các giao dịch payOS của khách hàng và có thể chạy lại.
+
 ## 3. Main Components
 
 - Controller: Handle HTTP requests and application flow

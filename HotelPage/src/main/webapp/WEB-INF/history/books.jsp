@@ -86,6 +86,21 @@
             <!-- MESSAGES                                          -->
             <!-- ================================================= -->
 
+            <c:choose>
+                <c:when test="${onlinePaymentNotice == 'payment-success'}">
+                    <div class="alert alert-success text-center" role="status"><ui:text key="room.qr.state.paid"/></div>
+                </c:when>
+                <c:when test="${onlinePaymentNotice == 'payment-refunded'}">
+                    <div class="alert alert-info text-center" role="status"><ui:text key="room.qr.state.refunded"/></div>
+                </c:when>
+                <c:when test="${onlinePaymentNotice == 'payment-returned-checking'}">
+                    <div class="alert alert-info text-center" role="status"><ui:text key="room.qr.state.checking"/></div>
+                </c:when>
+                <c:when test="${onlinePaymentNotice == 'payment-cancelled'}">
+                    <div class="alert alert-warning text-center" role="status"><ui:text key="room.qr.state.cancelled"/></div>
+                </c:when>
+            </c:choose>
+
             <c:if test="${param.message == 'review-unavailable'}">
                 <div class="alert alert-warning text-center"><ui:text key="screen.649d935afa6545db"/></div>
             </c:if>

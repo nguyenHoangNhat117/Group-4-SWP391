@@ -148,6 +148,10 @@ public class HistoryServlet extends HttpServlet {
         switch (view) {
 
             case "bookings":
+                synchronized (session) {
+                    request.setAttribute("onlinePaymentNotice", session.getAttribute("onlinePaymentNotice"));
+                    session.removeAttribute("onlinePaymentNotice");
+                }
                 showBookingHistory(
                         request,
                         response,
