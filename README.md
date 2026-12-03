@@ -58,6 +58,12 @@ Với HotelDB đã cài từ bản cũ, chạy [migration giới hạn phòng](H
 
 Với HotelDB chưa có trạng thái tiện nghi, chạy [migration tiện nghi](HotelPage/src/main/resources/db/amenity_status.sql) trước khi triển khai trang quản lý tiện nghi.
 
+Trước khi triển khai chức năng quản lý phòng, chạy [migration quản lý phòng](HotelPage/src/main/resources/db/room_management.sql) trên HotelDB sau migration tiện nghi. Migration tạo danh mục 5 tầng, cho phép đổi số phòng và giữ liên kết với đặt phòng và lịch sử dịch vụ. Migration giữ tầng đã gán. Nếu bản dữ liệu chưa có cột tầng và có đúng một phòng Presidential Suite, migration gán phòng đó vào tầng 5. Admin có thể dùng bộ lọc **Chưa gán tầng** để tìm và gán tầng thực tế cho các phòng còn lại.
+
+Để sửa hàng loạt số phòng sai tầng, chạy [script chuẩn hóa số phòng](HotelPage/src/main/resources/db/normalize_room_numbers.sql) sau migration quản lý phòng. Giữ `@Apply = 0` để xem bảng số cũ và số mới. Đặt `@Apply = 1` rồi chạy lại để áp dụng. Script ưu tiên số trống nhỏ nhất trên tầng đã gán và liệt kê riêng các phòng chưa gán tầng.
+
+Để chỉnh số tầng và giới hạn phòng trên trang admin, chạy [migration cấu hình tầng](HotelPage/src/main/resources/db/configurable_room_floors.sql) sau `room_management.sql`. Vào **Quản lý phòng → Cấu hình tầng và số phòng** để chọn từ 1 đến 9 tầng và đặt giới hạn từng tầng. Tổng sức chứa bằng tổng các giới hạn. Nếu có tầng 5, tầng này dành riêng cho một phòng Presidential Suite.
+
 Với HotelDB đã cài, sau khi triển khai bản bỏ mô tả tiện nghi, chọn database của ứng dụng trong SSMS rồi chạy [migration xóa cột mô tả tiện nghi](HotelPage/src/main/resources/db/drop_amenity_description.sql).
 
 Với HotelDB đang dùng, chạy [migration giữ phòng online](HotelPage/src/main/resources/db/online_room_reservations.sql) trước khi triển khai bản có giữ phòng theo số phòng và lưu người lớn, trẻ em theo từng phòng.

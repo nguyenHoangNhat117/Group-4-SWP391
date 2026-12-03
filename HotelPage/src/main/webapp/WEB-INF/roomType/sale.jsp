@@ -30,7 +30,7 @@
                 <button type="submit" class="btn btn-primary">
                     <ui:text key="${roomType.active ? 'room.admin.sale.stop' : 'room.admin.sale.resume'}"/>
                 </button>
-                <a href="${pageContext.request.contextPath}/room-type" class="btn btn-secondary">
+                <a href="${pageContext.request.contextPath}/room" class="btn btn-secondary">
                     <ui:text key="screen.1ea442a134b2a184"/>
                 </a>
             </form>

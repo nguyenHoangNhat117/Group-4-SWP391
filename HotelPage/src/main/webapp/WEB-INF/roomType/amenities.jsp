@@ -18,7 +18,7 @@
     <div class="body-wrapper">
         <%@ include file="../include/header.jsp" %>
         <main class="room-types-page">
-            <a class="room-types-back" href="<c:url value='/room-type'/>">&larr; <ui:text key="room.type.back"/></a>
+            <a class="room-types-back" href="<c:url value='/room'/>">&larr; <ui:text key="room.admin.back"/></a>
             <div class="amenity-heading">
                 <h1><ui:text key="room.amenity.manage"/></h1>
                 <c:choose>

@@ -1,0 +1,56 @@
+.room-create .room-edit-summary > span:first-child {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+}
+
+.room-create-grid {
+    display: grid;
+    align-items: start;
+    gap: 18px;
+}
+
+.room-create-fields { align-items: start; }
+.room-create-fields > div { min-width: 0; }
+
+.room-create-capacity {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.room-create-capacity li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 6px 12px;
+    padding: 9px 11px;
+    border: 1px solid var(--room-edit-border);
+    border-radius: 8px;
+    background: #fbfcf8;
+}
+
+.room-create-floor {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    font-size: .88rem;
+}
+
+.room-create-floor small,
+.room-create-floor-count { color: var(--room-edit-muted); font-size: .78rem; }
+.room-create-floor-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.room-create-floor-count strong { color: var(--room-edit-ink); font-size: .93rem; }
+
+.room-create-capacity meter { grid-column: 1 / -1; width: 100%; height: 5px; }
+.room-create-capacity meter::-webkit-meter-bar { border: 0; border-radius: 8px; background: #e8ebe0; }
+.room-create-capacity meter::-webkit-meter-optimum-value { border-radius: 8px; background: #53826b; }
+.room-create-capacity meter::-moz-meter-bar { border-radius: 8px; background: #53826b; }
+.room-create-capacity .is-full { background: #f5f3ee; }
+
+@media (min-width: 900px) {
+    .room-create-grid { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+    .room-create-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; }
+}

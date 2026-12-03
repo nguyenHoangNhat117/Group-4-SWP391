@@ -22,6 +22,66 @@ public class AmenityDAO extends DBContext {
         return listAmenities("SELECT AmenityID,Name,IsActive FROM Amenity ORDER BY Name,AmenityID", null);
     }
 
+    public List<Amenity> getAmenitiesByRoomNumber(int roomNumber) throws SQLException {
+        String sql = "SELECT a.AmenityID,a.Name,a.IsActive FROM Room r CROSS JOIN Amenity a "
+                + "LEFT JOIN RoomTypeAmenity t ON t.RoomTypeID=r.RoomTypeID AND t.AmenityID=a.AmenityID "
+                + "LEFT JOIN RoomAmenityOverride o ON o.RoomNumber=r.RoomNumber AND o.AmenityID=a.AmenityID "
+                + "WHERE r.RoomNumber=? AND a.IsActive=1 "
+                + "AND (o.Included=1 OR (o.Included IS NULL AND t.AmenityID IS NOT NULL)) "
+                + "ORDER BY a.Name,a.AmenityID";
+        return listAmenities(sql, roomNumber);
+    }
+
+    static boolean updateRoomAmenities(Connection conn, int roomNumber, int roomTypeId, Set<Integer> selected)
+            throws SQLException {
+        String sql = "SELECT a.AmenityID,t.AmenityID AS DefaultAmenity,o.Included "
+                + "FROM Amenity a WITH (HOLDLOCK) "
+                + "LEFT JOIN RoomTypeAmenity t ON t.AmenityID=a.AmenityID AND t.RoomTypeID=? "
+                + "LEFT JOIN RoomAmenityOverride o ON o.AmenityID=a.AmenityID AND o.RoomNumber=? "
+                + "WHERE a.IsActive=1";
+        Map<Integer, Boolean> changes = new HashMap<>();
+        Set<Integer> valid = new LinkedHashSet<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, roomTypeId);
+            ps.setInt(2, roomNumber);
+            try (ResultSet rows = ps.executeQuery()) {
+                while (rows.next()) {
+                    int id = rows.getInt("AmenityID");
+                    valid.add(id);
+                    boolean inherited = rows.getObject("DefaultAmenity") != null;
+                    Boolean override = rows.getObject("Included", Boolean.class);
+                    boolean currentlyIncluded = override == null ? inherited : override;
+                    boolean requested = selected.contains(id);
+                    if (currentlyIncluded != requested) {
+                        changes.put(id, requested == inherited ? null : requested);
+                    }
+                }
+            }
+        }
+        if (!valid.containsAll(selected)) {
+            return false;
+        }
+        try (PreparedStatement delete = conn.prepareStatement(
+                    "DELETE FROM RoomAmenityOverride WHERE RoomNumber=? AND AmenityID=?");
+                PreparedStatement insert = conn.prepareStatement(
+                    "INSERT INTO RoomAmenityOverride(RoomNumber,AmenityID,Included) VALUES(?,?,?)")) {
+            for (Map.Entry<Integer, Boolean> change : changes.entrySet()) {
+                delete.setInt(1, roomNumber);
+                delete.setInt(2, change.getKey());
+                delete.addBatch();
+                if (change.getValue() != null) {
+                    insert.setInt(1, roomNumber);
+                    insert.setInt(2, change.getKey());
+                    insert.setBoolean(3, change.getValue());
+                    insert.addBatch();
+                }
+            }
+            delete.executeBatch();
+            insert.executeBatch();
+        }
+        return true;
+    }
+
     public List<Amenity> getSelectableAmenities(int roomTypeId) throws SQLException {
         return listAmenities("SELECT a.AmenityID,a.Name,a.IsActive FROM Amenity a WHERE a.IsActive=1 OR EXISTS ("
                 + "SELECT 1 FROM RoomTypeAmenity rta WHERE rta.AmenityID=a.AmenityID AND rta.RoomTypeID=?) "

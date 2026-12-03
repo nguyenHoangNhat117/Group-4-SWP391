@@ -53,7 +53,7 @@
                                 <ui:text key="screen.85a39ab345d672ff"/>
                             </button>
 
-                            <a href="${pageContext.request.contextPath}/room-type"
+                            <a href="${pageContext.request.contextPath}/room"
                                class="btn btn-secondary btn-lg px-5 py-2 rounded-3">
                                 <ui:text key="screen.1ea442a134b2a184"/>
                             </a>

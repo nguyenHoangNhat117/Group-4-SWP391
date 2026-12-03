@@ -54,7 +54,7 @@ body header.luxe-shared-header{position:sticky;top:0;z-index:1030;background:rgb
 body header.luxe-shared-header.is-scrolled{background:rgba(251,248,243,.92)!important;border-bottom-color:var(--lx-line);box-shadow:0 10px 30px -14px rgba(60,42,24,.22)}
 body header.luxe-shared-header hr{display:none}
 body header.luxe-shared-header nav{min-height:78px;transition:min-height .3s var(--lx-ease),padding .3s var(--lx-ease)}
-body header.luxe-shared-header.is-scrolled nav{min-height:64px;padding-block:8px}
+:where(html:not(.room-admin-page)) body header.luxe-shared-header.is-scrolled nav{min-height:64px;padding-block:8px}
 body header.luxe-shared-header #nav-heading a{font-family:var(--lx-serif);font-weight:700;font-size:1.55rem;letter-spacing:.01em;color:var(--lx-ink);display:inline-flex;align-items:center;gap:.55rem}
 body header.luxe-shared-header #nav-heading a::before{content:'';width:11px;height:11px;border-radius:3px;background:var(--lx-grad);transform:rotate(45deg);box-shadow:0 0 0 4px rgba(178,154,123,.2);transition:transform .5s var(--lx-ease)}
 body header.luxe-shared-header #nav-heading a:hover::before{transform:rotate(225deg)}
