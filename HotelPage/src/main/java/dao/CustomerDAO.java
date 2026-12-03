@@ -154,6 +154,7 @@ public class CustomerDAO extends DBContext {
                 + "u.[Role], "
                 + "u.DisplayName, "
                 + "u.AccountStatus, "
+                + "CONVERT(char(16), CAST(u.AccountVersion AS binary(8)), 2) AS AccountVersion, "
                 + "u.CreatedAt "
                 + "FROM Customer c "
                 + "LEFT JOIN [User] u "
@@ -173,7 +174,9 @@ public class CustomerDAO extends DBContext {
 
                 if (rs.next()) {
 
-                    return mapCustomer(rs);
+                    Customer customer = mapCustomer(rs);
+                    customer.setAccountVersion(rs.getString("AccountVersion"));
+                    return customer;
                 }
             }
 
@@ -457,44 +460,22 @@ public class CustomerDAO extends DBContext {
      * Used by Staff/Admin Customer Management.
      * =========================================================
      */
-    public boolean updateAccountStatus(
-            int customerId,
-            String accountStatus) {
-
-        if (!isValidAccountStatus(
-                accountStatus)) {
-
-            return false;
+    public boolean updateAccountStatus(int customerId, String newStatus, String expectedVersion)
+            throws SQLException {
+        if (!isValidAccountStatus(newStatus) || expectedVersion == null
+                || !expectedVersion.matches("[0-9A-Fa-f]{16}")) {
+            throw new IllegalArgumentException("Invalid account status or version");
         }
-
-        String sql
-                = "UPDATE u "
-                + "SET u.AccountStatus = ? "
-                + "FROM [User] u "
-                + "JOIN Customer c "
-                + "ON c.UserID = u.UserID "
-                + "WHERE c.CustomerID = ? "
-                + "AND u.[Role] = 'customer'";
-
-        try (Connection conn = getConnection(); PreparedStatement ps
-                = conn.prepareStatement(sql)) {
-
-            ps.setString(
-                    1,
-                    accountStatus
-            );
-
-            ps.setInt(
-                    2,
-                    customerId
-            );
-
-            return ps.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-
-            e.printStackTrace();
-            return false;
+        String sql = "UPDATE u SET AccountStatus=? FROM [User] u "
+                + "JOIN Customer c ON c.UserID=u.UserID "
+                + "WHERE c.CustomerID=? AND u.[Role]='customer' "
+                + "AND u.AccountVersion=CONVERT(binary(8), ?, 2) AND u.AccountStatus<>?";
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, newStatus);
+            ps.setInt(2, customerId);
+            ps.setString(3, expectedVersion);
+            ps.setString(4, newStatus);
+            return ps.executeUpdate() == 1;
         }
     }
 

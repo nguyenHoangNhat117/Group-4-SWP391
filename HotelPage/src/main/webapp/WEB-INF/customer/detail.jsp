@@ -7,7 +7,7 @@
 
 <!DOCTYPE html>
 
-<html lang="vi">
+<html lang="vi" class="customer-detail-page">
 
     <head>
 
@@ -22,7 +22,7 @@
             rel="stylesheet">
 
         <link
-            href="<%= request.getContextPath()%>/assets/css/general.css"
+            href="<%= request.getContextPath()%>/assets/css/general.css?v=uc49-scroll"
             rel="stylesheet">
 
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-shared-shell.css" />
@@ -42,28 +42,6 @@
                 <!-- ========================================= -->
                 <!-- MESSAGES                                  -->
                 <!-- ========================================= -->
-
-                <c:if test="${param.message == 'status-updated'}">
-
-                    <div class="alert alert-success text-center">
-
-                        <ui:text key="screen.8e157b39a58b2875"/>
-
-                    </div>
-
-                </c:if>
-
-
-                <c:if test="${param.message == 'update-failed'}">
-
-                    <div class="alert alert-danger text-center">
-
-                        <ui:text key="screen.ca3960b905b70262"/>
-
-                    </div>
-
-                </c:if>
-
 
                 <c:if test="${param.message == 'info-updated'}">
                     <div class="alert alert-success text-center">
@@ -412,167 +390,71 @@
                             </div>
 
 
-                            <div class="col-md-6">
-
-
-                                <p>
-
-                                    <strong>
-                                        <ui:text key="screen.90cdddb9ee1882a6"/>
-                                    </strong>
-
-
-                                    <c:choose>
-
-
-                                        <c:when test="${customerDetail.user.id eq 0}"><span class="badge bg-secondary"><ui:text key="offline.noAccount"/></span></c:when>
-<c:when test="${customerDetail.user.accountStatus == 'active'}">
-
-                                            <span
-                                                class="badge bg-success">
-
-                                                <ui:text key="screen.92340695899bd2d8"/>
-
-                                            </span>
-
-                                        </c:when>
-
-
-                                        <c:when test="${customerDetail.user.accountStatus == 'locked'}">
-
-                                            <span
-                                                class="badge bg-danger">
-
-                                                <ui:text key="screen.a424e33d90931d1e"/>
-
-                                            </span>
-
-                                        </c:when>
-
-
-                                        <c:otherwise>
-
-                                            <span
-                                                class="badge bg-secondary">
-
-                                                <ui:text key="screen.ac7c949f1211b781"/>
-
-                                            </span>
-
-                                        </c:otherwise>
-
-
-                                    </c:choose>
-
-
-                                </p>
-
-
-                            </div>
-
-
                         </div>
 
-
-                        <hr class="my-4">
-
-
-                        <!-- ================================= -->
-                        <!-- CHANGE ACCOUNT STATUS             -->
-                        <!-- ================================= -->
-
-                        <c:if test="${customerDetail.user.id gt 0}"><h4 class="mb-3">
-
-                            <ui:text key="screen.9f00d170c98434c5"/>
-
-                        </h4>
-
-
-                        <form
-                            action="${pageContext.request.contextPath}/customers"
-                            method="post"
-                            class="row g-3">
-                            <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
-
-
-                            <input
-                                type="hidden"
-                                name="action"
-                                value="update-status">
-
-
-                            <input
-                                type="hidden"
-                                name="customer-id"
-                                value="${customerDetail.customerID}">
-
-
-                            <div class="col-md-8">
-
-
-                                <select
-                                    name="account-status"
-                                    class="form-select"
-                                    required>
-
-
-                                    <option
-                                        value="active"
-                                        ${customerDetail.user.accountStatus == 'active'
-                                          ? 'selected'
-                                          : ''}>
-
-                                        ${requestScope.i18n['screen.92340695899bd2d8']}
-
-                                    </option>
-
-
-                                    <option
-                                        value="locked"
-                                        ${customerDetail.user.accountStatus == 'locked'
-                                          ? 'selected'
-                                          : ''}>
-
-                                        ${requestScope.i18n['screen.a424e33d90931d1e']}
-
-                                    </option>
-
-
-                                    <option
-                                        value="inactive"
-                                        ${customerDetail.user.accountStatus == 'inactive'
-                                          ? 'selected'
-                                          : ''}>
-
-                                        ${requestScope.i18n['screen.ac7c949f1211b781']}
-
-                                    </option>
-
-
-                                </select>
-
-
-                            </div>
-
-
-                            <div class="col-md-4">
-
-
-                                <button
-                                    type="submit"
-                                    class="btn btn-primary w-100"
-                                    onclick="return confirm('Đổi trạng thái tài khoản khách hàng này?');">
-
-                                    <ui:text key="screen.3030ddce9921f3f9"/>
-
-                                </button>
-
-
-                            </div>
-
-
-                        </form></c:if>
-
+                        <section id="account-status" aria-labelledby="account-status-title" class="border rounded-3 p-3 p-md-4 mt-3">
+                            <h4 id="account-status-title"><ui:text key="customer.status.title"/></h4>
+                            <c:choose>
+                                <c:when test="${customerDetail.user.id eq 0}">
+                                    <span class="badge bg-secondary"><ui:text key="offline.noAccount"/></span>
+                                </c:when>
+                                <c:otherwise>
+                                    <c:set var="currentStatus" value="${customerDetail.user.accountStatus}"/>
+                                    <p><ui:text key="customer.status.current"/>
+                                        <span class="badge ${currentStatus eq 'active' ? 'bg-success' : currentStatus eq 'locked' ? 'bg-danger' : 'bg-secondary'}">
+                                            <ui:text key="customer.status.${currentStatus}"/>
+                                        </span>
+                                    </p>
+                                    <c:choose>
+                                        <c:when test="${param.message eq 'status-updated'}">
+                                            <p class="alert alert-success" role="status"><ui:text key="customer.status.updated"/>
+                                                <ui:text key="customer.status.${param.from}"/> → <ui:text key="customer.status.${param.to}"/>
+                                            </p>
+                                        </c:when>
+                                        <c:when test="${param.message eq 'status-conflict'}">
+                                            <p class="alert alert-warning" role="alert"><ui:text key="customer.status.conflict"/></p>
+                                        </c:when>
+                                        <c:when test="${param.message eq 'status-unchanged'}">
+                                            <p class="alert alert-info" role="status"><ui:text key="customer.status.unchanged"/></p>
+                                        </c:when>
+                                        <c:when test="${param.message eq 'update-failed'}">
+                                            <p class="alert alert-danger" role="alert"><ui:text key="screen.ca3960b905b70262"/></p>
+                                        </c:when>
+                                    </c:choose>
+                                    <form id="status-form" action="<c:url value='/customers'/>" method="post"
+                                          class="row g-2 align-items-end" data-current="${currentStatus}">
+                                        <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                                        <input type="hidden" name="action" value="update-status">
+                                        <input type="hidden" name="customer-id" value="${customerDetail.customerID}">
+                                        <input type="hidden" name="account-version" value="${customerDetail.accountVersion}">
+                                        <div class="col-md-7">
+                                            <label for="status-selection" class="form-label"><ui:text key="customer.status.target"/></label>
+                                            <select id="status-selection" name="account-status" class="form-select" required>
+                                                <c:forTokens var="status" items="active,locked,inactive" delims=",">
+                                                    <option value="${status}" ${status eq currentStatus ? 'selected' : ''}
+                                                            data-action="<c:out value="${requestScope.i18n['customer.status.action.' += status]}"/>"
+                                                            data-hint="<c:out value="${requestScope.i18n['customer.status.hint.' += status]}"/>"><c:out value="${requestScope.i18n['customer.status.' += status]}"/></option>
+                                                </c:forTokens>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-auto">
+                                            <button id="status-save" class="btn btn-primary" type="submit"><ui:text key="customer.status.save"/></button>
+                                        </div>
+                                    </form>
+                                    <dialog id="status-confirm" aria-labelledby="status-confirm-title" class="m-auto border-0 rounded-3 shadow p-4">
+                                        <h5 id="status-confirm-title"><ui:text key="customer.status.confirm"/></h5>
+                                        <p><ui:text key="customer.status.account"/> <strong><c:out value="${customerDetail.user.username}"/></strong>
+                                            · <c:out value="${customerDetail.lastName} ${customerDetail.firstName}"/></p>
+                                        <p><ui:text key="customer.status.${currentStatus}"/> → <strong id="status-target"></strong></p>
+                                        <p id="status-effect"></p>
+                                        <div class="d-flex justify-content-end gap-2">
+                                            <button type="button" autofocus class="btn btn-outline-secondary" id="status-cancel"><ui:text key="common.back"/></button>
+                                            <button type="submit" form="status-form" class="btn btn-primary" id="status-apply"></button>
+                                        </div>
+                                    </dialog>
+                                </c:otherwise>
+                            </c:choose>
+                        </section>
 
                         <hr class="my-4">
 
@@ -635,6 +517,7 @@
         </script>
 
 
+        <script src="<c:url value='/assets/js/customer-account-status.js'/>" defer></script>
     </body>
 
 </html>

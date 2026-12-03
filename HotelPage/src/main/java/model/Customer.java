@@ -2,6 +2,16 @@ package model;
 
 
 public class Customer {
+    private String accountVersion;
+
+    public String getAccountVersion() {
+        return accountVersion;
+    }
+
+    public void setAccountVersion(String accountVersion) {
+        this.accountVersion = accountVersion;
+    }
+
     private int customerID;      // Unique identifier for the customer
     private String firstName;   // Customer's first name
     private String lastName;    // Customer's last name
