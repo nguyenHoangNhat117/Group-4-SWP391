@@ -296,49 +296,219 @@ html.uc09-page {
     margin: 6px 0 0;
 }
 
-.oc-checkin-full {
+.oc-checkin-panel {
     grid-column: 1 / -1;
+}
+
+.oc-checkin-form {
+    --checkin-ink: #203e31;
+    --checkin-muted: #52635a;
+    --checkin-border: #dfe7df;
+    --checkin-soft: #f3f7f3;
+    gap: 1.25rem;
+}
+
+.oc-checkin-layout,
+.oc-checkin-contacts {
+    display: grid;
+    gap: .875rem;
+}
+
+.oc-checkin-section {
+    display: grid;
+    align-content: start;
+    gap: .875rem;
+    min-width: 0;
+    padding: clamp(.9rem, 2vw, 1.3rem);
+    border: 1px solid var(--checkin-border);
+    border-radius: 14px;
+    background: #fff;
+}
+
+.oc-checkin-section-header {
+    padding-bottom: .8rem;
+    border-bottom: 1px solid var(--checkin-border);
+}
+
+.oc-checkin-section h3,
+.oc-checkin-section h4 {
+    margin: 0;
+    color: var(--checkin-ink);
+    font-family: inherit;
+    font-weight: 700;
+}
+
+.oc-checkin-section h3 {
+    font-size: 1.05rem;
+}
+
+.oc-checkin-section h4 {
+    font-size: .875rem;
+}
+
+.oc-checkin-section-header p {
+    margin: .35rem 0 0;
+    color: var(--checkin-muted);
+    font-size: .875rem;
+}
+
+.oc-checkin-contact,
+.oc-checkin-room {
+    min-width: 0;
+    padding: .85rem;
+    border: 1px solid var(--checkin-border);
+    border-radius: 10px;
+    background: var(--checkin-soft);
+}
+
+.oc-checkin-contact dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .25rem .65rem;
+    margin: .6rem 0 0;
+    font-size: .875rem;
+}
+
+.oc-checkin-contact dt {
+    color: var(--checkin-muted);
+    font-weight: 500;
+}
+
+.oc-checkin-contact dd {
+    margin: 0;
+    color: var(--checkin-ink);
+    overflow-wrap: anywhere;
+}
+
+.oc-checkin-contact .oc-checkin-email {
+    grid-column: 1 / -1;
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    overflow-wrap: normal;
+}
+
+.oc-checkin-document {
+    display: grid;
+    align-items: end;
+    gap: .65rem 1rem;
+    padding: .85rem;
+    border-radius: 10px;
+    background: #f8f5ef;
+}
+
+.oc-checkin-form .oc-checkin-verify {
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--checkin-ink);
+}
+
+.oc-checkin-form .oc-checkin-verify input {
+    margin-top: 0;
+}
+
+.oc-checkin-exception {
+    color: var(--checkin-muted);
+    font-size: .875rem;
+}
+
+.oc-checkin-exception summary {
+    cursor: pointer;
+}
+
+.oc-checkin-exception p {
+    margin: .4rem 0 0;
+}
+
+.oc-checkin-form .oc-check input {
+    accent-color: #245940;
 }
 
 .oc-checkin-rooms {
     display: grid;
     gap: .75rem;
-    min-width: 0;
 }
 
 .oc-checkin-room {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(8rem, 12rem);
-    gap: .75rem 1rem;
+    gap: .65rem .85rem;
     align-items: end;
-    padding: .875rem;
-    border: 1px solid #e6dccf;
-    border-radius: .75rem;
-    background: #faf7f2;
 }
 
-.oc-checkin-count {
-    min-width: 0;
+.oc-checkin-room-header,
+.oc-checkin-room-adult {
+    grid-column: 1 / -1;
+}
+
+.oc-checkin-room-header .ob-note {
+    margin: .25rem 0 0;
+}
+
+.oc-checkin-retained {
+    margin: 0;
+    padding: .65rem .75rem;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--checkin-ink);
+    font-size: .875rem;
+}
+
+.oc-checkin-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .85rem;
+    padding: .9rem 1rem;
+    border-radius: 12px;
+    background: var(--checkin-soft);
+}
+
+.oc-checkin-footer .ob-primary {
+    margin-inline-start: auto;
 }
 
 .oc-checkin-total {
     margin: 0;
-    padding: .75rem .875rem;
-    background: #f6efe4;
-    border-radius: .75rem;
+    color: var(--checkin-ink);
+    font-size: .9rem;
 }
 
 .oc-checkin-total span {
     display: block;
-    margin-top: .25rem;
+    margin-top: .2rem;
+    color: var(--checkin-muted);
+    font-size: .8rem;
 }
 
 .oc-assignment-message:empty {
     display: none;
 }
 
-@media (max-width: 575px) {
+@media (min-width: 550px) {
+    .oc-checkin-document {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
     .oc-checkin-room {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(8rem, .7fr);
+    }
+}
+
+@media (min-width: 720px) {
+    .oc-checkin-contacts:has(> :nth-child(2)) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1080px) {
+    .oc-checkin-layout {
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 549px) {
+    .oc-checkin-footer .ob-primary {
+        width: 100%;
     }
 }

@@ -242,7 +242,8 @@ public class OfflineOperationsDAO extends DBContext {
                 return null;
             }
             require("confirmed".equals(status), "Chỉ nhận phòng cho đơn đã xác nhận.");
-            require(identityVerified, "Cần đối chiếu giấy tờ của khách trước khi nhận phòng.");
+            require(identityVerified, "Cần đối chiếu giấy tờ và thông tin khách trước khi nhận phòng.");
+            String documentType = checkInDocumentLabel(requestedRooms);
             if (offline) {
                 require(percent >= 1 && percent <= 100, "Chính sách tiền cọc chưa hợp lệ.");
                 BigDecimal minimum = total.multiply(BigDecimal.valueOf(percent))
@@ -267,13 +268,23 @@ public class OfflineOperationsDAO extends DBContext {
             require(execute(c, "UPDATE Booking SET Status='checked_in',ActualCheckInAt=SYSUTCDATETIME(),"
                     + "IdentityVerifiedBy=?,ActualGuestCount=? WHERE BookingID=? AND Status='confirmed'",
                     staff, guests, id) == 1, "Trạng thái đơn vừa thay đổi. Vui lòng mở lại đơn.");
-            String note = "Đã đối chiếu giấy tờ; số khách: " + guests;
+            String note = "Đã đối chiếu " + documentType + "; số khách: " + guests;
             if (offline) {
                 note += "; đã đối chiếu và xác nhận mỗi phòng có người từ đủ 18 tuổi.";
             }
             event(c, id, staff, token, "check_in", note, BigDecimal.ZERO);
             return null;
         });
+    }
+
+    private static String checkInDocumentLabel(Map<String, String[]> form) {
+        String[] values = form.get("documentType");
+        require(values != null && values.length == 1, "Chọn loại giấy tờ đã đối chiếu.");
+        switch (values[0]) {
+            case "cccd": return "CCCD";
+            case "passport": return "hộ chiếu";
+            default: throw new IllegalArgumentException("Chọn loại giấy tờ đã đối chiếu.");
+        }
     }
 
     public void updateArrivedGuests(int id, int staff, String key, boolean identityVerified,
@@ -625,6 +636,20 @@ public class OfflineOperationsDAO extends DBContext {
             event(c, id, staff, token, "clean", "Đã kiểm tra phòng sạch, sẵn sàng bàn giao.", BigDecimal.ZERO);
             return null;
         });
+    }
+
+    public Map<String, Object> checkInCustomer(int id) throws SQLException {
+        String sql = "SELECT NULLIF(TRIM(CONCAT(c.LastName,N' ',c.FirstName)),N'') AS CustomerName,"
+                + "NULLIF(TRIM(c.Phone),N'') AS CustomerPhone,NULLIF(TRIM(c.Email),N'') AS CustomerEmail,"
+                + "NULLIF(TRIM(b.ContactName),N'') AS ContactName,"
+                + "NULLIF(TRIM(b.ContactPhone),N'') AS ContactPhone,"
+                + "NULLIF(TRIM(b.ContactEmail),N'') AS ContactEmail "
+                + "FROM Booking b JOIN Customer c ON c.CustomerID=b.CustomerID "
+                + "WHERE b.BookingID=? AND b.Status='confirmed'";
+        try (Connection c = getConnection()) {
+            List<Map<String, Object>> customers = rows(c, sql, id);
+            return customers.isEmpty() ? Collections.emptyMap() : customers.get(0);
+        }
     }
 
     public Map<String, Object> operations(int id) throws SQLException {

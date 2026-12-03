@@ -73,7 +73,7 @@
                                 </strong>
                             </span>
 
-                            <c:if test="${sessionScope.loggedUser.role eq 'staff'}">
+                            <c:if test="${sessionScope.loggedUser.role eq 'staff' and booking.status ne 'confirmed' and booking.status ne 'checked_in'}">
                                 <a class="btn btn-primary"
                                    href="${pageContext.request.contextPath}/counter-payment?bookingId=${booking.id}">
                                     <ui:text key="screen.feb1966292f16b45"/>
@@ -124,18 +124,32 @@
                         </section>
                     </div>
 
+                    <c:if test="${sessionScope.loggedUser.role eq 'staff'}">
+                        <c:url var="counterBookingUrl" value="/counter-payment">
+                            <c:param name="bookingId" value="${booking.id}"/>
+                        </c:url>
+                        <c:choose>
+                            <c:when test="${booking.status eq 'confirmed'}">
+                                <a class="btn btn-primary mb-3" href="<c:out value='${counterBookingUrl}'/>#checkin-heading">Xếp phòng và nhận phòng</a>
+                            </c:when>
+                            <c:when test="${booking.status eq 'checked_in'}">
+                                <c:choose>
+                                    <c:when test="${not empty offlineCreator}">
+                                        <c:set var="guestUpdateUrl" value="${counterBookingUrl}#booked-rooms-heading"/>
+                                    </c:when>
+                                    <c:when test="${booking.onlineDepositPolicy and not counterUnavailable and empty activeQr}">
+                                        <c:set var="guestUpdateUrl" value="#online-arrivals"/>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <c:set var="guestUpdateUrl" value="${counterBookingUrl}#online-arrivals"/>
+                                    </c:otherwise>
+                                </c:choose>
+                                <a class="btn btn-outline-primary mb-3" href="<c:out value='${guestUpdateUrl}'/>">Cập nhật số khách thực tế</a>
+                            </c:when>
+                        </c:choose>
+                    </c:if>
                     <c:if test="${empty offlineCreator and booking.onlineDepositPolicy and booking.status ne 'cancelled'}">
                         <%@include file="online-actions.jspf"%>
-                    </c:if>
-                    <c:if test="${empty offlineCreator and not booking.onlineDepositPolicy and booking.status eq 'confirmed'
-                                  and sessionScope.loggedUser.role eq 'staff'}">
-                          <a class="btn btn-primary mb-3"
-                             href="<c:url value='/counter-payment?bookingId=${booking.id}'/>">Xếp phòng và nhận phòng</a>
-                    </c:if>
-                    <c:if test="${empty offlineCreator and not booking.onlineDepositPolicy and booking.status eq 'checked_in'
-                                  and sessionScope.loggedUser.role eq 'staff'}">
-                          <a class="btn btn-outline-primary mb-3"
-                             href="<c:url value='/counter-payment?bookingId=${booking.id}'/>#online-arrivals">Ghi nhận khách đến bổ sung</a>
                     </c:if>
                     <c:if test="${not empty nextStatuses}">
                         <div class="card mb-4">
