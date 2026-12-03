@@ -30,10 +30,6 @@
             </c:when>
             <c:otherwise>
                 <div class="d-flex gap-2 flex-wrap">
-                    <c:if test="${booking.status eq 'confirmed' and sessionScope.loggedUser.role eq 'staff'}">
-                        <a class="btn btn-primary"
-                           href="<c:url value='/counter-payment?bookingId=${booking.id}'/>">Xếp phòng và nhận phòng</a>
-                    </c:if>
                     <c:if test="${booking.status eq 'confirmed' or booking.status eq 'pending'}">
                         <form method="post" action="<c:url value='/booking-management'/>">
                             <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">

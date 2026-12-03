@@ -99,20 +99,8 @@
 
                 <c:when test="${sessionScope.loggedUser.role == 'staff'}">
                     <li>
-                        <a href="${pageContext.request.contextPath}/booking">
-                            <ui:text key="nav.search"/>
-                        </a>
-                    </li>
-
-                    <li>
                         <a href="${pageContext.request.contextPath}/booking-management">
                             <ui:text key="nav.bookings"/>
-                        </a>
-                    </li>
-
-                    <li>
-                        <a href="${pageContext.request.contextPath}/offline-booking">
-                            <ui:text key="nav.offline"/>
                         </a>
                     </li>
 

@@ -34,6 +34,9 @@ public class CounterPaymentServlet extends HttpServlet {
             }
             Map<String, Object> summary = new OfflineBookingDAO().counterSummary(id);
             prepareCounter(r, id, summary);
+            if ("confirmed".equals(summary.get("status")) && r.getAttribute("activeQr") == null) {
+                r.setAttribute("checkInCustomer", new OfflineOperationsDAO().checkInCustomer(id));
+            }
             r.getRequestDispatcher("/WEB-INF/booking-management/counter-payment.jsp").forward(r, s);
         } catch (IllegalArgumentException ex) {
             s.sendError(400, ex.getMessage());
