@@ -19,6 +19,10 @@ public final class AuthSupport {
         return input == null ? "" : input.trim();
     }
 
+    public static boolean canManagePromotionsAndReviews(String role) {
+        return "manager".equalsIgnoreCase(role);
+    }
+
     public static boolean validUsername(String username) {
         // Match the database limit: Username NVARCHAR(50).
         return username != null

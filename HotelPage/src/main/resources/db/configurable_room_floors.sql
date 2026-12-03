@@ -7,10 +7,9 @@ BEGIN TRY
         THROW 51020, 'Run room_management.sql first.', 1;
 
     ALTER TABLE dbo.RoomFloor DROP CONSTRAINT IF EXISTS CK_RoomFloor_Layout;
+    UPDATE dbo.RoomFloor SET RequiredRoomTypeID = NULL WHERE RequiredRoomTypeID IS NOT NULL;
     ALTER TABLE dbo.RoomFloor WITH CHECK ADD CONSTRAINT CK_RoomFloor_Layout CHECK (
-        (FloorNumber BETWEEN 1 AND 9 AND FloorNumber <> 5
-            AND MaxRooms BETWEEN 0 AND 99 AND RequiredRoomTypeID IS NULL)
-        OR (FloorNumber = 5 AND MaxRooms BETWEEN 0 AND 1 AND RequiredRoomTypeID IS NOT NULL)
+        FloorNumber BETWEEN 1 AND 9 AND MaxRooms BETWEEN 0 AND 99 AND RequiredRoomTypeID IS NULL
     );
 
     COMMIT;

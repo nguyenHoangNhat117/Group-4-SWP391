@@ -152,24 +152,6 @@ public class AdminUserDAO extends DBContext {
         return result;
     }
 
-    public List<AdminAccount.BookingRow> history(int userId, int page) throws SQLException {
-        List<AdminAccount.BookingRow> rows = new ArrayList<>();
-        try (Connection c = getConnection(); PreparedStatement s = c.prepareStatement("SELECT b.BookingID,b.BookingDate,b.Status,b.TotalPrice FROM Booking b JOIN Customer c ON c.CustomerID=b.CustomerID WHERE c.UserID=? ORDER BY b.BookingID DESC OFFSET ? ROWS FETCH NEXT 11 ROWS ONLY")) {
-            bind(s, userId, (page - 1) * 10);
-            try (ResultSet r = s.executeQuery()) {
-                while (r.next()) {
-                    AdminAccount.BookingRow b = new AdminAccount.BookingRow();
-                    b.id = r.getInt(1);
-                    b.date = r.getTimestamp(2).toLocalDateTime();
-                    b.status = r.getString(3);
-                    b.total = r.getBigDecimal(4);
-                    rows.add(b);
-                }
-            }
-        }
-        return rows;
-    }
-
     @FunctionalInterface
     private interface Work<T> {
 

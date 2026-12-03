@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import model.Discount;
+import util.AuthSupport;
 
 @WebServlet(name = "DiscountServlet", urlPatterns = {"/discounts"})
 public class DiscountServlet extends HttpServlet {
@@ -19,6 +20,7 @@ public class DiscountServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
+        AuthSupport.token(request.getSession());
         DiscountDAO dao = new DiscountDAO();
         String view = request.getParameter("view");
 
@@ -78,6 +80,9 @@ public class DiscountServlet extends HttpServlet {
             throws ServletException, IOException {
 
         request.setCharacterEncoding("UTF-8");
+        if (!AuthSupport.checkCsrf(request, response)) {
+            return;
+        }
         String action = request.getParameter("action");
 
         if (action == null || action.trim().isEmpty()) {

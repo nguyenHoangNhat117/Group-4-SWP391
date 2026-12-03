@@ -4,7 +4,7 @@
     <h4 class="fw-bold mb-3">
         <ui:text key="${inRoomPreview ? 'room.preview.reviews' : 'screen.e7cb00891c5b4234'}"/>
         <c:if test="${not empty reviews}">
-            <span class="text-muted fw-normal fs-6">(${reviews.size()})</span>
+            <span class="text-muted fw-normal fs-6">(${reviews.size()} <ui:text key="room.details.reviewUnit"/>)</span>
         </c:if>
     </h4>
     <c:choose>

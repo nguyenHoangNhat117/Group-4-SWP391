@@ -114,10 +114,7 @@ public class AdminUserServlet extends HttpServlet {
                 s.sendError(404);
                 return;
             }
-            int page = number(r.getParameter("historyPage"), 1);
             r.setAttribute("inspectAccount", a);
-            r.setAttribute("history", dao.history(a.id, page));
-            r.setAttribute("historyPage", page);
         }
         Object flash = r.getSession().getAttribute("uc18Flash");
         Object flashKind = r.getSession().getAttribute("uc18FlashKind");

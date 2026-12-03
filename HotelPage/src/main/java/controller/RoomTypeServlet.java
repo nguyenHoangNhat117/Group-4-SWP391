@@ -35,7 +35,7 @@ import util.AuthSupport;
 public class RoomTypeServlet extends HttpServlet {
 
     private static final Logger LOGGER = Logger.getLogger(RoomTypeServlet.class.getName());
-    private static final List<String> FIELDS = List.of("name", "description", "pricePerNight", "beds", "capacity", "maxChildren");
+    private static final List<String> FIELDS = List.of("name", "description", "pricePerNight", "beds", "capacity", "maxChildren", "maxInfants", "maxTotalGuests", "childSurchargePerNight");
     private static final BigDecimal MAX_NIGHTLY_PRICE = new BigDecimal("9999999999999999");
 
     @Override
@@ -51,7 +51,7 @@ public class RoomTypeServlet extends HttpServlet {
             if (view.isEmpty()) {
                 redirectToList(request, response, "", HttpServletResponse.SC_FOUND);
             } else if ("create".equals(view)) {
-                showForm(request, response, null, Map.of("maxChildren", "0"), Set.of());
+                showForm(request, response, null, Map.of("maxChildren", "0", "maxInfants", "0", "childSurchargePerNight", "0"), Set.of());
             } else if (List.of("update", "sale", "delete").contains(view)) {
                 RoomType type = findType(request, response, dao);
                 if (type == null) {
@@ -201,12 +201,23 @@ public class RoomTypeServlet extends HttpServlet {
             int beds = Integer.parseInt(values.get("beds"));
             int adults = Integer.parseInt(values.get("capacity"));
             int children = Integer.parseInt(values.get("maxChildren"));
+            int infants = Integer.parseInt(values.get("maxInfants"));
+            int total = Integer.parseInt(values.get("maxTotalGuests"));
+            BigDecimal surcharge = new BigDecimal(values.get("childSurchargePerNight"));
             if (price.signum() < 0 || price.stripTrailingZeros().scale() > 0
-                    || price.compareTo(MAX_NIGHTLY_PRICE) > 0 || beds < 1 || adults < 1 || children < 0) {
+                    || surcharge.signum() < 0 || surcharge.stripTrailingZeros().scale() > 0
+                    || price.add(surcharge.multiply(BigDecimal.valueOf(children))).compareTo(MAX_NIGHTLY_PRICE) > 0
+                    || beds < 1 || adults < 1 || children < 0 || infants < 0
+                    || adults > total || total > util.OnlineStayPolicy.MAX_GUESTS
+                    || children > total - 1 || infants >= util.OnlineStayPolicy.MAX_GUESTS
+                    || total > (long) adults + children) {
                 throw new NumberFormatException();
             }
             type = new RoomType(existing == null ? 0 : existing.getId(), name, description, price, beds, adults);
             type.setMaxChildren(children);
+            type.setMaxInfants(infants);
+            type.setMaxTotalGuests(total);
+            type.setChildSurchargePerNight(surcharge);
         } catch (NumberFormatException ex) {
             showError(request, response, existing, values, selected, "room.type.numbers.invalid");
             return;
@@ -290,7 +301,10 @@ public class RoomTypeServlet extends HttpServlet {
         return Map.of("name", type.getName(), "description", AuthSupport.text(type.getDescription()),
                 "pricePerNight", type.getPricePerNight().stripTrailingZeros().toPlainString(),
                 "beds", String.valueOf(type.getBeds()), "capacity", String.valueOf(type.getCapacity()),
-                "maxChildren", String.valueOf(type.getMaxChildren()));
+                "maxChildren", String.valueOf(type.getMaxChildren()),
+                "maxInfants", String.valueOf(type.getMaxInfants()),
+                "maxTotalGuests", String.valueOf(type.getMaxTotalGuests()),
+                "childSurchargePerNight", type.getChildSurchargePerNight().stripTrailingZeros().toPlainString());
     }
 
     private static int positiveInt(String input) {

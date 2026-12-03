@@ -51,7 +51,7 @@ public class BookingManagementServlet
                 );
 
         /*
-         * Staff + Admin only.
+         * Staff only.
          */
         if (user == null) {
             response.sendError(
@@ -502,7 +502,7 @@ public class BookingManagementServlet
          * A pending booking should normally become
          * confirmed through successful payment.
          *
-         * Therefore Staff/Admin should not manually
+         * Therefore staff should not manually
          * confirm an unpaid booking.
          */
         if ("pending".equals(
@@ -568,7 +568,7 @@ public class BookingManagementServlet
      * AUTHORIZATION
      *
      * UC22:
-     * Staff + Admin.
+     * Staff only.
      * =========================================================
      */
     private User getAuthorizedUser(
@@ -590,10 +590,7 @@ public class BookingManagementServlet
             return null;
         }
 
-        if (!"staff".equalsIgnoreCase(
-                user.getRole())
-                && !"admin".equalsIgnoreCase(
-                        user.getRole())) {
+        if (!"staff".equalsIgnoreCase(user.getRole())) {
             return null;
         }
 
@@ -748,6 +745,6 @@ public class BookingManagementServlet
 
     @Override
     public String getServletInfo() {
-        return "Staff/Admin Booking Management.";
+        return "Staff Booking Management.";
     }
 }

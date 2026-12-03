@@ -10,6 +10,7 @@ IF COL_LENGTH(N'dbo.BookingDetail', N'IsProvisionalRoom') IS NULL
         CONSTRAINT DF_BookingDetail_IsProvisionalRoom DEFAULT (0);
 
 IF OBJECT_ID(N'dbo.CK_BookingDetail_BookedParty', N'C') IS NULL
+    AND OBJECT_ID(N'dbo.CK_BookingDetail_OnlineParty', N'C') IS NULL
     EXEC sys.sp_executesql N'ALTER TABLE dbo.BookingDetail WITH CHECK ADD CONSTRAINT CK_BookingDetail_BookedParty
         CHECK ((BookedAdults IS NULL AND BookedChildren IS NULL)
             OR (BookedAdults IS NOT NULL AND BookedChildren IS NOT NULL

@@ -20,6 +20,7 @@ import model.BookingContact;
 import model.BookingDetail;
 import model.Customer;
 import model.OnlineBookingDraft;
+import model.RoomType;
 import model.User;
 import util.OnlineStayPolicy;
 
@@ -335,21 +336,25 @@ public class BookingDAO extends DBContext {
                 Map<Integer, List<Integer>> rooms = validateOnlineSelection(conn, draft, lines, percent, payable);
                 int bookingId = insertOnlineSelection(conn, customerId, draft, percent);
                 String sql = "INSERT BookingDetail(BookingID,RoomTypeID,RoomNumber,CheckInDate,CheckOutDate,"
-                        + "PricePerNight,GuestCount,BookedAdults,BookedChildren,IsProvisionalRoom) VALUES(?,?,?,?,?,?,?,?,?,1)";
+                        + "PricePerNight,GuestCount,BookedAdults,BookedChildren,BookedInfants,ChargedChildren,"
+                        + "ChildSurchargePerNight,IsProvisionalRoom) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1)";
                 try (PreparedStatement ps = conn.prepareStatement(sql)) {
                     for (OnlineBookingDraft.RoomLine line : lines) {
                         ps.setInt(1, bookingId);
                         ps.setInt(2, line.getTypeId());
                         ps.setObject(4, draft.getCheckIn());
                         ps.setObject(5, draft.getCheckOut());
-                        ps.setBigDecimal(6, line.getNightly());
                         List<Integer> assigned = rooms.get(line.getTypeId());
                         for (int room = 0; room < line.getQuantity(); room++) {
                             OnlineBookingDraft.RoomParty party = line.getParties().get(room);
                             ps.setInt(3, assigned.get(room));
-                            ps.setInt(7, party.getAdults() + party.getChildren());
+                            ps.setBigDecimal(6, line.nightly(party));
+                            ps.setInt(7, party.getGuestCount());
                             ps.setInt(8, party.getAdults());
                             ps.setInt(9, party.getChildren());
+                            ps.setInt(10, party.getInfants());
+                            ps.setInt(11, line.extraChildren(party));
+                            ps.setBigDecimal(12, line.surcharge(party));
                             ps.addBatch();
                         }
                     }
@@ -383,10 +388,9 @@ public class BookingDAO extends DBContext {
         }
         Map<Integer, List<Integer>> rooms = new java.util.HashMap<>();
         try (PreparedStatement ps = conn.prepareStatement(
-                "SELECT PricePerNight,Capacity,MaxChildren FROM RoomType WHERE RoomTypeID=? AND IsActive=1")) {
+                "SELECT * FROM RoomType WHERE RoomTypeID=? AND IsActive=1")) {
             for (OnlineBookingDraft.RoomLine line : lines) {
-                if (line.getQuantity() < 1 || rooms.containsKey(line.getTypeId())
-                        || line.getParties().stream().anyMatch(party -> party.getAdults() < 1 || party.getChildren() < 0)) {
+                if (line.getQuantity() < 1 || rooms.containsKey(line.getTypeId())) {
                     throw new SelectionConflict("criteria", null, 0);
                 }
                 ps.setInt(1, line.getTypeId());
@@ -394,14 +398,18 @@ public class BookingDAO extends DBContext {
                     if (!rs.next()) {
                         throw new SelectionConflict("stock", line.getName(), 0);
                     }
-                    if (line.getNightly().compareTo(rs.getBigDecimal(1)) != 0) {
-                        throw new SelectionConflict("price", line.getName(), 0);
-                    }
-                    if (line.getMaxAdultsPerRoom() > rs.getInt(2)) {
-                        throw new SelectionConflict("capacity", line.getName(), 0);
-                    }
-                    if (line.getMaxChildrenPerRoom() > rs.getInt(3)) {
-                        throw new SelectionConflict("children", line.getName(), 0);
+                    RoomType current = RoomTypeDAO.mapRoomType(rs);
+                    for (OnlineBookingDraft.RoomParty party : line.getParties()) {
+                        if (!party.fits(current)) {
+                            throw new SelectionConflict("capacity", line.getName(), 0);
+                        }
+                        int charged = party.extraChildren(current.getCapacity());
+                        BigDecimal surcharge = current.getChildSurchargePerNight().multiply(BigDecimal.valueOf(charged));
+                        if (line.nightly(party).compareTo(party.nightly(current)) != 0
+                                || line.extraChildren(party) != charged
+                                || line.surcharge(party).compareTo(surcharge) != 0) {
+                            throw new SelectionConflict("price", line.getName(), 0);
+                        }
                     }
                 }
                 RoomTypeInventory inventory = RoomTypeInventory.load(conn, line.getTypeId(), draft.getCheckIn(), null);
@@ -420,8 +428,8 @@ public class BookingDAO extends DBContext {
             throws SQLException {
         String sql = "SET NOCOUNT ON; DECLARE @ids TABLE(ID INT); "
                 + "INSERT Booking(CustomerID,TotalPrice,Status,OnlineDepositPolicy,HoldExpiresAt,OnlineRequestKey,Adults,Children,OnlinePaymentPercent,"
-                + "ContactName,ContactPhone,ContactEmail,ContactCountry) OUTPUT INSERTED.BookingID INTO @ids "
-                + "VALUES(?,?,'pending',1,DATEADD(MINUTE,?,SYSUTCDATETIME()),?,?,?,?,?,?,?,?); SELECT ID FROM @ids;";
+                + "ContactName,ContactPhone,ContactEmail,ContactCountry,Infants,BookingConsentAt) OUTPUT INSERTED.BookingID INTO @ids "
+                + "VALUES(?,?,'pending',1,DATEADD(MINUTE,?,SYSUTCDATETIME()),?,?,?,?,?,?,?,?,?,SYSUTCDATETIME()); SELECT ID FROM @ids;";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, customerId);
             ps.setBigDecimal(2, draft.getTotal());
@@ -431,6 +439,7 @@ public class BookingDAO extends DBContext {
             ps.setInt(6, draft.getChildren());
             ps.setInt(7, percent);
             bindContact(ps, 8, draft.getContact());
+            ps.setInt(12, draft.getInfants());
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
                     throw new SQLException("Missing BookingID");
@@ -575,7 +584,7 @@ public class BookingDAO extends DBContext {
                 = new ArrayList<>();
 
         String sql = "SELECT d.BookingDetailID,d.BookingID,CASE WHEN d.IsProvisionalRoom=0 THEN d.RoomNumber END AS RoomNumber,"
-                + "d.CheckInDate,d.CheckOutDate,d.PricePerNight,d.GuestCount,d.BookedAdults,d.BookedChildren,"
+                + "d.CheckInDate,d.CheckOutDate,d.PricePerNight,d.GuestCount,d.BookedAdults,d.BookedChildren,d.BookedInfants,"
                 + "d.SpecialRequest,t.Name AS RoomTypeName "
                 + "FROM BookingDetail d LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber "
                 + "LEFT JOIN RoomType t ON t.RoomTypeID=COALESCE(d.RoomTypeID,r.RoomTypeID) "
@@ -609,6 +618,7 @@ public class BookingDAO extends DBContext {
                     detail.setRoomTypeName(rs.getString("RoomTypeName"));
                     detail.setBookedAdults(rs.getObject("BookedAdults", Integer.class));
                     detail.setBookedChildren(rs.getObject("BookedChildren", Integer.class));
+                    detail.setBookedInfants(rs.getObject("BookedInfants", Integer.class));
 
                     detail.setCheckInDate(
                             rs.getObject(

@@ -176,7 +176,7 @@ public class OnlinePayOSDAO extends DBContext {
         boolean closed = "CANCELLED".equals(providerStatus) || "EXPIRED".equals(providerStatus);
         BigDecimal payable = total.subtract(discount);
         boolean quoteMatches = payable.signum() > 0 && (paymentPercent == null
-                || payable.multiply(BigDecimal.valueOf(paymentPercent)).movePointLeft(2).compareTo(received) == 0);
+                || util.OnlineStayPolicy.paymentAmount(payable, paymentPercent).compareTo(received) == 0);
         if (pending && providerPaid && remaining == 0 && received.compareTo(BigDecimal.valueOf(order.amount)) == 0
                 && !"cancelled".equals(bookingStatus)
                 && (!usesHold || ("pending".equals(bookingStatus) && !holdExpired && quoteMatches))) {

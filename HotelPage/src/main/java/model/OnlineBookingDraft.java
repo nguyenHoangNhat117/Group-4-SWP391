@@ -6,6 +6,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import util.OnlineStayPolicy;
 
 public final class OnlineBookingDraft {
     public static final String SESSION_ATTRIBUTE = "onlineBookingDraft";
@@ -34,6 +35,8 @@ public final class OnlineBookingDraft {
     public LocalDate getCheckOut() { return checkOut; }
     public int getAdults() { return adults; }
     public int getChildren() { return children; }
+    public int getInfants() { return rooms.stream().mapToInt(RoomLine::getInfants).sum(); }
+    public boolean hasDates(LocalDate from, LocalDate to) { return checkIn.equals(from) && checkOut.equals(to); }
     public List<RoomLine> getRooms() { return rooms; }
     public long getNights() { return ChronoUnit.DAYS.between(checkIn, checkOut); }
     public String getPath() { return PATH + "?draft=" + token; }
@@ -51,7 +54,7 @@ public final class OnlineBookingDraft {
     }
 
     public BigDecimal getTotal() {
-        return rooms.stream().map(room -> room.nightly.multiply(BigDecimal.valueOf(getNights() * room.getQuantity())))
+        return rooms.stream().map(room -> room.getNightlyTotal().multiply(BigDecimal.valueOf(getNights())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
@@ -66,26 +69,64 @@ public final class OnlineBookingDraft {
         private final int adults;
         private final int children;
 
-        public RoomParty(int adults, int children) {
+        private final int infants;
+
+        public RoomParty(int adults, int children, int infants) {
             this.adults = adults;
             this.children = children;
+            this.infants = infants;
         }
 
         public int getAdults() { return adults; }
         public int getChildren() { return children; }
+        public int getInfants() { return infants; }
+        public int getGuestCount() { return adults + children + infants; }
+
+        public boolean fits(RoomType type) {
+            return OnlineStayPolicy.fitsParty(adults, children, infants, type.getCapacity(),
+                    type.getMaxChildren(), type.getMaxInfants(), type.getMaxTotalGuests());
+        }
+
+        public int extraChildren(int includedGuests) {
+            return OnlineStayPolicy.extraChildren(adults, children, includedGuests);
+        }
+
+        public BigDecimal nightly(RoomType type) {
+            return type.getPricePerNight().add(type.getChildSurchargePerNight()
+                    .multiply(BigDecimal.valueOf(extraChildren(type.getCapacity()))));
+        }
     }
 
     public static final class RoomLine {
         private final int typeId;
         private final String name;
-        private final BigDecimal nightly;
+        private final BigDecimal baseNightly;
+        private final BigDecimal childSurcharge;
+        private final int includedGuests;
         private final List<RoomParty> parties;
 
         public RoomLine(RoomType type, List<RoomParty> parties) {
             this.typeId = type.getId();
             this.name = type.getName();
-            this.nightly = type.getPricePerNight();
+            this.baseNightly = type.getPricePerNight();
+            this.childSurcharge = type.getChildSurchargePerNight();
+            this.includedGuests = type.getCapacity();
             this.parties = List.copyOf(parties);
+        }
+
+        private RoomLine(RoomLine source, List<RoomParty> parties) {
+            this.typeId = source.typeId;
+            this.name = source.name;
+            this.baseNightly = source.baseNightly;
+            this.childSurcharge = source.childSurcharge;
+            this.includedGuests = source.includedGuests;
+            this.parties = List.copyOf(parties);
+        }
+
+        public RoomLine withoutRoom(int index) {
+            List<RoomParty> remaining = new java.util.ArrayList<>(parties);
+            remaining.remove(index);
+            return new RoomLine(this, remaining);
         }
 
         public int getTypeId() { return typeId; }
@@ -94,8 +135,14 @@ public final class OnlineBookingDraft {
         public List<RoomParty> getParties() { return parties; }
         public int getAdults() { return parties.stream().mapToInt(party -> party.adults).sum(); }
         public int getChildren() { return parties.stream().mapToInt(party -> party.children).sum(); }
-        public int getMaxAdultsPerRoom() { return parties.stream().mapToInt(party -> party.adults).max().orElse(0); }
-        public int getMaxChildrenPerRoom() { return parties.stream().mapToInt(party -> party.children).max().orElse(0); }
-        public BigDecimal getNightly() { return nightly; }
+        public int getInfants() { return parties.stream().mapToInt(RoomParty::getInfants).sum(); }
+        public int extraChildren(RoomParty party) { return party.extraChildren(includedGuests); }
+        public BigDecimal surcharge(RoomParty party) {
+            return childSurcharge.multiply(BigDecimal.valueOf(extraChildren(party)));
+        }
+        public BigDecimal nightly(RoomParty party) { return baseNightly.add(surcharge(party)); }
+        public BigDecimal getNightlyTotal() {
+            return parties.stream().map(this::nightly).reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
     }
 }

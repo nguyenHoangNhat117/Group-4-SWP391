@@ -16,6 +16,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.Map;
 import model.Customer;
+import model.OnlineBookingDraft;
 import model.Room;
 import model.RoomType;
 import model.User;
@@ -33,6 +34,17 @@ public class BookingServlet extends HttpServlet {
         String roomNumber = request.getParameter("roomNumber");
         String typeId = request.getParameter("roomTypeId");
         if (roomNumber == null && typeId == null) {
+            HttpSession session = request.getSession(false);
+            Object cart = session == null ? null : session.getAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE);
+            if (request.getParameter("error") == null && cart instanceof OnlineBookingDraft) {
+                OnlineBookingDraft draft = (OnlineBookingDraft) cart;
+                LocalDate from = (LocalDate) session.getAttribute("checkInDate");
+                LocalDate to = (LocalDate) session.getAttribute("checkOutDate");
+                if (draft.hasDates(from, to) && OnlineStayDates.isValid(from, to, ReportPeriod.today())) {
+                    response.sendRedirect(request.getContextPath() + "/room");
+                    return;
+                }
+            }
             request.setAttribute("roomTypes", new RoomTypeDAO().getAllActive());
             request.getRequestDispatcher("/WEB-INF/booking/search.jsp").forward(request, response);
             return;

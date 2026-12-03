@@ -141,6 +141,8 @@ public class PaymentServlet
                 return;
             } else if (seconds == 0) {
                 state = "expired";
+            } else if (!OnlinePaymentConfig.payosConfigured() || !OnlinePaymentConfig.callbacksConfigured()) {
+                state = "not-configured";
             } else if (payment == null) {
                 state = "missing";
             }

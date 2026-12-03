@@ -96,7 +96,6 @@
                                     <li class="${floor.registered ge floor.limit ? 'is-full' : ''}">
                                         <div class="room-create-floor">
                                             <strong><ui:text key="room.admin.floor"/> ${floor.number}</strong>
-                                            <c:if test="${not empty floor.requiredRoomTypeId}"><small>Presidential Suite</small></c:if>
                                         </div>
                                         <span class="room-create-floor-count"><strong>${floor.registered}</strong> / ${floor.limit}</span>
                                         <meter min="0" max="${floor.limit}" value="${floor.registered}" aria-hidden="true"></meter>

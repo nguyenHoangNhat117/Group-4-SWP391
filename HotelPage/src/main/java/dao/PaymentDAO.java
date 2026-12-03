@@ -452,7 +452,7 @@ public class PaymentDAO extends DBContext {
                     && !util.OnlineStayPolicy.canDeposit(discounted)) {
                 throw new SQLException("The 50% deposit must be a whole VND amount");
             }
-            amount = discounted.multiply(BigDecimal.valueOf(paymentPercent)).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+            amount = util.OnlineStayPolicy.paymentAmount(discounted, paymentPercent);
         } else {
             amount = remaining;
         }

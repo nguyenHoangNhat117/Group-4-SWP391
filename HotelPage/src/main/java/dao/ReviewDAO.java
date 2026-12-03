@@ -294,7 +294,7 @@ public class ReviewDAO extends DBContext {
                 = new ArrayList<>();
 
         String sql
-                = "SELECT DISTINCT "
+                = "SELECT "
                 + "r.ReviewID, "
                 + "r.Comment, "
                 + "r.Star, "
@@ -324,15 +324,13 @@ public class ReviewDAO extends DBContext {
                 + "FROM Review r "
                 + "JOIN Booking b "
                 + "ON b.BookingID = r.BookingID "
-                + "JOIN BookingDetail bd "
-                + "ON bd.BookingID = b.BookingID "
                 + "JOIN Customer c "
                 + "ON c.CustomerID = b.CustomerID "
                 + "JOIN [User] u "
                 + "ON u.UserID = c.UserID "
-                + "JOIN Room rm ON rm.RoomNumber = bd.RoomNumber "
-                + "WHERE rm.RoomTypeID = ? "
-                + "AND r.ReviewStatus = 'approved' "
+                + "WHERE r.ReviewStatus = 'approved' AND EXISTS ("
+                + "SELECT 1 FROM BookingDetail bd LEFT JOIN Room rm ON rm.RoomNumber = bd.RoomNumber "
+                + "WHERE bd.BookingID = r.BookingID AND COALESCE(bd.RoomTypeID, rm.RoomTypeID) = ?) "
                 + "ORDER BY r.ReviewDate DESC, "
                 + "r.ReviewID DESC";
 

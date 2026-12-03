@@ -28,7 +28,7 @@ final class OnlineStayArrivals {
 
     static OnlineStayArrivals load(Connection c, int bookingId, Integer previousTotal) throws SQLException {
         String sql = "SELECT d.BookingDetailID,r.RoomNumber,d.ActualGuestCount,t.Capacity,"
-                + "d.BookedChildren,t.MaxChildren,d.GuestCount FROM BookingDetail d "
+                + "d.BookedChildren,t.MaxChildren,d.GuestCount,d.BookedInfants,t.MaxTotalGuests FROM BookingDetail d "
                 + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber AND d.IsProvisionalRoom=0 "
                 + "LEFT JOIN RoomType t ON t.RoomTypeID=r.RoomTypeID "
                 + "WHERE d.BookingID=? ORDER BY d.BookingDetailID";
@@ -38,8 +38,10 @@ final class OnlineStayArrivals {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     int booked = rs.getInt("GuestCount");
-                    rooms.add(new Room(rs.getInt("BookingDetailID"), rs.getObject("RoomNumber", Integer.class),
-                            roomLimit(booked, rs.getInt("Capacity"), rs.getInt("MaxChildren"), rs.getInt("BookedChildren")),
+                    int limit = rs.getObject("BookedInfants") == null
+                            ? roomLimit(booked, rs.getInt("Capacity"), rs.getInt("MaxChildren"), rs.getInt("BookedChildren"))
+                            : roomLimitWithInfants(booked, rs.getInt("MaxTotalGuests"), rs.getInt("BookedInfants"));
+                    rooms.add(new Room(rs.getInt("BookingDetailID"), rs.getObject("RoomNumber", Integer.class), limit,
                             booked, rs.getObject("ActualGuestCount", Integer.class)));
                 }
             }
@@ -54,6 +56,13 @@ final class OnlineStayArrivals {
     static int roomLimit(int bookedGuests, int adultCapacity, int childCapacity, int bookedChildren) {
         int capacity = adultCapacity + Math.min(bookedChildren, childCapacity);
         return Math.min(MAX_GUESTS, Math.min(bookedGuests, capacity));
+    }
+
+    static int roomLimitWithInfants(int bookedGuests, int capacity, int bookedInfants) {
+        if (capacity <= 0) {
+            return 0;
+        }
+        return (int) Math.min(MAX_GUESTS, Math.min(bookedGuests, (long) capacity + bookedInfants));
     }
 
     static int guestCount(String[] values) {

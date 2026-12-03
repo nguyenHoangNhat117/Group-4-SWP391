@@ -14,6 +14,7 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 
 import model.User;
+import util.AuthSupport;
 
 @WebServlet(
         name = "DeleteReviewServlet",
@@ -54,11 +55,7 @@ public class DeleteReviewServlet
                         "loggedUser"
                 );
 
-        /*
-         * Admin only.
-         */
-        if (!"admin".equalsIgnoreCase(
-                user.getRole())) {
+        if (!AuthSupport.canManagePromotionsAndReviews(user.getRole())) {
 
             response.sendError(
                     HttpServletResponse.SC_FORBIDDEN
