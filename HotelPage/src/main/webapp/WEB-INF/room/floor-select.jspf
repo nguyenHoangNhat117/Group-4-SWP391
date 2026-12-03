@@ -1,0 +1,17 @@
+<div class="mb-4">
+    <label for="floor-number" class="form-label fs-5 fw-semibold"><ui:text key="room.admin.floor"/></label>
+    <select id="floor-number" name="floor-number" class="form-select"
+            data-reserved-room-type="${reservedRoomTypeId}" required>
+        <option value=""><ui:text key="room.admin.floor.choose"/></option>
+        <c:forEach var="floor" items="${floors}">
+            <option value="${floor.number}" data-room-slots="${floor.limit - floor.registered}"
+                    data-required-type="${floor.requiredRoomTypeId}" ${floor.number == selectedFloor ? 'selected' : ''}>
+                <ui:text key="room.admin.floor"/> ${floor.number} (${floor.registered}/${floor.limit})
+                <c:if test="${not empty floor.requiredRoomTypeId}"> &ndash; Presidential Suite</c:if>
+            </option>
+        </c:forEach>
+    </select>
+    <c:if test="${editingRoom and empty room.floorNumber}">
+        <p class="form-text"><ui:text key="room.admin.floor.assign"/></p>
+    </c:if>
+</div>

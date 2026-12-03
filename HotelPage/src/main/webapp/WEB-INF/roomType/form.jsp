@@ -21,7 +21,7 @@
             <%@include file="/WEB-INF/include/header.jsp" %>
 
             <main class="room-types-page">
-                <c:url var="listUrl" value="/room-type">
+                <c:url var="listUrl" value="/room">
                     <c:if test="${not empty param['page-index']}">
                         <c:param name="page-index" value="${param['page-index']}"/>
                     </c:if>
@@ -36,7 +36,7 @@
                 <div class="room-types-edit-heading">
                     <a class="room-types-back" href="<c:out value='${listUrl}'/>">
                         <span aria-hidden="true">&larr;</span>
-                        <ui:text key="room.type.back"/>
+                        <ui:text key="room.admin.back"/>
                     </a>
                     <h1><ui:text key="${titleKey}"/></h1>
                     <c:if test="${editing}">

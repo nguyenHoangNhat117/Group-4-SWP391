@@ -66,13 +66,7 @@
 
                     <li>
                         <a href="${pageContext.request.contextPath}/room">
-                            <ui:text key="nav.rooms"/>
-                        </a>
-                    </li>
-
-                    <li>
-                        <a href="${pageContext.request.contextPath}/room-type">
-                            <ui:text key="nav.roomTypes"/>
+                            <ui:text key="room.admin.title"/>
                         </a>
                     </li>
 

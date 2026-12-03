@@ -356,14 +356,15 @@ public class AuthenticationFilter implements Filter {
         return "create".equalsIgnoreCase(action)
                 || "update".equalsIgnoreCase(action)
                 || "delete".equalsIgnoreCase(action)
-                || "update-room-limit".equalsIgnoreCase(action);
+                || "update-floor-settings".equalsIgnoreCase(action);
     }
 
     private boolean isRoomManagementView(String view) {
         return "create".equalsIgnoreCase(view)
                 || "update".equalsIgnoreCase(view)
                 || "delete".equalsIgnoreCase(view)
-                || "preview".equalsIgnoreCase(view);
+                || "preview".equalsIgnoreCase(view)
+                || "floor-settings".equalsIgnoreCase(view);
     }
 
     private boolean isRole(String currentRole, String expectedRole) {

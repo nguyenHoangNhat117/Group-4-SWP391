@@ -49,7 +49,7 @@ public class RoomTypeServlet extends HttpServlet {
         String view = AuthSupport.text(request.getParameter("view"));
         try {
             if (view.isEmpty()) {
-                showList(request, response, dao);
+                redirectToList(request, response, "", HttpServletResponse.SC_FOUND);
             } else if ("create".equals(view)) {
                 showForm(request, response, null, Map.of("maxChildren", "0"), Set.of());
             } else if (List.of("update", "sale", "delete").contains(view)) {
@@ -115,7 +115,7 @@ public class RoomTypeServlet extends HttpServlet {
                     switch (result) {
                         case DELETED: resultQuery = "&deleted=1"; break;
                         case IN_USE: resultQuery = "&error=in-use"; break;
-                        default: resultQuery = "&error=delete-failed";
+                        default: resultQuery = "&error=type-delete-failed";
                     }
                     redirectToList(request, response, resultQuery);
                     return;
@@ -150,16 +150,6 @@ public class RoomTypeServlet extends HttpServlet {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
         }
         return type;
-    }
-
-    private static void showList(HttpServletRequest request, HttpServletResponse response, RoomTypeDAO dao)
-            throws ServletException, IOException, SQLException {
-        int totalPages = dao.getTotalPages();
-        int page = Math.max(1, Math.min(positiveInt(request.getParameter("page-index")), totalPages));
-        request.setAttribute("totalPages", totalPages);
-        request.setAttribute("pageIndex", page);
-        request.setAttribute("roomTypes", dao.getPage(page));
-        request.getRequestDispatcher("/WEB-INF/roomType/roomType.jsp").forward(request, response);
     }
 
     private static void showForm(HttpServletRequest request, HttpServletResponse response, RoomType existing,
@@ -312,8 +302,12 @@ public class RoomTypeServlet extends HttpServlet {
     }
 
     private static void redirectToList(HttpServletRequest request, HttpServletResponse response, String result) {
+        redirectToList(request, response, result, HttpServletResponse.SC_SEE_OTHER);
+    }
+
+    private static void redirectToList(HttpServletRequest request, HttpServletResponse response, String result, int status) {
         int page = Math.max(1, positiveInt(request.getParameter("page-index")));
-        response.setStatus(HttpServletResponse.SC_SEE_OTHER);
-        response.setHeader("Location", request.getContextPath() + "/room-type?page-index=" + page + result);
+        response.setStatus(status);
+        response.setHeader("Location", request.getContextPath() + "/room?page-index=" + page + result);
     }
 }

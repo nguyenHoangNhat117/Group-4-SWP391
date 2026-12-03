@@ -66,7 +66,16 @@ public class DetailsServlet extends HttpServlet {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
-        setRoomDetails(request, type);
+        if (room == null) {
+            setRoomDetails(request, type);
+        } else {
+            try {
+                request.setAttribute("roomType", type);
+                request.setAttribute("amenities", new AmenityDAO().getAmenitiesByRoomNumber(room.getRoomNumber()));
+            } catch (SQLException ex) {
+                throw new ServletException("Could not load room amenities", ex);
+            }
+        }
         setRoomReviews(request, room, type);
         request.getRequestDispatcher("/WEB-INF/details/room-preview.jsp").forward(request, response);
     }

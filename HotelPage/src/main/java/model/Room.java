@@ -5,6 +5,15 @@ public class Room {
     private int roomNumber;     // Unique identifier for the room (e.g., 101, 202)
     private String status;      // Current availability status (e.g., "Available", "Occupied")
     private RoomType roomType;  // Classification of room (Standard, Deluxe, Suite, etc.)
+    private Integer floorNumber;
+
+    public Integer getFloorNumber() {
+        return floorNumber;
+    }
+
+    public void setFloorNumber(Integer floorNumber) {
+        this.floorNumber = floorNumber;
+    }
 
     /**
      * Default constructor creates an empty Room object. Used when initializing

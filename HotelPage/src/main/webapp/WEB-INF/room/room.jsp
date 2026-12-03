@@ -3,7 +3,7 @@
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 
 <!DOCTYPE html>
-<html lang="vi" class="${sessionScope.loggedUser.role == 'admin' ? '' : 'room-selection-page'}">
+<html lang="vi" class="${sessionScope.loggedUser.role == 'admin' ? 'room-admin-page' : 'room-selection-page'}">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,66 +17,17 @@
 
         <link href="${pageContext.request.contextPath}/assets/css/general.css" rel="stylesheet">
 
-        <c:if test="${sessionScope.loggedUser.role == 'admin'}">
-            <link href="${pageContext.request.contextPath}/assets/css/admin-list.css" rel="stylesheet">
-        </c:if>
-
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-shared-shell.css" />
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css" />
         <link rel="stylesheet" href="<c:url value='/assets/css/room-detail-content.css?v=5'/>">
 
         <style>
-            /* ==== ADMIN STYLES ==== */
-            .admin-card {
-                border: none;
-                border-radius: 1rem;
-                box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-                background: #fff;
-            }
-            .table-modern th {
-                text-transform: uppercase;
-                font-size: 0.8rem;
-                letter-spacing: 0.5px;
-                color: #6c757d;
-                background-color: #f8f9fa;
-                border-bottom: 2px solid #e9ecef;
-                padding: 15px;
-            }
-            .table-modern td {
-                vertical-align: middle;
-                padding: 15px;
-                border-bottom: 1px solid #f1f3f5;
-            }
-            .badge-soft-success {
-                background-color: rgba(25, 135, 84, 0.1);
-                color: #198754;
-            }
-            .badge-soft-warning {
-                background-color: rgba(255, 193, 7, 0.15);
-                color: #b08100;
-            }
-            .badge-soft-secondary {
-                background-color: rgba(108, 117, 125, 0.1);
-                color: #6c757d;
-            }
-            .btn-icon {
-                width: 35px;
-                height: 35px;
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                border-radius: 8px;
-                transition: all 0.2s;
-            }
-            .btn-icon:hover {
-                transform: translateY(-2px);
-            }
-
-            /* ==== CUSTOMER STYLES ==== */
+            html.room-admin-page,
             html.room-selection-page {
                 scroll-snap-type: none;
                 scroll-behavior: auto;
             }
+            /* ==== CUSTOMER STYLES ==== */
             .room-card {
                 border: none;
                 border-radius: 16px;
@@ -244,6 +195,9 @@
         </c:choose>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
     <link rel="stylesheet" href="<c:url value='/assets/css/online-booking-select.css?v=4'/>">
+    <c:if test="${sessionScope.loggedUser.role == 'admin'}">
+        <link rel="stylesheet" href="<c:url value='/assets/css/room-admin.css'/>">
+    </c:if>
 </head>
 
     <body class="management-page bg-light ${sessionScope.loggedUser.role == 'admin' ? '' : 'disable-animation'}">
@@ -255,55 +209,72 @@
                      ADMIN VIEW: BẢNG QUẢN LÝ PHÒNG (DASHBOARD)
                      ========================================== --%>
                 <c:when test="${sessionScope.loggedUser.role == 'admin'}">
-                    <main class="container py-5">
+                    <main class="room-admin">
 
-                        <!-- Header Area -->
-                        <div class="management-hero">
+                        <header class="room-admin-hero">
                             <div>
-                                <div class="eyebrow">LUXE ESCAPE</div>
-                                <h2 class="fw-bold text-dark mb-0"><ui:text key="screen.47ec390c932e0f88"/></h2>
-                                <p class="text-secondary mt-2 mb-0"><ui:text key="screen.e669adda2b5a7a71"/></p>
-                                <p class="mt-2 mb-0">
-                                    <ui:text key="room.admin.capacity.registered"/>
-                                    <strong>${registeredRoomCount} / ${roomLimit}</strong>
-                                    &middot; <ui:text key="room.admin.capacity.remaining"/> <strong>${remainingRoomSlots}</strong>
-                                </p>
+                                <h1><ui:text key="room.admin.title"/></h1>
+                                <p><strong>${registeredRoomCount} / ${roomLimit}</strong> <ui:text key="room.admin.capacity.registered"/>
+                                    <span aria-hidden="true">·</span> <ui:text key="room.admin.capacity.remaining"/> <strong>${remainingRoomSlots}</strong></p>
                             </div>
-                            <div class="d-flex flex-wrap gap-2">
-                                <button class="btn btn-outline-light rounded-pill px-4" type="button"
-                                        data-bs-toggle="modal" data-bs-target="#room-limit-dialog">
-                                    <ui:text key="room.admin.capacity.edit"/>
-                                </button>
+                            <div class="room-admin-hero-actions">
+                                <div class="dropdown">
+                                    <button class="btn room-admin-hero-secondary dropdown-toggle" type="button"
+                                            data-bs-toggle="dropdown" aria-expanded="false"><ui:text key="room.admin.catalog"/></button>
+                                    <div class="dropdown-menu dropdown-menu-end">
+                                        <a class="dropdown-item" href="<c:url value='/room-type?view=create'/>"><ui:text key="screen.dd593edcde22d368"/></a>
+                                        <a class="dropdown-item" href="<c:url value='/amenity'/>"><ui:text key="room.amenity.manage"/></a>
+                                    </div>
+                                </div>
                                 <c:choose>
-                                    <c:when test="${remainingRoomSlots gt 0}">
-                                        <a class="btn btn-primary rounded-pill px-4 shadow-sm" style="background-color: #b29575; border-color: #b29575;"
-                                           href="${pageContext.request.contextPath}/room?view=create">
-                                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> <ui:text key="screen.3ff00245ea9cde06"/>
+                                    <c:when test="${remainingRoomSlots gt 0 and not empty roomTypes}">
+                                        <a class="btn room-admin-hero-primary" href="<c:url value='/room?view=create'/>">
+                                            <i class="bi bi-plus-lg" aria-hidden="true"></i> <ui:text key="screen.3ff00245ea9cde06"/>
                                         </a>
                                     </c:when>
-                                    <c:otherwise>
-                                        <button class="btn btn-light rounded-pill px-4" type="button" disabled>
+                                    <c:when test="${remainingRoomSlots le 0}">
+                                        <button class="btn room-admin-hero-primary" type="button" disabled>
                                             <ui:text key="room.admin.capacity.reached"/>
                                         </button>
-                                    </c:otherwise>
+                                    </c:when>
                                 </c:choose>
                             </div>
-                        </div>
+                        </header>
 
-                        <c:choose>
-                            <c:when test="${param['room-limit-result'] eq 'updated'}">
-                                <p class="alert alert-success" role="status"><ui:text key="room.admin.capacity.updated"/></p>
-                            </c:when>
-                            <c:when test="${param['room-limit-result'] eq 'below-count'}">
-                                <p class="alert alert-warning" role="alert"><ui:text key="room.admin.capacity.belowCount"/></p>
-                            </c:when>
-                            <c:when test="${param['room-limit-result'] eq 'invalid'}">
-                                <p class="alert alert-warning" role="alert"><ui:text key="room.admin.capacity.invalid"/></p>
-                            </c:when>
-                            <c:when test="${param['room-limit-result'] eq 'failed'}">
-                                <p class="alert alert-danger" role="alert"><ui:text key="room.admin.capacity.failed"/></p>
-                            </c:when>
-                        </c:choose>
+                        <c:if test="${param['floors-saved'] eq '1'}">
+                            <p class="alert alert-success" role="status"><ui:text key="room.admin.floor.settings.saved"/></p>
+                        </c:if>
+                        <section class="room-admin-capacity" aria-labelledby="floor-capacity-title">
+                            <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
+                                <h2 class="mb-0" id="floor-capacity-title"><ui:text key="room.admin.floor.overview"/></h2>
+                                <a class="btn btn-sm room-admin-reset" href="<c:url value='/room?view=floor-settings'/>">
+                                    <ui:text key="room.admin.floor.settings"/>
+                                </a>
+                            </div>
+                            <ul class="room-admin-floors">
+                                <c:forEach var="floor" items="${floors}">
+                                    <c:set var="currentFloor" value="${adminFloor eq floor.number}"/>
+                                    <c:url var="floorUrl" value="/room">
+                                        <c:param name="room-type-id" value="${adminRoomTypeId}"/>
+                                        <c:param name="room-number" value="${adminRoomNumber}"/>
+                                        <c:param name="status" value="${adminStatus}"/>
+                                        <c:param name="sort" value="${priceSort}"/>
+                                        <c:if test="${not currentFloor}">
+                                            <c:param name="floor-number" value="${floor.number}"/>
+                                        </c:if>
+                                    </c:url>
+                                    <li>
+                                        <a href="<c:out value='${floorUrl}'/>" class="room-admin-floor ${currentFloor ? 'is-current' : ''}"
+                                           ${currentFloor ? 'aria-current="true"' : ''}>
+                                            <span class="room-admin-floor-name"><ui:text key="room.admin.floor"/> ${floor.number}</span>
+                                            <span class="room-admin-floor-count"><strong>${floor.registered}</strong> / ${floor.limit}</span>
+                                            <meter value="${floor.registered}" min="0" max="${floor.limit}" aria-hidden="true"></meter>
+                                            <c:if test="${not empty floor.requiredRoomTypeId}"><small>Presidential Suite</small></c:if>
+                                        </a>
+                                    </li>
+                                </c:forEach>
+                            </ul>
+                        </section>
 
                         <c:if test="${not empty createdRooms}">
                             <div class="alert alert-success" role="status">
@@ -320,47 +291,82 @@
                             </div>
                         </c:if>
 
-                        <form class="row g-3 align-items-end mb-4 management-filters" method="get"
-                              action="${pageContext.request.contextPath}/room">
-                            <div class="col-sm-5 col-lg-4">
-                                <label for="admin-room-type" class="form-label"><ui:text key="screen.82dea9a01c0033ec"/></label>
-                                <select id="admin-room-type" name="room-type-id" class="form-select booking-select" data-room-admin-select>
-                                    <option value="">${requestScope.i18n['room.admin.allTypes']}</option>
-                                    <c:forEach var="roomType" items="${roomTypes}">
-                                        <option value="${roomType.id}" ${roomType.id == adminRoomTypeId ? 'selected' : ''}>
-                                            <c:out value="${roomType.name}"/>
-                                        </option>
-                                    </c:forEach>
-                                </select>
-                            </div>
-                            <div class="col-sm-4 col-lg-3">
-                                <label for="admin-room-number" class="form-label"><ui:text key="room.admin.searchNumber"/></label>
-                                <input id="admin-room-number" name="room-number" type="text" inputmode="numeric"
-                                       class="form-control ${invalidRoomNumber ? 'is-invalid' : ''}"
-                                       aria-invalid="${invalidRoomNumber}"
-                                       value="<c:out value='${param["room-number"]}'/>">
-                            </div>
-                            <input type="hidden" name="sort" value="${priceSort}">
-                            <div class="col-sm-4 col-lg-3">
-                                <label for="admin-status" class="form-label"><ui:text key="screen.920e413c7d411b61"/></label>
-                                <select id="admin-status" name="status" class="form-select booking-select" data-room-admin-select>
-                                    <option value="">${requestScope.i18n['management.all']}</option>
-                                    <option value="available" ${adminStatus == 'available' ? 'selected' : ''}>${requestScope.i18n['screen.e674447337e83c13']}</option>
-                                    <option value="maintenance" ${adminStatus == 'maintenance' ? 'selected' : ''}>${requestScope.i18n['screen.17ccfa5b681e3e7b']}</option>
-                                    <option value="out_of_service" ${adminStatus == 'out_of_service' ? 'selected' : ''}>${requestScope.i18n['screen.3cd4b662003a9db7']}</option>
-                                </select>
-                            </div>
-                            <div class="col-sm-auto d-flex gap-2">
-                                <button class="btn btn-primary" type="submit"><ui:text key="room.admin.applyFilters"/></button>
-                                <a class="btn btn-outline-secondary" href="${pageContext.request.contextPath}/room">
-                                    <ui:text key="room.admin.clearFilters"/>
-                                </a>
-                            </div>
-                        </form>
+                        <section class="room-admin-search" aria-labelledby="room-admin-list-title">
+                            <h2 id="room-admin-list-title"><ui:text key="room.admin.list.title"/></h2>
+                            <form class="room-admin-filters" method="get"
+                                  action="${pageContext.request.contextPath}/room">
+                                <div class="room-admin-filter-number">
+                                    <label for="admin-room-number" class="form-label"><ui:text key="room.admin.searchNumber"/></label>
+                                    <input id="admin-room-number" name="room-number" type="text" inputmode="numeric"
+                                           class="form-control ${invalidRoomNumber ? 'is-invalid' : ''}"
+                                           aria-invalid="${invalidRoomNumber}"
+                                           value="<c:out value='${param["room-number"]}'/>">
+                                </div>
+                                <div class="room-admin-filter-type">
+                                    <label for="admin-room-type" class="form-label"><ui:text key="screen.82dea9a01c0033ec"/></label>
+                                    <select id="admin-room-type" name="room-type-id" class="form-select">
+                                        <option value="">${requestScope.i18n['room.admin.allTypes']}</option>
+                                        <c:forEach var="roomType" items="${roomTypes}">
+                                            <option value="${roomType.id}" ${roomType.id == adminRoomTypeId ? 'selected' : ''}>
+                                                <c:out value="${roomType.name}"/>
+                                            </option>
+                                        </c:forEach>
+                                    </select>
+                                </div>
+                                <div class="room-admin-filter-floor">
+                                    <label for="admin-floor" class="form-label"><ui:text key="room.admin.floor"/></label>
+                                    <select id="admin-floor" name="floor-number" class="form-select">
+                                        <option value=""><ui:text key="management.all"/></option>
+                                        <option value="0" ${not empty adminFloor and adminFloor eq 0 ? 'selected' : ''}><ui:text key="room.admin.floor.unassigned"/></option>
+                                        <c:forEach var="floor" items="${floors}">
+                                            <option value="${floor.number}" ${floor.number eq adminFloor ? 'selected' : ''}>
+                                                <ui:text key="room.admin.floor"/> ${floor.number}
+                                            </option>
+                                        </c:forEach>
+                                    </select>
+                                </div>
+                                <div class="room-admin-filter-status">
+                                    <label for="admin-status" class="form-label"><ui:text key="screen.920e413c7d411b61"/></label>
+                                    <select id="admin-status" name="status" class="form-select">
+                                        <option value="">${requestScope.i18n['management.all']}</option>
+                                        <option value="available" ${adminStatus == 'available' ? 'selected' : ''}>${requestScope.i18n['room.admin.operationalAvailable']}</option>
+                                        <option value="maintenance" ${adminStatus == 'maintenance' ? 'selected' : ''}>${requestScope.i18n['screen.17ccfa5b681e3e7b']}</option>
+                                        <option value="out_of_service" ${adminStatus == 'out_of_service' ? 'selected' : ''}>${requestScope.i18n['screen.3cd4b662003a9db7']}</option>
+                                    </select>
+                                </div>
+                                <div class="room-admin-filter-sort">
+                                    <label for="admin-price-sort" class="form-label"><ui:text key="screen.0702805f3bf73124"/></label>
+                                    <select id="admin-price-sort" name="sort" class="form-select">
+                                        <option value=""><ui:text key="room.admin.defaultSort"/></option>
+                                        <option value="asc" ${priceSort == 'asc' ? 'selected' : ''}><ui:text key="room.admin.priceAscending"/></option>
+                                        <option value="desc" ${priceSort == 'desc' ? 'selected' : ''}><ui:text key="room.admin.priceDescending"/></option>
+                                    </select>
+                                </div>
+                                <div class="room-admin-filter-actions">
+                                    <button class="btn room-admin-button" type="submit"><ui:text key="room.admin.applyFilters"/></button>
+                                    <a class="btn room-admin-reset" href="${pageContext.request.contextPath}/room">
+                                        <ui:text key="room.admin.clearFilters"/>
+                                    </a>
+                                </div>
+                            </form>
+                        </section>
                         <c:if test="${invalidRoomNumber}">
                             <p class="alert alert-danger" role="alert"><ui:text key="room.admin.invalidNumber"/></p>
                         </c:if>
+                        <c:if test="${param['room-updated'] == '1'}">
+                            <p class="alert alert-success" role="status"><ui:text key="room.admin.edit.saved"/></p>
+                        </c:if>
 
+                        <c:if test="${param.deleted == '1' or param.saved == '1' or param['sale-updated'] == '1' or param['room-deleted'] == '1'}">
+                            <p class="alert alert-success" role="status">
+                                <ui:text key="${param.deleted == '1' ? 'room.type.delete.success' : param.saved == '1' ? 'room.type.saved' : param['sale-updated'] == '1' ? 'room.admin.sale.updated' : 'room.admin.roomDeleted'}"/>
+                            </p>
+                        </c:if>
+                        <c:if test="${param.error == 'in-use' or param.error == 'type-delete-failed' or param.error == 'room-history'}">
+                            <p class="alert alert-danger" role="alert">
+                                <ui:text key="${param.error == 'in-use' ? 'room.type.delete.inUse' : param.error == 'type-delete-failed' ? 'room.type.delete.failed' : 'room.admin.roomHistory'}"/>
+                            </p>
+                        </c:if>
                         <c:if test="${param.error == 'active-booking' || param.error == 'delete-failed'}">
                             <div class="alert alert-danger" role="alert">
                                 <ui:text key="${param.error == 'active-booking' ? 'room.delete.activeBooking' : 'management.deleteFailed'}"/>
@@ -369,105 +375,198 @@
                                 </c:if>
                             </div>
                         </c:if>
-<!-- Table Card -->
-                        <div class="admin-card p-0 mb-4">
-                            <div class="table-responsive">
-                                <table class="table table-modern mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th scope="col"><ui:text key="screen.911ea89c43d9dbb8"/></th>
-                                            <th scope="col"><ui:text key="screen.578ec0c553b6c947"/></th>
-                                            <th scope="col"><button type="button" class="management-sort" data-sort><ui:text key="screen.0702805f3bf73124"/></button></th>
-                                            <th scope="col" class="text-center"><ui:text key="screen.2e2a3cd1a00809d3"/></th>
-                                            <th scope="col" class="text-center"><ui:text key="screen.ae65d096550ff4eb"/></th>
-                                            <th scope="col"><ui:text key="screen.920e413c7d411b61"/></th>
-                                            <th scope="col" class="text-end pe-4"><ui:text key="screen.ff8059dc6752afdd"/></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <c:forEach var="room" items="${rooms}">
-                                            <tr>
-                                                <td>
-                                                    <span class="fw-bold text-dark fs-5">#${room.roomNumber}</span>
-                                                </td>
-                                                <td>
-                                                    <div class="fw-semibold text-dark"><c:out value="${room.roomType.name}"/></div>
-                                                </td>
-                                                <td class="fw-medium text-secondary">
-                                                    <ui:money amount="${room.roomType.pricePerNight}"/>
-                                                </td>
-                                                <td class="text-center text-secondary">${room.roomType.beds}</td>
-                                                <td class="text-center text-secondary"><i class="bi bi-people-fill me-1"></i>${room.roomType.capacity}</td>
-                                                <td data-room-status>
-                                                    <c:choose>
-                                                        <c:when test="${room.status == 'available'}">
-                                                            <span class="badge badge-soft-success px-3 py-2 rounded-pill"><ui:text key="screen.e674447337e83c13"/></span>
-                                                        </c:when>
-                                                        <c:when test="${room.status == 'maintenance'}">
-                                                            <span class="badge badge-soft-warning px-3 py-2 rounded-pill"><ui:text key="screen.17ccfa5b681e3e7b"/></span>
-                                                        </c:when>
-                                                        <c:otherwise>
-                                                            <span class="badge badge-soft-secondary px-3 py-2 rounded-pill"><ui:text key="screen.3cd4b662003a9db7"/></span>
-                                                        </c:otherwise>
-                                                    </c:choose>
-                                                </td>
-                                                <td class="text-end pe-4">
-                                                    <div class="d-flex justify-content-end gap-2">
-                                                        <c:url var="adminPreviewUrl" value="/room">
-                                                            <c:param name="view" value="preview"/>
-                                                            <c:param name="roomNumber" value="${room.roomNumber}"/>
-                                                        </c:url>
-                                                        <button type="button" class="btn btn-icon btn-light text-primary"
-                                                                data-admin-room-preview data-preview-url="<c:out value='${adminPreviewUrl}'/>"
-                                                                data-preview-name="#${room.roomNumber} · <c:out value='${room.roomType.name}'/>"
-                                                                aria-haspopup="dialog" aria-controls="room-preview"
-                                                                aria-label="${requestScope.i18n['screen.90789c12d0731b44']} #${room.roomNumber}"
-                                                                data-bs-toggle="tooltip" title="${requestScope.i18n['screen.90789c12d0731b44']}">
-                                                            <i class="bi bi-eye" aria-hidden="true"></i>
-                                                        </button>
-                                                        <a href="${pageContext.request.contextPath}/room?view=update&roomNumber=${room.roomNumber}"
-                                                           class="btn btn-icon btn-light text-warning" data-bs-toggle="tooltip" title="${requestScope.i18n['screen.1e15cc0c5d15cccb']}">
-                                                            <i class="bi bi-pencil-square"></i>
-                                                        </a>
-                                                        <form method="post" action="${pageContext.request.contextPath}/room?action=delete" data-room-number="${room.roomNumber}" data-confirm="${requestScope.i18n['management.deleteRoom']} #${room.roomNumber}?">
-<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}"><input type="hidden" name="room-number" value="${room.roomNumber}"><button type="submit" class="btn btn-icon btn-light text-danger" aria-label="${requestScope.i18n['screen.34e71958470b5088']}"><i class="bi bi-trash"></i></button></form>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        </c:forEach>
-
-                                        <c:if test="${empty rooms}">
-                                            <tr>
-                                                <td colspan="7" class="text-center py-5 text-muted">
-                                                    <i class="bi bi-inboxes fs-1 d-block mb-3"></i>
-                                                    <c:choose>
-                                                        <c:when test="${invalidRoomNumber || not empty adminRoomTypeId || not empty adminRoomNumber}">
-                                                            <ui:text key="room.admin.noMatches"/>
-                                                        </c:when>
-                                                        <c:otherwise><ui:text key="screen.158872d668b1d6dc"/></c:otherwise>
-                                                    </c:choose>
-                                                </td>
-                                            </tr>
-                                        </c:if>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
+                        <c:forEach var="group" items="${roomGroups}">
+                            <section class="room-admin-group" aria-labelledby="room-type-${group.id}">
+                                <header class="room-admin-group-heading">
+                                    <div class="room-admin-group-summary">
+                                        <c:url var="pictureUrl" value="/assets/img/${empty group.picture ? 'avatar.jpg' : group.picture}"/>
+                                        <img src="<c:out value='${pictureUrl}'/>" alt="" width="72" height="62" loading="lazy">
+                                        <div>
+                                            <h3 id="room-type-${group.id}"><c:out value="${group.name}"/></h3>
+                                            <div class="room-admin-group-meta">
+                                                <span class="room-admin-tag ${group.active ? 'is-green' : 'is-neutral'}">
+                                                    <ui:text key="${group.active ? 'room.admin.sale.active' : 'room.admin.sale.inactive'}"/>
+                                                </span>
+                                                <span>${group.roomCount} <ui:text key="room.selection.roomUnit"/> &middot;
+                                                    ${group.activeBookingCount} <ui:text key="room.admin.sale.activeBookingUnit"/></span>
+                                            </div>
+                                            <p class="room-admin-type-specs">
+                                                <strong><ui:money amount="${group.pricePerNight}"/></strong>
+                                                &middot; <ui:text key="screen.2e2a3cd1a00809d3"/> ${group.beds}
+                                                &middot; ${group.capacity} <ui:text key="room.selection.adultUnit"/>
+                                                &middot; ${group.maxChildren} <ui:text key="room.selection.childUnit"/>
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="dropdown room-admin-group-actions">
+                                        <button class="btn room-admin-group-menu dropdown-toggle" type="button"
+                                                data-bs-toggle="dropdown" aria-expanded="false"
+                                                aria-label="${requestScope.i18n['room.admin.type.actions']}">
+                                            <span aria-hidden="true">⋯</span>
+                                        </button>
+                                        <div class="dropdown-menu dropdown-menu-end">
+                                            <c:if test="${remainingRoomSlots gt 0}">
+                                                <c:url var="addRoomUrl" value="/room">
+                                                    <c:param name="view" value="create"/>
+                                                    <c:param name="room-type-id" value="${group.id}"/>
+                                                </c:url>
+                                                <a class="dropdown-item" href="<c:out value='${addRoomUrl}'/>">
+                                                    <ui:text key="screen.3ff00245ea9cde06"/>
+                                                </a>
+                                            </c:if>
+                                            <c:url var="editUrl" value="/room-type">
+                                                <c:param name="view" value="update"/>
+                                                <c:param name="id" value="${group.id}"/>
+                                                <c:param name="page-index" value="${pageIndex}"/>
+                                            </c:url>
+                                            <a class="dropdown-item" href="<c:out value='${editUrl}'/>">
+                                                <ui:text key="room.admin.editType"/>
+                                            </a>
+                                            <c:set var="saleAction" value="${group.active ? 'room.admin.sale.action.stop' : 'room.admin.sale.action.resume'}"/>
+                                            <c:set var="salePrompt" value="${group.active ? 'room.admin.sale.confirm.stop' : 'room.admin.sale.confirm.resume'}"/>
+                                            <form method="post" action="<c:url value='/room-type'/>"
+                                                  data-confirm="<c:out value='${requestScope.i18n[salePrompt]}'/>"
+                                                  data-confirm-target="<c:out value='${group.name}'/>"
+                                                  data-confirm-title="<c:out value='${requestScope.i18n[saleAction]}'/>"
+                                                  data-confirm-label="<c:out value='${requestScope.i18n[saleAction]}'/>">
+                                                <input type="hidden" name="action" value="sale">
+                                                <input type="hidden" name="active" value="${not group.active}">
+                                                <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                                                <input type="hidden" name="id" value="${group.id}">
+                                                <input type="hidden" name="page-index" value="${pageIndex}">
+                                                <button class="dropdown-item" type="submit"><ui:text key="${saleAction}"/></button>
+                                            </form>
+                                            <c:if test="${group.roomCount == 0 and group.bookingCount == 0}">
+                                                <form method="post" action="<c:url value='/room-type?action=delete'/>"
+                                                      data-confirm="<c:out value="${requestScope.i18n['room.type.delete.prompt']}"/>"
+                                                      data-confirm-target="<c:out value='${group.name}'/>">
+                                                    <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                                                    <input type="hidden" name="id" value="${group.id}">
+                                                    <input type="hidden" name="page-index" value="${pageIndex}">
+                                                    <button class="dropdown-item text-danger" type="submit"><ui:text key="room.admin.deleteType"/></button>
+                                                </form>
+                                            </c:if>
+                                        </div>
+                                    </div>
+                                </header>
+                                <c:choose>
+                                    <c:when test="${empty roomsByType[group.id]}">
+                                        <p class="room-admin-group-empty"><ui:text key="room.admin.groupEmpty"/></p>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <div class="room-admin-table-wrap">
+                                            <table class="room-admin-table" role="table" aria-labelledby="room-type-${group.id}">
+                                                <thead role="rowgroup">
+                                                    <tr role="row">
+                                                        <th scope="col" role="columnheader"><ui:text key="screen.911ea89c43d9dbb8"/></th>
+                                                        <th scope="col" role="columnheader"><ui:text key="room.admin.floor"/></th>
+                                                        <th scope="col" role="columnheader"><ui:text key="room.admin.operationalStatus"/></th>
+                                                        <th scope="col" role="columnheader"><ui:text key="room.admin.stayStatus"/></th>
+                                                        <th scope="col" role="columnheader" class="text-end"><ui:text key="screen.ff8059dc6752afdd"/></th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody role="rowgroup">
+                                                    <c:forEach var="room" items="${roomsByType[group.id]}">
+                                                        <tr role="row">
+                                                            <th scope="row" role="rowheader" class="room-admin-room-number">
+                                                                #${room.roomNumber}
+                                                                <c:if test="${not room.numberMatchesFloor}">
+                                                                    <small><ui:text key="room.admin.number.needsCorrection"/></small>
+                                                                </c:if>
+                                                            </th>
+                                                            <td role="cell" class="room-admin-room-floor">
+                                                                <c:choose>
+                                                                    <c:when test="${empty room.floorNumber}"><ui:text key="room.admin.floor.unassigned"/></c:when>
+                                                                    <c:otherwise><ui:text key="room.admin.floor"/> ${room.floorNumber}</c:otherwise>
+                                                                </c:choose>
+                                                            </td>
+                                                            <td role="cell" data-room-status class="room-admin-operational">
+                                                                <c:choose>
+                                                                    <c:when test="${room.status == 'available'}">
+                                                                        <span class="room-admin-tag is-green"><ui:text key="room.admin.operationalAvailable"/></span>
+                                                                    </c:when>
+                                                                    <c:when test="${room.status == 'maintenance'}">
+                                                                        <span class="room-admin-tag is-amber"><ui:text key="screen.17ccfa5b681e3e7b"/></span>
+                                                                    </c:when>
+                                                                    <c:otherwise>
+                                                                        <span class="room-admin-tag is-neutral"><ui:text key="screen.3cd4b662003a9db7"/></span>
+                                                                    </c:otherwise>
+                                                                </c:choose>
+                                                            </td>
+                                                            <td role="cell" class="room-admin-stay">
+                                                                <div class="room-admin-stay-labels">
+                                                                    <c:if test="${room.occupied}">
+                                                                        <span class="room-admin-tag is-blue"><ui:text key="room.admin.occupied"/></span>
+                                                                    </c:if>
+                                                                    <c:if test="${room.needsCleaning}">
+                                                                        <span class="room-admin-tag is-amber"><ui:text key="room.admin.needsCleaning"/></span>
+                                                                    </c:if>
+                                                                    <c:if test="${not room.occupied and not room.needsCleaning}">
+                                                                        <span class="text-secondary"><ui:text key="room.admin.vacant"/></span>
+                                                                    </c:if>
+                                                                </div>
+                                                            </td>
+                                                            <td role="cell" class="room-admin-room-actions">
+                                                                <div class="room-admin-row-buttons">
+                                                                    <c:url var="adminPreviewUrl" value="/room">
+                                                                        <c:param name="view" value="preview"/>
+                                                                        <c:param name="roomNumber" value="${room.roomNumber}"/>
+                                                                    </c:url>
+                                                                    <button type="button" class="btn room-admin-icon"
+                                                                            data-admin-room-preview data-preview-url="<c:out value='${adminPreviewUrl}'/>"
+                                                                            data-preview-name="#${room.roomNumber} · <c:out value='${group.name}'/>"
+                                                                            aria-haspopup="dialog" aria-controls="room-preview"
+                                                                            aria-label="${requestScope.i18n['screen.90789c12d0731b44']} #${room.roomNumber}"
+                                                                            data-bs-toggle="tooltip" title="${requestScope.i18n['screen.90789c12d0731b44']}">
+                                                                        <ui:text key="room.admin.preview.short"/>
+                                                                    </button>
+                                                                    <a href="${pageContext.request.contextPath}/room?view=update&roomNumber=${room.roomNumber}"
+                                                                       class="btn room-admin-edit-link"
+                                                                       aria-label="${requestScope.i18n['screen.1e15cc0c5d15cccb']} #${room.roomNumber}">
+                                                                        <ui:text key="room.admin.edit.short"/>
+                                                                    </a>
+                                                                    <c:if test="${not room.hasHistory}">
+                                                                        <form method="post" action="<c:url value='/room?action=delete'/>"
+                                                                              data-confirm="<c:out value='${requestScope.i18n["management.deleteRoom"]}'/> #${room.roomNumber}?">
+                                                                            <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                                                                            <input type="hidden" name="room-number" value="${room.roomNumber}">
+                                                                            <button type="submit" class="btn room-admin-icon room-admin-delete"
+                                                                                    aria-label="${requestScope.i18n['screen.34e71958470b5088']} #${room.roomNumber}">
+                                                                                <ui:text key="room.admin.delete.short"/>
+                                                                            </button>
+                                                                        </form>
+                                                                    </c:if>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    </c:forEach>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </c:otherwise>
+                                </c:choose>
+                            </section>
+                        </c:forEach>
+                        <c:if test="${empty roomGroups and not invalidRoomNumber}">
+                            <p class="alert alert-light border" role="status">
+                                <ui:text key="${empty roomTypes ? 'screen.072ba368d69fd3d8' : 'room.admin.noMatches'}"/>
+                            </p>
+                        </c:if>
 
                         <!-- Pagination Admin -->
                         <c:if test="${totalPages > 1}">
                             <nav class="room-admin-pagination d-flex justify-content-center w-100 p-0" aria-label="${requestScope.i18n['screen.d75e66b013af28b8']}">
                                 <ul class="pagination justify-content-center flex-wrap w-100 mb-0">
                                     <li class="page-item ${pageIndex <= 1 ? 'disabled' : ''}">
-                                        <a class="page-link" href="${pageContext.request.contextPath}/room?page-index=${pageIndex - 1}&amp;room-type-id=${adminRoomTypeId}&amp;room-number=${adminRoomNumber}&amp;status=${adminStatus}&amp;sort=${priceSort}"><ui:text key="screen.a57b08a480b822a0"/></a>
+                                        <a class="page-link" href="${pageContext.request.contextPath}/room?page-index=${pageIndex - 1}&amp;room-type-id=${adminRoomTypeId}&amp;room-number=${adminRoomNumber}&amp;floor-number=${adminFloor}&amp;status=${adminStatus}&amp;sort=${priceSort}"><ui:text key="screen.a57b08a480b822a0"/></a>
                                     </li>
                                     <c:forEach var="i" begin="1" end="${totalPages}">
                                         <li class="page-item ${pageIndex == i ? 'active' : ''}">
-                                            <a class="page-link" ${pageIndex == i ? 'aria-current="page"' : ''} href="${pageContext.request.contextPath}/room?page-index=${i}&amp;room-type-id=${adminRoomTypeId}&amp;room-number=${adminRoomNumber}&amp;status=${adminStatus}&amp;sort=${priceSort}">${i}</a>
+                                            <a class="page-link" ${pageIndex == i ? 'aria-current="page"' : ''} href="${pageContext.request.contextPath}/room?page-index=${i}&amp;room-type-id=${adminRoomTypeId}&amp;room-number=${adminRoomNumber}&amp;floor-number=${adminFloor}&amp;status=${adminStatus}&amp;sort=${priceSort}">${i}</a>
                                         </li>
                                     </c:forEach>
                                     <li class="page-item ${pageIndex >= totalPages ? 'disabled' : ''}">
-                                        <a class="page-link" href="${pageContext.request.contextPath}/room?page-index=${pageIndex + 1}&amp;room-type-id=${adminRoomTypeId}&amp;room-number=${adminRoomNumber}&amp;status=${adminStatus}&amp;sort=${priceSort}"><ui:text key="screen.1ff57a29d7c9d11b"/></a>
+                                        <a class="page-link" href="${pageContext.request.contextPath}/room?page-index=${pageIndex + 1}&amp;room-type-id=${adminRoomTypeId}&amp;room-number=${adminRoomNumber}&amp;floor-number=${adminFloor}&amp;status=${adminStatus}&amp;sort=${priceSort}"><ui:text key="screen.1ff57a29d7c9d11b"/></a>
                                     </li>
                                 </ul>
                             </nav>
@@ -665,37 +764,7 @@
             <%@include file="../include/footer.jsp" %>
         </div>
 
-        <c:if test="${sessionScope.loggedUser.role eq 'admin'}">
-            <div class="modal fade" id="room-limit-dialog" tabindex="-1" aria-labelledby="room-limit-title" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered">
-                    <form class="modal-content" method="post" action="<c:url value='/room'/>">
-                        <input type="hidden" name="action" value="update-room-limit">
-                        <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
-                        <div class="modal-header">
-                            <h2 class="modal-title h5" id="room-limit-title"><ui:text key="room.admin.capacity.edit"/></h2>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"
-                                    aria-label="${requestScope.i18n['screen.7d9eb7acb13e2462']}"></button>
-                        </div>
-                        <div class="modal-body">
-                            <label class="form-label fw-semibold" for="room-limit"><ui:text key="room.admin.capacity.limit"/></label>
-                            <input class="form-control" id="room-limit" name="room-limit" type="number"
-                                   min="${registeredRoomCount gt 0 ? registeredRoomCount : 1}" max="2147483647"
-                                   step="1" value="${roomLimit}" aria-describedby="room-limit-help" required>
-                            <div class="form-text" id="room-limit-help">
-                                <ui:text key="room.admin.capacity.registered"/> <strong>${registeredRoomCount}</strong>.
-                                <ui:text key="room.admin.capacity.belowCount"/>
-                            </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal"><ui:text key="common.cancel"/></button>
-                            <button class="btn btn-primary" type="submit"><ui:text key="common.save"/></button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </c:if>
-
-        <c:if test="${sessionScope.loggedUser.role == 'admin' ? not empty rooms : not empty availableTypes}">
+        <c:if test="${sessionScope.loggedUser.role == 'admin' ? not empty roomsByType : not empty availableTypes}">
             <div class="modal fade" id="room-preview" tabindex="-1" aria-labelledby="room-preview-title" aria-hidden="true"
                  data-loading="${requestScope.i18n['room.preview.loading']}"
                  data-failed="${requestScope.i18n['room.preview.failed']}"

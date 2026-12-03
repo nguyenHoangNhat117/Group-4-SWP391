@@ -51,6 +51,24 @@ public class RoomTypeDAO extends DBContext {
         return roomTypes;
     }
 
+    public List<RoomType> getAdminRoomTypes(String sort) throws SQLException {
+        String order = "rt.RoomTypeID";
+        if ("asc".equals(sort) || "desc".equals(sort)) {
+            order = "rt.PricePerNight " + ("asc".equals(sort) ? "ASC" : "DESC") + ", " + order;
+        }
+        List<RoomType> types = new ArrayList<>();
+        try (Connection conn = getConnection();
+                PreparedStatement ps = conn.prepareStatement(ADMIN_TYPES + " ORDER BY " + order)) {
+            ps.setObject(1, ReportPeriod.today());
+            try (ResultSet rows = ps.executeQuery()) {
+                while (rows.next()) {
+                    types.add(mapAdminRoomType(rows));
+                }
+            }
+        }
+        return types;
+    }
+
     public int getTotalPages() throws SQLException {
         String sql = "SELECT CEILING(COUNT(*) * 1.0 / 5) FROM RoomType";
         try (Connection conn = getConnection(); Statement statement = conn.createStatement();
