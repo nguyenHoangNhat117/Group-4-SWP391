@@ -411,34 +411,29 @@ public class CustomerServlet
             return;
         }
 
-        boolean updated
-                = customerDAO.updateAccountStatus(
-                        customerId,
-                        accountStatus
-                );
-
-        if (!updated) {
-
-            response.sendRedirect(
-                    request.getContextPath()
-                    + "/customers"
-                    + "?view=detail"
-                    + "&id="
-                    + customerId
-                    + "&message=update-failed"
-            );
-
+        String version = request.getParameter("account-version");
+        if (version == null || !version.matches("[0-9A-Fa-f]{16}")) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
         }
-
-        response.sendRedirect(
-                request.getContextPath()
-                + "/customers"
-                + "?view=detail"
-                + "&id="
-                + customerId
-                + "&message=status-updated"
-        );
+        String previousStatus = customer.getUser().getAccountStatus();
+        String result;
+        if (!version.equalsIgnoreCase(customer.getAccountVersion())) {
+            result = "status-conflict";
+        } else if (accountStatus.equals(previousStatus)) {
+            result = "status-unchanged";
+        } else {
+            try {
+                boolean updated = customerDAO.updateAccountStatus(customerId, accountStatus, version);
+                result = updated ? "status-updated&from=" + previousStatus + "&to=" + accountStatus
+                        : "status-conflict";
+            } catch (java.sql.SQLException e) {
+                getServletContext().log("Unable to update customer account status", e);
+                result = "update-failed";
+            }
+        }
+        response.sendRedirect(request.getContextPath() + "/customers?view=detail&id="
+                + customerId + "&message=" + result + "#account-status");
     }
 
     /*

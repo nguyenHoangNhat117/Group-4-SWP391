@@ -29,7 +29,7 @@
     <link href="${pageContext.request.contextPath}/assets/css/luxe-admin-suite.css" rel="stylesheet">
     <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-shared-shell.css" />
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css" />
-<link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
+<link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css?v=customer-filters">
 </head>
 
 <body class="management-page luxe-admin-suite luxe-admin-customers">
@@ -86,7 +86,7 @@
             <form
                 action="${pageContext.request.contextPath}/customers"
                 method="get"
-                class="row g-3 mb-4">
+                class="row g-3 mb-4 customer-list-filters">
 
 
                 <input

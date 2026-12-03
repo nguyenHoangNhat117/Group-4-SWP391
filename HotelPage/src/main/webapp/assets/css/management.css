@@ -72,3 +72,35 @@
     width: 100%;
     margin: 0;
 }
+
+/* Keep the controls aligned on the customer list, including the submit button. */
+.customer-list-filters :is(#keyword, #status, button[type="submit"]) {
+    height: 44px;
+    min-height: 44px;
+    margin-bottom: 0;
+}
+
+@supports (appearance: base-select) {
+    .customer-list-filters #status,
+    .customer-list-filters #status::picker(select) {
+        appearance: base-select;
+    }
+
+    .customer-list-filters #status::picker-icon {
+        display: none; /* The shared select style already draws the chevron. */
+    }
+
+    .customer-list-filters #status::picker(select) {
+        margin-block: 4px;
+        padding: 4px;
+        border: 1px solid var(--control-border);
+        border-radius: 10px;
+        background: white;
+        box-shadow: 0 6px 18px #34251c24;
+    }
+
+    .customer-list-filters #status option {
+        padding: .4rem .65rem;
+        border-radius: 6px;
+    }
+}

@@ -154,7 +154,8 @@ footer p {
     --bs-pagination-color: black !important;
 }
 
-/* Cho các trang UC09 cuộn tự do */
+/* Long forms and management pages scroll freely between sections. */
+html.customer-detail-page,
 html.uc09-page {
     scroll-snap-type: none;
 }
