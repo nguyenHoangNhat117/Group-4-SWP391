@@ -34,7 +34,7 @@ import java.util.Objects;
             "/booking-management",
             "/room",
             "/room-type",
-            "/amenity",
+            "/equipment",
             "/discounts",
             "/reports",
             "/dashboard",
@@ -259,7 +259,16 @@ public class AuthenticationFilter implements Filter {
             return;
         }
 
-        if ("/room-type".equals(servletPath) || "/amenity".equals(servletPath)
+        if ("/equipment".equals(servletPath)) {
+            if (!isAnyRole(role, "admin", "staff")) {
+                deny(res);
+                return;
+            }
+            chain.doFilter(request, response);
+            return;
+        }
+
+        if ("/room-type".equals(servletPath)
                 || fullPath.startsWith("/admin/")) {
 
             if (!isRole(role, "admin")) {
@@ -349,7 +358,7 @@ public class AuthenticationFilter implements Filter {
         }
 
         return "POST".equalsIgnoreCase(req.getMethod())
-                && ("search".equalsIgnoreCase(action) || "cart".equals(action));
+                && ("search".equalsIgnoreCase(action) || "cart".equals(action) || "equipment-selection".equals(action));
     }
 
     private boolean isCustomerPath(String path) {

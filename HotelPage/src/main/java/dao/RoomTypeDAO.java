@@ -7,9 +7,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import model.RoomType;
@@ -113,9 +111,9 @@ public class RoomTypeDAO extends DBContext {
         }
     }
 
-    public enum SaveResult { SAVED, DUPLICATE_NAME, INVALID_AMENITY, FAILED }
+    public enum SaveResult { SAVED, DUPLICATE_NAME, FAILED }
 
-    public SaveResult saveRoomType(RoomType roomType, Set<Integer> amenityIds) throws SQLException {
+    public SaveResult saveRoomType(RoomType roomType) throws SQLException {
         int id = roomType.getId();
         boolean creating = id == 0;
         String sql = creating
@@ -124,8 +122,7 @@ public class RoomTypeDAO extends DBContext {
                 + "Picture=COALESCE(?,Picture) WHERE RoomTypeID=?";
         try (Connection conn = getConnection()) {
             conn.setAutoCommit(false);
-            try (PreparedStatement save = conn.prepareStatement(sql,
-                    creating ? Statement.RETURN_GENERATED_KEYS : Statement.NO_GENERATED_KEYS)) {
+            try (PreparedStatement save = conn.prepareStatement(sql)) {
                 if (roomTypeNameExists(conn, roomType.getName(), id)) {
                     conn.rollback();
                     return SaveResult.DUPLICATE_NAME;
@@ -147,19 +144,6 @@ public class RoomTypeDAO extends DBContext {
                     conn.rollback();
                     return SaveResult.FAILED;
                 }
-                if (creating) {
-                    try (ResultSet keys = save.getGeneratedKeys()) {
-                        if (!keys.next()) {
-                            throw new SQLException("Missing generated room type ID");
-                        }
-                        id = keys.getInt(1);
-                    }
-                }
-                if (!AmenityDAO.canSelectAmenities(conn, id, amenityIds)) {
-                    conn.rollback();
-                    return SaveResult.INVALID_AMENITY;
-                }
-                AmenityDAO.replaceRoomTypeAmenities(conn, id, amenityIds);
                 conn.commit();
                 return SaveResult.SAVED;
             } catch (SQLException ex) {
@@ -187,7 +171,6 @@ public class RoomTypeDAO extends DBContext {
                         return DeleteResult.NOT_FOUND;
                     }
                 }
-                AmenityDAO.replaceRoomTypeAmenities(conn, id, Collections.emptySet());
                 delete.setInt(1, id);
                 try {
                     delete.executeUpdate();

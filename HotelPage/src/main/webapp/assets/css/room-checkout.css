@@ -68,15 +68,7 @@ html.stay-page {
     font-weight: 650;
 }
 
-.stay-amenities {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-    gap: .55rem 1rem;
-    padding: 0;
-    list-style: none;
-}
 
-.stay-amenities i,
 .stay-form-heading i,
 .stay-policy h2 i {
     color: #926b45;

@@ -10,7 +10,7 @@
     <div class="${inRoomPreview ? 'room-preview-copy bg-white border rounded-4' : ''}">
         <h4 class="fw-bold mb-3"><ui:text key="screen.de659431fe98de4e"/></h4>
         <p class="text-secondary ${inRoomPreview ? 'mb-0' : 'mb-3'}">
-            <c:out value="${not empty roomType.description ? roomType.description : 'Tận hưởng không gian nghỉ ngơi thoải mái với đầy đủ tiện nghi.'}"/>
+            <c:out value="${not empty roomType.description ? roomType.description : 'Không gian nghỉ ngơi thoải mái trong kỳ lưu trú.'}"/>
         </p>
     </div>
 <c:if test="${inRoomPreview}">
@@ -41,28 +41,7 @@
     </div>
 <c:if test="${not inRoomPreview}"></div></c:if>
 
-<!-- Dynamic RoomType Amenities (Normal Flow Step 2) -->
-<div class="bg-white border rounded-4 ${inRoomPreview ? 'room-preview-amenities' : 'p-4 shadow-sm mb-4'}">
-    <h4 class="fw-bold mb-3"><ui:text key="screen.fa7a5f35ea119b26"/></h4>
-    <c:choose>
-        <c:when test="${not empty amenities}">
-            <div class="${inRoomPreview ? 'room-preview-amenity-grid' : 'row g-3'}">
-                <c:forEach var="amenity" items="${amenities}">
-                    <div class="${inRoomPreview ? 'room-preview-amenity' : 'col-md-6'}">
-                        <div class="room-amenity-card d-flex rounded-3 h-100 ${inRoomPreview ? 'align-items-start gap-2 p-3' : 'align-items-center gap-3 p-3'}">
-                            <span class="room-amenity-icon"><i class="bi ${inRoomPreview ? 'bi-patch-check' : 'bi-stars'}" aria-hidden="true"></i></span>
-                            <div class="room-amenity-copy">
-                                <c:set var="amenityNameKey" value="room.amenity.name.${amenity.name}"/>
-                                <div class="fw-semibold text-dark"><c:out value="${requestScope.i18n[amenityNameKey]}" default="${amenity.name}"/></div>
-                            </div>
-                        </div>
-                    </div>
-                </c:forEach>
-            </div>
-        </c:when>
-        <c:otherwise>
-            <p class="text-muted mb-0"><ui:text key="screen.f0b00dafda36d5eb"/></p>
-        </c:otherwise>
-    </c:choose>
+<div class="bg-white border rounded-4 ${inRoomPreview ? 'room-preview-equipment' : 'p-4 shadow-sm mb-4'}">
+    <%@ include file="../equipment/browse.jspf" %>
 </div>
 <c:if test="${inRoomPreview}"></div></c:if>

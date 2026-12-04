@@ -1,5 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <!doctype html>
 <html class="confirmation-page" lang="vi">
@@ -13,7 +14,8 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/online-booking-select.css?v=4'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/booking-confirmation.css?v=3'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-confirmation.css?v=5'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/equipment.css?v=5'/>">
     </head>
     <body class="body-wrapper">
         <%@ include file="../include/header.jsp" %>
@@ -63,10 +65,12 @@
                 </dl>
 
                 <form class="confirmation-layout" id="booking-confirmation-form" method="post" action="<c:url value='/booking-confirmation'/>"
-                      data-total="${confirmationDraft.total}" data-conflict="${not empty selectionConflict}">
+                      data-total="${confirmationDraft.total}" data-rental-days="${confirmationDraft.nights}" data-conflict="${not empty selectionConflict}">
                     <input type="hidden" name="draft" value="${confirmationDraft.token}">
                     <input type="hidden" name="csrfToken" value="${confirmationCsrfToken}">
                     <input type="hidden" name="action" value="confirm">
+                    <%-- Keep Enter in a field from activating the first room's remove button. --%>
+                    <button type="submit" hidden disabled></button>
                     <div class="confirmation-main">
                         <fieldset class="confirmation-card confirmation-contact" aria-labelledby="confirmation-contact-title">
                             <legend class="confirmation-section-title" id="confirmation-contact-title">
@@ -109,6 +113,24 @@
                                                     <span class="confirmation-nightly">
                                                         <strong><ui:money amount="${line.nightly(party)}"/></strong> / <ui:text key="room.search.party.nights"/>
                                                     </span>
+                                                    <c:set var="roomKey" value="${line.typeId}-${roomIndex.index}"/>
+                                                    <c:set var="selectedEquipment" value="${confirmationDraft.equipmentByRoom[roomKey]}"/>
+                                                    <c:if test="${not empty selectedEquipment}">
+                                                        <c:set var="equipmentCount" value="${fn:length(selectedEquipment)}"/>
+                                                        <div class="confirmation-room-equipment">
+                                                            <h4><ui:text key="equipment.booking.selected"/></h4>
+                                                            <ui:roomEquipmentList rentals="${selectedEquipment}" roomKey="${roomKey}" begin="${0}" end="${2}"/>
+                                                            <c:if test="${equipmentCount > 3}">
+                                                                <details class="confirmation-equipment-more">
+                                                                    <summary class="confirmation-disclosure">
+                                                                        <span class="equipment-more-label"><ui:text key="equipment.booking.showMore"/> (${equipmentCount - 3})</span>
+                                                                        <span class="equipment-less-label"><ui:text key="equipment.booking.showLess"/></span>
+                                                                    </summary>
+                                                                    <ui:roomEquipmentList rentals="${selectedEquipment}" roomKey="${roomKey}" begin="${3}" end="${equipmentCount - 1}"/>
+                                                                </details>
+                                                            </c:if>
+                                                        </div>
+                                                    </c:if>
                                                 </li>
                                             </c:forEach>
                                         </ul>
@@ -116,6 +138,7 @@
                                 </c:forEach>
                             </ul>
                         </section>
+                        <%@ include file="rental-equipment.jspf" %>
                     </div>
 
                     <section class="confirmation-card confirmation-payment" aria-labelledby="confirmation-payment-title">
@@ -149,7 +172,10 @@
                             </div>
                         </div>
                         <dl class="confirmation-totals">
-                            <div><dt><ui:text key="room.selection.total"/></dt><dd><ui:money amount="${confirmationDraft.total}"/></dd></div>
+                            <div><dt><ui:text key="history.bookings.detail.roomTotal"/></dt><dd><ui:money amount="${confirmationDraft.roomTotal}"/></dd></div>
+                            <c:if test="${not empty confirmationDraft.equipmentByRoom}">
+                                <div><dt><ui:text key="equipment.booking.total"/></dt><dd><ui:money amount="${confirmationDraft.equipmentTotal}"/></dd></div>
+                            </c:if>
                             <div id="confirmation-discount-row" class="confirmation-discount" ${discountAmount == 0 ? 'hidden' : ''}>
                                 <dt><ui:text key="room.confirm.voucher.amount"/> <span id="confirmation-voucher-code"><c:out value="${selectedVoucher}"/></span></dt>
                                 <dd id="confirmation-discount">&minus;<ui:money amount="${discountAmount}"/></dd>
@@ -168,7 +194,7 @@
                             <ui:text key="room.checkout.deposit.rounding"/>
                         </p>
                         <details class="confirmation-policy">
-                            <summary><ui:text key="room.booking.consent.terms"/></summary>
+                            <summary class="confirmation-disclosure"><ui:text key="room.booking.consent.terms"/></summary>
                             <c:set var="policyCheckIn" value="${confirmationDraft.checkIn}"/>
                             <c:set var="policyCheckOut" value="${confirmationDraft.checkOut}"/>
                             <ul>
@@ -190,6 +216,6 @@
         </main>
         <%@ include file="../include/footer.jsp" %>
         <script src="<c:url value='/assets/js/bootstrap.bundle.min.js'/>"></script>
-        <script type="module" src="<c:url value='/assets/js/booking-confirmation.js?v=6'/>"></script>
+        <script type="module" src="<c:url value='/assets/js/booking-confirmation.js?v=9'/>"></script>
     </body>
 </html>

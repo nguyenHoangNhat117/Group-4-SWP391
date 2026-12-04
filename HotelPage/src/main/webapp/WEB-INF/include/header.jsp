@@ -69,6 +69,7 @@
                             <ui:text key="room.admin.title"/>
                         </a>
                     </li>
+                    <li><a href="<c:url value='/equipment'/>"><ui:text key="equipment.title"/></a></li>
 
                 </c:when>
 
@@ -84,6 +85,7 @@
                             <ui:text key="nav.customers"/>
                         </a>
                     </li>
+                    <li><a href="<c:url value='/equipment'/>"><ui:text key="equipment.title"/></a></li>
 
 
 

@@ -137,37 +137,8 @@ html.room-edit-page {
 .room-edit-note { margin: -5px 0 14px; }
 .room-edit-note:last-child { margin-bottom: 0; }
 
-.room-edit-amenities {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-    gap: 8px;
-    margin: 0;
-}
 
-.room-edit-amenity {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    min-width: 0;
-    min-height: 44px;
-    padding: 8px 10px;
-    border: 1px solid var(--room-edit-border);
-    border-radius: 8px;
-    color: var(--room-edit-ink);
-    font-size: .86rem;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-    cursor: pointer;
-}
 
-.room-edit-amenity:hover { border-color: #9ab3a3; }
-.room-edit-amenity:has(:checked) { border-color: #c0d7c7; background: #edf5ed; }
-.room-edit-amenity .form-check-input { flex: 0 0 auto; margin: 0; cursor: pointer; }
-.room-edit-amenity .form-check-input:checked {
-    border-color: var(--room-edit-accent);
-    background-color: var(--room-edit-accent);
-}
-.room-edit-amenity .form-check-input:focus-visible { outline: 2px solid #568f74; outline-offset: 2px; }
 
 .room-edit-actions {
     position: sticky;
@@ -206,6 +177,5 @@ html.room-edit-page {
 }
 
 @media (max-width: 420px) {
-    .room-edit-amenities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .room-edit-summary { font-size: .8rem; }
 }

@@ -1,7 +1,7 @@
 package controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dao.AmenityDAO;
+import dao.EquipmentDAO;
 import dao.BookingDAO;
 import dao.ReviewDAO;
 import dao.RoomDAO;
@@ -66,23 +66,21 @@ public class DetailsServlet extends HttpServlet {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
-        if (room == null) {
-            setRoomDetails(request, type);
-        } else {
-            try {
-                request.setAttribute("roomType", type);
-                request.setAttribute("amenities", new AmenityDAO().getAmenitiesByRoomNumber(room.getRoomNumber()));
-            } catch (SQLException ex) {
-                throw new ServletException("Could not load room amenities", ex);
-            }
-        }
+        setRoomDetails(request, type);
         setRoomReviews(request, room, type);
         request.getRequestDispatcher("/WEB-INF/details/room-preview.jsp").forward(request, response);
     }
 
-    private void setRoomDetails(HttpServletRequest request, RoomType type) {
+    private void setRoomDetails(HttpServletRequest request, RoomType type) throws ServletException {
         request.setAttribute("roomType", type);
-        request.setAttribute("amenities", new AmenityDAO().getAmenitiesByRoomTypeId(type.getId()));
+        EquipmentDAO equipment = new EquipmentDAO();
+        try {
+            request.setAttribute("equipmentGroups", equipment.catalogCategories(true));
+            request.setAttribute("equipmentItems", equipment.search("", null, true));
+            RoomEquipmentSelection.show(request, type.getId());
+        } catch (SQLException ex) {
+            throw new ServletException("Could not load rental equipment", ex);
+        }
     }
 
     private void setRoomReviews(HttpServletRequest request, Room room, RoomType type) {

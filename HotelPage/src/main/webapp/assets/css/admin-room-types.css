@@ -6,9 +6,6 @@ body.luxe-admin-types {
     background: #f5f7f5;
 }
 
-[data-amenity-list] [hidden] {
-    display: none !important;
-}
 
 .luxe-admin-types .room-types-page {
     --rt-ink: #202c28;
@@ -221,8 +218,7 @@ body.luxe-admin-types .room-types-hero h1 {
 }
 
 .room-types-record-title,
-.room-types-badges,
-.amenity-catalog-title {
+.room-types-badges {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -290,8 +286,7 @@ body.luxe-admin-types .room-types-hero h1 {
     justify-content: flex-end;
     gap: 5px;
 }
-.room-types-page .room-types-actions .btn,
-.room-types-page .amenity-catalog-actions .btn {
+.room-types-page .room-types-actions .btn {
     min-height: 40px;
     padding-inline: .625rem;
     white-space: nowrap;
@@ -362,18 +357,13 @@ body.luxe-admin-types .room-types-hero h1 {
     display: grid;
     grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
     grid-template-areas:
-        "details photo"
-        "amenities photo";
+        "details photo";
     align-items: start;
     gap: 20px;
 }
 
 .room-types-details {
     grid-area: details;
-}
-.room-types-edit-amenities {
-    grid-area: amenities;
-    min-width: 0;
 }
 .room-types-photo {
     grid-area: photo;
@@ -422,41 +412,10 @@ body.luxe-admin-types .room-types-form-card h2,
     resize: vertical;
 }
 
-.room-types-amenities {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
-    gap: 9px;
-}
 
-.room-types-amenity {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: .55rem .75rem;
-    border: 1px solid var(--rt-line);
-    border-radius: 9px;
-    font-size: .875rem;
-    overflow-wrap: anywhere;
-    cursor: pointer;
-}
 
-.room-types-amenity:hover,
-.room-types-amenity:has(input:checked) {
-    background: var(--rt-hover);
-    border-color: #b5cdbf;
-}
 
-.room-types-amenity .form-check-input {
-    flex: 0 0 auto;
-    margin: 0;
-    border-color: #7b9a8a;
-}
 
-.room-types-amenity .form-check-input:checked {
-    background-color: var(--luxe-accent-strong);
-    border-color: var(--luxe-accent-strong);
-}
 
 .room-types-preview {
     display: block;
@@ -517,84 +476,18 @@ body.luxe-admin-types .room-types-form-card h2,
     border-top: 1px solid var(--rt-line);
 }
 
-.amenity-heading,
-.amenity-catalog-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: 12px 20px;
-}
 
-.amenity-heading {
-    margin-block: 8px 22px;
-}
 
-.amenity-catalog-toolbar {
-    padding: 18px clamp(14px, 2.2vw, 24px);
-    border-radius: 15px 15px 0 0;
-    background: #edf3ef;
-}
 
-.amenity-catalog-toolbar label {
-    color: #43574e;
-    font-size: .8125rem;
-    font-weight: 650;
-}
 
-.amenity-catalog-filter {
-    flex: 0 1 19rem;
-}
 
-.amenity-catalog-item {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 11.5rem;
-    align-items: center;
-    gap: .625rem 1.25rem;
-    padding: 16px clamp(14px, 2.2vw, 24px);
-}
 
-.amenity-catalog-item + .amenity-catalog-item {
-    border-top: 1px solid var(--rt-line);
-}
 
-.amenity-catalog-item h3 {
-    overflow-wrap: anywhere;
-}
 
-.amenity-catalog-links > span {
-    color: var(--rt-muted);
-    font-size: .8125rem;
-}
 
-.amenity-linked-types {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .35rem;
-    margin-top: .375rem;
-}
 
-.amenity-linked-types a {
-    padding: .2rem .55rem;
-    border: 1px solid #dbe7df;
-    border-radius: .375rem;
-    background: #f4f8f5;
-    color: #284d3d;
-    font-size: .8125rem;
-    text-decoration: none;
-    overflow-wrap: anywhere;
-}
 
-.amenity-linked-types a:hover {
-    text-decoration: underline;
-}
 
-.amenity-catalog-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: .375rem;
-}
 
 @media (min-width: 931px) {
     .room-types-table td {
@@ -683,8 +576,7 @@ body.luxe-admin-types .room-types-form-card h2,
         grid-template-columns: minmax(0, 1fr);
         grid-template-areas:
             "details"
-            "photo"
-            "amenities";
+            "photo";
     }
 
     .room-types-preview {
@@ -693,17 +585,8 @@ body.luxe-admin-types .room-types-form-card h2,
 }
 
 @media (max-width: 700px) {
-    .amenity-catalog-item {
-        grid-template-columns: minmax(0, 1fr);
-    }
 
-    .amenity-catalog-filter {
-        flex: 1 0 100%;
-    }
 
-    .amenity-catalog-actions {
-        justify-content: flex-start;
-    }
 }
 
 @media (max-width: 525px) {

@@ -1,0 +1,84 @@
+<%@ page pageEncoding="UTF-8" %>
+<div class="equipment-browser" data-equipment-browser data-days="${equipmentDays}" data-room-type="${equipmentRoomType}"
+     data-from="${equipmentFrom}" data-to="${equipmentTo}" data-csrf="${equipmentSelectionCsrf}"
+     data-save-url="<c:url value='/room?action=equipment-selection'/>">
+    <h4><ui:text key="equipment.booking.title"/></h4>
+    <c:if test="${equipmentSelectionEnabled}">
+        <p class="equipment-choice-summary" data-equipment-summary aria-live="polite" aria-atomic="true" ${equipmentSelectionCount == 0 ? 'hidden' : ''}>
+            <span data-equipment-count>${equipmentSelectionCount}</span> <ui:text key="equipment.selection.units"/>
+        </p>
+    </c:if>
+    <c:choose>
+        <c:when test="${empty equipmentGroups}"><p class="mb-0"><ui:text key="equipment.booking.empty"/></p></c:when>
+        <c:otherwise>
+            <div class="equipment-category-grid">
+                <c:forEach var="category" items="${equipmentGroups}">
+                    <c:set var="categorySelected" value="${equipmentSelectionEnabled and equipmentSelectedCategories.contains(category.id)}"/>
+                    <button type="button" class="equipment-category-card ${categorySelected ? 'is-selected' : ''}" data-equipment-category="${category.id}" aria-haspopup="dialog">
+                        <ui:equipmentPhoto slot="${category.photoSlot}"/>
+                        <span class="equipment-category-label">
+                            <span><c:out value="${category.name}"/></span>
+                            <c:if test="${equipmentSelectionEnabled}">
+                                <small class="equipment-category-status" data-equipment-category-status ${categorySelected ? '' : 'hidden'}>
+                                    <span aria-hidden="true">&#10003;</span> <ui:text key="equipment.booking.inSelection"/>
+                                </small>
+                            </c:if>
+                        </span>
+                    </button>
+                </c:forEach>
+            </div>
+            <dialog class="equipment-picker" aria-label="${requestScope.i18n['equipment.booking.title']}">
+                <div class="equipment-picker-head">
+                    <h5 data-equipment-picker-title><ui:text key="equipment.booking.title"/></h5>
+                    <button type="button" class="btn-close" data-equipment-close aria-label="${requestScope.i18n['screen.7d9eb7acb13e2462']}"></button>
+                </div>
+                <div class="equipment-picker-scroll">
+                    <c:if test="${not equipmentSelectionEnabled}"><p class="equipment-picker-note"><ui:text key="equipment.selection.dates"/></p></c:if>
+            <c:forEach var="category" items="${equipmentGroups}">
+                <div class="equipment-browser-group" data-equipment-group="${category.id}" data-category-name="<c:out value='${category.name}'/>" hidden>
+                    <ul class="equipment-browser-products">
+                        <c:forEach var="item" items="${equipmentItems}">
+                            <c:if test="${item.categoryId == category.id}">
+                                <li class="equipment-browser-product" data-equipment-product>
+                                    <button type="button" data-equipment-tooltip title="<c:out value='${item.description}'/>"
+                                            aria-describedby="equipment-info-${item.id}">
+                                        <ui:equipmentPhoto slot="${item.photoSlot}" uploadId="${item.uploadedPhoto ? item.id : 0}"/>
+                                        <span class="equipment-product-meta"><small><c:out value="${item.brand}"/></small>
+                                            <strong><c:out value="${item.name}"/></strong>
+                                            <span><ui:money amount="${item.dailyPrice}"/> / <ui:text key="equipment.booking.day"/></span>
+                                        </span>
+                                    </button>
+                                    <div class="equipment-browser-tooltip" id="equipment-info-${item.id}" role="tooltip" popover="manual"><c:out value="${empty item.description ? requestScope.i18n['equipment.noDescription'] : item.description}"/></div>
+                                    <c:if test="${equipmentSelectionEnabled}">
+                                        <c:set var="remaining" value="${equipmentAvailable[item.id]}"/>
+                                        <c:set var="selectedQuantity" value="${empty equipmentQuantities[item.id] ? 0 : equipmentQuantities[item.id]}"/>
+                                        <div class="equipment-picker-line">
+                                            <label for="preview-equipment-${item.id}"><ui:text key="equipment.selection.quantity"/>
+                                                <input id="preview-equipment-${item.id}" class="form-control" type="number" min="0" max="${empty remaining ? 0 : remaining}" step="1" inputmode="numeric"
+                                                       value="${selectedQuantity}" data-equipment-quantity="${item.id}" data-unit-price="${item.dailyPrice}"
+                                                       aria-describedby="equipment-limit-${item.id}" ${remaining == 0 and selectedQuantity == 0 ? 'disabled' : ''}>
+                                            </label>
+                                            <span data-equipment-line-total></span>
+                                            <small id="equipment-limit-${item.id}" data-equipment-limit><ui:text key="equipment.selection.remaining"/> <strong>${remaining}</strong></small>
+                                        </div>
+                                        <p class="equipment-picker-warning" data-equipment-warning role="alert" hidden></p>
+                                    </c:if>
+                                </li>
+                            </c:if>
+                        </c:forEach>
+                    </ul>
+                </div>
+            </c:forEach>
+                </div>
+                <c:if test="${equipmentSelectionEnabled}">
+                    <div class="equipment-picker-footer" data-over-stock="${requestScope.i18n['equipment.selection.overStock']}"
+                            data-invalid="${requestScope.i18n['equipment.selection.invalid']}" data-error="${requestScope.i18n['equipment.selection.error']}">
+                        <div><ui:text key="equipment.selection.subtotal"/> <strong data-equipment-estimate aria-live="polite"></strong></div>
+                        <button class="btn equipment-primary" type="button" data-equipment-save><ui:text key="equipment.selection.save"/></button>
+                        <p class="equipment-picker-warning" data-equipment-save-error role="alert" hidden></p>
+                    </div>
+                </c:if>
+            </dialog>
+        </c:otherwise>
+    </c:choose>
+</div>

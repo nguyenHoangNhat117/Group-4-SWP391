@@ -1,4 +1,4 @@
--- Run after importing the hotel database and applying amenity_status.sql.
+-- Run after importing the hotel database.
 SET XACT_ABORT ON;
 BEGIN TRY
     BEGIN TRANSACTION;
@@ -82,14 +82,6 @@ BEGIN TRY
             FOREIGN KEY (FloorNumber) REFERENCES dbo.RoomFloor(FloorNumber);';
     END;
 
-    IF OBJECT_ID(N'dbo.RoomAmenityOverride', N'U') IS NULL
-        CREATE TABLE dbo.RoomAmenityOverride (
-            RoomNumber int NOT NULL CONSTRAINT FK_RoomAmenityOverride_Room
-                REFERENCES dbo.Room(RoomNumber) ON UPDATE CASCADE ON DELETE CASCADE,
-            AmenityID int NOT NULL CONSTRAINT FK_RoomAmenityOverride_Amenity REFERENCES dbo.Amenity(AmenityID),
-            Included bit NOT NULL,
-            CONSTRAINT PK_RoomAmenityOverride PRIMARY KEY (RoomNumber, AmenityID)
-        );
 
     COMMIT;
 END TRY

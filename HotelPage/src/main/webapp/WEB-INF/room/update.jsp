@@ -135,30 +135,6 @@
                             </div>
                         </section>
 
-                        <section class="room-edit-section" aria-labelledby="room-edit-amenities-title">
-                            <h2 id="room-edit-amenities-title"><ui:text key="room.admin.amenities"/></h2>
-                            <c:choose>
-                                <c:when test="${empty roomAmenities}">
-                                    <p class="room-edit-note"><ui:text key="room.admin.edit.noAmenities"/></p>
-                                </c:when>
-                                <c:otherwise>
-                                    <p class="room-edit-note" id="room-amenities-help">
-                                        <ui:text key="room.admin.amenities.help"/>
-                                    </p>
-                                    <fieldset class="room-edit-amenities" aria-labelledby="room-edit-amenities-title"
-                                              aria-describedby="room-amenities-help">
-                                        <c:forEach var="amenity" items="${roomAmenities}">
-                                            <label class="room-edit-amenity">
-                                                <input class="form-check-input" type="checkbox" name="amenity-id"
-                                                       id="room-amenity-${amenity.amenityID}" value="${amenity.amenityID}"
-                                                       ${selectedRoomAmenities.contains(amenity.amenityID) ? 'checked' : ''}>
-                                                <span><c:out value="${amenity.name}"/></span>
-                                            </label>
-                                        </c:forEach>
-                                    </fieldset>
-                                </c:otherwise>
-                            </c:choose>
-                        </section>
                     </div>
 
                     <div class="room-edit-actions">

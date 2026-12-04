@@ -282,6 +282,9 @@
                                                         <c:if test="${not empty detail.roomTypeName}">
                                                             <span class="booking-room-type"><c:out value="${detail.roomTypeName}"/></span>
                                                         </c:if>
+                                                        <c:forEach var="rental" items="${detail.equipmentRentals}">
+                                                            <span class="booking-room-type">${rental.quantity} &times; <c:out value="${rental.name}"/></span>
+                                                        </c:forEach>
                                                     </th>
                                                     <td class="booking-stay-date">
                                                         <time datetime="${detail.checkInDate}">${detail.checkInDate.format(dateFormat)}</time>

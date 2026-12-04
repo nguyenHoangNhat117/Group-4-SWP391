@@ -2,6 +2,7 @@ package model;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 public class BookingDetail {
 
@@ -17,6 +18,7 @@ public class BookingDetail {
     private Integer bookedChildren;
     private Integer bookedInfants;
     private String specialRequest;
+    private List<EquipmentRental> equipmentRentals = List.of();
 
     public BookingDetail() {
     }
@@ -113,5 +115,11 @@ public class BookingDetail {
 
     public void setSpecialRequest(String specialRequest) {
         this.specialRequest = specialRequest;
+    }
+
+    public List<EquipmentRental> getEquipmentRentals() { return equipmentRentals; }
+
+    public void setEquipmentRentals(List<EquipmentRental> rentals) {
+        equipmentRentals = List.copyOf(rentals);
     }
 }

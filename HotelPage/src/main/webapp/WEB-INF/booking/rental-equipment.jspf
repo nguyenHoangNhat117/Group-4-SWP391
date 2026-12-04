@@ -1,0 +1,78 @@
+<section class="confirmation-card rental-picker" id="booking-equipment" aria-labelledby="equipment-booking-title">
+    <details ${not empty selectedEquipmentIds or not empty equipmentError or param['update-equipment'] eq 'yes' ? 'open' : ''}>
+        <summary class="confirmation-disclosure rental-heading">
+            <h2 class="confirmation-section-title" id="equipment-booking-title"><i class="bi bi-box-seam" aria-hidden="true"></i><ui:text key="equipment.booking.title"/></h2>
+        </summary>
+        <div class="rental-content">
+            <c:if test="${not empty equipmentError}"><p class="alert alert-warning" role="alert"><ui:text key="${equipmentError}"/></p></c:if>
+            <c:choose>
+                <c:when test="${empty equipmentOffers}"><p class="mb-0"><ui:text key="equipment.booking.empty"/></p></c:when>
+                <c:otherwise>
+                    <div class="rental-tools">
+                        <p><ui:text key="equipment.booking.instructions"/></p>
+                        <label><span class="visually-hidden"><ui:text key="equipment.search"/></span>
+                            <input class="form-control" type="search" data-equipment-search placeholder="<c:out value='${requestScope.i18n["equipment.search"]}'/>">
+                        </label>
+                    </div>
+                    <div class="rental-list">
+                        <c:forEach var="offer" items="${equipmentOffers}">
+                            <c:set var="item" value="${offer.item}"/>
+                            <c:set var="isSelected" value="${selectedEquipmentIds.contains(item.id)}"/>
+                            <article class="rental-item ${offer.available == 0 ? 'is-unavailable' : ''} ${isSelected ? 'is-selected' : ''}" data-rental-item
+                                     data-stock="${offer.available}" data-price="${item.dailyPrice}" data-search="<c:out value='${item.name} ${item.brand} ${item.category}'/>">
+                                <div class="rental-item-header">
+                                    <div class="rental-product-photo"><ui:equipmentPhoto slot="${item.photoSlot}" uploadId="${item.uploadedPhoto ? item.id : 0}"/></div>
+                                    <div>
+                                        <c:if test="${not empty item.category}">
+                                            <p class="rental-meta"><c:out value="${item.category}"/> &middot; <c:out value="${item.brand}"/></p>
+                                        </c:if>
+                                        <h3><c:out value="${item.name}"/></h3>
+                                    </div>
+                                    <p class="rental-price"><strong><ui:money amount="${item.dailyPrice}"/></strong> <span>/ <ui:text key="equipment.booking.day"/></span></p>
+                                </div>
+                                <div class="rental-item-footer">
+                                    <c:choose>
+                                        <c:when test="${not item.active}"><span class="rental-stock"><ui:text key="equipment.booking.unlisted"/></span></c:when>
+                                        <c:when test="${offer.available == 0}"><span class="rental-stock"><ui:text key="equipment.booking.soldOut"/></span></c:when>
+                                        <c:otherwise><span class="rental-stock">${offer.available} <ui:text key="equipment.booking.available"/></span></c:otherwise>
+                                    </c:choose>
+                                    <c:if test="${isSelected}"><span class="rental-selected"><ui:text key="equipment.booking.inSelection"/></span></c:if>
+                                    <c:if test="${not empty item.description}">
+                                        <button class="rental-description" type="button" data-rental-info title="<c:out value='${item.description}'/>">
+                                            <i class="bi bi-info-circle" aria-hidden="true"></i> <ui:text key="equipment.description"/>
+                                        </button>
+                                    </c:if>
+                                </div>
+                                <c:if test="${offer.available > 0 or isSelected}">
+                                    <div class="rental-quantities">
+                                        <c:forEach var="line" items="${confirmationDraft.rooms}">
+                                            <c:forEach var="party" items="${line.parties}" varStatus="roomIndex">
+                                                <c:set var="roomKey" value="${line.typeId}-${roomIndex.index}"/>
+                                                <c:set var="quantity" value="${confirmationDraft.equipmentQuantity(roomKey, item.id)}"/>
+                                                <c:if test="${offer.available > 0 or quantity > 0}">
+                                                    <label for="rental-${roomKey}-${item.id}">
+                                                        <span><c:out value="${line.name}"/> &middot; <ui:text key="room.confirm.roomOrdinal"/> ${roomIndex.count}</span>
+                                                        <input class="form-control" type="number" min="0" max="${offer.available}" step="1" inputmode="numeric"
+                                                               name="rental-${roomKey}-${item.id}" id="rental-${roomKey}-${item.id}" value="${quantity == 0 ? '' : quantity}"
+                                                               data-rental-quantity>
+                                                    </label>
+                                                </c:if>
+                                            </c:forEach>
+                                        </c:forEach>
+                                    </div>
+                                    <p id="rental-stock-warning-${item.id}" class="rental-stock-warning" data-rental-stock-warning hidden><ui:text key="equipment.booking.overStock"/></p>
+                                </c:if>
+                            </article>
+                        </c:forEach>
+                    </div>
+                    <p class="rental-empty" data-equipment-no-results hidden><ui:text key="equipment.empty"/></p>
+                    <div class="rental-actions">
+                        <div><ui:text key="equipment.booking.total"/> <strong id="rental-preview" aria-live="polite"><ui:money amount="${confirmationDraft.equipmentTotal}"/></strong></div>
+                        <button class="btn equipment-primary" type="submit" name="update-equipment" value="yes" formnovalidate><ui:text key="equipment.booking.update"/></button>
+                    </div>
+                    <p class="rental-dirty" id="rental-dirty" role="status" hidden><ui:text key="equipment.booking.apply"/></p>
+                </c:otherwise>
+            </c:choose>
+        </div>
+    </details>
+</section>
