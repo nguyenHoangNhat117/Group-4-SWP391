@@ -147,10 +147,6 @@
                                 </button>
                             </div>
                         </section>
-
-                        <div class="room-types-edit-amenities">
-                            <%@ include file="amenity-picker.jspf" %>
-                        </div>
                     </div>
                 </form>
             </main>
@@ -159,6 +155,5 @@
         </div>
         <script src="${pageContext.request.contextPath}/assets/js/bootstrap.bundle.min.js"></script>
         <script src="<c:url value='/assets/js/admin-room-type-image.js?v=2'/>"></script>
-        <script src="<c:url value='/assets/js/admin-amenity-search.js'/>" defer></script>
     </body>
 </html>

@@ -7,7 +7,7 @@ import java.util.List;
 public class RoomType {
     private int Id;                 // Unique identifier for the room type
     private String name;            // Category name (e.g., "Deluxe", "Executive Suite")
-    private String description;     // Detailed description of room features and amenities
+    private String description;     // Detailed description of room features
     private BigDecimal pricePerNight; // Base nightly rate for this room type
     private int beds;               // Number of beds in the room
     private int capacity;           // Maximum guest capacity
@@ -20,7 +20,6 @@ public class RoomType {
     private int bookingCount;
     private int activeBookingCount;
     private String picture;         // URL or path to room type image (optional)
-    private List<Amenity> amenities = new ArrayList<>();
     /**
      * Default constructor creates an empty RoomType object.
      */
@@ -32,7 +31,7 @@ public class RoomType {
      *
      * @param Id Unique identifier for the room type
      * @param name Category name (e.g., "Standard", "Family Suite")
-     * @param description Detailed features and amenities
+     * @param description Detailed features
      * @param pricePerNight Base nightly rate
      * @param beds Number of beds in room
      * @param capacity Maximum number of guests allowed
@@ -52,7 +51,7 @@ public class RoomType {
      *
      * @param Id Unique identifier for the room type
      * @param name Category name
-     * @param description Detailed features and amenities
+     * @param description Detailed features
      * @param pricePerNight Base nightly rate
      * @param beds Number of beds in room
      * @param capacity Maximum number of guests allowed
@@ -86,7 +85,7 @@ public class RoomType {
     /**
      * Gets the detailed description of the room.
      *
-     * @return String containing amenities and features
+     * @return String containing room features
      */
     public String getDescription() {
         return description;
@@ -211,11 +210,4 @@ public class RoomType {
         this.picture = picture;
     }
     
-    public List<Amenity> getAmenities() {
-        return amenities;
-    }
-
-    public void setAmenities(List<Amenity> amenities) {
-        this.amenities = amenities;
-    }
 }

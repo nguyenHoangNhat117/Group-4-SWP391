@@ -68,58 +68,6 @@ BEGIN TRY
 
     UPDATE dbo.RoomType SET IsActive=0 WHERE Name IN (N'QA Family',N'QA Standard');
 
-    DECLARE @amenities TABLE (Name nvarchar(100) PRIMARY KEY, LegacyName nvarchar(100), Tier int);
-    INSERT @amenities VALUES
-        (N'Smart TV 55 inch',N'TV',1),
-        (N'Minibar',N'Mini Bar',1),
-        (N'Két sắt điện tử',NULL,1),
-        (N'Phòng tắm đứng (Walk-in shower)',NULL,1),
-        (N'Wifi tốc độ cao',N'Free Wi-Fi',1),
-        (N'Điều hòa trung tâm',N'Air Conditioning',1),
-        (N'Bồn tắm nằm (Bathtub)',N'Bathtub',2),
-        (N'Áo choàng tắm cao cấp',NULL,2),
-        (N'Máy pha trà/cà phê cơ bản',NULL,2),
-        (N'Máy pha cà phê',NULL,3),
-        (N'Bàn làm việc giám đốc',NULL,3),
-        (N'Bồn tắm ngâm có view nhìn ra ngoài trời (View Bathtub)',NULL,3),
-        (N'2 Smart TV 65 inch (Phòng khách & Phòng ngủ)',NULL,4),
-        (N'Bộ Sofa tiếp khách',NULL,4),
-        (N'Bồn tắm sục (Jacuzzi)',NULL,4),
-        (N'Tủ lạnh size lớn (Full-size Refrigerator)',NULL,4),
-        (N'Bàn ăn gia đình 4 ghế',NULL,4),
-        (N'Quầy Bar riêng với các loại rượu mạnh cao cấp',NULL,5),
-        (N'Khu vực Bếp riêng (Private Kitchenette) trang bị đầy đủ dụng cụ',NULL,5),
-        (N'Phòng xông hơi (Sauna) cá nhân',NULL,5),
-        (N'Lối đi/Thang máy riêng biệt',NULL,5),
-        (N'Dịch vụ Đưa đón sân bay bằng xe siêu sang (Limousine/Maybach)',NULL,5);
-
-    UPDATE a SET Name=cfg.Name
-    FROM dbo.Amenity a JOIN @amenities cfg ON a.Name=cfg.LegacyName
-    WHERE NOT EXISTS (SELECT 1 FROM dbo.Amenity target WHERE target.Name=cfg.Name);
-
-    INSERT dbo.Amenity (Name)
-    SELECT cfg.Name FROM @amenities cfg
-    WHERE NOT EXISTS (SELECT 1 FROM dbo.Amenity a WHERE a.Name=cfg.Name);
-
-    DECLARE @tiers TABLE (Tier int PRIMARY KEY, Name nvarchar(50));
-    INSERT @tiers VALUES (1,N'Deluxe City View'), (2,N'Premium Ocean View'), (3,N'Executive Club Room'),
-        (4,N'Grand Family Suite'), (5,N'Presidential Suite (Phòng Tổng Thống)');
-
-    DELETE link FROM dbo.RoomTypeAmenity link JOIN dbo.RoomType t ON t.RoomTypeID=link.RoomTypeID
-    JOIN @tiers tier ON tier.Name=t.Name
-    WHERE NOT EXISTS (
-        SELECT 1 FROM dbo.Amenity a JOIN @amenities cfg ON a.Name=cfg.Name
-        WHERE a.AmenityID=link.AmenityID AND (cfg.Tier=tier.Tier OR (tier.Tier<=3 AND cfg.Tier<tier.Tier))
-    );
-
-    INSERT dbo.RoomTypeAmenity (RoomTypeID,AmenityID)
-    SELECT DISTINCT t.RoomTypeID,a.AmenityID
-    FROM @tiers tier JOIN dbo.RoomType t ON t.Name=tier.Name
-    JOIN @amenities cfg ON cfg.Tier=tier.Tier OR (tier.Tier<=3 AND cfg.Tier<tier.Tier)
-    JOIN dbo.Amenity a ON a.Name=cfg.Name
-    WHERE NOT EXISTS (SELECT 1 FROM dbo.RoomTypeAmenity link
-        WHERE link.RoomTypeID=t.RoomTypeID AND link.AmenityID=a.AmenityID);
-
     DROP TABLE #RoomCatalogTypes;
     COMMIT TRANSACTION;
 END TRY

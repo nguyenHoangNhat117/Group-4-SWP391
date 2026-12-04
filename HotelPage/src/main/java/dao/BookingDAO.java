@@ -11,14 +11,17 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
 import model.Booking;
 import model.BookingContact;
 import model.BookingDetail;
 import model.Customer;
+import model.EquipmentRental;
 import model.OnlineBookingDraft;
 import model.RoomType;
 import model.User;
@@ -321,7 +324,7 @@ public class BookingDAO extends DBContext {
             String voucherCode, BigDecimal payable)
             throws SQLException, SelectionConflict {
         List<OnlineBookingDraft.RoomLine> lines = new ArrayList<>(draft.getRooms());
-        lines.sort(java.util.Comparator.comparingInt(OnlineBookingDraft.RoomLine::getTypeId));
+        lines.sort(Comparator.comparingInt(OnlineBookingDraft.RoomLine::getTypeId));
         try (Connection conn = getConnection()) {
             conn.setAutoCommit(false);
             try {
@@ -334,10 +337,18 @@ public class BookingDAO extends DBContext {
                     return previous;
                 }
                 Map<Integer, List<Integer>> rooms = validateOnlineSelection(conn, draft, lines, percent, payable);
+                List<EquipmentRental> rentals = draft.getEquipmentByRoom().values().stream()
+                        .flatMap(List::stream).collect(Collectors.toList());
+                String changedEquipment = EquipmentDAO.checkAndLock(conn, draft.getCheckIn(), draft.getCheckOut(), rentals);
+                if (changedEquipment != null) {
+                    throw new SelectionConflict("equipment", changedEquipment, 0);
+                }
                 int bookingId = insertOnlineSelection(conn, customerId, draft, percent);
-                String sql = "INSERT BookingDetail(BookingID,RoomTypeID,RoomNumber,CheckInDate,CheckOutDate,"
+                String sql = "SET NOCOUNT ON; DECLARE @details TABLE(ID INT); "
+                        + "INSERT BookingDetail(BookingID,RoomTypeID,RoomNumber,CheckInDate,CheckOutDate,"
                         + "PricePerNight,GuestCount,BookedAdults,BookedChildren,BookedInfants,ChargedChildren,"
-                        + "ChildSurchargePerNight,IsProvisionalRoom) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1)";
+                        + "ChildSurchargePerNight,IsProvisionalRoom) OUTPUT INSERTED.BookingDetailID INTO @details "
+                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1); SELECT ID FROM @details;";
                 try (PreparedStatement ps = conn.prepareStatement(sql)) {
                     for (OnlineBookingDraft.RoomLine line : lines) {
                         ps.setInt(1, bookingId);
@@ -355,10 +366,17 @@ public class BookingDAO extends DBContext {
                             ps.setInt(10, party.getInfants());
                             ps.setInt(11, line.extraChildren(party));
                             ps.setBigDecimal(12, line.surcharge(party));
-                            ps.addBatch();
+                            int detailId;
+                            try (ResultSet row = ps.executeQuery()) {
+                                if (!row.next()) {
+                                    throw new SQLException("Missing BookingDetailID");
+                                }
+                                detailId = row.getInt(1);
+                            }
+                            EquipmentDAO.saveRentals(conn, detailId, draft.getEquipmentByRoom()
+                                    .getOrDefault(OnlineBookingDraft.roomKey(line.getTypeId(), room), List.of()));
                         }
                     }
-                    ps.executeBatch();
                 }
                 if (voucherCode != null) {
                     try {
@@ -657,6 +675,10 @@ public class BookingDAO extends DBContext {
             }
         }
 
+        if (!details.isEmpty()) {
+            Map<Integer, List<EquipmentRental>> rentals = EquipmentDAO.bookingRentals(conn, bookingId);
+            details.forEach(detail -> detail.setEquipmentRentals(rentals.getOrDefault(detail.getId(), List.of())));
+        }
         return details;
     }
 

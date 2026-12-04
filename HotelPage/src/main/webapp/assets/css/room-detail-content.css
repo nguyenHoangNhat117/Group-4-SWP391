@@ -19,19 +19,6 @@
     border-radius: .75rem;
     overflow-wrap: anywhere;
 }
-.room-amenity-card {
-    border: 1px solid #ede5dc;
-    background: #fcfaf7;
-}
-.room-amenity-icon {
-    display: grid;
-    place-items: center;
-    flex: 0 0 2rem;
-    height: 2rem;
-    background: #f1e7d9;
-    border-radius: .6rem;
-    color: #79583c;
-}
 .availability-card {
     background: #ffffff;
     border-radius: 16px;
@@ -97,7 +84,7 @@
 }
 .room-preview-layout {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
     gap: var(--room-preview-padding);
     align-items: stretch;
 }
@@ -111,7 +98,7 @@
     flex-shrink: 0;
 }
 .room-preview-copy,
-.room-preview-amenities {
+.room-preview-equipment {
     flex: 1;
 }
 .room-preview-specs {
@@ -132,26 +119,17 @@
 }
 
 .room-preview-copy,
-.room-preview-amenities,
+.room-preview-equipment,
 #room-preview #review-title {
     padding: var(--room-preview-padding);
     overflow-wrap: anywhere;
-}
-.room-preview-amenity-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-    gap: .75rem;
-}
-.room-preview-amenity,
-.room-preview-amenity .room-amenity-copy {
-    min-width: 0;
 }
 @media (max-width: 991.98px) {
     .room-preview-layout {
         grid-template-columns: minmax(0, 1fr);
     }
     .room-preview-copy,
-    .room-preview-amenities {
+    .room-preview-equipment {
         flex: none;
     }
 }

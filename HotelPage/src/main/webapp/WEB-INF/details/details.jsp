@@ -19,7 +19,7 @@
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-shared-shell.css" />
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css" />
         <link rel="stylesheet" href="<c:url value='/assets/css/search-calendar.css'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/room-detail-content.css'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/room-detail-content.css?v=6'/>">
 
         <style>
             body {
@@ -56,7 +56,9 @@
                 cursor: not-allowed;
             }
         </style>
-    </head>
+        <link rel="stylesheet" href="<c:url value='/assets/css/equipment.css?v=6'/>">
+    <script type="module" src="<c:url value='/assets/js/equipment-browser.js?v=3'/>"></script>
+</head>
     <body class="room-details-page">
         <div class="body-wrapper">
             <%@include file="../include/header.jsp" %>
@@ -170,7 +172,7 @@
 
                 <!-- Main Row: Image Gallery + Specifications (Left) & Availability/Booking Widget (Right) -->
                 <div class="row g-4 mt-1 align-items-start">
-                    <!-- Left Column: Image, Description, Amenities -->
+                    <!-- Left Column: Image, description and equipment -->
                     <div class="col-lg-7">
                         <%@ include file="room-detail-info.jspf" %>
                     </div>

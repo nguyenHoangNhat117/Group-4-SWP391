@@ -56,7 +56,7 @@ public class Room {
     /**
      * Gets the type classification of the room.
      *
-     * @return RoomType object containing category and amenities
+     * @return RoomType object containing room type details
      */
     public RoomType getRoomType() {
         return roomType;

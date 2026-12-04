@@ -1,6 +1,5 @@
 package controller;
 
-import dao.AmenityDAO;
 import dao.RoomTypeDAO;
 import dao.RoomTypeDAO.SaveResult;
 import jakarta.servlet.ServletException;
@@ -19,10 +18,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.sql.SQLException;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import model.RoomType;
@@ -51,14 +48,14 @@ public class RoomTypeServlet extends HttpServlet {
             if (view.isEmpty()) {
                 redirectToList(request, response, "", HttpServletResponse.SC_FOUND);
             } else if ("create".equals(view)) {
-                showForm(request, response, null, Map.of("maxChildren", "0", "maxInfants", "0", "childSurchargePerNight", "0"), Set.of());
+                showForm(request, response, null, Map.of("maxChildren", "0", "maxInfants", "0", "childSurchargePerNight", "0"));
             } else if (List.of("update", "sale", "delete").contains(view)) {
                 RoomType type = findType(request, response, dao);
                 if (type == null) {
                     return;
                 }
                 if ("update".equals(view)) {
-                    showForm(request, response, type, formValues(type), new AmenityDAO().getAssignedAmenityIds(type.getId()));
+                    showForm(request, response, type, formValues(type));
                 } else {
                     request.setAttribute("roomType", type);
                     request.getRequestDispatcher("/WEB-INF/roomType/" + view + ".jsp").forward(request, response);
@@ -153,13 +150,10 @@ public class RoomTypeServlet extends HttpServlet {
     }
 
     private static void showForm(HttpServletRequest request, HttpServletResponse response, RoomType existing,
-            Map<String, String> values, Set<Integer> selected)
+            Map<String, String> values)
             throws ServletException, IOException, SQLException {
-        int id = existing == null ? 0 : existing.getId();
         request.setAttribute("roomType", existing);
         request.setAttribute("formValues", values);
-        request.setAttribute("selectedAmenities", selected);
-        request.setAttribute("allAmenities", new AmenityDAO().getSelectableAmenities(id));
         request.getRequestDispatcher("/WEB-INF/roomType/form.jsp").forward(request, response);
     }
 
@@ -170,28 +164,10 @@ public class RoomTypeServlet extends HttpServlet {
             values.put(field, AuthSupport.text(request.getParameter(field)));
         }
 
-        Set<Integer> selected = new LinkedHashSet<>();
-        String[] inputAmenities = request.getParameterValues("amenities");
-        if (inputAmenities != null) {
-            boolean valid = true;
-            for (String value : inputAmenities) {
-                int id = positiveInt(value);
-                if (id == 0) {
-                    valid = false;
-                } else {
-                    selected.add(id);
-                }
-            }
-            if (!valid) {
-                showError(request, response, existing, values, selected, "room.type.amenity.invalid");
-                return;
-            }
-        }
-
         String name = values.get("name");
         String description = values.get("description");
         if (name.isEmpty() || name.length() > 50 || description.isEmpty() || description.length() > 500) {
-            showError(request, response, existing, values, selected, "room.type.fields.invalid");
+            showError(request, response, existing, values, "room.type.fields.invalid");
             return;
         }
 
@@ -219,7 +195,7 @@ public class RoomTypeServlet extends HttpServlet {
             type.setMaxTotalGuests(total);
             type.setChildSurchargePerNight(surcharge);
         } catch (NumberFormatException ex) {
-            showError(request, response, existing, values, selected, "room.type.numbers.invalid");
+            showError(request, response, existing, values, "room.type.numbers.invalid");
             return;
         }
 
@@ -227,22 +203,22 @@ public class RoomTypeServlet extends HttpServlet {
         try {
             image = request.getPart("img");
         } catch (IllegalStateException ex) {
-            showError(request, response, existing, values, selected, "room.type.image.size");
+            showError(request, response, existing, values, "room.type.image.size");
             return;
         }
         if (existing == null && (image == null || image.getSize() == 0)) {
-            showError(request, response, existing, values, selected, "screen.de2e7a78d75b71fd");
+            showError(request, response, existing, values, "screen.de2e7a78d75b71fd");
             return;
         }
         if (image != null && image.getSize() > 0 && (image.getSubmittedFileName() == null
                 || RoomTypeImageServlet.imageContentType(image.getSubmittedFileName()) == null)) {
-            showError(request, response, existing, values, selected, "room.type.image.type");
+            showError(request, response, existing, values, "room.type.image.type");
             return;
         }
 
         SaveResult result;
         try {
-            result = saveWithImage(dao, type, image, selected);
+            result = saveWithImage(dao, type, image);
         } catch (IOException | SQLException ex) {
             LOGGER.log(Level.SEVERE, "Could not save room type", ex);
             result = SaveResult.FAILED;
@@ -252,27 +228,24 @@ public class RoomTypeServlet extends HttpServlet {
                 redirectToList(request, response, "&saved=1");
                 return;
             case DUPLICATE_NAME:
-                showError(request, response, existing, values, selected, "screen.9dda0b654299ce61");
-                return;
-            case INVALID_AMENITY:
-                showError(request, response, existing, values, selected, "room.type.amenity.invalid");
+                showError(request, response, existing, values, "screen.9dda0b654299ce61");
                 return;
             default:
-                showError(request, response, existing, values, selected, "room.type.save.failed");
+                showError(request, response, existing, values, "room.type.save.failed");
         }
     }
 
     private static void showError(HttpServletRequest request, HttpServletResponse response, RoomType existing,
-            Map<String, String> values, Set<Integer> selected, String error)
+            Map<String, String> values, String error)
             throws IOException, ServletException, SQLException {
         request.setAttribute("roomTypeError", error);
-        showForm(request, response, existing, values, selected);
+        showForm(request, response, existing, values);
     }
 
-    private static SaveResult saveWithImage(RoomTypeDAO dao, RoomType type, Part image, Set<Integer> selected)
+    private static SaveResult saveWithImage(RoomTypeDAO dao, RoomType type, Part image)
             throws IOException, SQLException {
         if (image == null || image.getSize() == 0) {
-            return dao.saveRoomType(type, selected);
+            return dao.saveRoomType(type);
         }
         String fileName = image.getSubmittedFileName();
         String extension = fileName.substring(fileName.lastIndexOf('.'));
@@ -284,7 +257,7 @@ public class RoomTypeServlet extends HttpServlet {
                 Files.copy(contents, uploaded, StandardCopyOption.REPLACE_EXISTING);
             }
             type.setPicture("roomType/" + uploaded.getFileName());
-            result = dao.saveRoomType(type, selected);
+            result = dao.saveRoomType(type);
             return result;
         } finally {
             if (result != SaveResult.SAVED) {

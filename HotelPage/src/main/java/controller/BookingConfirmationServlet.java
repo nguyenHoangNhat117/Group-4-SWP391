@@ -2,6 +2,7 @@ package controller;
 
 import dao.BookingDAO;
 import dao.DiscountDAO;
+import dao.EquipmentDAO;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -12,8 +13,10 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.Map;
+import java.util.List;
 import model.BookingContact;
 import model.Customer;
+import model.EquipmentRental;
 import model.OnlineBookingDraft;
 import util.AuthSupport;
 import util.OnlineStayPolicy;
@@ -51,6 +54,8 @@ public class BookingConfirmationServlet extends HttpServlet {
         int customerId = ((Customer) customer).getCustomerID();
         BookingDAO bookings = new BookingDAO();
         boolean back = confirm && "yes".equals(request.getParameter("back-to-rooms"));
+        String removal = confirm ? request.getParameter("remove-equipment") : null;
+        boolean quoteOnly = removal != null || (confirm && "yes".equals(request.getParameter("update-equipment")));
         Map<String, String> submittedFields = confirm ? BookingContactForm.read(request) : Map.of();
         OnlineBookingDraft draft;
         Map<String, String> savedFields;
@@ -69,7 +74,7 @@ public class BookingConfirmationServlet extends HttpServlet {
         try {
             int bookingId = bookings.findOnlineBooking(customerId, key);
             if (bookingId > 0) {
-                if (confirm && !back) {
+                if (confirm && !back && !quoteOnly) {
                     forwardToPayment(request, response, bookingId);
                 } else {
                     response.sendRedirect(request.getContextPath() + "/payment?bookingId=" + bookingId);
@@ -94,40 +99,66 @@ public class BookingConfirmationServlet extends HttpServlet {
                 response.setHeader("Location", request.getContextPath() + "/room");
                 return;
             }
-            BookingContact contact = null;
-            try {
-                contact = BookingContactForm.validate(submittedFields);
-            } catch (IllegalArgumentException ex) {
-                request.setAttribute("contactError", true);
-            }
-            boolean consent = "yes".equals(request.getParameter("booking-consent"));
-            String voucherCode = voucherCode(request);
-            BigDecimal payable = voucherCode == null ? draft.getTotal()
-                    : new DiscountDAO().getOnlineVoucherTotals(draft.getTotal()).get(voucherCode);
-            if (payable == null) {
-                request.setAttribute("voucherError", true);
-            }
-            boolean validPayment = percent != null && (percent != OnlineStayPolicy.DEPOSIT_PERCENT
-                    || payable == null || OnlineStayPolicy.canDeposit(payable));
-            request.setAttribute("consentError", !consent);
-            request.setAttribute("paymentChoiceError", !validPayment);
             synchronized (session) {
                 if (session.getAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE) != draft) {
                     bookingId = bookings.findOnlineBooking(customerId, key);
                 } else {
+                    draft.saveContact(submittedFields, null);
+                    if (removal != null) {
+                        BookingEquipmentForm.remove(draft, removal);
+                        show(request, response, draft, percent);
+                        return;
+                    }
+                    List<EquipmentDAO.Offer> offers = new EquipmentDAO().offers(draft.getCheckIn(), draft.getCheckOut());
+                    Map<String, List<EquipmentRental>> quoted;
+                    try {
+                        quoted = BookingEquipmentForm.read(request, draft, offers);
+                    } catch (IllegalArgumentException ex) {
+                        request.setAttribute("equipmentError", "equipment.booking.invalid");
+                        show(request, response, draft, percent, offers);
+                        return;
+                    }
+                    boolean changed = !draft.getEquipmentByRoom().equals(quoted);
+                    draft.setEquipmentByRoom(quoted);
+                    if (quoteOnly || changed) {
+                        if (changed && !quoteOnly) {
+                            request.setAttribute("equipmentError", "equipment.booking.review");
+                        }
+                        show(request, response, draft, percent, offers);
+                        return;
+                    }
+
+                    BookingContact contact = null;
+                    try {
+                        contact = BookingContactForm.validate(submittedFields);
+                    } catch (IllegalArgumentException ex) {
+                        request.setAttribute("contactError", true);
+                    }
+                    boolean consent = "yes".equals(request.getParameter("booking-consent"));
+                    String voucherCode = voucherCode(request);
+                    BigDecimal payable = voucherCode == null ? draft.getTotal()
+                            : new DiscountDAO().getOnlineVoucherTotals(draft.getTotal()).get(voucherCode);
+                    boolean validPayment = percent != null && (percent != OnlineStayPolicy.DEPOSIT_PERCENT
+                            || payable == null || OnlineStayPolicy.canDeposit(payable));
+                    request.setAttribute("voucherError", payable == null);
+                    request.setAttribute("consentError", !consent);
+                    request.setAttribute("paymentChoiceError", !validPayment);
                     draft.saveContact(submittedFields, contact);
                     if (contact != null && consent && validPayment && payable != null) {
                         bookingId = bookings.confirmOnlineSelection(customerId, draft, percent, voucherCode, payable);
                         session.removeAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE);
                     } else {
-                        bookingId = 0;
+                        show(request, response, draft, percent, offers);
+                        return;
                     }
                 }
             }
             if (bookingId > 0) {
-                forwardToPayment(request, response, bookingId);
-            } else if (contact == null || !consent || !validPayment || payable == null) {
-                show(request, response, draft, percent);
+                if (quoteOnly) {
+                    response.sendRedirect(request.getContextPath() + "/payment?bookingId=" + bookingId);
+                } else {
+                    forwardToPayment(request, response, bookingId);
+                }
             } else {
                 response.sendRedirect(request.getContextPath() + "/room");
             }
@@ -135,6 +166,8 @@ public class BookingConfirmationServlet extends HttpServlet {
             response.setStatus(HttpServletResponse.SC_CONFLICT);
             if ("voucher".equals(ex.getReason())) {
                 request.setAttribute("voucherError", true);
+            } else if ("equipment".equals(ex.getReason())) {
+                request.setAttribute("equipmentError", "equipment.booking.changed");
             } else {
                 request.setAttribute("selectionConflict", ex);
             }
@@ -153,13 +186,32 @@ public class BookingConfirmationServlet extends HttpServlet {
 
     private void show(HttpServletRequest request, HttpServletResponse response, OnlineBookingDraft draft, Integer percent)
             throws ServletException, IOException {
+        List<EquipmentDAO.Offer> offers;
+        try {
+            offers = new EquipmentDAO().offers(draft.getCheckIn(), draft.getCheckOut());
+        } catch (SQLException ex) {
+            log("Unable to load equipment options", ex);
+            offers = List.of();
+            request.setAttribute("equipmentError", "equipment.booking.unavailable");
+        }
+        show(request, response, draft, percent, offers);
+    }
+
+    private void show(HttpServletRequest request, HttpServletResponse response, OnlineBookingDraft draft, Integer percent,
+            List<EquipmentDAO.Offer> offers) throws ServletException, IOException {
         Map<String, BigDecimal> vouchers = new DiscountDAO().getOnlineVoucherTotals(draft.getTotal());
         String selectedVoucher = voucherCode(request);
+        if (selectedVoucher != null && !vouchers.containsKey(selectedVoucher)) {
+            request.setAttribute("voucherError", true);
+        }
         BigDecimal payable = selectedVoucher == null ? draft.getTotal()
                 : vouchers.getOrDefault(selectedVoucher, draft.getTotal());
         boolean canDeposit = OnlineStayPolicy.canDeposit(payable);
         boolean depositSelected = canDeposit && !Integer.valueOf(OnlineStayPolicy.FULL_PERCENT).equals(percent);
         request.setAttribute("confirmationDraft", draft);
+        Map<Integer, EquipmentRental> selectedEquipment = BookingEquipmentForm.selectedEquipment(draft);
+        request.setAttribute("selectedEquipmentIds", selectedEquipment.keySet());
+        request.setAttribute("equipmentOffers", BookingEquipmentForm.forDisplay(offers, selectedEquipment));
         request.setAttribute("confirmationCsrfToken", AuthSupport.token(request.getSession(false)));
         request.setAttribute("canDeposit", canDeposit);
         request.setAttribute("voucherTotals", vouchers);

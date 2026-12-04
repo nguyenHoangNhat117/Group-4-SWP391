@@ -20,7 +20,7 @@
 
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-shared-shell.css" />
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css" />
-        <link rel="stylesheet" href="<c:url value='/assets/css/room-detail-content.css?v=5'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/room-detail-content.css?v=6'/>">
 
         <style>
             html.room-admin-page,
@@ -181,6 +181,8 @@
     <c:if test="${sessionScope.loggedUser.role == 'admin'}">
         <link rel="stylesheet" href="<c:url value='/assets/css/room-admin.css?v=2'/>">
     </c:if>
+    <link rel="stylesheet" href="<c:url value='/assets/css/equipment.css?v=6'/>">
+    <script type="module" src="<c:url value='/assets/js/equipment-browser.js?v=3'/>"></script>
 </head>
 
     <body class="management-page bg-light ${sessionScope.loggedUser.role == 'admin' ? '' : 'disable-animation'}">
@@ -206,7 +208,6 @@
                                             data-bs-toggle="dropdown" aria-expanded="false"><ui:text key="room.admin.catalog"/></button>
                                     <div class="dropdown-menu dropdown-menu-end">
                                         <a class="dropdown-item" href="<c:url value='/room-type?view=create'/>"><ui:text key="screen.dd593edcde22d368"/></a>
-                                        <a class="dropdown-item" href="<c:url value='/amenity'/>"><ui:text key="room.amenity.manage"/></a>
                                     </div>
                                 </div>
                                 <c:choose>
@@ -601,6 +602,7 @@
                                 <c:choose>
                                     <c:when test="${param.cartError == 'dates'}"><ui:text key="room.cart.dates"/></c:when>
                                     <c:when test="${param.cartError == 'stock'}"><ui:text key="room.cart.stock"/></c:when>
+                                    <c:when test="${param.cartError == 'equipment'}"><ui:text key="equipment.booking.changed"/></c:when>
                                     <c:when test="${param.cartError == 'capacity'}"><ui:text key="room.cart.capacity"/></c:when>
                                     <c:otherwise><ui:text key="room.cart.changed"/></c:otherwise>
                                 </c:choose>

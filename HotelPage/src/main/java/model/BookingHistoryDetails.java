@@ -19,6 +19,7 @@ public final class BookingHistoryDetails {
     private final long infants;
     private final boolean infantCountsRecorded;
     private final BigDecimal roomTotal;
+    private final BigDecimal equipmentTotal;
     private final BigDecimal orderTotal;
     private final BigDecimal paid;
     private final BigDecimal refunded;
@@ -65,6 +66,8 @@ public final class BookingHistoryDetails {
         infants = infantCount;
         this.infantCountsRecorded = infantCountsRecorded;
         roomTotal = rooms.stream().map(RoomLine::getSubtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        equipmentTotal = booking.getDetails().stream().flatMap(detail -> detail.getEquipmentRentals().stream())
+                .map(EquipmentRental::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal paidTotal = BigDecimal.ZERO;
         BigDecimal refunds = BigDecimal.ZERO;
@@ -112,13 +115,14 @@ public final class BookingHistoryDetails {
     public long getInfants() { return infants; }
     public boolean isInfantCountsRecorded() { return infantCountsRecorded; }
     public BigDecimal getRoomTotal() { return roomTotal; }
+    public BigDecimal getEquipmentTotal() { return equipmentTotal; }
     public BigDecimal getOrderTotal() { return orderTotal; }
     public BigDecimal getPaid() { return paid; }
     public BigDecimal getRefunded() { return refunded; }
     public BigDecimal getNetPaid() { return paid.subtract(refunded); }
     public BigDecimal getDiscountAmount() { return discountAmount; }
     public String getDiscountCode() { return discountCode; }
-    public BigDecimal getAdjustment() { return orderTotal.subtract(roomTotal).add(discountAmount); }
+    public BigDecimal getAdjustment() { return orderTotal.subtract(roomTotal).subtract(equipmentTotal).add(discountAmount); }
     public BigDecimal getRemaining() { return orderTotal.subtract(getNetPaid()).max(BigDecimal.ZERO); }
 
     public static final class RoomLine {

@@ -27,7 +27,6 @@ BEGIN TRY
     IF COL_LENGTH(N'dbo.Room', N'FloorNumber') IS NULL
         OR COLUMNPROPERTY(OBJECT_ID(N'dbo.Room'), N'RoomNumber', 'IsIdentity') <> 0
         OR OBJECT_ID(N'dbo.RoomFloor', N'U') IS NULL
-        OR OBJECT_ID(N'dbo.RoomAmenityOverride', N'U') IS NULL
         THROW 51010, 'Apply room_management.sql first.', 1;
 
     DECLARE @RoomObjectId int = OBJECT_ID(N'dbo.Room');

@@ -31,14 +31,6 @@
                 <p class="stay-description"><c:out value="${roomType.description}"/></p>
                 <p class="stay-features"><i class="bi bi-moon-stars" aria-hidden="true"></i> ${roomType.beds} <ui:text key="screen.2e2a3cd1a00809d3"/> ·
                     ${roomType.capacity} <ui:text key="room.guests.per.room"/></p>
-                <c:if test="${not empty amenities}">
-                    <h2 class="h5"><ui:text key="room.amenities"/></h2>
-                    <ul class="stay-amenities">
-                        <c:forEach items="${amenities}" var="amenity">
-                            <li><i class="bi bi-check2" aria-hidden="true"></i> <c:out value="${amenity.name}"/></li>
-                        </c:forEach>
-                    </ul>
-                </c:if>
                 </div>
             </div>
             <div class="col-lg-5">

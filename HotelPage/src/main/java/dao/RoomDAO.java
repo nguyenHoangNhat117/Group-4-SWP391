@@ -1051,23 +1051,20 @@ public class RoomDAO extends DBContext {
         public Integer getFloorNumber() { return floorNumber; }
     }
 
-    public int update(int roomNumber, int newNumber, int floorNumber, String status, int roomTypeId,
-            Set<Integer> amenityIds) {
+    public int update(int roomNumber, int newNumber, int floorNumber, String status, int roomTypeId) {
         return isValidRoomStatus(status)
-                ? changeRoom(roomNumber, status, new RoomUpdate(newNumber, floorNumber, roomTypeId, amenityIds)) : 0;
+                ? changeRoom(roomNumber, status, new RoomUpdate(newNumber, floorNumber, roomTypeId)) : 0;
     }
 
     private static final class RoomUpdate {
         private final int number;
         private final int floor;
         private final int type;
-        private final Set<Integer> amenities;
 
-        private RoomUpdate(int number, int floor, int type, Set<Integer> amenities) {
+        private RoomUpdate(int number, int floor, int type) {
             this.number = number;
             this.floor = floor;
             this.type = type;
-            this.amenities = amenities;
         }
     }
 
@@ -1149,9 +1146,6 @@ public class RoomDAO extends DBContext {
                 validateRoomNumber(update.number, update.floor);
                 if (update.number != roomNumber) {
                     requireUnusedNumber(conn, update.number);
-                }
-                if (!AmenityDAO.updateRoomAmenities(conn, roomNumber, oldType, update.amenities)) {
-                    throw new RoomManagementConflict("invalid-amenity");
                 }
                 boolean reducing = changingType || ("available".equals(oldStatus) && !"available".equals(status));
                 if (reducing) {

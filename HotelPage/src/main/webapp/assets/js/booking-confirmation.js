@@ -17,7 +17,44 @@ import {enhanceBookingSelect} from './booking-select.js';
     const money = new Intl.NumberFormat('vi-VN', {style: 'currency', currency: 'VND'});
     const syncPlan = enhanceBookingSelect(plan);
     const syncVoucher = enhanceBookingSelect(voucher);
+    const rentals = Array.from(form.querySelectorAll('[data-rental-item]'));
+    const preview = document.getElementById('rental-preview');
+    const dirtyNote = document.getElementById('rental-dirty');
+    const search = form.querySelector('[data-equipment-search]');
+    const noResults = form.querySelector('[data-equipment-no-results]');
+    const days = BigInt(form.dataset.rentalDays || '0');
     let submitting = false;
+
+    function updateRentals() {
+        let changed = false;
+        let invalid = false;
+        let estimate = 0n;
+        for (const rental of rentals) {
+            const inputs = Array.from(rental.querySelectorAll('[data-rental-quantity]'));
+            const counts = inputs.map(input => Math.max(0, Math.trunc(input.valueAsNumber || 0)));
+            const used = counts.reduce((sum, amount) => sum + amount, 0);
+            const stock = Number(rental.dataset.stock);
+            const warning = rental.querySelector('[data-rental-stock-warning]');
+            if (warning) {
+                warning.hidden = used <= stock;
+                invalid ||= !warning.hidden;
+            }
+            inputs.forEach((input, index) => {
+                const remaining = Math.max(0, stock - used + counts[index]);
+                input.max = remaining;
+                input.disabled = remaining === 0 && counts[index] === 0;
+                changed ||= counts[index] !== Number(input.defaultValue) || input.validity.badInput;
+            });
+            if (Number.isSafeInteger(used)) {
+                estimate += BigInt(rental.dataset.price.split('.')[0]) * BigInt(used) * days;
+            }
+        }
+        if (preview) {
+            preview.textContent = money.format(estimate);
+            dirtyNote.hidden = !changed;
+        }
+        return changed || invalid;
+    }
 
     function update() {
         const net = BigInt((voucher.selectedOptions[0].dataset.total || form.dataset.total).split('.')[0]);
@@ -34,14 +71,44 @@ import {enhanceBookingSelect} from './booking-select.js';
         const isDeposit = plan.value === 'deposit';
         due.textContent = money.format(isDeposit ? (net + 1n) / 2n : net);
         depositRounding.hidden = !isDeposit || net % 2n === 0n;
-        button.disabled = submitting || !consent.checked || form.dataset.conflict === 'true';
+        button.disabled = updateRentals() || submitting || !consent.checked || form.dataset.conflict === 'true';
     }
 
     consent.addEventListener('change', update);
     plan.addEventListener('change', update);
     voucher.addEventListener('change', update);
+    form.querySelectorAll('[data-rental-quantity]').forEach(input => input.addEventListener('input', update));
+    form.querySelectorAll('[data-rental-info]').forEach(button => {
+        const tooltip = new window.bootstrap.Tooltip(button, {
+            container: document.body,
+            customClass: 'rental-tooltip'
+        });
+        button.addEventListener('click', () => button.focus());
+        button.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                tooltip.hide();
+            }
+        });
+    });
+    if (search) {
+        const normalize = text => text.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
+        search.addEventListener('input', () => {
+            const query = normalize(search.value.trim());
+            rentals.forEach(rental => { rental.hidden = !normalize(rental.dataset.search).includes(query); });
+            noResults.hidden = rentals.some(rental => !rental.hidden);
+        });
+    }
     form.addEventListener('submit', event => {
-        if (event.submitter?.name === 'back-to-rooms' && !submitting) {
+        if (['back-to-rooms', 'update-equipment', 'remove-equipment'].includes(event.submitter?.name) && !submitting) {
+            if (event.submitter.name === 'update-equipment') {
+                const invalid = form.querySelector('[data-rental-quantity]:invalid');
+                if (invalid) {
+                    invalid.closest('[data-rental-item]').hidden = false;
+                    invalid.reportValidity();
+                    event.preventDefault();
+                    return;
+                }
+            }
             return;
         }
         if (button.disabled) {

@@ -109,6 +109,13 @@
                                                             </ul>
                                                         </c:otherwise>
                                                     </c:choose>
+                                                    <c:if test="${not empty roomDetail.equipmentRentals}">
+                                                        <ul class="booking-detail-guest-types">
+                                                            <c:forEach var="rental" items="${roomDetail.equipmentRentals}">
+                                                                <li>${rental.quantity} &times; <c:out value="${rental.name}"/> &middot; <ui:money amount="${rental.total}"/></li>
+                                                            </c:forEach>
+                                                        </ul>
+                                                    </c:if>
                                                 </div>
                                             </c:forEach>
                                         </c:if>
@@ -141,6 +148,9 @@
             <dl class="booking-detail-totals">
                 <c:if test="${not empty summary.rooms}">
                     <div><dt><ui:text key="history.bookings.detail.roomTotal"/></dt><dd><ui:money amount="${summary.roomTotal}"/></dd></div>
+                </c:if>
+                <c:if test="${summary.equipmentTotal gt 0}">
+                    <div><dt><ui:text key="equipment.booking.total"/></dt><dd><ui:money amount="${summary.equipmentTotal}"/></dd></div>
                 </c:if>
                 <c:if test="${not empty summary.discountCode or summary.discountAmount > 0}">
                     <div>
