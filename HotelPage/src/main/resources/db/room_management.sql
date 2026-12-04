@@ -54,32 +54,20 @@ BEGIN TRY
 
     IF OBJECT_ID(N'dbo.RoomFloor', N'U') IS NULL
     BEGIN
-        DECLARE @suiteType int;
-        SELECT @suiteType = MIN(RoomTypeID) FROM dbo.RoomType
-        WHERE Name = N'Presidential Suite'
-        HAVING COUNT(*) = 1;
-        IF @suiteType IS NULL
-            THROW 51001, 'Configure exactly one Presidential Suite room type before running this migration.', 1;
-
         CREATE TABLE dbo.RoomFloor (
             FloorNumber tinyint NOT NULL CONSTRAINT PK_RoomFloor PRIMARY KEY,
             MaxRooms int NOT NULL,
             RequiredRoomTypeID int NULL CONSTRAINT FK_RoomFloor_RoomType REFERENCES dbo.RoomType(RoomTypeID),
             CONSTRAINT CK_RoomFloor_Layout CHECK (
-                (FloorNumber BETWEEN 1 AND 4 AND MaxRooms = 10 AND RequiredRoomTypeID IS NULL)
-                OR (FloorNumber = 5 AND MaxRooms = 1 AND RequiredRoomTypeID IS NOT NULL))
+                FloorNumber BETWEEN 1 AND 9 AND MaxRooms BETWEEN 0 AND 99 AND RequiredRoomTypeID IS NULL)
         );
         INSERT dbo.RoomFloor (FloorNumber, MaxRooms, RequiredRoomTypeID)
-        VALUES (1,10,NULL), (2,10,NULL), (3,10,NULL), (4,10,NULL), (5,1,@suiteType);
+        VALUES (1,10,NULL), (2,10,NULL), (3,10,NULL), (4,10,NULL), (5,10,NULL);
 
         IF COL_LENGTH(N'dbo.Room', N'FloorNumber') IS NULL
         BEGIN
             -- The sequential room numbers in the dump do not encode the physical floor.
             ALTER TABLE dbo.Room ADD FloorNumber tinyint NULL;
-            EXEC sys.sp_executesql N'
-                IF (SELECT COUNT(*) FROM dbo.Room WHERE RoomTypeID = @suiteType) = 1
-                    UPDATE dbo.Room SET FloorNumber = 5 WHERE RoomTypeID = @suiteType;',
-                N'@suiteType int', @suiteType;
         END
         ELSE IF COL_LENGTH(N'dbo.Room', N'RoomSequence') IS NOT NULL
         BEGIN

@@ -26,6 +26,7 @@
             </c:if>
 
             <form action="${pageContext.request.contextPath}/discounts" method="post">
+                <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                 <input type="hidden" name="id" value="${discount.id}">
                 <input type="hidden" name="quantity-when-loaded" value="${discount.quantity}">
 

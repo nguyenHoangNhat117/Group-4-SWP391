@@ -103,7 +103,7 @@
 
             .search-guest-counts {
                 display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-columns: repeat(3, minmax(0, 1fr));
                 gap: 12px;
             }
 
@@ -240,6 +240,12 @@
                                                    min="0" step="1" required
                                                    value="${empty sessionScope.searchChildren ? 0 : sessionScope.searchChildren}">
                                         </div>
+                                        <div class="search-field">
+                                            <label for="search-infants"><ui:text key="room.search.party.infants"/></label>
+                                            <input type="number" id="search-infants" name="infants" class="form-control"
+                                                   min="0" max="1000" step="1" required
+                                                   value="${empty sessionScope.searchInfants ? 0 : sessionScope.searchInfants}">
+                                        </div>
                                     </div>
                                 </div>
 
@@ -247,10 +253,6 @@
                                     <button class="btn btn-search" type="submit" id="find-rooms-button">
                                         <i class="bi bi-search"></i> <ui:text key="screen.49c266baaaa70981"/>
                                     </button>
-                                </div>
-                            </div>
-                            <div class="row">
-                                <div class="col-lg-5">
                                 </div>
                             </div>
                         </form>

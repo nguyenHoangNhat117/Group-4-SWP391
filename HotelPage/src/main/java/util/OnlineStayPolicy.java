@@ -12,9 +12,17 @@ public final class OnlineStayPolicy {
     private OnlineStayPolicy() {
     }
 
-    public static boolean fitsParty(int adults, int children, long adultCapacity, long childCapacity) {
-        return adults >= 1 && children >= 0 && adultCapacity >= adults
-                && childCapacity >= children;
+    public static final int MAX_GUESTS = 1000;
+
+    public static int extraChildren(int adults, int children, int includedGuests) {
+        return Math.max(0, adults + children - includedGuests);
+    }
+
+    public static boolean fitsParty(int adults, int children, int infants, int includedGuests,
+            int extraChildSlots, int maxInfants, int maxTotalGuests) {
+        return adults >= 1 && adults <= includedGuests && children >= 0 && infants >= 0
+                && (long) adults + children <= maxTotalGuests
+                && infants <= maxInfants && extraChildren(adults, children, includedGuests) <= extraChildSlots;
     }
 
     public static Integer percentage(String plan) {
@@ -29,12 +37,17 @@ public final class OnlineStayPolicy {
     }
 
     public static boolean canDeposit(BigDecimal total) {
-        return total.signum() > 0 && total.remainder(BigDecimal.valueOf(2)).signum() == 0;
+        return total.compareTo(BigDecimal.ONE) > 0 && total.stripTrailingZeros().scale() <= 0;
+    }
+
+    public static BigDecimal paymentAmount(BigDecimal total, int percentage) {
+        return percentage == DEPOSIT_PERCENT ? deposit(total)
+                : total.multiply(BigDecimal.valueOf(percentage)).movePointLeft(2).setScale(2, RoundingMode.HALF_UP);
     }
 
     public static BigDecimal voucherDiscount(BigDecimal total, BigDecimal rate, BigDecimal maximum) {
-        BigDecimal discount = total.multiply(rate).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-        return maximum == null ? discount : discount.min(maximum);
+        BigDecimal discount = total.multiply(rate).movePointLeft(2).setScale(0, RoundingMode.HALF_UP);
+        return maximum == null ? discount : discount.min(maximum.setScale(0, RoundingMode.DOWN));
     }
 
     public static boolean freeCancellation(LocalDate checkIn, LocalDate today) {

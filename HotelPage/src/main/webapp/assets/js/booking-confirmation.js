@@ -6,8 +6,9 @@ import {enhanceBookingSelect} from './booking-select.js';
     const plan = form.elements.namedItem('payment-plan');
     const voucher = form.elements.namedItem('discount-code');
     const deposit = plan.querySelector('[value="deposit"]');
-    const button = form.querySelector('[type="submit"]');
+    const button = document.getElementById('confirm-booking');
     const due = document.getElementById('confirmation-due');
+    const depositRounding = document.getElementById('confirmation-deposit-rounding');
     const gross = BigInt(form.dataset.total.split('.')[0]);
     const total = document.getElementById('confirmation-total');
     const discountRow = document.getElementById('confirmation-discount-row');
@@ -20,7 +21,7 @@ import {enhanceBookingSelect} from './booking-select.js';
 
     function update() {
         const net = BigInt((voucher.selectedOptions[0].dataset.total || form.dataset.total).split('.')[0]);
-        deposit.disabled = net <= 0n || net % 2n !== 0n;
+        deposit.disabled = net < 2n;
         if (deposit.disabled && plan.value === 'deposit') {
             plan.value = 'transfer';
         }
@@ -30,7 +31,9 @@ import {enhanceBookingSelect} from './booking-select.js';
         voucherCode.textContent = voucher.value;
         discount.textContent = '−' + money.format(gross - net);
         total.textContent = money.format(net);
-        due.textContent = money.format(plan.value === 'deposit' ? net / 2n : net);
+        const isDeposit = plan.value === 'deposit';
+        due.textContent = money.format(isDeposit ? (net + 1n) / 2n : net);
+        depositRounding.hidden = !isDeposit || net % 2n === 0n;
         button.disabled = submitting || !consent.checked || form.dataset.conflict === 'true';
     }
 

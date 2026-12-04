@@ -2,6 +2,7 @@ package controller;
 
 import dao.ReviewDAO;
 import model.User;
+import util.AuthSupport;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -43,7 +44,7 @@ public class AdminReviewServlet extends HttpServlet {
             return;
         }
 
-        if (!"admin".equalsIgnoreCase(user.getRole())) {
+        if (!AuthSupport.canManagePromotionsAndReviews(user.getRole())) {
             response.sendError(
                     HttpServletResponse.SC_FORBIDDEN
             );
@@ -107,6 +108,7 @@ public class AdminReviewServlet extends HttpServlet {
             );
         }
 
+        request.setAttribute("reviewManagement", true);
         request.getRequestDispatcher(
                 "/WEB-INF/reports/reviews.jsp"
         ).forward(request, response);

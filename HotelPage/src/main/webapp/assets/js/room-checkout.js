@@ -11,7 +11,7 @@
         const quotedTotal = voucher.selectedOptions[0].dataset.total || form.dataset.total;
         const wholeVnd = /^\d+(?:\.0+)?$/.test(quotedTotal);
         const total = wholeVnd ? BigInt(quotedTotal.split('.')[0]) : 0n;
-        const canDeposit = total > 0n && total % 2n === 0n;
+        const canDeposit = total >= 2n;
         deposit.disabled = !canDeposit;
         if (!canDeposit && plan.value === 'deposit') {
             plan.value = 'transfer';
@@ -22,7 +22,7 @@
         } else {
             plan.setAttribute('aria-describedby', 'deposit-note');
         }
-        const due = plan.value === 'deposit' ? total / 2n : total;
+        const due = plan.value === 'deposit' ? (total + 1n) / 2n : total;
         document.getElementById('checkout-due').textContent = money.format(due);
         document.getElementById('checkout-balance').textContent = money.format(total - due);
     }

@@ -1,0 +1,13 @@
+<%@ page import="java.time.format.DateTimeFormatter,util.HotelStayHours" %>
+<c:set var="policyDateFormat" value="${DateTimeFormatter.ofPattern('dd/MM/uuuu')}"/>
+<li><ui:text key="room.policy.checkIn"/>
+    <time datetime="${policyCheckIn}T${HotelStayHours.checkInLabel()}"><strong>${HotelStayHours.checkInLabel()}</strong>
+        <ui:text key="room.policy.onDate"/> ${policyCheckIn.format(policyDateFormat)}</time>
+</li>
+<li><ui:text key="room.policy.checkOut"/>
+    <time datetime="${policyCheckOut}T${HotelStayHours.checkOutLabel()}"><strong>${HotelStayHours.checkOutLabel()}</strong>
+        <ui:text key="room.policy.onDate"/> ${policyCheckOut.format(policyDateFormat)}</time>
+</li>
+<li><ui:text key="room.policy.deposit"/></li>
+<li><ui:text key="room.policy.free"/></li>
+<li><ui:text key="room.policy.late"/></li>

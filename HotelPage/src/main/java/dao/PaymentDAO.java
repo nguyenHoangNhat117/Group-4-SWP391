@@ -452,12 +452,15 @@ public class PaymentDAO extends DBContext {
                     && !util.OnlineStayPolicy.canDeposit(discounted)) {
                 throw new SQLException("The 50% deposit must be a whole VND amount");
             }
-            amount = discounted.multiply(BigDecimal.valueOf(paymentPercent)).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+            amount = util.OnlineStayPolicy.paymentAmount(discounted, paymentPercent);
         } else {
             amount = remaining;
         }
         if (amount.compareTo(remaining) > 0) {
             amount = remaining;
+        }
+        if ("bank_transfer".equals(method) && (amount.signum() <= 0 || amount.stripTrailingZeros().scale() > 0)) {
+            throw new SQLException("payOS requires a positive whole VND amount");
         }
         // Keep the provider code independent of the database identity.
         // The range is disjoint from legacy INT IDs and safe in JSON clients.
@@ -499,98 +502,9 @@ public class PaymentDAO extends DBContext {
     }
 
     static final class VoucherUnavailableException extends SQLException {
+
         VoucherUnavailableException() {
             super("Voucher is no longer available at the quoted price");
-        }
-    }
-
-    /**
-     * Marks a verified provider callback as paid. Repeated callbacks are
-     * idempotent.
-     */
-    public boolean completeOnlinePayment(String transactionCode, long amount, String method) throws SQLException {
-        try (Connection conn = getConnection()) {
-            conn.setAutoCommit(false);
-            try {
-                int paymentId, bookingId, discountId;
-                boolean expiredSelection;
-                String bookingSql = "SELECT CASE WHEN b.CreatedByUserID IS NULL AND b.HoldExpiresAt IS NOT NULL AND "
-                        + "(b.Status='cancelled' OR (b.Status='pending' AND b.HoldExpiresAt<=SYSUTCDATETIME())) "
-                        + "THEN 1 ELSE 0 END FROM Booking b WITH(UPDLOCK,HOLDLOCK) "
-                        + "WHERE b.BookingID=(SELECT p.BookingID FROM Payment p WHERE p.TransactionCode=?)";
-                try (PreparedStatement ps = conn.prepareStatement(bookingSql)) {
-                    ps.setString(1, transactionCode);
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (!rs.next()) {
-                            throw new SQLException("Booking for payment not found");
-                        }
-                        expiredSelection = rs.getBoolean(1);
-                    }
-                }
-                BigDecimal expected, discountAmount;
-                String status, storedMethod;
-                String q = "SELECT PaymentID,BookingID,Amount,PaymentStatus,PaymentMethod,DiscountID,COALESCE(DiscountAmount,0) DiscountAmount FROM Payment WITH (UPDLOCK,HOLDLOCK) WHERE TransactionCode=?";
-                try (PreparedStatement ps = conn.prepareStatement(q)) {
-                    ps.setString(1, transactionCode);
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (!rs.next()) {
-                            throw new SQLException("Payment not found");
-                        }
-                        paymentId = rs.getInt(1);
-                        bookingId = rs.getInt(2);
-                        expected = rs.getBigDecimal(3);
-                        status = rs.getString(4);
-                        storedMethod = rs.getString(5);
-                        discountId = rs.getInt(6);
-                        if (rs.wasNull()) {
-                            discountId = 0;
-                        }
-                        discountAmount = rs.getBigDecimal(7);
-                    }
-                }
-                if (!method.equals(storedMethod) || expected.compareTo(BigDecimal.valueOf(amount)) != 0) {
-                    throw new SQLException("Payment callback mismatch");
-                }
-                if ("paid".equalsIgnoreCase(status)) {
-                    conn.commit();
-                    return true;
-                }
-                if (!"pending".equalsIgnoreCase(status)) {
-                    throw new SQLException("Payment is not pending");
-                }
-                if (expiredSelection) {
-                    throw new SQLException("Online room hold expired before payment reconciliation");
-                }
-                if (discountId > 0 && discountAmount.signum() > 0) {
-                    try (PreparedStatement ps = conn.prepareStatement("UPDATE Booking SET TotalPrice=CASE WHEN TotalPrice>=? THEN TotalPrice-? ELSE 0 END, Status=CASE WHEN Status='pending' THEN 'confirmed' ELSE Status END WHERE BookingID=?")) {
-                        ps.setBigDecimal(1, discountAmount);
-                        ps.setBigDecimal(2, discountAmount);
-                        ps.setInt(3, bookingId);
-                        ps.executeUpdate();
-                    }
-                } else {
-                    try (PreparedStatement ps = conn.prepareStatement("UPDATE Booking SET Status=CASE WHEN Status='pending' THEN 'confirmed' ELSE Status END WHERE BookingID=?")) {
-                        ps.setInt(1, bookingId);
-                        ps.executeUpdate();
-                    }
-                }
-                try (PreparedStatement ps = conn.prepareStatement("UPDATE Payment SET PaymentStatus='paid',PaymentDate=SYSDATETIME() WHERE PaymentID=? AND PaymentStatus='pending'")) {
-                    ps.setInt(1, paymentId);
-                    if (ps.executeUpdate() != 1) {
-                        throw new SQLException("Payment state changed");
-                    }
-                }
-                conn.commit();
-                return true;
-            } catch (Exception ex) {
-                conn.rollback();
-                if (ex instanceof SQLException) {
-                    throw (SQLException) ex;
-                }
-                throw new SQLException(ex);
-            } finally {
-                conn.setAutoCommit(true);
-            }
         }
     }
 
@@ -665,34 +579,6 @@ public class PaymentDAO extends DBContext {
             throw new SQLException("Missing payOS order code for payment " + paymentId);
         }
         return Long.parseLong(code.substring(PAYOS_CODE_PREFIX.length()));
-    }
-
-    public boolean completePayOSPayment(long orderCode, long amount) throws SQLException {
-        String code;
-        if (orderCode >= PAYOS_ORDER_MIN && orderCode < PAYOS_ORDER_LIMIT) {
-            code = PAYOS_CODE_PREFIX + orderCode;
-        } else if (orderCode > 0 && orderCode <= Integer.MAX_VALUE) {
-            // Existing links used PaymentID. Never let one complete a new payment.
-            code = getTransactionCodeByPaymentId(orderCode);
-            if (code == null || !code.startsWith("HP-")) {
-                return false;
-            }
-        } else {
-            return false;
-        }
-        return completeOnlinePayment(code, amount, "bank_transfer");
-    }
-
-    public long findPendingPayOSAmount(long paymentId, long orderCode) throws SQLException {
-        String sql = "SELECT Amount FROM Payment WHERE PaymentID=? AND TransactionCode=? "
-                + "AND PaymentMethod='bank_transfer' AND PaymentStatus='pending'";
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setLong(1, paymentId);
-            ps.setString(2, PAYOS_CODE_PREFIX + orderCode);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getBigDecimal(1).longValueExact() : 0;
-            }
-        }
     }
 
     public BigDecimal getTotalPaidAmount(int bookingId) {
@@ -814,8 +700,8 @@ public class PaymentDAO extends DBContext {
             + "ELSE p.PaymentStatus END AS DisplayStatus) paymentState "
             + "WHERE b.CustomerID = ? ";
 
-    private static final String PAYMENT_HISTORY_SEARCH =
-            "AND (p.TransactionCode LIKE ? ESCAPE '~' OR d.Code LIKE ? ESCAPE '~') ";
+    private static final String PAYMENT_HISTORY_SEARCH
+            = "AND (p.TransactionCode LIKE ? ESCAPE '~' OR d.Code LIKE ? ESCAPE '~') ";
 
     public List<Payment> getPaymentsByCustomerId(int customerId, String search, String method,
             String status, LocalDate date, int page, int pageSize)
@@ -1252,20 +1138,20 @@ public class PaymentDAO extends DBContext {
     public String processCounterPayment(int bookingId, int staffId, String paymentMethod,
             int paymentPercent, String paymentKey, BigDecimal quotedPaid,
             BigDecimal quotedTotal, BigDecimal quotedPayable) {
-        return processCounterPayment(bookingId,staffId,paymentMethod,paymentPercent,paymentKey,
-                quotedPaid,quotedTotal,quotedPayable,null);
+        return processCounterPayment(bookingId, staffId, paymentMethod, paymentPercent, paymentKey,
+                quotedPaid, quotedTotal, quotedPayable, null);
     }
 
     public String processCounterPayment(int bookingId, int staffId, String paymentMethod,
             int paymentPercent, String paymentKey, BigDecimal quotedPaid,
             BigDecimal quotedTotal, BigDecimal quotedPayable, String reference) {
         try {
-            new OfflineOperationsDAO().pay(bookingId,staffId,paymentMethod,paymentPercent,paymentKey,
-                    quotedPaid,quotedTotal,quotedPayable,reference);
+            new OfflineOperationsDAO().pay(bookingId, staffId, paymentMethod, paymentPercent, paymentKey,
+                    quotedPaid, quotedTotal, quotedPayable, reference);
             return PAYMENT_SUCCESS;
         } catch (SQLException | IllegalArgumentException ex) {
             java.util.logging.Logger.getLogger(PaymentDAO.class.getName()).log(
-                    java.util.logging.Level.WARNING,"Counter payment rejected",ex);
+                    java.util.logging.Level.WARNING, "Counter payment rejected", ex);
             return INVALID_COUNTER_PAYMENT;
         }
     }

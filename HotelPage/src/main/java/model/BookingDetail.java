@@ -15,6 +15,7 @@ public class BookingDetail {
     private int guestCount;
     private Integer bookedAdults;
     private Integer bookedChildren;
+    private Integer bookedInfants;
     private String specialRequest;
 
     public BookingDetail() {
@@ -103,6 +104,8 @@ public class BookingDetail {
     public void setBookedAdults(Integer value) { bookedAdults = value; }
     public Integer getBookedChildren() { return bookedChildren; }
     public void setBookedChildren(Integer value) { bookedChildren = value; }
+    public Integer getBookedInfants() { return bookedInfants; }
+    public void setBookedInfants(Integer value) { bookedInfants = value; }
 
     public String getSpecialRequest() {
         return specialRequest;

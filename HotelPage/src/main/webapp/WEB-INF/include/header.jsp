@@ -70,31 +70,6 @@
                         </a>
                     </li>
 
-                    <li>
-                        <a href="${pageContext.request.contextPath}/booking-management">
-                            <ui:text key="nav.bookings"/>
-                        </a>
-                    </li>
-
-
-                    <li>
-                        <a href="${pageContext.request.contextPath}/customers">
-                            <ui:text key="nav.customers"/>
-                        </a>
-                    </li>
-
-                    <li>
-                        <a href="${pageContext.request.contextPath}/discounts">
-                            <ui:text key="nav.discounts"/>
-                        </a>
-                    </li>
-
-                    <li>
-                        <a href="${pageContext.request.contextPath}/admin/reviews">
-                            <ui:text key="nav.reviews"/>
-                        </a>
-                    </li>
-
                 </c:when>
 
                 <c:when test="${sessionScope.loggedUser.role == 'staff'}">
@@ -128,6 +103,18 @@
                     </li>
 
                     <li>
+                        <a href="${pageContext.request.contextPath}/discounts">
+                            <ui:text key="nav.discounts"/>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="${pageContext.request.contextPath}/admin/reviews">
+                            <ui:text key="nav.reviews"/>
+                        </a>
+                    </li>
+
+                    <li>
                         <a href="${pageContext.request.contextPath}/hotel-wallet">
                             <ui:text key="nav.hotelWallet"/>
                         </a>
@@ -145,12 +132,6 @@
                     <li>
                         <a href="${pageContext.request.contextPath}/#rooms">
                             <ui:text key="nav.rooms"/>
-                        </a>
-                    </li>
-
-                    <li>
-                        <a href="${pageContext.request.contextPath}/#restaurant">
-                            <ui:text key="nav.restaurant"/>
                         </a>
                     </li>
 

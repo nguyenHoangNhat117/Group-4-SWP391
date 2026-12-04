@@ -84,14 +84,29 @@
                                                value="<c:out value='${formValues.beds}'/>" inputmode="numeric" min="1" required>
                                     </div>
                                     <div>
-                                        <label for="capacity" class="form-label"><ui:text key="room.type.capacity.adults"/></label>
+                                        <label for="capacity" class="form-label"><ui:text key="room.type.capacity.includedGuests"/></label>
                                         <input type="number" class="form-control" id="capacity" name="capacity"
                                                value="<c:out value='${formValues.capacity}'/>" inputmode="numeric" min="1" required>
                                     </div>
                                     <div>
-                                        <label for="maxChildren" class="form-label"><ui:text key="room.type.capacity.children"/></label>
+                                        <label for="maxChildren" class="form-label"><ui:text key="room.type.capacity.extraChildren"/></label>
                                         <input type="number" class="form-control" id="maxChildren" name="maxChildren"
                                                value="<c:out value='${formValues.maxChildren}'/>" inputmode="numeric" min="0" required>
+                                    </div>
+                                    <div>
+                                        <label for="maxInfants" class="form-label"><ui:text key="room.type.capacity.infants"/></label>
+                                        <input type="number" class="form-control" id="maxInfants" name="maxInfants"
+                                               value="<c:out value='${formValues.maxInfants}'/>" min="0" max="999" required>
+                                    </div>
+                                    <div>
+                                        <label for="maxTotalGuests" class="form-label"><ui:text key="room.type.capacity.total"/></label>
+                                        <input type="number" class="form-control" id="maxTotalGuests" name="maxTotalGuests"
+                                               value="<c:out value='${formValues.maxTotalGuests}'/>" min="1" max="1000" required>
+                                    </div>
+                                    <div>
+                                        <label for="childSurchargePerNight" class="form-label"><ui:text key="room.type.surcharge.children"/></label>
+                                        <input type="number" class="form-control" id="childSurchargePerNight" name="childSurchargePerNight"
+                                               value="<c:out value='${formValues.childSurchargePerNight}'/>" min="0" step="1" required>
                                     </div>
                                 </div>
                             </div>

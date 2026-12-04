@@ -66,6 +66,9 @@ public final class OnlinePaymentGateway {
                 .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body))).build();
         HttpResponse<String> response = HTTP.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         JsonNode root = JSON.readTree(response.body());
+        if (root == null || !root.isObject()) {
+            throw new java.io.IOException("Invalid payOS checkout response");
+        }
         String code = root.path("code").asText();
         if ((response.statusCode() >= 200 && response.statusCode() < 300 && !code.isEmpty() && !"00".equals(code))
                 || response.statusCode() == 400 || response.statusCode() == 401 || response.statusCode() == 403) {
@@ -135,6 +138,9 @@ public final class OnlinePaymentGateway {
             throw new java.io.IOException("payOS status lookup failed: HTTP " + response.statusCode());
         }
         JsonNode root = JSON.readTree(response.body());
+        if (root == null || !root.isObject()) {
+            throw new java.io.IOException("Invalid payOS status response");
+        }
         JsonNode data = root.path("data");
         if (!"00".equals(root.path("code").asText())) {
             throw new java.io.IOException("payOS did not return a payment status");

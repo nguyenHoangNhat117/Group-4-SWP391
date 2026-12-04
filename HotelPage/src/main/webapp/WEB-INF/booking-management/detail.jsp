@@ -296,6 +296,9 @@
                                                             <c:when test="${not empty detail.bookedAdults}">
                                                                 ${detail.bookedAdults} <ui:text key="room.selection.adultUnit"/>
                                                                 · ${detail.bookedChildren} <ui:text key="room.selection.childUnit"/>
+                                                                <c:if test="${not empty detail.bookedInfants}">
+                                                                    · ${detail.bookedInfants} <ui:text key="room.selection.infantUnit"/>
+                                                                </c:if>
                                                             </c:when>
                                                             <c:when test="${not booking.offline}"><ui:text key="room.booking.party.unknown"/></c:when>
                                                             <c:otherwise>${detail.guestCount}</c:otherwise>

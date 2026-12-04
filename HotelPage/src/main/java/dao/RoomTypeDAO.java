@@ -119,8 +119,8 @@ public class RoomTypeDAO extends DBContext {
         int id = roomType.getId();
         boolean creating = id == 0;
         String sql = creating
-                ? "INSERT INTO RoomType(Name,Description,PricePerNight,Beds,Capacity,MaxChildren,Picture) VALUES(?,?,?,?,?,?,?)"
-                : "UPDATE RoomType SET Name=?,Description=?,PricePerNight=?,Beds=?,Capacity=?,MaxChildren=?,"
+                ? "INSERT INTO RoomType(Name,Description,PricePerNight,Beds,Capacity,MaxChildren,MaxInfants,MaxTotalGuests,ChildSurchargePerNight,Picture) VALUES(?,?,?,?,?,?,?,?,?,?)"
+                : "UPDATE RoomType SET Name=?,Description=?,PricePerNight=?,Beds=?,Capacity=?,MaxChildren=?,MaxInfants=?,MaxTotalGuests=?,ChildSurchargePerNight=?,"
                 + "Picture=COALESCE(?,Picture) WHERE RoomTypeID=?";
         try (Connection conn = getConnection()) {
             conn.setAutoCommit(false);
@@ -136,9 +136,12 @@ public class RoomTypeDAO extends DBContext {
                 save.setInt(4, roomType.getBeds());
                 save.setInt(5, roomType.getCapacity());
                 save.setInt(6, roomType.getMaxChildren());
-                save.setNString(7, roomType.getPicture());
+                save.setInt(7, roomType.getMaxInfants());
+                save.setInt(8, roomType.getMaxTotalGuests());
+                save.setBigDecimal(9, roomType.getChildSurchargePerNight());
+                save.setNString(10, roomType.getPicture());
                 if (!creating) {
-                    save.setInt(8, id);
+                    save.setInt(11, id);
                 }
                 if (save.executeUpdate() != 1) {
                     conn.rollback();
@@ -240,10 +243,13 @@ public class RoomTypeDAO extends DBContext {
         }
     }
 
-    private static RoomType mapRoomType(ResultSet row) throws SQLException {
+    static RoomType mapRoomType(ResultSet row) throws SQLException {
         RoomType type = new RoomType(row.getInt("RoomTypeID"), row.getString("Name"), row.getString("Description"),
                 row.getBigDecimal("PricePerNight"), row.getInt("Beds"), row.getInt("Capacity"), row.getString("Picture"));
         type.setMaxChildren(row.getInt("MaxChildren"));
+        type.setMaxInfants(row.getInt("MaxInfants"));
+        type.setMaxTotalGuests(row.getInt("MaxTotalGuests"));
+        type.setChildSurchargePerNight(row.getBigDecimal("ChildSurchargePerNight"));
         type.setActive(row.getBoolean("IsActive"));
         return type;
     }

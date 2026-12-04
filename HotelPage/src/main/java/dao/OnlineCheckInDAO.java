@@ -41,6 +41,9 @@ public final class OnlineCheckInDAO {
         private final LocalDate checkOut;
         private final int capacity;
         private final int childCapacity;
+        private final int infantCapacity;
+        private final int totalCapacity;
+        private final Integer bookedInfants;
         private final int guests;
         private final Integer bookedAdults;
         private final Integer bookedChildren;
@@ -49,7 +52,8 @@ public final class OnlineCheckInDAO {
         private final boolean retained;
 
         private Slot(int id, int typeId, String typeName, Integer assigned, LocalDate checkOut, int capacity,
-                int childCapacity, int guests, Integer bookedAdults, Integer bookedChildren,
+                int childCapacity, int infantCapacity, int totalCapacity, int guests,
+                Integer bookedAdults, Integer bookedChildren, Integer bookedInfants,
                 boolean provisional, List<Integer> options, boolean retained) {
             this.id = id;
             this.typeId = typeId;
@@ -58,6 +62,9 @@ public final class OnlineCheckInDAO {
             this.checkOut = checkOut;
             this.capacity = capacity;
             this.childCapacity = childCapacity;
+            this.infantCapacity = infantCapacity;
+            this.totalCapacity = totalCapacity;
+            this.bookedInfants = bookedInfants;
             this.guests = guests;
             this.bookedAdults = bookedAdults;
             this.bookedChildren = bookedChildren;
@@ -91,7 +98,13 @@ public final class OnlineCheckInDAO {
         }
 
         public int getArrivalLimit() {
-            return OnlineStayArrivals.roomLimit(guests, capacity, childCapacity, bookedChildren == null ? 0 : bookedChildren);
+            return arrivalLimit(capacity, childCapacity, totalCapacity);
+        }
+
+        private int arrivalLimit(int adults, int children, int total) {
+            return bookedInfants == null
+                    ? OnlineStayArrivals.roomLimit(guests, adults, children, bookedChildren == null ? 0 : bookedChildren)
+                    : OnlineStayArrivals.roomLimitWithInfants(guests, total, bookedInfants);
         }
 
         public Integer getBookedAdults() {
@@ -106,7 +119,15 @@ public final class OnlineCheckInDAO {
             return provisional;
         }
 
-        private boolean fitsParty(int maxAdults, int maxChildren) {
+        public Integer getBookedInfants() {
+            return bookedInfants;
+        }
+
+        private boolean fitsParty(int maxAdults, int maxChildren, int maxInfants, int maxTotal) {
+            if (bookedInfants != null) {
+                return util.OnlineStayPolicy.fitsParty(bookedAdults, bookedChildren, bookedInfants,
+                        maxAdults, maxChildren, maxInfants, maxTotal);
+            }
             return bookedAdults == null ? guests <= maxAdults
                     : bookedAdults <= maxAdults && bookedChildren <= maxChildren;
         }
@@ -143,7 +164,9 @@ public final class OnlineCheckInDAO {
         int childCapacity = slots.stream().mapToInt(slot -> slot.childCapacity).sum();
         return Map.of("slots", slots, "suggested", suggested,
                 "guests", party == null ? slots.stream().mapToInt(slot -> slot.guests).sum() : party.guests,
-                "capacity", checkInCapacity(party, adultCapacity, childCapacity));
+                "capacity", slots.stream().anyMatch(slot -> slot.bookedInfants != null)
+                        ? slots.stream().mapToInt(Slot::getArrivalLimit).sum()
+                        : checkInCapacity(party, adultCapacity, childCapacity));
     }
 
     static Map<Integer, Integer> assignRooms(Connection c, int bookingId, Map<String, String[]> form,
@@ -197,21 +220,20 @@ public final class OnlineCheckInDAO {
         // Cùng một phòng đã được khóa nên check-in khác phải đợi đến sau khi trạng thái đổi.
         int adultCapacity = 0;
         int childCapacity = 0;
-        try (PreparedStatement ps = c.prepareStatement("SELECT t.Capacity,t.MaxChildren FROM Room r "
+        try (PreparedStatement ps = c.prepareStatement("SELECT t.Capacity,t.MaxChildren,t.MaxInfants,t.MaxTotalGuests FROM Room r "
                 + "JOIN RoomType t WITH(HOLDLOCK) ON t.RoomTypeID=r.RoomTypeID "
                 + "WHERE r.RoomNumber=? AND " + ELIGIBLE_ROOM)) {
             for (Slot slot : slots) {
                 ps.setInt(1, assignments.get(slot.id));
                 bindEligibility(ps, 2, slot.typeId, bookingId, today, slot.checkOut);
                 try (ResultSet rows = ps.executeQuery()) {
-                    if (!rows.next() || !slot.fitsParty(rows.getInt(1), rows.getInt(2))) {
+                    if (!rows.next() || !slot.fitsParty(rows.getInt(1), rows.getInt(2), rows.getInt(3), rows.getInt(4))) {
                         throw new IllegalArgumentException(ROOM_CHANGED);
                     }
                     int adults = rows.getInt(1);
                     int children = rows.getInt(2);
                     if (offlineGuests == null) {
-                        int limit = OnlineStayArrivals.roomLimit(slot.guests, adults, children,
-                                slot.bookedChildren == null ? 0 : slot.bookedChildren);
+                        int limit = slot.arrivalLimit(adults, children, rows.getInt(4));
                         if (onlineCounts.get(slot.id) > limit) {
                             throw new IllegalArgumentException("Phòng #" + assignments.get(slot.id)
                                     + " chỉ được ghi nhận tối đa " + limit + " khách.");
@@ -222,7 +244,8 @@ public final class OnlineCheckInDAO {
                 }
             }
         }
-        if (actualGuests > checkInCapacity(bookedParty(c, bookingId), adultCapacity, childCapacity)) {
+        if (slots.stream().noneMatch(slot -> slot.bookedInfants != null)
+                && actualGuests > checkInCapacity(bookedParty(c, bookingId), adultCapacity, childCapacity)) {
             throw new IllegalArgumentException("Số khách thực tế vượt sức chứa của các phòng đã chọn.");
         }
         try (PreparedStatement ps = c.prepareStatement(
@@ -255,7 +278,7 @@ public final class OnlineCheckInDAO {
     }
 
     private static BookedParty bookedParty(Connection c, int bookingId) throws SQLException {
-        String sql = "SELECT Adults+Children,Children FROM Booking "
+        String sql = "SELECT Adults+Children+COALESCE(Infants,0),Children FROM Booking "
                 + "WHERE BookingID=? AND Adults IS NOT NULL AND Children IS NOT NULL";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, bookingId);
@@ -290,7 +313,8 @@ public final class OnlineCheckInDAO {
     private static List<Slot> loadSlots(Connection c, int bookingId, LocalDate today)
             throws SQLException {
         String sql = "SELECT d.BookingDetailID,t.RoomTypeID,t.Name,d.RoomNumber,d.CheckInDate,"
-                + "d.CheckOutDate,t.Capacity,d.GuestCount,t.MaxChildren,d.BookedAdults,d.BookedChildren,d.IsProvisionalRoom FROM BookingDetail d "
+                + "d.CheckOutDate,t.Capacity,d.GuestCount,t.MaxChildren,d.BookedAdults,d.BookedChildren,d.IsProvisionalRoom,"
+                + "t.MaxInfants,t.MaxTotalGuests,d.BookedInfants FROM BookingDetail d "
                 + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber "
                 + "LEFT JOIN RoomType t ON t.RoomTypeID=COALESCE(d.RoomTypeID,r.RoomTypeID) "
                 + "WHERE d.BookingID=? ORDER BY d.BookingDetailID";
@@ -306,10 +330,11 @@ public final class OnlineCheckInDAO {
                         throw new IllegalArgumentException("Chỉ nhận phòng vào đúng ngày đã đặt.");
                     }
                     Slot slot = new Slot(rows.getInt(1), rows.getInt(2), rows.getString(3), rows.getObject(4, Integer.class),
-                            checkOut, rows.getInt(7), rows.getInt(9), rows.getInt(8), rows.getObject(10, Integer.class),
-                            rows.getObject(11, Integer.class), rows.getBoolean(12), List.of(), false);
+                            checkOut, rows.getInt(7), rows.getInt(9), rows.getInt("MaxInfants"), rows.getInt("MaxTotalGuests"),
+                            rows.getInt(8), rows.getObject(10, Integer.class), rows.getObject(11, Integer.class),
+                            rows.getObject("BookedInfants", Integer.class), rows.getBoolean(12), List.of(), false);
                     if (checkOut == null || !checkOut.isAfter(checkIn) || slot.typeId == 0
-                            || !slot.fitsParty(slot.capacity, slot.childCapacity)) {
+                            || !slot.fitsParty(slot.capacity, slot.childCapacity, slot.infantCapacity, slot.totalCapacity)) {
                         throw new IllegalArgumentException("Chi tiết thiếu loại phòng, vượt sức chứa hoặc có lịch không hợp lệ.");
                     }
                     slots.add(slot);
@@ -342,7 +367,8 @@ public final class OnlineCheckInDAO {
                 boolean retained = !slot.provisional && slot.assigned != null && options.contains(slot.assigned)
                         && retainedRooms.add(slot.assigned);
                 availableSlots.add(new Slot(slot.id, slot.typeId, slot.typeName, slot.assigned, slot.checkOut,
-                        slot.capacity, slot.childCapacity, slot.guests, slot.bookedAdults, slot.bookedChildren,
+                        slot.capacity, slot.childCapacity, slot.infantCapacity, slot.totalCapacity,
+                        slot.guests, slot.bookedAdults, slot.bookedChildren, slot.bookedInfants,
                         slot.provisional, options, retained));
             }
         }
@@ -352,7 +378,8 @@ public final class OnlineCheckInDAO {
             List<Integer> options = slot.retained ? List.of(slot.assigned) : slot.options.stream()
                     .filter(room -> !retainedRooms.contains(room)).collect(java.util.stream.Collectors.toList());
             result.add(new Slot(slot.id, slot.typeId, slot.typeName, slot.assigned, slot.checkOut,
-                    slot.capacity, slot.childCapacity, slot.guests, slot.bookedAdults, slot.bookedChildren,
+                    slot.capacity, slot.childCapacity, slot.infantCapacity, slot.totalCapacity,
+                        slot.guests, slot.bookedAdults, slot.bookedChildren, slot.bookedInfants,
                     slot.provisional, options, slot.retained));
         }
         return result;

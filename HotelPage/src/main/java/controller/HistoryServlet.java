@@ -78,6 +78,12 @@ public class HistoryServlet extends HttpServlet {
                         "customer"
                 );
 
+        if (!"customer".equalsIgnoreCase(user.getRole())
+                && !"staff".equalsIgnoreCase(user.getRole())) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+
         /*
          * =====================================================
          * 2. DETERMINE CUSTOMER ID
@@ -85,7 +91,7 @@ public class HistoryServlet extends HttpServlet {
          * Customer:
          *   may see only their own history.
          *
-         * Staff/Admin:
+         * Staff:
          *   may inspect a customer's history.
          * =====================================================
          */
@@ -102,20 +108,6 @@ public class HistoryServlet extends HttpServlet {
                     "/WEB-INF/error/error404.jsp"
             ).forward(request, response);
 
-            return;
-        }
-
-        /*
-         * Staff/Admin may inspect customer history.
-         * Other roles cannot.
-         */
-        if (!"customer".equalsIgnoreCase(user.getRole())
-                && !"staff".equalsIgnoreCase(user.getRole())
-                && !"admin".equalsIgnoreCase(user.getRole())) {
-
-            response.sendError(
-                    HttpServletResponse.SC_FORBIDDEN
-            );
             return;
         }
 
@@ -148,6 +140,10 @@ public class HistoryServlet extends HttpServlet {
         switch (view) {
 
             case "bookings":
+                synchronized (session) {
+                    request.setAttribute("onlinePaymentNotice", session.getAttribute("onlinePaymentNotice"));
+                    session.removeAttribute("onlinePaymentNotice");
+                }
                 showBookingHistory(
                         request,
                         response,
@@ -433,7 +429,7 @@ public class HistoryServlet extends HttpServlet {
         }
 
         /*
-         * Staff/Admin must provide customer ID
+         * Staff must provide customer ID
          * when inspecting another customer.
          */
         String idParam

@@ -33,17 +33,9 @@
         <div class="${inRoomPreview ? '' : 'col-sm-4'}">
             <div class="room-spec-card">
                 <div class="text-muted small text-uppercase"><ui:text key="${inRoomPreview ? 'room.preview.capacity' : 'screen.a641d8404ba319e8'}"/></div>
-                <c:choose>
-                    <c:when test="${inRoomPreview}">
-                        <div class="room-preview-spec-value fw-bold text-dark">
-                            ${roomType.capacity} <ui:text key="room.selection.adultUnit"/>
-                            + ${roomType.maxChildren} <ui:text key="room.selection.childUnit"/>
-                        </div>
-                    </c:when>
-                    <c:otherwise>
-                        <div class="fs-5 fw-bold text-dark">${roomType.capacity} <ui:text key="screen.3c8e0fde6fcc71e0"/></div>
-                    </c:otherwise>
-                </c:choose>
+                <div class="${inRoomPreview ? 'room-preview-spec-value' : 'fs-5'} fw-bold text-dark">
+                    <ui:roomCapacity type="${roomType}"/>
+                </div>
             </div>
         </div>
     </div>

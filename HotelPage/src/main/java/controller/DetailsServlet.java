@@ -222,9 +222,13 @@ public class DetailsServlet extends HttpServlet {
         }
 
         if (validDates && !"invalid-dates".equals(request.getParameter("error"))) {
-            session.setAttribute("dates", OnlineStayDates.formatSearchRange(checkIn, checkOut));
-            session.setAttribute("checkInDate", checkIn);
-            session.setAttribute("checkOutDate", checkOut);
+            synchronized (session) {
+                if (session.getAttribute(model.OnlineBookingDraft.SESSION_ATTRIBUTE) == null) {
+                    session.setAttribute("dates", OnlineStayDates.formatSearchRange(checkIn, checkOut));
+                    session.setAttribute("checkInDate", checkIn);
+                    session.setAttribute("checkOutDate", checkOut);
+                }
+            }
         }
         if (review && canBook) {
             request.getRequestDispatcher("/checkout?action=review&roomTypeId=" + type.getId()

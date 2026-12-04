@@ -202,7 +202,7 @@ public class AuthenticationFilter implements Filter {
         }
 
         if ("/history".equals(servletPath)) {
-            if (!isAnyRole(role, "customer", "staff", "admin")) {
+            if (!isAnyRole(role, "customer", "staff")) {
                 deny(res);
                 return;
             }
@@ -224,7 +224,7 @@ public class AuthenticationFilter implements Filter {
         if ("/customers".equals(servletPath)
                 || "/booking-management".equals(servletPath)) {
 
-            if (!isAnyRole(role, "staff", "admin")) {
+            if (!isRole(role, "staff")) {
                 deny(res);
                 return;
             }
@@ -249,8 +249,17 @@ public class AuthenticationFilter implements Filter {
             return;
         }
 
+        if ("/discounts".equals(fullPath) || "/admin/reviews".equals(fullPath)
+                || "/admin/reviews/moderate".equals(fullPath)) {
+            if (!AuthSupport.canManagePromotionsAndReviews(role)) {
+                deny(res);
+                return;
+            }
+            chain.doFilter(request, response);
+            return;
+        }
+
         if ("/room-type".equals(servletPath) || "/amenity".equals(servletPath)
-                || "/discounts".equals(servletPath)
                 || fullPath.startsWith("/admin/")) {
 
             if (!isRole(role, "admin")) {
@@ -340,7 +349,7 @@ public class AuthenticationFilter implements Filter {
         }
 
         return "POST".equalsIgnoreCase(req.getMethod())
-                && ("search".equalsIgnoreCase(action) || "check-selection".equals(action));
+                && ("search".equalsIgnoreCase(action) || "cart".equals(action));
     }
 
     private boolean isCustomerPath(String path) {

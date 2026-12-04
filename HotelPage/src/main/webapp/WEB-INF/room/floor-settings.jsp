@@ -66,19 +66,17 @@
                             <div class="room-edit-fields room-floor-limits">
                                 <c:forEach var="n" begin="1" end="${maxFloors}">
                                     <c:set var="floor" value="${activeFloors[n]}"/>
-                                    <c:set var="isSuite" value="${n eq presidentialFloor}"/>
                                     <c:set var="fieldName" value="${'floor-limit-'.concat(n)}"/>
-                                    <c:set var="limit" value="${isSuite ? 1 : (not empty floor ? floor.limit : 10)}"/>
+                                    <c:set var="limit" value="${not empty floor ? floor.limit : 10}"/>
                                     <div data-floor-limit-row="${n}" ${n gt selectedCount ? 'hidden' : ''}>
                                         <label class="form-label" for="${fieldName}">
                                             <ui:text key="room.admin.floor"/> ${n}
-                                            <c:if test="${isSuite}"> &ndash; Presidential Suite</c:if>
                                         </label>
                                         <input class="form-control" id="${fieldName}" name="${fieldName}" type="number"
                                                min="${not empty floor and floor.registered gt 0 ? floor.registered : 1}"
-                                               max="${isSuite ? 1 : maxRoomsPerFloor}" step="1" required
-                                               value="<c:out value='${not isSuite and not empty param[fieldName] ? param[fieldName] : limit}'/>"
-                                               ${isSuite ? 'readonly' : ''} ${n gt selectedCount ? 'disabled' : ''}>
+                                               max="${maxRoomsPerFloor}" step="1" required
+                                               value="<c:out value='${not empty param[fieldName] ? param[fieldName] : limit}'/>"
+                                               ${n gt selectedCount ? 'disabled' : ''}>
                                         <p class="form-text">
                                             <ui:text key="room.admin.capacity.registered"/> ${empty floor ? 0 : floor.registered}
                                         </p>
