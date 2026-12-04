@@ -154,6 +154,10 @@
         <%-- Nhóm nút mở điều hướng và tài khoản. --%>
         <div class="luxe-header-actions">
 
+            <c:if test="${sessionScope.loggedUser.role == 'customer'}">
+                <%@ include file="/WEB-INF/include/notification-bell.jspf" %>
+            </c:if>
+
             <button type="button"
                     class="luxe-nav-trigger"
                     data-luxe-nav-toggle
