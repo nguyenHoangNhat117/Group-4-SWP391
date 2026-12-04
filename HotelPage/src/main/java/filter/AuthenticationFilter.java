@@ -46,7 +46,8 @@ import java.util.Objects;
             "/wallet-management",
             "/withdrawal-management",
             "/withdrawal-action",
-            "/change-password"
+            "/change-password",
+            "/notifications"
         }
 )
 public class AuthenticationFilter implements Filter {
@@ -349,7 +350,8 @@ public class AuthenticationFilter implements Filter {
                 || "/payment".equals(path)
                 || "/review".equals(path)
                 || "/profile".equals(path)
-                || "/avatar".equals(path);
+                || "/avatar".equals(path)
+                || "/notifications".equals(path);
     }
 
     private boolean isRoomManagementAction(String action) {
