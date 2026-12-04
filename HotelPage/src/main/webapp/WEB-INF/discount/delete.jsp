@@ -16,6 +16,7 @@
             <main class="min-vh-50 d-flex justify-content-center align-items-center">
                 <div class="bg-white shadow rounded-4 p-5 w-100" style="max-width: 600px;">
                     <form action="./discounts?action=delete" method="post" class="text-center">
+                        <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                         <h2 class="mb-4 text-dark"><ui:text key="screen.ef910e5104003a24"/></h2>
                         <p class="fs-5 fw-semibold mb-4">
                             <ui:text key="screen.39e0f578aa203bf2"/> <strong>${param.id}</strong>?

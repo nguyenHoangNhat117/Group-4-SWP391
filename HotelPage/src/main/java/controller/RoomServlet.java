@@ -12,9 +12,10 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -74,7 +75,6 @@ public class RoomServlet extends HttpServlet {
         request.setAttribute("roomLimit", capacity.getLimit());
         request.setAttribute("remainingRoomSlots", remaining);
         request.setAttribute("floors", capacity.getFloors());
-        request.setAttribute("reservedRoomTypeId", capacity.getReservedRoomTypeId());
         return capacity;
     }
 
@@ -90,7 +90,6 @@ public class RoomServlet extends HttpServlet {
             request.setAttribute("floorCount", capacity.getFloors().size());
             request.setAttribute("maxFloors", RoomDAO.MAX_HOTEL_FLOORS);
             request.setAttribute("maxRoomsPerFloor", RoomDAO.MAX_ROOMS_PER_FLOOR);
-            request.setAttribute("presidentialFloor", RoomDAO.PRESIDENTIAL_FLOOR);
         } catch (SQLException ex) {
             throw new ServletException("Could not load floor settings", ex);
         }
@@ -267,144 +266,187 @@ public class RoomServlet extends HttpServlet {
             return;
         }
 
-        int guestCount = session.getAttribute("guestCount") instanceof Integer
-                ? (Integer) session.getAttribute("guestCount") : 0;
-        int adults = searchAdults(session);
-        if (adults < 1 || guestCount < adults) {
+        OnlineBookingDraft.RoomParty party = searchParty(session);
+        if (party.getAdults() < 1) {
             redirect(request, response, "/booking?error=invalid-guests");
             return;
         }
 
         String sort = searchSort(session.getAttribute("searchSortBy"));
-        int children = guestCount - adults;
-        List<RoomDAO.AvailableType> types;
         try {
-            types = roomDAO.findRoomSelectionTypes(checkIn, checkOut, adults, children, sort);
+            List<RoomDAO.AvailableType> types = roomDAO.findRoomSelectionTypes(checkIn, checkOut,
+                    party.getAdults(), party.getChildren(), party.getInfants(), sort);
+            Map<Integer, java.math.BigDecimal> nightly = new HashMap<>();
+            for (RoomDAO.AvailableType type : types) {
+                nightly.put(type.getType().getId(), party.nightly(type.getType()));
+            }
+            request.setAttribute("availableTypes", types);
+            request.setAttribute("nightlyPrices", nightly);
         } catch (SQLException ex) {
             throw new ServletException("Unable to load room inventory", ex);
         }
-        request.setAttribute("availableTypes", types);
+        OnlineBookingDraft cart = cart(session);
+        Map<Integer, Integer> cartQuantities = new HashMap<>();
+        if (cart != null) {
+            for (OnlineBookingDraft.RoomLine line : cart.getRooms()) {
+                cartQuantities.put(line.getTypeId(), line.getQuantity());
+            }
+        }
+        request.setAttribute("cart", cart);
+        request.setAttribute("cartQuantities", cartQuantities);
         request.setAttribute("searchSortBy", sort);
-        request.setAttribute("searchAdults", adults);
-        request.setAttribute("searchChildren", children);
-        request.setAttribute("searchNights", ChronoUnit.DAYS.between(checkIn, checkOut));
-        request.setAttribute("searchCriteria", searchCriteria(checkIn, checkOut, adults, guestCount));
+        request.setAttribute("searchParty", party);
+        request.setAttribute("searchCriteria", searchCriteria(checkIn, checkOut, party));
         request.setAttribute("selectionCsrfToken", util.AuthSupport.token(session));
-        request.getRequestDispatcher("/WEB-INF/room/room.jsp")
-                .forward(request, response);
+        request.getRequestDispatcher("/WEB-INF/room/room.jsp").forward(request, response);
     }
 
-    private static int searchAdults(HttpSession session) {
-        return session.getAttribute("searchAdults") instanceof Integer
-                ? (Integer) session.getAttribute("searchAdults") : 0;
+    private static OnlineBookingDraft cart(HttpSession session) {
+        return (OnlineBookingDraft) session.getAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE);
     }
 
-    private static String searchCriteria(LocalDate from, LocalDate to, int adults, int guests) {
-        return from + "|" + to + "|" + adults + "|" + guests;
+    private static OnlineBookingDraft.RoomParty searchParty(HttpSession session) {
+        return new OnlineBookingDraft.RoomParty(searchCount(session, "searchAdults"),
+                searchCount(session, "searchChildren"), searchCount(session, "searchInfants"));
+    }
+
+    private static int searchCount(HttpSession session, String key) {
+        return session.getAttribute(key) instanceof Integer ? (Integer) session.getAttribute(key) : 0;
+    }
+
+    private static String searchCriteria(LocalDate from, LocalDate to, OnlineBookingDraft.RoomParty party) {
+        return from + "|" + to + "|" + party.getAdults() + "|" + party.getChildren() + "|" + party.getInfants();
     }
 
     private static String searchSort(Object value) {
         return "price_desc".equals(value) ? "price_desc" : "price_asc";
     }
 
-    private void checkSelection(HttpServletRequest request, HttpServletResponse response)
+    private void updateCart(HttpServletRequest request, HttpServletResponse response)
             throws IOException, ServletException {
-        HttpSession session = request.getSession(false);
-        LocalDate from = session == null ? null : (LocalDate) session.getAttribute("checkInDate");
-        LocalDate to = session == null ? null : (LocalDate) session.getAttribute("checkOutDate");
-        int guests = session != null && session.getAttribute("guestCount") instanceof Integer
-                ? (Integer) session.getAttribute("guestCount") : 0;
-        int adults = session == null ? 0 : searchAdults(session);
-        if (!OnlineStayDates.isValid(from, to, ReportPeriod.today()) || adults < 1 || guests < adults
-                || !searchCriteria(from, to, adults, guests).equals(request.getParameter("criteria"))) {
-            writeSelectionResponse(response, HttpServletResponse.SC_CONFLICT, Map.of("status", "search-changed"));
-            return;
-        }
         if (!util.AuthSupport.checkCsrf(request, response)) {
             return;
         }
-
-        String[] ids = request.getParameterValues("roomTypeId");
-        String[] roomAdults = request.getParameterValues("roomAdults");
-        String[] roomChildren = request.getParameterValues("roomChildren");
-        if (ids == null || roomAdults == null || roomChildren == null
-                || ids.length == 0 || ids.length != roomAdults.length || ids.length != roomChildren.length) {
-            writeSelectionResponse(response, HttpServletResponse.SC_BAD_REQUEST, Map.of("status", "capacity"));
+        HttpSession session = request.getSession(false);
+        if (session == null) {
+            redirect(request, response, "/booking");
             return;
         }
-        Map<Integer, List<OnlineBookingDraft.RoomParty>> selected = new HashMap<>();
-        long cartGuests = 0;
-        for (int index = 0; index < ids.length; index++) {
-            Integer id = positiveInt(ids[index]);
-            Integer partyAdults = positiveInt(roomAdults[index]);
-            Integer partyChildren = "0".equals(roomChildren[index]) ? Integer.valueOf(0) : positiveInt(roomChildren[index]);
-            if (id == null || partyAdults == null || partyChildren == null) {
-                writeSelectionResponse(response, HttpServletResponse.SC_BAD_REQUEST, Map.of("status", "capacity"));
-                return;
-            }
-            cartGuests += (long) partyAdults + partyChildren;
-            if (cartGuests > 1000) {
-                writeSelectionResponse(response, HttpServletResponse.SC_BAD_REQUEST, Map.of("status", "capacity"));
-                return;
-            }
-            selected.computeIfAbsent(id, key -> new ArrayList<>())
-                    .add(new OnlineBookingDraft.RoomParty(partyAdults, partyChildren));
-        }
-
-        List<RoomDAO.AvailableType> inventory;
-        try {
-            new dao.BookingDAO().expirePendingBookings();
-            inventory = new RoomDAO().findAvailableTypes(from, to, 1, null, RoomPriceBand.ALL, "price_asc");
-        } catch (SQLException ex) {
-            throw new ServletException("Unable to check room selection", ex);
-        }
-        Map<Integer, Integer> stock = new HashMap<>();
-        for (RoomDAO.AvailableType type : inventory) {
-            stock.put(type.getType().getId(), type.getAvailable());
-        }
-        if (selected.entrySet().stream().anyMatch(entry -> entry.getValue().size() > stock.getOrDefault(entry.getKey(), 0))) {
-            writeSelectionResponse(response, HttpServletResponse.SC_CONFLICT, Map.of("status", "stock", "stock", stock));
-            return;
-        }
-        List<OnlineBookingDraft.RoomLine> lines = new ArrayList<>();
-        for (RoomDAO.AvailableType type : inventory) {
-            List<OnlineBookingDraft.RoomParty> parties = selected.get(type.getType().getId());
-            if (parties == null) {
-                continue;
-            }
-            OnlineBookingDraft.RoomLine line = new OnlineBookingDraft.RoomLine(type.getType(), parties);
-            if (!OnlineStayPolicy.fitsParty(line.getMaxAdultsPerRoom(), line.getMaxChildrenPerRoom(),
-                    type.getType().getCapacity(), type.getMaxChildren())) {
-                writeSelectionResponse(response, HttpServletResponse.SC_BAD_REQUEST, Map.of("status", "capacity"));
-                return;
-            }
-            lines.add(line);
-        }
-        OnlineBookingDraft draft = new OnlineBookingDraft(from, to, lines);
         synchronized (session) {
-            if (!from.equals(session.getAttribute("checkInDate")) || !to.equals(session.getAttribute("checkOutDate"))
-                    || !Integer.valueOf(guests).equals(session.getAttribute("guestCount"))
-                    || adults != searchAdults(session)) {
-                writeSelectionResponse(response, HttpServletResponse.SC_CONFLICT, Map.of("status", "search-changed"));
+            OnlineBookingDraft previous = cart(session);
+            String version = previous == null ? "" : previous.getToken();
+            if (!version.equals(request.getParameter("cartVersion"))) {
+                redirect(request, response, "/room?cartError=changed");
                 return;
             }
-            Object previous = session.getAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE);
-            if (previous instanceof OnlineBookingDraft) {
-                draft.copyContactFrom((OnlineBookingDraft) previous);
+            String operation = request.getParameter("operation");
+            if ("clear".equals(operation)) {
+                session.removeAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE);
+                redirect(request, response, "/room");
+                return;
+            }
+            LocalDate from = (LocalDate) session.getAttribute("checkInDate");
+            LocalDate to = (LocalDate) session.getAttribute("checkOutDate");
+            if (!OnlineStayDates.isValid(from, to, ReportPeriod.today())
+                    || (previous != null && !previous.hasDates(from, to))) {
+                redirect(request, response, "/booking?error=invalid-dates");
+                return;
+            }
+            if ("remove".equals(operation)) {
+                removeCartRoom(request, response, session, previous);
+                return;
+            }
+            boolean adding = "add".equals(operation);
+            boolean checkout = "checkout".equals(operation);
+            if (!adding && !checkout) {
+                response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+                return;
+            }
+            Map<Integer, List<OnlineBookingDraft.RoomParty>> selected = new LinkedHashMap<>();
+            if (previous != null) {
+                for (OnlineBookingDraft.RoomLine line : previous.getRooms()) {
+                    selected.put(line.getTypeId(), new ArrayList<>(line.getParties()));
+                }
+            }
+            if (adding) {
+                OnlineBookingDraft.RoomParty party = searchParty(session);
+                Integer typeId = positiveInt(request.getParameter("roomTypeId"));
+                if (typeId == null || party.getAdults() < 1
+                        || !searchCriteria(from, to, party).equals(request.getParameter("criteria"))) {
+                    redirect(request, response, "/room?cartError=changed");
+                    return;
+                }
+                selected.computeIfAbsent(typeId, ignored -> new ArrayList<>()).add(party);
+            }
+            long guests = selected.values().stream().flatMap(List::stream)
+                    .mapToLong(OnlineBookingDraft.RoomParty::getGuestCount).sum();
+            if (guests < 1 || guests > OnlineStayPolicy.MAX_GUESTS) {
+                redirect(request, response, "/room?cartError=capacity");
+                return;
+            }
+            List<RoomDAO.AvailableType> inventory;
+            try {
+                new dao.BookingDAO().expirePendingBookings();
+                inventory = new RoomDAO().findAvailableTypes(from, to, 1, null, RoomPriceBand.ALL, "price_asc");
+            } catch (SQLException ex) {
+                throw new ServletException("Unable to check room selection", ex);
+            }
+            Map<Integer, RoomDAO.AvailableType> byId = new HashMap<>();
+            for (RoomDAO.AvailableType type : inventory) {
+                byId.put(type.getType().getId(), type);
+            }
+            List<OnlineBookingDraft.RoomLine> lines = new ArrayList<>();
+            for (Map.Entry<Integer, List<OnlineBookingDraft.RoomParty>> entry : selected.entrySet()) {
+                RoomDAO.AvailableType item = byId.get(entry.getKey());
+                if (item == null || item.getAvailable() < entry.getValue().size()) {
+                    redirect(request, response, "/room?cartError=stock");
+                    return;
+                }
+                if (entry.getValue().stream().anyMatch(party -> !party.fits(item.getType()))) {
+                    redirect(request, response, "/room?cartError=capacity");
+                    return;
+                }
+                lines.add(new OnlineBookingDraft.RoomLine(item.getType(), entry.getValue()));
+            }
+            OnlineBookingDraft draft = new OnlineBookingDraft(from, to, lines);
+            if (previous != null) {
+                draft.copyContactFrom(previous);
             }
             session.setAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE, draft);
+            redirect(request, response, checkout ? draft.getPath() : "/room");
         }
-        writeSelectionResponse(response, HttpServletResponse.SC_OK, Map.of(
-                "status", "available", "nextUrl", request.getContextPath() + draft.getPath(),
-                "requestKey", draft.getToken()));
     }
 
-    private static void writeSelectionResponse(HttpServletResponse response, int status, Map<String, ?> body)
-            throws IOException {
-        response.setStatus(status);
-        response.setContentType("application/json");
-        response.setHeader("Cache-Control", "no-store");
-        new ObjectMapper().writeValue(response.getOutputStream(), body);
+    private void removeCartRoom(HttpServletRequest request, HttpServletResponse response, HttpSession session,
+            OnlineBookingDraft previous) throws IOException {
+        Integer typeId = positiveInt(request.getParameter("roomTypeId"));
+        Integer room = positiveInt(request.getParameter("room"));
+        List<OnlineBookingDraft.RoomLine> lines = new ArrayList<>();
+        boolean removed = false;
+        if (previous != null && typeId != null && room != null) {
+            for (OnlineBookingDraft.RoomLine line : previous.getRooms()) {
+                if (line.getTypeId() == typeId && room <= line.getQuantity()) {
+                    removed = true;
+                    if (line.getQuantity() > 1) {
+                        lines.add(line.withoutRoom(room - 1));
+                    }
+                } else {
+                    lines.add(line);
+                }
+            }
+        }
+        if (!removed) {
+            redirect(request, response, "/room?cartError=changed");
+            return;
+        }
+        if (lines.isEmpty()) {
+            session.removeAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE);
+        } else {
+            OnlineBookingDraft draft = new OnlineBookingDraft(previous.getCheckIn(), previous.getCheckOut(), lines);
+            draft.copyContactFrom(previous);
+            session.setAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE, draft);
+        }
+        redirect(request, response, "/room");
     }
 
     private void showAdminList(HttpServletRequest request, HttpServletResponse response,
@@ -431,12 +473,14 @@ public class RoomServlet extends HttpServlet {
         int totalPages;
         int page;
         Map<Integer, List<RoomDAO.AdminRoom>> roomsByType = new HashMap<>();
+        Map<Integer, Integer> groupPositions = new HashMap<>();
         try {
             setRoomCapacity(request, roomDAO);
             List<RoomType> allTypes = new RoomTypeDAO().getAdminRoomTypes(sort);
             request.setAttribute("roomTypes", allTypes);
             if (!invalidRoomNumber) {
                 for (RoomDAO.AdminRoom room : roomDAO.findAdminRooms(roomTypeId, roomNumber, status, floor)) {
+                    groupPositions.putIfAbsent(room.getTypeId(), groupPositions.size());
                     roomsByType.computeIfAbsent(room.getTypeId(), id -> new ArrayList<>()).add(room);
                 }
             }
@@ -444,6 +488,9 @@ public class RoomServlet extends HttpServlet {
             groups.removeIf(type -> invalidRoomNumber
                     || (roomTypeId != null && type.getId() != roomTypeId)
                     || ((roomNumber != null || status != null || filteringFloor) && !roomsByType.containsKey(type.getId())));
+            if (sort.isEmpty()) {
+                groups.sort(Comparator.comparingInt(type -> groupPositions.getOrDefault(type.getId(), Integer.MAX_VALUE)));
+            }
             totalPages = (groups.size() + TYPE_PAGE_SIZE - 1) / TYPE_PAGE_SIZE;
             page = requestedPage == null ? 1 : Math.max(1, Math.min(requestedPage, totalPages));
             int offset = (page - 1) * TYPE_PAGE_SIZE;
@@ -471,8 +518,8 @@ public class RoomServlet extends HttpServlet {
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
         String action = request.getParameter("action");
-        if ("check-selection".equals(action)) {
-            checkSelection(request, response);
+        if ("cart".equals(action)) {
+            updateCart(request, response);
             return;
         }
         // Search is public for Guest/Customer. Create a session so the selected
@@ -720,25 +767,37 @@ public class RoomServlet extends HttpServlet {
         String childrenParam = request.getParameter("children");
         Integer adults = positiveInt(adultsParam == null ? null : adultsParam.strip());
         int children;
+        int infants;
         int guestCount;
         try {
             children = Integer.parseInt(childrenParam == null ? "" : childrenParam.strip());
-            if (adults == null || children < 0) {
+            String infantsParam = request.getParameter("infants");
+            infants = Integer.parseInt(infantsParam == null ? "0" : infantsParam.strip());
+            if (adults == null || children < 0 || infants < 0
+                    || (long) adults + children + infants > OnlineStayPolicy.MAX_GUESTS) {
                 redirect(request, response, errorTarget + "error=invalid-guests");
                 return;
             }
-            guestCount = Math.addExact(adults, children);
-        } catch (NumberFormatException | ArithmeticException ex) {
+            guestCount = adults + children + infants;
+        } catch (NumberFormatException ex) {
             redirect(request, response, errorTarget + "error=invalid-guests");
             return;
         }
 
         synchronized (session) {
+            OnlineBookingDraft draft = cart(session);
+            if (draft != null && !OnlineStayDates.isValid(draft.getCheckIn(), draft.getCheckOut(), ReportPeriod.today())) {
+                session.removeAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE);
+            } else if (draft != null && !draft.hasDates(checkIn, checkOut)) {
+                redirect(request, response, "/room?cartError=dates");
+                return;
+            }
             session.setAttribute("dates", OnlineStayDates.formatSearchRange(checkIn, checkOut));
             session.setAttribute("checkInDate", checkIn);
             session.setAttribute("checkOutDate", checkOut);
             session.setAttribute("searchAdults", adults);
             session.setAttribute("searchChildren", children);
+            session.setAttribute("searchInfants", infants);
             session.setAttribute("guestCount", guestCount);
             session.removeAttribute("searchRoomTypeId");
             session.removeAttribute("searchPriceBand");

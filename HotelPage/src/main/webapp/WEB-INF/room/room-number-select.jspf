@@ -9,8 +9,7 @@
      data-choose-floor="<c:out value="${requestScope.i18n['room.admin.numbers.chooseFloor']}"/>"
      data-recommendation="<c:out value="${requestScope.i18n['room.admin.numbers.recommendation']}"/>"
      data-keep-number="<c:out value="${requestScope.i18n['room.admin.numbers.keep']}"/>"
-     data-no-numbers="<c:out value="${requestScope.i18n['room.admin.numbers.unavailable']}"/>"
-     data-floor-type="<c:out value="${requestScope.i18n['room.admin.edit.error.floor-type']}"/>">
+     data-no-numbers="<c:out value="${requestScope.i18n['room.admin.numbers.unavailable']}"/>">
     <label for="room-number-choice" class="form-label fs-5 fw-semibold"><ui:text key="room.admin.numbers"/></label>
     <div class="d-grid gap-2" data-room-number-rows>
         <select id="room-number-choice" name="${editingRoom ? 'new-room-number' : 'room-numbers'}"

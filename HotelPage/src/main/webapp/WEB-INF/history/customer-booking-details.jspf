@@ -7,32 +7,36 @@
     <div class="booking-detail-grid">
         <div class="booking-detail-stay">
             <section class="booking-detail-card">
-                <h3><ui:text key="room.booking.confirm.stay"/></h3>
+                <div class="booking-detail-section-heading">
+                    <h3><ui:text key="room.booking.confirm.stay"/></h3>
+                    <c:if test="${not empty summary.checkIn and not summary.mixedDates}">
+                        <span class="booking-detail-nights">${summary.nights} <ui:text key="room.nights"/></span>
+                    </c:if>
+                </div>
                 <dl class="booking-detail-facts">
                     <c:if test="${not empty summary.checkIn}">
-                        <div>
+                        <div class="booking-detail-date">
                             <dt><ui:text key="history.bookings.detail.checkIn"/></dt>
-                            <dd><time datetime="${summary.checkIn}">${summary.checkIn.format(historyDayFormat)}</time></dd>
+                            <dd><ui:stayDateTime date="${summary.checkIn}" arrival="${true}"/></dd>
                         </div>
-                        <div>
+                        <div class="booking-detail-date">
                             <dt><ui:text key="history.bookings.detail.checkOut"/></dt>
-                            <dd><time datetime="${summary.checkOut}">${summary.checkOut.format(historyDayFormat)}</time></dd>
+                            <dd><ui:stayDateTime date="${summary.checkOut}" arrival="${false}"/></dd>
                         </div>
-                        <c:if test="${not summary.mixedDates}">
-                            <div>
-                                <dt><ui:text key="history.bookings.detail.nights"/></dt>
-                                <dd>${summary.nights} <ui:text key="room.nights"/></dd>
-                            </div>
-                        </c:if>
                     </c:if>
                     <c:if test="${not empty booking.adults or summary.guestCount > 0}">
-                        <div>
+                        <div class="booking-detail-guest-fact">
                             <dt><ui:text key="history.bookings.detail.guests"/></dt>
                             <dd>
                                 <c:choose>
                                     <c:when test="${not empty booking.adults and not empty booking.children}">
-                                        ${booking.adults} <ui:text key="room.selection.adultUnit"/> &middot;
-                                        ${booking.children} <ui:text key="room.selection.childUnit"/>
+                                        <ul class="booking-detail-guest-types">
+                                            <li>${booking.adults} <ui:text key="room.selection.adultUnit"/></li>
+                                            <li>${booking.children} <ui:text key="room.selection.childUnit"/></li>
+                                            <c:if test="${summary.infantCountsRecorded}">
+                                                <li>${summary.infants} <ui:text key="room.selection.infantUnit"/></li>
+                                            </c:if>
+                                        </ul>
                                     </c:when>
                                     <c:otherwise>${summary.guestCount} <ui:text key="room.selection.guestUnit"/></c:otherwise>
                                 </c:choose>
@@ -40,7 +44,7 @@
                         </div>
                     </c:if>
                     <c:if test="${not empty booking.contact.name}">
-                        <div>
+                        <div class="booking-detail-contact">
                             <dt><ui:text key="room.booking.contact.representative"/></dt>
                             <dd><c:out value="${booking.contact.name}"/></dd>
                         </div>
@@ -66,59 +70,73 @@
                     <ul class="booking-detail-room-list">
                         <c:forEach var="line" items="${summary.rooms}">
                             <li class="booking-detail-room">
-                                <div>
-                                    <h4><c:out value="${line.name}" default="${requestScope.i18n['history.bookings.detail.room']}"/></h4>
-                                    <p class="booking-detail-calculation">
-                                        ${line.quantity} <ui:text key="room.selection.roomUnit"/> &times;
-                                        ${line.nights} <ui:text key="room.nights"/> &times;
-                                        <ui:money amount="${line.nightly}"/>
-                                    </p>
-                                    <c:if test="${summary.mixedDates}">
-                                        <p class="booking-detail-calculation">${line.checkIn.format(historyDayFormat)} &ndash; ${line.checkOut.format(historyDayFormat)}</p>
-                                    </c:if>
-                                    <c:if test="${not booking.offline}">
-                                        <c:choose>
-                                            <c:when test="${empty line.details[0].bookedAdults}">
-                                                <p class="booking-detail-calculation"><ui:text key="room.booking.party.unknown"/></p>
-                                            </c:when>
-                                            <c:otherwise>
-                                                <c:forEach var="roomDetail" items="${line.details}" varStatus="partyIndex">
-                                                    <p class="booking-detail-calculation">
-                                                        <c:if test="${line.quantity gt 1}">
-                                                            <ui:text key="history.bookings.detail.room"/> ${partyIndex.count} ·
-                                                        </c:if>
-                                                        ${roomDetail.bookedAdults} <ui:text key="room.selection.adultUnit"/>
-                                                        · ${roomDetail.bookedChildren} <ui:text key="room.selection.childUnit"/>
-                                                    </p>
-                                                </c:forEach>
-                                            </c:otherwise>
-                                        </c:choose>
-                                    </c:if>
-                                    <c:if test="${not empty line.roomNumbers}">
+                                <div class="booking-detail-room-heading">
+                                    <div>
+                                        <h4><c:out value="${line.name}" default="${requestScope.i18n['history.bookings.detail.room']}"/></h4>
                                         <p class="booking-detail-calculation">
-                                            <ui:text key="history.bookings.detail.roomNumbers"/>
-                                            <c:forEach var="roomNumber" items="${line.roomNumbers}" varStatus="numberIndex">
-                                                <c:url var="assignedRoomUrl" value="/details"><c:param name="roomNumber" value="${roomNumber}"/></c:url>
-                                                <c:if test="${not numberIndex.first}">, </c:if><a href="<c:out value='${assignedRoomUrl}'/>">#${roomNumber}</a>
-                                            </c:forEach>
+                                            ${line.quantity} <ui:text key="room.selection.roomUnit"/> &times;
+                                            ${line.nights} <ui:text key="room.nights"/> &times;
+                                            <ui:money amount="${line.nightly}"/>
                                         </p>
-                                    </c:if>
-                                    <c:if test="${not empty line.request}">
-                                        <p class="booking-detail-calculation"><c:out value="${line.request}"/></p>
-                                    </c:if>
+                                    </div>
+                                    <strong class="booking-detail-room-price"><ui:money amount="${line.subtotal}"/></strong>
                                 </div>
-                                <strong class="booking-detail-room-price"><ui:money amount="${line.subtotal}"/></strong>
+                                <c:if test="${summary.mixedDates or not booking.offline or not empty line.roomNumbers or not empty line.request}">
+                                    <div class="booking-detail-room-body">
+                                        <c:if test="${summary.mixedDates}">
+                                            <p class="booking-detail-calculation">
+                                                <ui:stayDateTime date="${line.checkIn}" arrival="${true}"/> &ndash;
+                                                <ui:stayDateTime date="${line.checkOut}" arrival="${false}"/>
+                                            </p>
+                                        </c:if>
+                                        <c:if test="${not booking.offline}">
+                                            <c:forEach var="roomDetail" items="${line.details}" varStatus="partyIndex">
+                                                <div class="booking-detail-room-party">
+                                                    <c:if test="${line.quantity gt 1}">
+                                                        <strong><ui:text key="room.confirm.roomOrdinal"/> ${partyIndex.count}</strong>
+                                                    </c:if>
+                                                    <c:choose>
+                                                        <c:when test="${empty roomDetail.bookedAdults}">
+                                                            <ui:text key="room.booking.party.unknown"/>
+                                                        </c:when>
+                                                        <c:otherwise>
+                                                            <ul class="booking-detail-guest-types">
+                                                                <li>${roomDetail.bookedAdults} <ui:text key="room.selection.adultUnit"/></li>
+                                                                <li>${roomDetail.bookedChildren} <ui:text key="room.selection.childUnit"/></li>
+                                                                <c:if test="${not empty roomDetail.bookedInfants}">
+                                                                    <li>${roomDetail.bookedInfants} <ui:text key="room.selection.infantUnit"/></li>
+                                                                </c:if>
+                                                            </ul>
+                                                        </c:otherwise>
+                                                    </c:choose>
+                                                </div>
+                                            </c:forEach>
+                                        </c:if>
+                                        <c:if test="${not empty line.roomNumbers}">
+                                            <p class="booking-detail-calculation">
+                                                <ui:text key="history.bookings.detail.roomNumbers"/>
+                                                <c:forEach var="roomNumber" items="${line.roomNumbers}" varStatus="numberIndex">
+                                                    <c:url var="assignedRoomUrl" value="/details"><c:param name="roomNumber" value="${roomNumber}"/></c:url>
+                                                    <c:if test="${not numberIndex.first}">, </c:if><a href="<c:out value='${assignedRoomUrl}'/>">#${roomNumber}</a>
+                                                </c:forEach>
+                                            </p>
+                                        </c:if>
+                                        <c:if test="${not empty line.request}">
+                                            <p class="booking-detail-calculation"><c:out value="${line.request}"/></p>
+                                        </c:if>
+                                    </div>
+                                </c:if>
                             </li>
                         </c:forEach>
                     </ul>
                     <c:if test="${summary.unassigned and booking.status != 'cancelled'}">
-                        <p class="booking-detail-note"><ui:text key="room.confirm.unassigned"/></p>
+                        <p class="booking-detail-note booking-detail-assignment"><ui:text key="room.confirm.unassigned"/></p>
                     </c:if>
                 </section>
             </c:if>
         </div>
 
-        <section class="booking-detail-card">
+        <section class="booking-detail-card booking-detail-payment">
             <h3><ui:text key="history.bookings.detail.payment"/></h3>
             <dl class="booking-detail-totals">
                 <c:if test="${not empty summary.rooms}">
@@ -126,10 +144,11 @@
                 </c:if>
                 <c:if test="${not empty summary.discountCode or summary.discountAmount > 0}">
                     <div>
-                        <dt><ui:text key="history.bookings.detail.discount"/>
-                            <c:if test="${not empty summary.discountCode}"><small class="d-block"><c:out value="${summary.discountCode}"/></small></c:if>
-                        </dt>
+                        <dt><ui:text key="history.bookings.detail.discount"/></dt>
                         <c:if test="${summary.discountAmount > 0}"><dd>&minus;<ui:money amount="${summary.discountAmount}"/></dd></c:if>
+                        <c:if test="${not empty summary.discountCode}">
+                            <dd class="booking-detail-voucher"><ui:text key="history.bookings.detail.discountCode"/> : <strong><c:out value="${summary.discountCode}"/></strong></dd>
+                        </c:if>
                     </div>
                 </c:if>
                 <c:if test="${not empty summary.rooms and (summary.adjustment > 0 or summary.adjustment < 0)}">
@@ -163,7 +182,7 @@
                           or (!booking.onlineDepositPolicy and remainingAmountMap[booking.id] > 0))}">
                 <form action="<c:url value='/payment'/>" method="get" class="mt-3">
                     <input type="hidden" name="bookingId" value="${booking.id}">
-                    <button class="btn btn-success btn-sm w-100" type="submit">
+                    <button class="btn booking-detail-pay w-100" type="submit">
                         <ui:text key="${paidAmountMap[booking.id] > 0 ? 'screen.4c84ed0cee20c477' : 'screen.42a327fadf7f52c2'}"/>
                     </button>
                 </form>

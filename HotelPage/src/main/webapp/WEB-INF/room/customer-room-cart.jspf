@@ -1,0 +1,50 @@
+<aside class="room-cart card border-0 shadow-sm p-4" aria-labelledby="room-cart-heading">
+    <h2 id="room-cart-heading" class="h5 mb-3" tabindex="-1"><ui:text key="room.selection.cart"/></h2>
+    <c:choose>
+        <c:when test="${empty cart}">
+            <p class="small text-muted mb-0"><ui:text key="room.selection.empty"/></p>
+        </c:when>
+        <c:otherwise>
+            <p class="small text-muted">${cart.checkIn} &ndash; ${cart.checkOut}
+                &middot; ${cart.nights} <ui:text key="room.search.party.nights"/></p>
+            <ul class="list-unstyled mb-3">
+                <c:forEach var="line" items="${cart.rooms}">
+                    <c:forEach var="party" items="${line.parties}" varStatus="room">
+                        <li class="room-cart-party mb-2">
+                            <div>
+                                <strong><c:out value="${line.name}"/></strong>
+                                <div>${party.adults} <ui:text key="room.selection.adultUnit"/> &middot;
+                                    ${party.children} <ui:text key="room.selection.childUnit"/> &middot;
+                                    ${party.infants} <ui:text key="room.selection.infantUnit"/></div>
+                                <ui:money amount="${line.nightly(party)}"/> / <ui:text key="room.search.party.nights"/>
+                            </div>
+                            <form method="post" action="<c:url value='/room?action=cart'/>">
+                                <input type="hidden" name="csrfToken" value="${selectionCsrfToken}">
+                                <input type="hidden" name="operation" value="remove">
+                                <input type="hidden" name="cartVersion" value="${cart.token}">
+                                <input type="hidden" name="roomTypeId" value="${line.typeId}">
+                                <input type="hidden" name="room" value="${room.count}">
+                                <button type="submit" class="btn btn-outline-secondary room-cart-remove"
+                                        aria-label="${requestScope.i18n['room.selection.remove']}">&times;</button>
+                            </form>
+                        </li>
+                    </c:forEach>
+                </c:forEach>
+            </ul>
+            <div class="border-top pt-3 mb-3 d-flex justify-content-between gap-2">
+                <strong><ui:text key="room.selection.total"/></strong>
+                <strong><ui:money amount="${cart.total}"/></strong>
+            </div>
+            <form method="post" action="<c:url value='/room?action=cart'/>">
+                <input type="hidden" name="csrfToken" value="${selectionCsrfToken}">
+                <input type="hidden" name="cartVersion" value="${cart.token}">
+                <button type="submit" class="btn btn-book w-100" name="operation" value="checkout">
+                    <ui:text key="room.selection.continue"/>
+                </button>
+                <button type="submit" class="btn btn-link w-100 mt-2" name="operation" value="clear">
+                    <ui:text key="room.cart.clear"/>
+                </button>
+            </form>
+        </c:otherwise>
+    </c:choose>
+</aside>

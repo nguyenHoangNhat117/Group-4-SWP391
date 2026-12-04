@@ -166,6 +166,12 @@
 .room-admin .room-admin-group-menu { width: 36px; height: 36px; padding: 0; color: var(--room-ink); border: 1px solid var(--room-border); border-radius: 8px; font-size: 1.4rem; line-height: 1; }
 .room-admin-group-menu.dropdown-toggle::after { display: none; }
 .room-admin-group-empty { margin: 0; padding: 14px 17px; border-top: 1px solid var(--room-border); color: var(--room-muted); font-size: .88rem; }
+.room-admin-group-footer:not([hidden]) {
+    display: flex;
+    justify-content: center;
+    padding: 10px 12px;
+    border-top: 1px solid var(--room-border);
+}
 
 .room-admin-table-wrap { border-radius: 0 0 14px 14px; overflow: hidden; }
 .room-admin-table { width: 100%; margin: 0; font-size: .88rem; }
@@ -177,6 +183,7 @@
     letter-spacing: .015em;
 }
 .room-admin-table tbody tr { border-top: 1px solid #e9ece4; }
+.room-admin-table tr[hidden] { display: none; }
 .room-admin-table tbody tr:hover { background: #fafbf7; }
 .room-admin-room-number { color: var(--room-ink); font-variant-numeric: tabular-nums; }
 .room-admin-room-number small { display: block; color: #8a482c; font-size: .7rem; font-weight: 600; }

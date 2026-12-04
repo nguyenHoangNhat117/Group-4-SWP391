@@ -1,14 +1,15 @@
 package controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import dao.PaymentDAO;
 import dao.CounterQrDAO;
+import dao.OnlinePayOSDAO.State;
 import dao.WalletTopUpDAO;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import util.OnlinePaymentGateway;
+import util.OnlinePayOSService;
 import util.WalletTopUpService;
 import java.io.IOException;
 
@@ -16,23 +17,42 @@ import java.io.IOException;
 public class PayOSWebhookServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
+    private static final int MAX_WEBHOOK_CHARS = 32_768;
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         resp.setContentType("application/json;charset=UTF-8");
+        JsonNode root;
         try {
-            StringBuilder body = new StringBuilder();
-            String line;
             try (java.io.BufferedReader r = req.getReader()) {
-                while ((line = r.readLine()) != null) {
-                    body.append(line);
+                char[] body = new char[MAX_WEBHOOK_CHARS + 1];
+                int length = 0;
+                while (length < body.length) {
+                    int read = r.read(body, length, body.length - length);
+                    if (read < 0) {
+                        break;
+                    }
+                    length += read;
                 }
+                if (length > MAX_WEBHOOK_CHARS) {
+                    resp.sendError(413, "Webhook too large");
+                    return;
+                }
+                root = length <= 0 ? null : OnlinePaymentGateway.parse(new String(body, 0, length));
             }
-            JsonNode root = OnlinePaymentGateway.parse(body.toString());
-            if (!OnlinePaymentGateway.verifyPayOSWebhook(root)) {
+            if (root == null || !OnlinePaymentGateway.verifyPayOSWebhook(root)) {
                 resp.sendError(400, "Invalid signature");
                 return;
             }
+        } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+            resp.sendError(400, "Invalid webhook JSON");
+            return;
+        } catch (Exception ex) {
+            log("payOS webhook could not be verified", ex);
+            resp.sendError(503, "Webhook verification temporarily unavailable");
+            return;
+        }
+        try {
             JsonNode data = root.path("data");
             if (!"00".equals(root.path("code").asText())
                     || !root.path("success").asBoolean()) {
@@ -42,7 +62,9 @@ public class PayOSWebhookServlet extends HttpServlet {
             }
             long orderCode = data.path("orderCode").asLong(-1);
             long amount = data.path("amount").asLong(-1);
-            if (orderCode <= 0 || amount <= 0) {
+            if (!data.path("orderCode").isIntegralNumber() || !data.path("orderCode").canConvertToLong()
+                    || !data.path("amount").isIntegralNumber() || !data.path("amount").canConvertToLong()
+                    || orderCode <= 0 || amount <= 0) {
                 resp.sendError(400, "Invalid payment data");
                 return;
             }
@@ -69,29 +91,39 @@ public class PayOSWebhookServlet extends HttpServlet {
                 try {
                     new CounterQrDAO().reconcile(orderCode);
                 } catch (IllegalArgumentException ex) {
-                    resp.sendError(400,"Unknown counter payment");
+                    resp.sendError(400, "Unknown counter payment");
                     return;
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-                    resp.sendError(503,"Counter reconciliation temporarily unavailable");
+                    resp.sendError(503, "Counter reconciliation temporarily unavailable");
                     return;
                 } catch (Exception ex) {
-                    log("Counter webhook reconciliation failed; order="+orderCode,ex);
-                    resp.sendError(503,"Counter reconciliation temporarily unavailable");
+                    log("Counter webhook reconciliation failed; order=" + orderCode, ex);
+                    resp.sendError(503, "Counter reconciliation temporarily unavailable");
                     return;
                 }
                 resp.getWriter().write("{\"received\":true}");
                 return;
             }
-            if (!new PaymentDAO().completePayOSPayment(orderCode, amount)) {
-                resp.sendError(400, "Payment could not be reconciled");
+            String linkId = data.path("paymentLinkId").asText("");
+            if (!linkId.isEmpty() && !linkId.matches("[a-fA-F0-9]{32}")) {
+                resp.sendError(400, "Invalid payment link ID");
+                return;
+            }
+            State state = new OnlinePayOSService().reconcile(orderCode, amount,
+                    linkId.isEmpty() ? null : linkId);
+            if (state == State.UNKNOWN) {
+                resp.sendError(400, "Unknown online payment");
                 return;
             }
             resp.setStatus(200);
             resp.getWriter().write("{\"received\":true}");
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            resp.sendError(503, "Online reconciliation temporarily unavailable");
         } catch (Exception ex) {
-            ex.printStackTrace();
-            resp.sendError(400, "Webhook processing failed");
+            log("Online payOS webhook reconciliation failed", ex);
+            resp.sendError(503, "Online reconciliation temporarily unavailable");
         }
     }
 }

@@ -37,7 +37,7 @@
                     throw new Error('Status unavailable');
                 }
                 const status = await response.text();
-                if (status === 'paid' || status === 'cancelled' || status === 'expired' || status === 'missing') {
+                if (status === 'paid' || status === 'refunded' || status === 'cancelled' || status === 'expired' || status === 'missing') {
                     checkStatus();
                     return;
                 }

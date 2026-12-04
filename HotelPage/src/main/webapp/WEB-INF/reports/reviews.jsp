@@ -8,11 +8,8 @@
 
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
 
-<c:set var="reportIsAdmin"
-       value="${sessionScope.loggedUser.role == 'admin'}" />
-
 <c:choose>
-    <c:when test="${reportIsAdmin}">
+    <c:when test="${requestScope.reviewManagement}">
         <c:url var="reviewRetryUrl" value="/admin/reviews" />
     </c:when>
 
@@ -46,9 +43,9 @@
 
         <%@ include file="/WEB-INF/include/header.jsp" %>
 
-        <main class="hotel-reports"><c:if test="${reportIsAdmin}"><div class="management-hero"><div><div class="eyebrow">LUXE ESCAPE</div><h1><ui:text key="screen.47bf4e92fa8a67be"/></h1><p><ui:text key="screen.326be3a3dda19299"/></p></div><a class="btn btn-light" href="${ctx}/"><ui:text key="management.back"/></a></div></c:if>
+        <main class="hotel-reports"><c:if test="${requestScope.reviewManagement}"><div class="management-hero"><div><div class="eyebrow">LUXE ESCAPE</div><h1><ui:text key="screen.47bf4e92fa8a67be"/></h1><p><ui:text key="screen.326be3a3dda19299"/></p></div><a class="btn btn-light" href="${ctx}/"><ui:text key="management.back"/></a></div></c:if>
 
-            <c:if test="${reportIsAdmin}"><form method="get" action="${ctx}/admin/reviews" class="management-filters"><div><label for="rating"><ui:text key="management.rating"/></label><select id="rating" name="rating" class="form-select"><option value="">${requestScope.i18n['management.all']}</option><c:forEach var="i" begin="2" end="10"><option value="${i / 2}" ${param.rating == i / 2 ? 'selected' : ''}>${i / 2} ★</option></c:forEach></select></div><div><label for="roomStatus"><ui:text key="management.roomStatus"/></label><select id="roomStatus" name="roomStatus" class="form-select"><option value="">${requestScope.i18n['management.all']}</option><option value="available" ${param.roomStatus == 'available' ? 'selected' : ''}>${requestScope.i18n['management.available']}</option><option value="maintenance" ${param.roomStatus == 'maintenance' ? 'selected' : ''}>${requestScope.i18n['management.maintenance']}</option><option value="out_of_service" ${param.roomStatus == 'out_of_service' ? 'selected' : ''}>${requestScope.i18n['management.out_of_service']}</option></select></div><div><label for="reviewStatus"><ui:text key="management.reviewStatus"/></label><select id="reviewStatus" name="reviewStatus" class="form-select"><option value="">${requestScope.i18n['management.all']}</option><option value="pending" ${param.reviewStatus == 'pending' ? 'selected' : ''}>${requestScope.i18n['management.pending']}</option><option value="approved" ${param.reviewStatus == 'approved' ? 'selected' : ''}>${requestScope.i18n['management.approved']}</option><option value="rejected" ${param.reviewStatus == 'rejected' ? 'selected' : ''}>${requestScope.i18n['management.rejected']}</option></select></div><button type="submit" class="btn btn-primary"><ui:text key="room.admin.applyFilters"/></button><a class="btn btn-outline-secondary" href="${ctx}/admin/reviews"><ui:text key="room.admin.clearFilters"/></a></form></c:if>
+            <c:if test="${requestScope.reviewManagement}"><form method="get" action="${ctx}/admin/reviews" class="management-filters"><div><label for="rating"><ui:text key="management.rating"/></label><select id="rating" name="rating" class="form-select"><option value="">${requestScope.i18n['management.all']}</option><c:forEach var="i" begin="2" end="10"><option value="${i / 2}" ${param.rating == i / 2 ? 'selected' : ''}>${i / 2} ★</option></c:forEach></select></div><div><label for="roomStatus"><ui:text key="management.roomStatus"/></label><select id="roomStatus" name="roomStatus" class="form-select"><option value="">${requestScope.i18n['management.all']}</option><option value="available" ${param.roomStatus == 'available' ? 'selected' : ''}>${requestScope.i18n['management.available']}</option><option value="maintenance" ${param.roomStatus == 'maintenance' ? 'selected' : ''}>${requestScope.i18n['management.maintenance']}</option><option value="out_of_service" ${param.roomStatus == 'out_of_service' ? 'selected' : ''}>${requestScope.i18n['management.out_of_service']}</option></select></div><div><label for="reviewStatus"><ui:text key="management.reviewStatus"/></label><select id="reviewStatus" name="reviewStatus" class="form-select"><option value="">${requestScope.i18n['management.all']}</option><option value="pending" ${param.reviewStatus == 'pending' ? 'selected' : ''}>${requestScope.i18n['management.pending']}</option><option value="approved" ${param.reviewStatus == 'approved' ? 'selected' : ''}>${requestScope.i18n['management.approved']}</option><option value="rejected" ${param.reviewStatus == 'rejected' ? 'selected' : ''}>${requestScope.i18n['management.rejected']}</option></select></div><button type="submit" class="btn btn-primary"><ui:text key="room.admin.applyFilters"/></button><a class="btn btn-outline-secondary" href="${ctx}/admin/reviews"><ui:text key="room.admin.clearFilters"/></a></form></c:if>
 <%-- Review summary for the currently loaded result set. Manager filters/pages apply. --%>
             <c:set var="approvedCount" value="0" />
             <c:set var="pendingCount" value="0" />
@@ -109,12 +106,12 @@
                     </c:forEach>
                 </div>
 
-                <c:if test="${not reportIsAdmin}"><small><ui:text key="screen.4bfc5c616de51c80"/></small></c:if>
+                <c:if test="${not requestScope.reviewManagement}"><small><ui:text key="screen.4bfc5c616de51c80"/></small></c:if>
                 </section>
             <c:choose>
-                <c:when test="${reportIsAdmin}">
+                <c:when test="${requestScope.reviewManagement}">
                     <%-- Manager report navigation. --%>
-                    <c:if test="${not reportIsAdmin}">
+                    <c:if test="${not requestScope.reviewManagement}">
                         <div class="report-tabs" aria-label="${requestScope.i18n['screen.19025f8911e31c54']}">
 
                             <a href="${ctx}/reports?view=bookings&amp;page-index=1">
@@ -176,7 +173,7 @@
                 <c:otherwise>
 
                     <%-- Show moderation feedback only after loading succeeds. --%>
-                    <c:if test="${reportIsAdmin}">
+                    <c:if test="${requestScope.reviewManagement}">
                         <c:choose>
 
                             <c:when test="${param.message == 'approved'}">
@@ -222,7 +219,7 @@
 
                             <span class="report-meta">
                                 <c:choose>
-                                    <c:when test="${reportIsAdmin}">${fn:length(reviews)} <ui:text key="screen.5464105120381493"/></c:when>
+                                    <c:when test="${requestScope.reviewManagement}">${fn:length(reviews)} <ui:text key="screen.5464105120381493"/></c:when>
                                     <c:otherwise>${totalRecords} <ui:text key="screen.1a5d1077e5a88835"/> ${fn:length(reviews)} <ui:text key="screen.c36ee348ff2d354a"/></c:otherwise>
                                 </c:choose>
                             </span>
@@ -247,7 +244,7 @@
                                                 <th scope="col"><ui:text key="screen.1c205cbb90e19abd"/></th>
                                                 <th scope="col"><ui:text key="screen.920e413c7d411b61"/></th>
 
-                                                <c:if test="${reportIsAdmin}">
+                                                <c:if test="${requestScope.reviewManagement}">
                                                     <th scope="col"><ui:text key="screen.ff8059dc6752afdd"/></th>
                                                     </c:if>
                                             </tr>
@@ -369,9 +366,9 @@
                                                     </td>
 
                                                     <%-- Server-side authorization remains enforced by the filter and servlet. --%>
-                                                    <c:if test="${reportIsAdmin}">
+                                                    <c:if test="${requestScope.reviewManagement}">
                                                         <td>
-                                                            <div class="report-actions"><a class="report-button" href="${ctx}/booking-management?view=detail&amp;id=${r.booking.id}"><ui:text key="management.viewBooking"/></a>
+                                                            <div class="report-actions">
 
                                                                 <c:if test="${r.reviewStatus == 'pending'}">
 
@@ -450,7 +447,7 @@
 
             </c:choose>
 
-            <c:if test="${not reportIsAdmin}">
+            <c:if test="${not requestScope.reviewManagement}">
                 <%@ include file="report-list-pagination.jsp" %>
             </c:if>
         </main>

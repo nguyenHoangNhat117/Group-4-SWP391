@@ -42,6 +42,7 @@ public class OfflineHoldExpiryListener
         executor.scheduleWithFixedDelay(() -> {
             try {
                 dao.BookingDAO bookings = new dao.BookingDAO();
+                bookings.expirePendingBookings();
                 bookings.expireOnlineNoShows();
                 bookings.refundLateOnlinePayments();
             } catch (Exception e) {

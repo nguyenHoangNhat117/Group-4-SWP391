@@ -35,7 +35,11 @@
                         <span><i class="bi bi-door-open" aria-hidden="true"></i> <ui:text key="room.quantity"/> <strong>${quantity}</strong></span>
                         <span><i class="bi bi-people" aria-hidden="true"></i> <ui:text key="room.guests.total"/> <strong>${guests}</strong></span>
                     </p>
-                    <p class="stay-dates flex-wrap"><i class="bi bi-calendar3" aria-hidden="true"></i> <time datetime="${checkIn}">${checkIn}</time> <span aria-hidden="true">&rarr;</span> <time datetime="${checkOut}">${checkOut}</time></p>
+                    <p class="stay-dates flex-wrap"><i class="bi bi-calendar3" aria-hidden="true"></i>
+                        <ui:stayDateTime date="${checkIn}" arrival="${true}"/>
+                        <span aria-hidden="true">&rarr;</span>
+                        <ui:stayDateTime date="${checkOut}" arrival="${false}"/>
+                    </p>
                     <dl class="mb-0" aria-live="polite">
                         <div><dt><ui:text key="room.checkout.stay.total"/></dt>
                             <dd><ui:money amount="${total}"/></dd></div>
@@ -103,10 +107,10 @@
                 </c:if>
                 <div class="stay-panel stay-policy p-3 p-md-4 mt-4">
                     <h2 class="h5"><ui:text key="room.policy.title"/></h2>
+                    <c:set var="policyCheckIn" value="${checkIn}"/>
+                    <c:set var="policyCheckOut" value="${checkOut}"/>
                     <ul class="mb-0">
-                        <li><ui:text key="room.policy.deposit"/></li>
-                        <li><ui:text key="room.policy.free"/></li>
-                        <li><ui:text key="room.policy.late"/></li>
+                        <%@ include file="booking-policy-items.jspf" %>
                     </ul>
                 </div>
             </div>
@@ -115,6 +119,6 @@
     </main>
     <%@ include file="../include/footer.jsp" %>
     <script src="${pageContext.request.contextPath}/assets/js/bootstrap.bundle.min.js"></script>
-    <script src="<c:url value='/assets/js/room-checkout.js?v=2'/>" defer></script>
+    <script src="<c:url value='/assets/js/room-checkout.js?v=3'/>" defer></script>
 </body>
 </html>

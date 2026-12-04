@@ -12,6 +12,9 @@ public class RoomType {
     private int beds;               // Number of beds in the room
     private int capacity;           // Maximum guest capacity
     private int maxChildren;
+    private int maxInfants;
+    private int maxTotalGuests;
+    private BigDecimal childSurchargePerNight = BigDecimal.ZERO;
     private boolean active = true;
     private int roomCount;
     private int bookingCount;
@@ -118,6 +121,12 @@ public class RoomType {
 
     public int getMaxChildren() { return maxChildren; }
     public void setMaxChildren(int maxChildren) { this.maxChildren = maxChildren; }
+    public int getMaxInfants() { return maxInfants; }
+    public void setMaxInfants(int maxInfants) { this.maxInfants = maxInfants; }
+    public int getMaxTotalGuests() { return maxTotalGuests; }
+    public void setMaxTotalGuests(int maxTotalGuests) { this.maxTotalGuests = maxTotalGuests; }
+    public BigDecimal getChildSurchargePerNight() { return childSurchargePerNight; }
+    public void setChildSurchargePerNight(BigDecimal surcharge) { this.childSurchargePerNight = surcharge; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
     public int getRoomCount() { return roomCount; }

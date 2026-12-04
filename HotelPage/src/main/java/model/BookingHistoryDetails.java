@@ -16,6 +16,8 @@ public final class BookingHistoryDetails {
     private final boolean mixedDates;
     private final boolean unassigned;
     private final long guestCount;
+    private final long infants;
+    private final boolean infantCountsRecorded;
     private final BigDecimal roomTotal;
     private final BigDecimal orderTotal;
     private final BigDecimal paid;
@@ -28,6 +30,8 @@ public final class BookingHistoryDetails {
         LocalDate first = null;
         LocalDate last = null;
         int guests = 0;
+        int infantCount = 0;
+        boolean infantCountsRecorded = false;
         boolean missingRoom = false;
         for (BookingDetail detail : booking.getDetails()) {
             List<?> key = Arrays.asList(detail.getRoomTypeName(), detail.getCheckInDate(),
@@ -41,6 +45,10 @@ public final class BookingHistoryDetails {
                 missingRoom = true;
             }
             guests += detail.getGuestCount();
+            if (detail.getBookedInfants() != null) {
+                infantCount += detail.getBookedInfants();
+                infantCountsRecorded = true;
+            }
             if (first == null || detail.getCheckInDate().isBefore(first)) {
                 first = detail.getCheckInDate();
             }
@@ -54,6 +62,8 @@ public final class BookingHistoryDetails {
         mixedDates = rooms.stream().anyMatch(line -> !line.getCheckIn().equals(checkIn) || !line.getCheckOut().equals(checkOut));
         unassigned = missingRoom;
         guestCount = guests;
+        infants = infantCount;
+        this.infantCountsRecorded = infantCountsRecorded;
         roomTotal = rooms.stream().map(RoomLine::getSubtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal paidTotal = BigDecimal.ZERO;
@@ -99,6 +109,8 @@ public final class BookingHistoryDetails {
     public boolean isMixedDates() { return mixedDates; }
     public boolean isUnassigned() { return unassigned; }
     public long getGuestCount() { return guestCount; }
+    public long getInfants() { return infants; }
+    public boolean isInfantCountsRecorded() { return infantCountsRecorded; }
     public BigDecimal getRoomTotal() { return roomTotal; }
     public BigDecimal getOrderTotal() { return orderTotal; }
     public BigDecimal getPaid() { return paid; }

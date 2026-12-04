@@ -294,6 +294,9 @@
                                                                             Đã đặt <strong>${slot.guests} khách</strong>
                                                                             <c:if test="${not empty slot.bookedAdults}">
                                                                                 · ${slot.bookedAdults} người lớn · ${slot.bookedChildren} trẻ em
+                                                                                <c:if test="${not empty slot.bookedInfants}">
+                                                                                    · ${slot.bookedInfants} bé dưới 2 tuổi
+                                                                                </c:if>
                                                                             </c:if>
                                                                         </p>
                                                                     </c:if>

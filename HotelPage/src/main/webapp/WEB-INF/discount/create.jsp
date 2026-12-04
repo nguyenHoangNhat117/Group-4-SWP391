@@ -26,6 +26,7 @@
             </c:if>
 
             <form action="${pageContext.request.contextPath}/discounts" method="post">
+                <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                 <div class="mb-3">
                     <label class="form-label"><ui:text key="screen.fd947a841a798fb7"/></label>
                     <input type="text" name="code" class="form-control" maxlength="50" required>

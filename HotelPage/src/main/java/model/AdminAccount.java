@@ -1,6 +1,5 @@
 package model;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
 import util.AuthSupport;
@@ -60,14 +59,6 @@ public class AdminAccount {
 
     private boolean bounded(String value, int max) {
         return value != null && value.length() <= max && value.chars().noneMatch(Character::isISOControl);
-    }
-
-    public static class BookingRow {
-
-        public int id;
-        public String status;
-        public BigDecimal total;
-        public LocalDateTime date;
     }
 
     public static class Page {

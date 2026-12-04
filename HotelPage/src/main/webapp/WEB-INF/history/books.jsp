@@ -32,7 +32,7 @@
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css" />
     <c:if test="${ownHistory}">
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
-        <link rel="stylesheet" href="<c:url value='/assets/css/customer-bookings.css?v=2'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/customer-bookings.css?v=5'/>">
     </c:if>
 </head>
 
@@ -85,6 +85,21 @@
             <!-- ================================================= -->
             <!-- MESSAGES                                          -->
             <!-- ================================================= -->
+
+            <c:choose>
+                <c:when test="${onlinePaymentNotice == 'payment-success'}">
+                    <div class="alert alert-success text-center" role="status"><ui:text key="room.qr.state.paid"/></div>
+                </c:when>
+                <c:when test="${onlinePaymentNotice == 'payment-refunded'}">
+                    <div class="alert alert-info text-center" role="status"><ui:text key="room.qr.state.refunded"/></div>
+                </c:when>
+                <c:when test="${onlinePaymentNotice == 'payment-returned-checking'}">
+                    <div class="alert alert-info text-center" role="status"><ui:text key="room.qr.state.checking"/></div>
+                </c:when>
+                <c:when test="${onlinePaymentNotice == 'payment-cancelled'}">
+                    <div class="alert alert-warning text-center" role="status"><ui:text key="room.qr.state.cancelled"/></div>
+                </c:when>
+            </c:choose>
 
             <c:if test="${param.message == 'review-unavailable'}">
                 <div class="alert alert-warning text-center"><ui:text key="screen.649d935afa6545db"/></div>
@@ -165,6 +180,11 @@
                                         <td role="cell">
                                             <c:if test="${ownHistory}"><span class="customer-booking-mobile-label" aria-hidden="true"><ui:text key="screen.e5ba03fca518b20d"/></span></c:if>
                                             <div class="customer-booking-cell"><c:choose>
+                                                <c:when test="${ownHistory and not empty booking.details}">
+                                                    <ui:stayDateTime date="${booking.details[0].checkInDate}" arrival="${true}"/>
+                                                    <span class="text-muted"><ui:text key="screen.663ea1bfffe5038f"/></span>
+                                                    <ui:stayDateTime date="${booking.details[0].checkOutDate}" arrival="${false}"/>
+                                                </c:when>
                                                 <c:when test="${not empty booking.details}">
                                                     ${fn:substring(booking.details[0].checkInDate, 8, 10)}/${fn:substring(booking.details[0].checkInDate, 5, 7)}/${fn:substring(booking.details[0].checkInDate, 0, 4)}
                                                     <span class="text-muted"><ui:text key="screen.663ea1bfffe5038f"/></span>

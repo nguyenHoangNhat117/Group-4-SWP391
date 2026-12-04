@@ -43,14 +43,28 @@ BEGIN TRY
             THROW 51001, ''An active booking exceeds the new room capacity. Reassign it before migrating.'', 1;';
     EXEC sys.sp_executesql @checkCapacity;
 
-    UPDATE t SET Name=cfg.Name, Description=cfg.Description, PricePerNight=cfg.Price,
-        Beds=cfg.Beds, Capacity=cfg.Capacity
-    FROM dbo.RoomType t JOIN #RoomCatalogTypes cfg ON t.Name IN (cfg.Name, cfg.LegacyName);
+    IF COL_LENGTH(N'dbo.RoomType', N'MaxTotalGuests') IS NOT NULL
+        EXEC sys.sp_executesql N'
+            UPDATE t SET Name=cfg.Name, Description=cfg.Description, PricePerNight=cfg.Price,
+                Beds=cfg.Beds, Capacity=cfg.Capacity,
+                MaxTotalGuests=cfg.Capacity+(t.MaxTotalGuests-t.Capacity)
+            FROM dbo.RoomType t JOIN #RoomCatalogTypes cfg ON t.Name IN (cfg.Name, cfg.LegacyName);
 
-    INSERT dbo.RoomType (Name,Description,PricePerNight,Beds,Capacity,Picture,IsActive)
-    SELECT cfg.Name,cfg.Description,cfg.Price,cfg.Beds,cfg.Capacity,N'roomType/VipProMaxRoom.jpg',1
-    FROM #RoomCatalogTypes cfg
-    WHERE NOT EXISTS (SELECT 1 FROM dbo.RoomType t WHERE t.Name=cfg.Name);
+            INSERT dbo.RoomType (Name,Description,PricePerNight,Beds,Capacity,MaxTotalGuests,Picture,IsActive)
+            SELECT cfg.Name,cfg.Description,cfg.Price,cfg.Beds,cfg.Capacity,cfg.Capacity,N''roomType/VipProMaxRoom.jpg'',1
+            FROM #RoomCatalogTypes cfg
+            WHERE NOT EXISTS (SELECT 1 FROM dbo.RoomType t WHERE t.Name=cfg.Name);';
+    ELSE
+    BEGIN
+        UPDATE t SET Name=cfg.Name, Description=cfg.Description, PricePerNight=cfg.Price,
+            Beds=cfg.Beds, Capacity=cfg.Capacity
+        FROM dbo.RoomType t JOIN #RoomCatalogTypes cfg ON t.Name IN (cfg.Name, cfg.LegacyName);
+
+        INSERT dbo.RoomType (Name,Description,PricePerNight,Beds,Capacity,Picture,IsActive)
+        SELECT cfg.Name,cfg.Description,cfg.Price,cfg.Beds,cfg.Capacity,N'roomType/VipProMaxRoom.jpg',1
+        FROM #RoomCatalogTypes cfg
+        WHERE NOT EXISTS (SELECT 1 FROM dbo.RoomType t WHERE t.Name=cfg.Name);
+    END;
 
     UPDATE dbo.RoomType SET IsActive=0 WHERE Name IN (N'QA Family',N'QA Standard');
 

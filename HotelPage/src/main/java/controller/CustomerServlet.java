@@ -441,7 +441,7 @@ public class CustomerServlet
      * AUTHORIZATION
      *
      * UC17:
-     * Staff + Admin.
+     * Staff only.
      * =========================================================
      */
     private User getAuthorizedUser(
@@ -465,10 +465,7 @@ public class CustomerServlet
             return null;
         }
 
-        if (!"staff".equalsIgnoreCase(
-                user.getRole())
-                && !"admin".equalsIgnoreCase(
-                        user.getRole())) {
+        if (!"staff".equalsIgnoreCase(user.getRole())) {
 
             return null;
         }
@@ -558,6 +555,6 @@ public class CustomerServlet
     @Override
     public String getServletInfo() {
 
-        return "Staff/Admin Customer Management.";
+        return "Staff Customer Management.";
     }
 }
