@@ -106,7 +106,7 @@ public class AdminUserDAO extends DBContext {
     public AdminAccount.Page search(String keyword, String role, String status, int page, java.time.LocalDate date) throws SQLException {
         AdminAccount.Page result = new AdminAccount.Page();
         List<Object> args = new ArrayList<>();
-        String where = " WHERE u.Role IN ('customer','staff','manager','admin') ";
+        String where = " WHERE u.Role IN ('customer','staff','admin') ";
         if (!keyword.isEmpty()) {
             where += " AND (u.Username LIKE ? ESCAPE '~' OR (CASE WHEN c.CustomerID IS NULL THEN p.Email ELSE c.Email END) LIKE ? ESCAPE '~' OR u.DisplayName LIKE ? ESCAPE '~')";
             String k = "%" + keyword.replace("~", "~~").replace("%", "~%").replace("_", "~_").replace("[", "~[") + "%";

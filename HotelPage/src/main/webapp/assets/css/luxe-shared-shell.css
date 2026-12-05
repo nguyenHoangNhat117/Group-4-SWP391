@@ -231,7 +231,7 @@
     }
 }
 
-/* Account menu shared by Customer, Staff, Manager and Admin. */
+/* Account menu shared by Customer, Staff and Admin. */
 .luxe-shared-header{
     position:relative;
     z-index:1000;

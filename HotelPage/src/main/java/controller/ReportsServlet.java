@@ -48,7 +48,7 @@ public class ReportsServlet extends HttpServlet {
             return;
         }
 
-        if (!"manager".equalsIgnoreCase(user.getRole())) {
+        if (!"admin".equalsIgnoreCase(user.getRole())) {
             response.sendError(403);
             return;
         }
@@ -204,7 +204,7 @@ public class ReportsServlet extends HttpServlet {
 
         } catch (IllegalStateException ex) {
             getServletContext().log(
-                    "Unable to load manager report.",
+                    "Unable to load hotel report.",
                     ex
             );
 

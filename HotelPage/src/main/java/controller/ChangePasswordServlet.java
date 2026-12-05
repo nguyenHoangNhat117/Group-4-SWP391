@@ -110,7 +110,7 @@ public class ChangePasswordServlet extends HttpServlet {
             if (currentUser == null
                     || !"active".equalsIgnoreCase(
                             currentUser.getAccountStatus())
-                    || !supportedRole(currentUser.getRole())
+                    || !AuthSupport.isSupportedRole(currentUser.getRole())
                     || !Objects.equals(
                             currentUser.getRole(), sessionUser.getRole())
                     || !Objects.equals(
@@ -184,19 +184,12 @@ public class ChangePasswordServlet extends HttpServlet {
 
         User user = (User) value;
 
-        if (!supportedRole(user.getRole())) {
+        if (!AuthSupport.isSupportedRole(user.getRole())) {
             res.sendError(403, "Bạn không có quyền sử dụng chức năng này.");
             return null;
         }
 
         return user;
-    }
-
-    private boolean supportedRole(String role) {
-        return "customer".equalsIgnoreCase(role)
-                || "staff".equalsIgnoreCase(role)
-                || "admin".equalsIgnoreCase(role)
-                || "manager".equalsIgnoreCase(role);
     }
 
     private void endSession(

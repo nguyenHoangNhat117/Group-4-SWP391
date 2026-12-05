@@ -155,10 +155,6 @@
 
 
     <div class="wallet-shortcuts">
-        <a class="wallet-shortcut" href="${pageContext.request.contextPath}/withdrawal-management">
-            <span>Quản lý rút tiền</span>
-            <span aria-hidden="true">→</span>
-        </a>
         <a class="wallet-shortcut" href="${pageContext.request.contextPath}/wallet-management">
             <span>Quản lý ví khách hàng</span>
             <span aria-hidden="true">→</span>

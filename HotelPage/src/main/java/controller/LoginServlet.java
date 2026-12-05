@@ -315,7 +315,7 @@ public class LoginServlet extends HttpServlet {
                 boolean valid = current != null
                         && "active".equalsIgnoreCase(
                                 current.getAccountStatus())
-                        && supportedRole(current.getRole())
+                        && AuthSupport.isSupportedRole(current.getRole())
                         && Objects.equals(
                                 previous.getRole(),
                                 current.getRole())
@@ -354,13 +354,6 @@ public class LoginServlet extends HttpServlet {
         }
     }
 
-    private boolean supportedRole(String role) {
-        return "customer".equalsIgnoreCase(role)
-                || "staff".equalsIgnoreCase(role)
-                || "admin".equalsIgnoreCase(role)
-                || "manager".equalsIgnoreCase(role);
-    }
-
     private String homeForRole(String role) {
         if ("staff".equalsIgnoreCase(role)) {
             return "/customers";
@@ -368,10 +361,6 @@ public class LoginServlet extends HttpServlet {
 
         if ("admin".equalsIgnoreCase(role)) {
             return "/room";
-        }
-
-        if ("manager".equalsIgnoreCase(role)) {
-            return "/dashboard";
         }
 
         return "/";

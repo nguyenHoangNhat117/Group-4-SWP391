@@ -433,10 +433,6 @@ h1{
     color:#87613b;
     background:#f3e5d1
 }
-.role-manager{
-    color:#5486be;
-    background:#edf4fc
-}
 .role-staff{
     color:#a98b40;
     background:#fcf5e6
@@ -1241,11 +1237,6 @@ body {
     color: #795020;
     background: #f0dfc1;
     border-color: #e2c79f;
-}
-.role-manager {
-    color: #28598e;
-    background: #e3edf9;
-    border-color: #c7d9ee;
 }
 .role-staff {
     color: #805d17;
