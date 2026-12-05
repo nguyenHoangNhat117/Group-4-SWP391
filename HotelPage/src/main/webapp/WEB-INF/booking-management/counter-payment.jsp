@@ -213,21 +213,21 @@
                 <c:if test="${not empty activeQr}">
                     <section class="ob-panel">
                         <h2>Đang đối soát QR</h2>
-                        <p>Không thu tiền mặt, đổi mã giảm hoặc thao tác booking khi giao dịch chưa kết thúc.</p>
+                        <p>Chờ đối soát hoàn tất trước khi ghi nhận khoản thu khác hoặc thao tác trên đơn.</p>
                         <a class="ob-button ob-primary" href="${pageContext.request.contextPath}/counter-payment?bookingId=${summary.bookingId}&amp;view=qr&amp;orderCode=${activeQr.OrderCode}">Mở lại QR / kiểm tra kết quả</a>
                     </section>
                 </c:if>
                 <c:if test="${empty activeQr}"><div class="oc-grid">
-                        <c:if test="${summary.canPay}"><section class="ob-panel"><h2><span>Ghi nhận thu tiền</span></h2><form method="post" action="${pageContext.request.contextPath}/counter-payment" class="oc-form">
+                        <c:if test="${summary.canPay}"><section class="ob-panel"><h2><span>Ghi nhận thu tiền</span></h2><form method="post" action="${pageContext.request.contextPath}/counter-payment" class="oc-form" ${summary.offline ? '' : 'data-manual-transfer'}>
                                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                                     <input type="hidden" name="paymentKey" value="${paymentKey}">
                                     <input type="hidden" name="action" value="pay">
-                                    <label><span>Phương thức</span><select class="ob-input" name="method"><option value="cash"><span>Tiền mặt</span></option><option value="bank_transfer" ${qrConfigured ? '' : 'disabled'}>QR payOS</option></select></label>
+                                    <label><span>Phương thức</span><select class="ob-input" name="method"><option value="cash">Tiền mặt</option><option value="bank_transfer" ${summary.offline and not qrConfigured ? 'disabled' : ''}>${summary.offline ? 'QR payOS' : 'Chuyển khoản tại quầy'}</option></select></label>
                                     <p class="ob-note" data-counter-method-note>Chỉ xác nhận sau khi nhận đủ tiền mặt.</p>
-                                    <c:if test="${not qrConfigured}"><p class="ob-note">QR chưa được cấu hình. Liên hệ người phụ trách thanh toán.</p></c:if>
+                                    <c:if test="${summary.offline and not qrConfigured}"><p class="ob-note">QR chưa được cấu hình. Liên hệ người phụ trách thanh toán.</p></c:if>
                                     <label><span>Khoản thu</span><select class="ob-input" name="percent">
                                             <c:if test="${summary.firstPayment and summary.depositPercent lt 100}"><option value="${summary.depositPercent}" data-amount="${summary.depositAmount}"><span>Tiền cọc</span> ${summary.depositPercent}%</option></c:if>
-                                            <option value="100" selected data-amount="${summary.remaining}"><span>Toàn bộ số tiền còn lại</span></option></select></label><p><span>Số tiền cần thu lần này</span>: <strong data-counter-due><fmt:formatNumber value="${summary.remaining}"/> VND</strong></p><p class="ob-note"><span>Thao tác ghi nhận tiền đã thực nhận, không tạo giao dịch PayOS.</span></p><button type="submit" class="ob-button ob-primary"><span>Xác nhận đã nhận tiền</span></button></form></section></c:if>
+                                            <option value="100" selected data-amount="${summary.remaining}"><span>Toàn bộ số tiền còn lại</span></option></select></label><p><span>Số tiền cần thu lần này</span>: <strong data-counter-due><fmt:formatNumber value="${summary.remaining}"/> VND</strong></p><button type="submit" class="ob-button ob-primary"><span>Xác nhận đã nhận tiền</span></button></form></section></c:if>
                         <c:if test="${summary.canChange}"><section class="ob-panel"><h2><span>Cập nhật khuyến mãi</span></h2><form method="post" action="${pageContext.request.contextPath}/counter-payment" class="oc-form">
                                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                                     <input type="hidden" name="paymentKey" value="${paymentKey}">
@@ -433,5 +433,5 @@
                                 <c:forEach items="${operations.payments}" var="payment"><tr><td>${payment.PaymentID}</td><td><fmt:formatNumber value="${payment.Amount}"/></td><td><c:out value="${payment.PaymentMethod}"/></td><td><c:out value="${payment.TransactionCode}"/><br><c:out value="${payment.CounterReference}"/></td><td><c:out value="${payment.PaymentStatus}"/></td><td><fmt:formatNumber value="${payment.RefundedAmount}"/></td></tr></c:forEach>
                                 </tbody></table></div></details>
             </main><%@include file="/WEB-INF/include/footer.jsp"%></div>
-        <script defer src="${pageContext.request.contextPath}/assets/js/offline-counter.js?v=check-in-2"></script>
+        <script defer src="${pageContext.request.contextPath}/assets/js/offline-counter.js?v=check-in-3"></script>
     </body></html>

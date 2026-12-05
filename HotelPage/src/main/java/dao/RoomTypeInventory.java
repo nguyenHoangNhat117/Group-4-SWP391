@@ -101,6 +101,18 @@ final class RoomTypeInventory {
         return assign(connectedHolds(from, to), new LinkedHashMap<>());
     }
 
+    boolean canExtendRooms(List<Integer> roomNumbers, LocalDate from, LocalDate to) {
+        Stay extension = new Stay(from, to, 0, false);
+        for (int room : roomNumbers) {
+            List<Stay> schedule = rooms.get(room);
+            if (schedule == null) {
+                return false;
+            }
+            schedule.add(extension);
+        }
+        return canKeepHolds(from, to);
+    }
+
     Stay moveHolds(Connection conn, int removedRoom) throws SQLException {
         Map<Stay, Integer> plan = new LinkedHashMap<>();
         Set<Stay> included = new HashSet<>();

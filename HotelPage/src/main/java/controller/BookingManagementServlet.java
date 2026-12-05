@@ -1,6 +1,7 @@
 package controller;
 
 import dao.BookingDAO;
+import dao.OfflineOperationsDAO;
 import dao.PaymentDAO;
 
 import jakarta.servlet.ServletException;
@@ -12,6 +13,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -320,12 +322,20 @@ public class BookingManagementServlet
                 "booking",
                 booking
         );
-        request.setAttribute("stayExtensionKey", java.util.UUID.randomUUID().toString());
-
         HttpSession detailSession = request.getSession(false);
         if (detailSession != null) {
             request.setAttribute("stayExtensionMessage", detailSession.getAttribute("stayExtensionMessage:" + bookingId));
             detailSession.removeAttribute("stayExtensionMessage:" + bookingId);
+            request.setAttribute("stayExtensionQuote", detailSession.getAttribute("stayExtensionQuote:" + bookingId));
+            detailSession.removeAttribute("stayExtensionQuote:" + bookingId);
+        }
+        if ("checked_in".equals(booking.getStatus())) {
+            try {
+                request.setAttribute("stayExtensionHold", new OfflineOperationsDAO().activeStayExtension(bookingId));
+            } catch (SQLException ex) {
+                log("Unable to load stay extension for booking " + bookingId, ex);
+                request.setAttribute("stayExtensionUnavailable", true);
+            }
         }
 
         try {
@@ -415,30 +425,8 @@ public class BookingManagementServlet
                         "action"
                 );
 
-        if ("extend-stay".equals(action)) {
-            Integer extendId = parseId(request.getParameter("booking-id"));
-            String location = request.getContextPath() + "/booking-management?view=detail&id=" + (extendId == null ? "" : extendId);
-            if (extendId == null) {
-                response.sendRedirect(request.getContextPath() + "/booking-management?message=invalid-data");
-                return;
-            }
-            String message;
-            try {
-                String dateInput = request.getParameter("new-checkout");
-                if (dateInput == null || dateInput.isBlank()) throw new IllegalArgumentException("Chọn ngày trả phòng mới.");
-                LocalDate newCheckout = LocalDate.parse(dateInput);
-                java.math.BigDecimal amount = new dao.OfflineOperationsDAO().extendStay(
-                        extendId, user.getId(), request.getParameter("request-key"), newCheckout,
-                        request.getParameter("payment-method"), request.getParameter("reference"));
-                message = "Đã gia hạn lưu trú và ghi nhận khoản thu " + amount.stripTrailingZeros().toPlainString() + " VND.";
-            } catch (IllegalArgumentException ex) {
-                message = ex.getMessage() == null ? "Thông tin gia hạn không hợp lệ." : ex.getMessage();
-            } catch (SQLException ex) {
-                log("Unable to extend stay for booking " + extendId, ex);
-                message = "Không thể cập nhật gia hạn. Tải lại hồ sơ và kiểm tra trước khi thử lại.";
-            }
-            request.getSession(false).setAttribute("stayExtensionMessage:" + extendId, message);
-            response.sendRedirect(location + "#stay-extension");
+        if (action != null && action.startsWith("stay-extension-")) {
+            handleStayExtension(request, response, user.getId(), action);
             return;
         }
 
@@ -571,6 +559,61 @@ public class BookingManagementServlet
      * Staff only.
      * =========================================================
      */
+    private void handleStayExtension(HttpServletRequest request, HttpServletResponse response, int staff, String action)
+            throws IOException {
+        Integer id = parseId(request.getParameter("booking-id"));
+        if (id == null) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            return;
+        }
+        HttpSession session = request.getSession(false);
+        OfflineOperationsDAO dao = new OfflineOperationsDAO();
+        String token = request.getParameter("request-key");
+        String message = null;
+        try {
+            switch (action) {
+                case "stay-extension-quote":
+                    String date = request.getParameter("new-checkout");
+                    session.setAttribute("stayExtensionQuote:" + id, dao.quoteStayExtension(id, staff,
+                            LocalDate.parse(date == null ? "" : date)));
+                    break;
+                case "stay-extension-hold":
+                    String from = request.getParameter("quoted-from");
+                    String to = request.getParameter("new-checkout");
+                    String amount = request.getParameter("quoted-amount");
+                    if (from == null || to == null || amount == null || amount.length() > 20) {
+                        throw new IllegalArgumentException("Báo giá không hợp lệ. Vui lòng xem lại giá.");
+                    }
+                    dao.holdStayExtension(id, staff, token, LocalDate.parse(from), LocalDate.parse(to), new BigDecimal(amount));
+                    break;
+                case "stay-extension-confirm":
+                    BigDecimal received = dao.confirmStayExtension(id, staff, token, request.getParameter("payment-method"));
+                    message = "Đã gia hạn lưu trú và ghi nhận khoản thu " + received.stripTrailingZeros().toPlainString() + " VND.";
+                    break;
+                case "stay-extension-cancel":
+                    dao.cancelStayExtension(id, staff, token);
+                    message = "Đã hủy lượt giữ gia hạn.";
+                    break;
+                default:
+                    response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+                    return;
+            }
+        } catch (DateTimeParseException ex) {
+            message = "Chọn ngày trả phòng mới hợp lệ.";
+        } catch (NumberFormatException ex) {
+            message = "Số tiền báo giá không hợp lệ. Vui lòng xem lại giá.";
+        } catch (IllegalArgumentException ex) {
+            message = ex.getMessage();
+        } catch (SQLException ex) {
+            log("Unable to process stay extension for booking " + id, ex);
+            message = "Không thể xử lý gia hạn. Kiểm tra lại lượt giữ và khoản thu trước khi thử lại.";
+        }
+        if (message != null) {
+            session.setAttribute("stayExtensionMessage:" + id, message);
+        }
+        response.sendRedirect(request.getContextPath() + "/booking-management?view=detail&id=" + id + "#stay-extension");
+    }
+
     private User getAuthorizedUser(
             HttpServletRequest request) {
 
