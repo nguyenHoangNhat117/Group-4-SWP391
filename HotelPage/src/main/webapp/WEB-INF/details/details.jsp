@@ -67,7 +67,7 @@
                 <!-- Back Navigation & Header -->
                 <div class="mb-3">
                     <a href="${pageContext.request.contextPath}/room?page-index=1" class="text-decoration-none text-secondary">
-                        <i class="bi bi-arrow-left me-1"></i> <ui:text key="screen.6140b1324c02a169"/>
+                        <i class="bi bi-arrow-left me-1"></i> <span>Quay lại kết quả tìm kiếm</span>
                     </a>
                 </div>
 
@@ -126,45 +126,45 @@
 
                 <c:if test="${param.error == 'review-pending'}">
                     <div class="alert alert-success alert-dismissible fade show" role="alert">
-                        <ui:text key="screen.92c7aa32e0c960ae"/>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="${requestScope.i18n['screen.7d9eb7acb13e2462']}"></button>
+                        <span>Đã gửi đánh giá và đang chờ quản trị viên duyệt.</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
                     </div>
                 </c:if>
                 <c:if test="${param.error == 'already-review'}">
                     <div class="alert alert-warning alert-dismissible fade show" role="alert">
-                        <ui:text key="screen.82c1f7a7faf691d9"/>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="${requestScope.i18n['screen.7d9eb7acb13e2462']}"></button>
+                        <span>Bạn đã đánh giá đặt phòng này.</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
                     </div>
                 </c:if>
                 <c:if test="${param.error == 'not-book-yet'}">
                     <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                        <ui:text key="screen.e45927062807c3b3"/>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="${requestScope.i18n['screen.7d9eb7acb13e2462']}"></button>
+                        <span>Chỉ khách đã hoàn tất lưu trú tại phòng này mới được đánh giá.</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
                     </div>
                 </c:if>
 
                 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
                     <div>
-                        <h1 class="fw-bold mb-2"><c:if test="${not empty room}"><ui:text key="screen.911ea89c43d9dbb8"/> ${room.roomNumber} &mdash; </c:if><c:out value="${roomType.name}"/></h1>
+                        <h1 class="fw-bold mb-2"><c:if test="${not empty room}"><span>Phòng</span> ${room.roomNumber} &mdash; </c:if><c:out value="${roomType.name}"/></h1>
                             <div class="d-flex flex-wrap align-items-center text-muted gap-3">
                             <c:if test="${not empty room}">
                                 <span>
                                     <c:choose>
                                         <c:when test="${empty reviews}">
-                                            <i class="bi bi-star text-muted me-1"></i><ui:text key="screen.539fd8609f5b572c"/>
+                                            <i class="bi bi-star text-muted me-1"></i><span>Chưa có đánh giá được duyệt</span>
                                         </c:when>
                                         <c:otherwise>
                                             <i class="bi bi-star-fill text-warning me-1"></i>
                                             <strong class="text-dark">${averageStar}</strong> / 5
-                                            <span class="ms-1">(${reviews.size()} <ui:text key="screen.8718c7027494240d"/></span>
+                                            <span class="ms-1">(${reviews.size()} <span>đánh giá đã duyệt)</span></span>
                                         </c:otherwise>
                                     </c:choose>
                                 </span>
                                 <span>&middot;</span>
                             </c:if>
-                            <span><i class="bi bi-moon-stars me-1"></i>${roomType.beds} <ui:text key="screen.3ec3cf485f379517"/></span>
+                            <span><i class="bi bi-moon-stars me-1"></i>${roomType.beds} <span>Giường</span></span>
                             <span>&middot;</span>
-                            <span class="badge rounded-pill detail-stock fs-6"><i class="bi bi-people me-1" aria-hidden="true"></i>${roomType.capacity} <ui:text key="room.guests.per.room"/></span>
+                            <span class="badge rounded-pill detail-stock fs-6"><i class="bi bi-people me-1" aria-hidden="true"></i>${roomType.capacity} <span>khách tối đa mỗi phòng</span></span>
                         </div>
                     </div>
 
@@ -184,7 +184,7 @@
                             <div class="d-flex justify-content-between align-items-baseline border-bottom pb-3 mb-3">
                                 <div>
                                     <span class="fs-2 fw-bold detail-price"><ui:money amount="${roomType.pricePerNight}"/></span>
-                                    <span class="text-muted"><ui:text key="screen.9f93223e3ed44949"/></span>
+                                    <span class="text-muted"><span>/ đêm</span></span>
                                 </div>
                             </div>
                             <form action="<c:url value='/details'/>" method="post" id="details-stay-form"
@@ -193,43 +193,43 @@
                                 <input type="hidden" name="roomTypeId" value="${roomType.id}">
                                 <div class="row g-3 mb-3">
                                     <div class="col-12">
-                                        <label for="detailBookingDates" class="form-label fw-semibold"><ui:text key="screen.c832b0d0d927dcff"/></label>
+                                        <label for="detailBookingDates" class="form-label fw-semibold"><span>Ngày nhận và trả phòng</span></label>
                                         <input class="form-control bg-light" id="detailBookingDates" type="text" readonly
                                                value="${dateRange}" data-calendar-url="<c:url value='/room'/>"
                                                aria-describedby="detail-calendar-status">
                                         <input type="hidden" name="checkIn" value="${checkInDate}">
                                         <input type="hidden" name="checkOut" value="${checkOutDate}">
                                         <small id="detail-calendar-status" class="visually-hidden" aria-live="polite"
-                                               data-loading="${requestScope.i18n['room.calendar.loading']}"
-                                               data-error="${requestScope.i18n['room.details.load.error']}"
-                                               data-unavailable="${requestScope.i18n['room.calendar.unavailable']}"></small>
+                                               data-loading="Đang kiểm tra ngày còn phòng…"
+                                               data-error="Chưa kiểm tra được phòng trống. Hãy đổi một lựa chọn hoặc tải lại trang để thử lại."
+                                               data-unavailable="Ngày gạch chéo không thể chọn với bộ lọc hiện tại."></small>
                                     </div>
                                     <div class="col-6">
-                                        <label for="detailQuantity" class="form-label"><ui:text key="room.quantity"/></label>
+                                        <label for="detailQuantity" class="form-label"><span>Số phòng</span></label>
                                         <input class="form-control" id="detailQuantity" type="number" name="quantity"
                                                min="1" max="${maxRooms > 0 ? maxRooms : 1}" value="${quantity}" required
                                                ${maxRooms == 0 ? 'readonly' : ''}
                                                aria-describedby="detailRoomLimit">
-                                        <small id="detailRoomLimit" class="text-muted"><ui:text key="room.details.max"/> <span id="detailMaxRooms">${maxRooms}</span></small>
+                                        <small id="detailRoomLimit" class="text-muted"><span>Tối đa</span> <span id="detailMaxRooms">${maxRooms}</span></small>
                                     </div>
                                     <div class="col-6">
-                                        <label for="detailGuests" class="form-label"><ui:text key="room.guests.total"/></label>
+                                        <label for="detailGuests" class="form-label"><span>Tổng số khách</span></label>
                                         <input class="form-control" id="detailGuests" type="number" name="guests"
                                                min="${quantity}" max="${maxGuests}" value="${guestCount}" required
                                                ${maxRooms == 0 ? 'readonly' : ''}
                                                aria-describedby="detailGuestLimit">
-                                        <small id="detailGuestLimit" class="text-muted"><ui:text key="room.details.max"/> <span id="detailMaxGuests">${maxGuests}</span></small>
+                                        <small id="detailGuestLimit" class="text-muted"><span>Tối đa</span> <span id="detailMaxGuests">${maxGuests}</span></small>
                                     </div>
                                 </div>
 
                                 <div class="detail-quote rounded-3 p-3 mb-3" aria-live="polite" id="detailQuote"
                                      ${stayError == 'room.details.dates.error' ? 'hidden' : ''}>
                                     <div class="d-flex flex-wrap gap-2 justify-content-between fw-semibold text-dark mb-2">
-                                        <span><strong id="detailNights">${nights}</strong> <ui:text key="room.nights"/></span>
-                                        <span><strong id="detailAvailable">${available}</strong> <ui:text key="room.available"/></span>
+                                        <span><strong id="detailNights">${nights}</strong> <span>đêm</span></span>
+                                        <span><strong id="detailAvailable">${available}</strong> <span>phòng còn trống</span></span>
                                     </div>
                                     <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center border-top pt-2">
-                                        <span class="fw-bold text-dark"><ui:text key="room.estimated.total"/></span>
+                                        <span class="fw-bold text-dark"><span>Tổng tiền dự kiến</span></span>
                                         <span class="fs-4 fw-bold detail-total" id="detailTotal">
                                             <c:choose>
                                                 <c:when test="${stayError == 'room.quantity.error'}">&mdash;</c:when>
@@ -240,10 +240,18 @@
                                     </div>
                                 </div>
                                 <div id="detailStatus" class="mb-3 text-secondary" aria-live="polite">
+                                    <c:set var="stayMessages" value="${{
+                                        'room.details.dates.error': 'Chọn ngày nhận phòng từ hôm nay và ngày trả phòng sau ngày nhận, trong vòng 365 ngày tới.',
+                                        'room.quantity.error': 'Mỗi phòng cần ít nhất một khách. Kiểm tra số phòng và sức chứa trước khi tiếp tục.',
+                                        'room.details.stock.error': 'Không đủ phòng trống cho kỳ lưu trú này. Hãy đổi ngày hoặc số lượng phòng.',
+                                        'room.availability.error': 'Số phòng còn trống hoặc giá đã thay đổi. Vui lòng xem lại thông tin đặt phòng.',
+                                        'room.calendar.loading': 'Đang kiểm tra ngày còn phòng…',
+                                        'room.details.load.error': 'Chưa kiểm tra được phòng trống. Hãy đổi một lựa chọn hoặc tải lại trang để thử lại.'
+                                    }}"/>
                                     <c:forEach var="message" items="${['room.details.dates.error', 'room.quantity.error',
                                                                       'room.details.stock.error', 'room.availability.error', 'room.calendar.loading', 'room.details.load.error']}">
                                                <div class="${message == 'room.calendar.loading' ? '' : 'text-danger'}"
-                                                    data-message="${message}" ${stayError == message ? '' : 'hidden'}><ui:text key="${message}"/></div>
+                                                    data-message="${message}" ${stayError == message ? '' : 'hidden'}><span><c:out value="${stayMessages[message]}"/></span></div>
                                     </c:forEach>
                                 </div>
 
@@ -251,12 +259,12 @@
                                     <c:when test="${empty sessionScope.loggedUser || sessionScope.loggedUser.role == 'customer'}">
                                         <button type="submit" id="detailReserve" class="btn btn-luxe btn-lg w-100 rounded-pill py-2"
                                                 ${canBook ? '' : 'disabled'}>
-                                            <i class="bi bi-calendar-check me-1" aria-hidden="true"></i> <ui:text key="room.reserve.now"/>
+                                            <i class="bi bi-calendar-check me-1" aria-hidden="true"></i> <span>Đặt ngay</span>
                                         </button>
                                     </c:when>
                                     <c:when test="${sessionScope.loggedUser.role == 'staff' && staffRoomAvailable}">
                                         <a href="<c:url value='/booking-management'/>" class="btn btn-luxe btn-lg w-100 rounded-pill py-2">
-                                            <i class="bi bi-person-plus me-1" aria-hidden="true"></i> <ui:text key="screen.afe42350b046a3d9"/>
+                                            <i class="bi bi-person-plus me-1" aria-hidden="true"></i> <span>Tạo đặt phòng tại quầy</span>
                                         </a>
                                     </c:when>
                                 </c:choose>

@@ -17,7 +17,7 @@
         http-equiv="Content-Type"
         content="text/html; charset=UTF-8">
 
-    <title>${requestScope.i18n['screen.0927faa59b0c912b']}</title>
+    <title>Lịch sử đặt phòng</title>
 
     <link
         href="<%= request.getContextPath()%>/assets/css/bootstrap.min.css"
@@ -32,7 +32,7 @@
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css" />
     <c:if test="${ownHistory}">
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
-        <link rel="stylesheet" href="<c:url value='/assets/css/customer-bookings.css?v=5'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/customer-bookings.css?v=9'/>">
     </c:if>
 </head>
 
@@ -56,24 +56,18 @@
                                 || loggedUser.role == 'staff'}">
 
                     <h2 class="fw-bold text-center mb-4">
-                        <ui:text key="screen.80843b921c352858"/> ${requestScope.historyCustomerId}<ui:text key="screen.55b4461e69978451"/>
+                        <span>Khách hàng (Mã:</span> ${requestScope.historyCustomerId}<span>) Lịch sử đặt phòng</span>
                     </h2>
 
                 </c:when>
 
                 <c:otherwise>
 
-                    <div class="management-hero customer-bookings-heading">
+                    <div class="management-hero">
                         <div>
                             <div class="eyebrow">LUXE ESCAPE</div>
-                            <h1><ui:text key="screen.b997c2047fd25834"/></h1>
-                            <p><ui:text key="history.bookings.intro"/></p>
-                        </div>
-                        <div class="customer-bookings-links">
-                            <c:url var="paymentHistoryUrl" value="/history">
-                                <c:param name="view" value="payments"/>
-                            </c:url>
-                            <a class="btn btn-light" href="<c:out value='${paymentHistoryUrl}'/>"><ui:text key="account.paymentHistory"/></a>
+                            <h1><span>Lịch sử đặt phòng của bạn</span></h1>
+                            <p><span>Xem lịch lưu trú, trạng thái thanh toán và chi tiết đặt phòng.</span></p>
                         </div>
                     </div>
 
@@ -88,28 +82,28 @@
 
             <c:choose>
                 <c:when test="${onlinePaymentNotice == 'payment-success'}">
-                    <div class="alert alert-success text-center" role="status"><ui:text key="room.qr.state.paid"/></div>
+                    <div class="alert alert-success text-center" role="status"><span>Thanh toán đã được xác nhận. Xem số tiền đã thu và số dư trong chi tiết đơn.</span></div>
                 </c:when>
                 <c:when test="${onlinePaymentNotice == 'payment-refunded'}">
-                    <div class="alert alert-info text-center" role="status"><ui:text key="room.qr.state.refunded"/></div>
+                    <div class="alert alert-info text-center" role="status"><span>Khoản chuyển đã được hoàn vào ví của bạn. Vui lòng kiểm tra lịch sử giao dịch.</span></div>
                 </c:when>
                 <c:when test="${onlinePaymentNotice == 'payment-returned-checking'}">
-                    <div class="alert alert-info text-center" role="status"><ui:text key="room.qr.state.checking"/></div>
+                    <div class="alert alert-info text-center" role="status"><span>payOS đang xử lý giao dịch. Vui lòng kiểm tra lại trạng thái sau ít phút.</span></div>
                 </c:when>
                 <c:when test="${onlinePaymentNotice == 'payment-cancelled'}">
-                    <div class="alert alert-warning text-center" role="status"><ui:text key="room.qr.state.cancelled"/></div>
+                    <div class="alert alert-warning text-center" role="status"><span>Link thanh toán hoặc đơn đặt phòng này đã bị hủy.</span></div>
                 </c:when>
             </c:choose>
 
             <c:if test="${param.message == 'review-unavailable'}">
-                <div class="alert alert-warning text-center"><ui:text key="screen.649d935afa6545db"/></div>
+                <div class="alert alert-warning text-center"><span>Đặt phòng này không đủ điều kiện để đánh giá thêm.</span></div>
             </c:if>
 
             <c:if test="${param.message == 'cancel-success'}">
 
                 <div class="alert alert-success text-center">
 
-                    <ui:text key="screen.294dc5d4dd39aedc"/>
+                    <span>Đã hủy đặt phòng.</span>
 
                 </div>
 
@@ -120,7 +114,7 @@
 
                 <div class="alert alert-danger text-center">
 
-                    <ui:text key="screen.bb5b5d49c340039d"/>
+                    <span>Chỉ có thể hủy đặt phòng chờ xử lý hoặc đã xác nhận trước khi nhận phòng. Không thể hủy sau khi đã nhận phòng.</span>
 
                 </div>
 
@@ -131,7 +125,7 @@
 
                 <div class="alert alert-danger text-center">
 
-                    <ui:text key="screen.9843834fdbc59ec7"/>
+                    <span>Đặt phòng không hợp lệ.</span>
 
                 </div>
 
@@ -142,7 +136,7 @@
 
                 <div class="alert alert-danger text-center">
 
-                    <ui:text key="screen.8c3d35a16594da92"/>
+                    <span>Không tìm thấy đặt phòng.</span>
 
                 </div>
 
@@ -157,95 +151,102 @@
                         <table class="table table-hover align-middle mb-0" role="table">
                             <thead class="table-light" role="rowgroup">
                                 <tr>
-                                    <th scope="col"><ui:text key="screen.948e03e7054b919e"/></th>
-                                    <th scope="col"><ui:text key="screen.011519b48fd7ae0a"/></th>
-                                    <th scope="col"><ui:text key="screen.e5ba03fca518b20d"/></th>
-                                    <th scope="col"><ui:text key="screen.c9b3c38247f744e1"/></th>
-                                    <th scope="col"><ui:text key="screen.ea50259543e17999"/></th>
-                                    <th scope="col"><ui:text key="screen.7048f38b33f135df"/></th>
-                                    <th scope="col" class="text-end"><ui:text key="screen.ff8059dc6752afdd"/></th>
+                                    <th scope="col"><span>Đặt phòng</span></th>
+                                    <th scope="col"><span>Ngày đặt phòng</span></th>
+                                    <th scope="col"><span>Thời gian lưu trú</span></th>
+                                    <th scope="col"><span>Tổng cộng</span></th>
+                                    <th scope="col" class="text-nowrap"><span>Trạng thái đặt phòng</span></th>
+                                    <th scope="col"><span>Thanh toán</span></th>
+                                    <th scope="col" class="text-end"><span>Thao tác</span></th>
                                 </tr>
                             </thead>
                             <tbody role="rowgroup">
                                 <c:forEach var="booking" items="${requestScope.bookings}">
-                                    <tr class="customer-booking-row" role="row">
+                                    <tr id="paid-booking-${booking.id}" class="customer-booking-row" role="row">
                                         <td role="cell" class="fw-semibold">
-                                            <c:if test="${ownHistory}"><span class="customer-booking-mobile-label" aria-hidden="true"><ui:text key="screen.948e03e7054b919e"/></span></c:if>
+                                            <c:if test="${ownHistory}"><span class="customer-booking-mobile-label" aria-hidden="true"><span>Đặt phòng</span></span></c:if>
                                             <div class="customer-booking-cell">#${booking.id}</div>
                                         </td>
                                         <td role="cell">
-                                            <c:if test="${ownHistory}"><span class="customer-booking-mobile-label" aria-hidden="true"><ui:text key="screen.011519b48fd7ae0a"/></span></c:if>
+                                            <c:if test="${ownHistory}"><span class="customer-booking-mobile-label" aria-hidden="true"><span>Ngày đặt phòng</span></span></c:if>
                                             <div class="customer-booking-cell">${fn:substring(booking.bookingDate, 8, 10)}/${fn:substring(booking.bookingDate, 5, 7)}/${fn:substring(booking.bookingDate, 0, 4)}</div>
                                         </td>
                                         <td role="cell">
-                                            <c:if test="${ownHistory}"><span class="customer-booking-mobile-label" aria-hidden="true"><ui:text key="screen.e5ba03fca518b20d"/></span></c:if>
+                                            <c:if test="${ownHistory}"><span class="customer-booking-mobile-label" aria-hidden="true"><span>Thời gian lưu trú</span></span></c:if>
                                             <div class="customer-booking-cell"><c:choose>
                                                 <c:when test="${ownHistory and not empty booking.details}">
                                                     <ui:stayDateTime date="${booking.details[0].checkInDate}" arrival="${true}"/>
-                                                    <span class="text-muted"><ui:text key="screen.663ea1bfffe5038f"/></span>
+                                                    <span class="text-muted"><span>đến</span></span>
                                                     <ui:stayDateTime date="${booking.details[0].checkOutDate}" arrival="${false}"/>
                                                 </c:when>
                                                 <c:when test="${not empty booking.details}">
                                                     ${fn:substring(booking.details[0].checkInDate, 8, 10)}/${fn:substring(booking.details[0].checkInDate, 5, 7)}/${fn:substring(booking.details[0].checkInDate, 0, 4)}
-                                                    <span class="text-muted"><ui:text key="screen.663ea1bfffe5038f"/></span>
+                                                    <span class="text-muted"><span>đến</span></span>
                                                     ${fn:substring(booking.details[0].checkOutDate, 8, 10)}/${fn:substring(booking.details[0].checkOutDate, 5, 7)}/${fn:substring(booking.details[0].checkOutDate, 0, 4)}
                                                 </c:when>
-                                                <c:otherwise><span class="text-muted"><ui:text key="screen.67a926f7008e2b0e"/></span></c:otherwise>
+                                                <c:otherwise><span class="text-muted"><span>Không có</span></span></c:otherwise>
                                             </c:choose></div>
                                         </td>
                                         <td role="cell" class="fw-bold text-success text-nowrap">
-                                            <c:if test="${ownHistory}"><span class="customer-booking-mobile-label" aria-hidden="true"><ui:text key="screen.c9b3c38247f744e1"/></span></c:if>
+                                            <c:if test="${ownHistory}"><span class="customer-booking-mobile-label" aria-hidden="true"><span>Tổng cộng</span></span></c:if>
                                             <div class="customer-booking-cell"><ui:money amount="${ownHistory ? bookingDetailsMap[booking.id].orderTotal : booking.totalPrice}"/></div>
                                         </td>
                                         <td role="cell">
-                                            <c:if test="${ownHistory}"><span class="customer-booking-mobile-label" aria-hidden="true"><ui:text key="screen.ea50259543e17999"/></span></c:if>
+                                            <c:if test="${ownHistory}"><span class="customer-booking-mobile-label" aria-hidden="true"><span>Trạng thái đặt phòng</span></span></c:if>
                                             <div class="customer-booking-cell"><%@ include file="booking-status.jspf" %></div>
                                         </td>
                                         <td role="cell">
-                                            <c:if test="${ownHistory}"><span class="customer-booking-mobile-label" aria-hidden="true"><ui:text key="screen.7048f38b33f135df"/></span></c:if>
-                                            <div class="customer-booking-cell"><c:set var="paidAmount" value="${paidAmountMap[booking.id]}" />
+                                            <c:if test="${ownHistory}"><span class="customer-booking-mobile-label" aria-hidden="true"><span>Thanh toán</span></span></c:if>
+                                            <div class="customer-booking-cell customer-booking-payment">
+                                            <c:set var="paidAmount" value="${paidAmountMap[booking.id]}" />
                                             <c:set var="remainingAmount" value="${remainingAmountMap[booking.id]}" />
                                             <c:choose>
-                                                <c:when test="${not empty lateRefundMessageMap[booking.id]}">
-                                                    <span class="badge text-wrap text-start ${lateRefundMessageMap[booking.id] == 'room.late.refund.pending' ? 'bg-warning text-dark' : 'bg-success'}">
-                                                        <ui:text key="${lateRefundMessageMap[booking.id]}"/>
+                                                <c:when test="${lateRefundPendingMap[booking.id]}">
+                                                    <span class="badge text-wrap text-start bg-warning text-dark">
+                                                        <span>Đã nhận tiền sau khi đơn bị hủy. Khoản hoàn vào ví đang được xử lý.</span>
                                                     </span>
                                                 </c:when>
                                                 <c:when test="${booking.status == 'cancelled' && refundedMap[booking.id]}">
-                                                    <span class="badge bg-success"><ui:text key="screen.c797239908d33b97"/></span>
-                                                    <div class="small text-muted mt-1"><ui:text key="screen.ace7885e1829b09f"/></div>
+                                                    <span class="badge bg-success"><span>Đã hủy - Đã hoàn tiền vào ví</span></span>
                                                 </c:when>
                                                 <c:when test="${booking.status == 'cancelled'}">
-                                                    <span class="badge bg-secondary"><ui:text key="screen.ae4dab10261262ba"/></span>
-                                                    <div class="small text-muted mt-1"><ui:text key="screen.0a8c6fcde356d1af"/></div>
+                                                    <span class="badge bg-secondary"><span>Đã hủy – Chưa hoàn tiền</span></span>
                                                 </c:when>
                                                 <c:when test="${empty paidAmount || paidAmount <= 0}">
-                                                    <span class="badge bg-warning text-dark"><ui:text key="screen.4b80e74f3fa47867"/></span>
+                                                    <span class="badge bg-warning text-dark"><span>Chưa thanh toán</span></span>
                                                 </c:when>
-                                                <c:when test="${remainingAmount <= 0}">
-                                                    <span class="badge bg-success"><ui:text key="screen.ba9054bc0354df6e"/></span>
-                                                    <div class="small text-muted mt-1"><ui:text key="screen.52d848993f1b098b"/> <ui:money amount="${paidAmount}"/></div>
+                                                <c:when test="${remainingAmount > 0}">
+                                                    <span class="small fw-semibold"><span>Đã thanh toán một phần</span></span>
+                                                    <dl class="customer-booking-payment-summary small mb-0 mt-1">
+                                                        <div>
+                                                            <dt><span>Đã thanh toán</span></dt>
+                                                            <dd><ui:money amount="${paidAmount}"/></dd>
+                                                        </div>
+                                                        <div>
+                                                            <dt><span>Còn lại</span></dt>
+                                                            <dd><ui:money amount="${remainingAmount}"/></dd>
+                                                        </div>
+                                                    </dl>
                                                 </c:when>
                                                 <c:otherwise>
-                                                    <span class="badge bg-info text-dark"><ui:text key="screen.1390db305695537e"/></span>
-                                                    <div class="small text-muted mt-1"><ui:text key="screen.52d848993f1b098b"/> <ui:money amount="${paidAmount}"/><br><ui:text key="screen.86e401cbd3861223"/> <ui:money amount="${remainingAmount}"/></div>
+                                                    <span class="badge bg-success"><span>Đã thanh toán đủ</span></span>
                                                 </c:otherwise>
                                             </c:choose></div>
                                         </td>
                                         <td role="cell" class="text-end text-nowrap">
-                                            <c:if test="${ownHistory}"><span class="customer-booking-mobile-label" aria-hidden="true"><ui:text key="screen.ff8059dc6752afdd"/></span></c:if>
+                                            <c:if test="${ownHistory}"><span class="customer-booking-mobile-label" aria-hidden="true"><span>Thao tác</span></span></c:if>
                                             <div class="customer-booking-cell customer-booking-actions"><button class="btn btn-outline-primary btn-sm ${ownHistory ? 'booking-details-toggle' : ''}"
                                                     type="button"
                                                     data-bs-toggle="collapse"
                                                     data-bs-target="#booking-details-${booking.id}"
                                                     aria-expanded="false"
                                                     aria-controls="booking-details-${booking.id}">
-                                                <span class="booking-details-show"><ui:text key="screen.90789c12d0731b44"/></span>
-                                                <c:if test="${ownHistory}"><span class="booking-details-hide"><ui:text key="history.payments.hideDetails"/></span></c:if>
+                                                <span class="booking-details-show"><span>Xem chi tiết</span></span>
+                                                <c:if test="${ownHistory}"><span class="booking-details-hide"><span>Thu gọn</span></span></c:if>
                                             </button>
                                                 <c:if test="${ownHistory and cancellableMap[booking.id]}">
                                                     <a href="${pageContext.request.contextPath}/history/cancel-booking?id=${booking.id}"
-                                                       class="btn btn-outline-danger btn-sm"><ui:text key="screen.dcd0884db34dcece"/></a>
+                                                       class="btn btn-outline-danger btn-sm"><span>Hủy đặt phòng</span></a>
                                                 </c:if>
                                             </div>
                                         </td>
@@ -261,47 +262,47 @@
                                                 <div class="p-3 p-md-4 border-bottom customer-booking-details">
                                                     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
                                                         <div>
-                                                            <h5 class="mb-2"><ui:text key="screen.8e9d3e1467f7cc3f"/>${booking.id} <ui:text key="screen.45989de49fb7f66d"/></h5>
-                                                            <p class="mb-1"><strong><ui:text key="screen.bf6899307a899450"/></strong> ${fn:substring(booking.bookingDate, 8, 10)}/${fn:substring(booking.bookingDate, 5, 7)}/${fn:substring(booking.bookingDate, 0, 4)}</p>
+                                                            <h5 class="mb-2"><span>Đặt phòng #</span>${booking.id} <span>Chi tiết</span></h5>
+                                                            <p class="mb-1"><strong><span>Ngày đặt phòng:</span></strong> ${fn:substring(booking.bookingDate, 8, 10)}/${fn:substring(booking.bookingDate, 5, 7)}/${fn:substring(booking.bookingDate, 0, 4)}</p>
                                                             <c:if test="${not empty booking.specialRequest}">
-                                                                <p class="mb-1"><strong><ui:text key="screen.906fb211c5e1ee2e"/></strong> <c:out value="${booking.specialRequest}"/></p>
+                                                                <p class="mb-1"><strong><span>Yêu cầu đặc biệt:</span></strong> <c:out value="${booking.specialRequest}"/></p>
                                                             </c:if>
                                                             <c:if test="${booking.status == 'cancelled'}">
-                                                                <p class="mb-1"><strong><ui:text key="screen.873135e90ec6e045"/></strong> ${fn:substring(booking.cancellationDate, 8, 10)}/${fn:substring(booking.cancellationDate, 5, 7)}/${fn:substring(booking.cancellationDate, 0, 4)}</p>
+                                                                <p class="mb-1"><strong><span>Ngày hủy:</span></strong> ${fn:substring(booking.cancellationDate, 8, 10)}/${fn:substring(booking.cancellationDate, 5, 7)}/${fn:substring(booking.cancellationDate, 0, 4)}</p>
                                                                 <c:if test="${not empty booking.cancellationReason}">
-                                                                    <p class="mb-1"><strong><ui:text key="screen.821b8e24bc1baa29"/></strong> <c:out value="${booking.cancellationReason}"/></p>
+                                                                    <p class="mb-1"><strong><span>Lý do hủy:</span></strong> <c:out value="${booking.cancellationReason}"/></p>
                                                                 </c:if>
                                                             </c:if>
                                                         </div>
                                                         <div class="text-md-end">
-                                                            <div class="text-muted small"><ui:text key="screen.9da7a94f088e6a33"/></div>
+                                                            <div class="text-muted small"><span>Tổng tiền</span></div>
                                                             <div class="fw-bold fs-5 text-success"><ui:money amount="${booking.totalPrice}"/></div>
                                                         </div>
                                                     </div>
 
-                                                    <h6 class="fw-bold mb-3"><ui:text key="screen.6816c8a3445d0f73"/></h6>
+                                                    <h6 class="fw-bold mb-3"><span>Chi tiết phòng</span></h6>
                                                     <c:forEach var="detail" items="${booking.details}">
                                                         <div class="card mb-2">
                                                             <div class="card-body">
                                                                 <div class="row g-3">
                                                                     <div class="col-12 col-md-6">
-                                                                        <p class="mb-1"><strong><ui:text key="screen.93853234d7ebd9b2"/></strong>
+                                                                        <p class="mb-1"><strong><span>Phòng:</span></strong>
                                                                             <c:choose>
                                                                                 <c:when test="${empty detail.roomNumber}">Phòng sẽ được xếp khi nhận phòng</c:when>
                                                                                 <c:otherwise><a href="${pageContext.request.contextPath}/details?roomNumber=${detail.roomNumber}">#${detail.roomNumber}</a></c:otherwise>
                                                                             </c:choose>
                                                                             <c:if test="${not empty detail.roomTypeName}"> · <c:out value="${detail.roomTypeName}"/></c:if>
                                                                         </p>
-                                                                        <p class="mb-1"><strong><ui:text key="screen.a44e12f354688caf"/></strong> ${fn:substring(detail.checkInDate, 8, 10)}/${fn:substring(detail.checkInDate, 5, 7)}/${fn:substring(detail.checkInDate, 0, 4)}</p>
-                                                                        <p class="mb-1"><strong><ui:text key="screen.865998541ea4eba7"/></strong> ${fn:substring(detail.checkOutDate, 8, 10)}/${fn:substring(detail.checkOutDate, 5, 7)}/${fn:substring(detail.checkOutDate, 0, 4)}</p>
+                                                                        <p class="mb-1"><strong><span>Nhận phòng:</span></strong> ${fn:substring(detail.checkInDate, 8, 10)}/${fn:substring(detail.checkInDate, 5, 7)}/${fn:substring(detail.checkInDate, 0, 4)}</p>
+                                                                        <p class="mb-1"><strong><span>Trả phòng:</span></strong> ${fn:substring(detail.checkOutDate, 8, 10)}/${fn:substring(detail.checkOutDate, 5, 7)}/${fn:substring(detail.checkOutDate, 0, 4)}</p>
                                                                     </div>
                                                                     <div class="col-12 col-md-6">
                                                                         <c:if test="${empty booking.adults}">
-                                                                            <p class="mb-1"><strong><ui:text key="screen.fe89253ac2b97036"/></strong> ${detail.guestCount}</p>
+                                                                            <p class="mb-1"><strong><span>Số khách:</span></strong> ${detail.guestCount}</p>
                                                                         </c:if>
-                                                                        <p class="mb-1"><strong><ui:text key="screen.5721f9a3c415ad9e"/></strong> <ui:money amount="${detail.pricePerNight}"/></p>
+                                                                        <p class="mb-1"><strong><span>Giá mỗi đêm:</span></strong> <ui:money amount="${detail.pricePerNight}"/></p>
                                                                         <c:if test="${not empty detail.specialRequest}">
-                                                                            <p class="mb-0"><strong><ui:text key="screen.d0a5e5a4c95e9e12"/></strong> <c:out value="${detail.specialRequest}"/></p>
+                                                                            <p class="mb-0"><strong><span>Yêu cầu về phòng:</span></strong> <c:out value="${detail.specialRequest}"/></p>
                                                                         </c:if>
                                                                     </div>
                                                                 </div>
@@ -327,7 +328,7 @@
                     <c:if test="${totalPages > 1}">
 
                         <nav
-                            aria-label="${requestScope.i18n['screen.a7f23a9c7133cfc6']}"
+                            aria-label="Phân trang lịch sử đặt phòng"
                             class="d-flex justify-content-center w-100 p-0 mt-4 customer-booking-pagination">
 
 
@@ -346,7 +347,7 @@
                                         class="page-link"
                                         href="${pageContext.request.contextPath}/history?id=${requestScope.historyCustomerId}&view=bookings&page=${currentPage - 1}">
 
-                                        <ui:text key="screen.a57b08a480b822a0"/>
+                                        <span>Trước</span>
 
                                     </a>
 
@@ -393,7 +394,7 @@
                                         class="page-link"
                                         href="${pageContext.request.contextPath}/history?id=${requestScope.historyCustomerId}&view=bookings&page=${currentPage + 1}">
 
-                                        <ui:text key="screen.1ff57a29d7c9d11b"/>
+                                        <span>Tiếp</span>
 
                                     </a>
 
@@ -420,14 +421,14 @@
                             <c:when test="${loggedUser.role == 'admin'
                                             || loggedUser.role == 'staff'}">
 
-                                <ui:text key="screen.d7e44afe879f09b9"/>
+                                <span>Khách hàng chưa có đặt phòng.</span>
 
                             </c:when>
 
                             <c:otherwise>
 
-                                <h2><ui:text key="screen.7f7bf65f662348a7"/></h2>
-                                <a href="${pageContext.request.contextPath}/booking" class="btn btn-success"><ui:text key="nav.search"/></a>
+                                <h2><span>Bạn chưa có đặt phòng.</span></h2>
+                                <a href="${pageContext.request.contextPath}/booking" class="btn btn-success"><span>Tìm phòng</span></a>
 
                             </c:otherwise>
 
@@ -454,6 +455,11 @@
     src="<%= request.getContextPath()%>/assets/js/bootstrap.bundle.min.js">
 </script>
 
+<c:if test="${not empty confirmedOnlineRequestKey}">
+    <span hidden id="confirmed-room-selection" data-request-key="<c:out value='${confirmedOnlineRequestKey}'/>"
+          data-room-url="<c:url value='/room'/>"></span>
+    <script src="<c:url value='/assets/js/confirmed-room-selection.js'/>" defer></script>
+</c:if>
 </body>
 
 </html>

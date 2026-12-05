@@ -76,8 +76,7 @@ public class ForgotPasswordServlet extends HttpServlet {
 
                 if (!util.AuthUcPolicy.validEmail(email)) {
                     fail(req, res,
-                            "Enter a valid email address "
-                            + "with a maximum of 100 characters.");
+                            "Nhập địa chỉ email hợp lệ, tối đa 100 ký tự.");
                     return;
                 }
 
@@ -93,8 +92,7 @@ public class ForgotPasswordServlet extends HttpServlet {
                     res.setStatus(429);
 
                     fail(req, res,
-                            "Too many OTP requests. "
-                            + "Please try again later.");
+                            "Bạn yêu cầu OTP quá nhiều lần. Vui lòng thử lại sau.");
                     return;
                 }
 
@@ -119,7 +117,7 @@ public class ForgotPasswordServlet extends HttpServlet {
                     res.setStatus(503);
 
                     fail(req, res,
-                            "Password recovery is temporarily unavailable.");
+                            "Chức năng khôi phục mật khẩu tạm thời không khả dụng.");
                     return;
                 }
 
@@ -141,8 +139,7 @@ public class ForgotPasswordServlet extends HttpServlet {
                         res.setStatus(503);
 
                         fail(req, res,
-                                "Email delivery is temporarily unavailable. "
-                                + "Please try again later.");
+                                "Hệ thống tạm thời chưa gửi được email. Vui lòng thử lại sau.");
                         return;
                     }
                 }
@@ -165,7 +162,7 @@ public class ForgotPasswordServlet extends HttpServlet {
         } catch (IllegalStateException e) {
             res.sendError(
                     403,
-                    "Session expired. Start password recovery again."
+                    "Phiên đã hết hạn. Vui lòng thực hiện lại việc khôi phục mật khẩu."
             );
             return;
         }

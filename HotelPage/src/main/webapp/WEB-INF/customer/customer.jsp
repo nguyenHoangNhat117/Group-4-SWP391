@@ -1,4 +1,3 @@
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="c"
            uri="jakarta.tags.core" %>
 
@@ -15,7 +14,7 @@
         http-equiv="Content-Type"
         content="text/html; charset=UTF-8">
 
-    <title>${requestScope.i18n['screen.a44778c56e36d86e']}</title>
+    <title>Quản lý khách hàng</title>
 
     <link
         href="<%= request.getContextPath()%>/assets/css/bootstrap.min.css"
@@ -40,9 +39,9 @@
 
 
     <main><div class="container py-5">
-        <div class="luxe-admin-banner" aria-label="${requestScope.i18n['screen.0e2eadf8f0d866a1']}">
-          <span class="luxe-admin-banner-eyebrow">LUXE ESCAPE <span aria-hidden="true">/</span> <ui:text key="screen.7c431e4de4562299"/></span>
-          <span class="luxe-admin-banner-title"><ui:text key="screen.0e2eadf8f0d866a1"/></span>
+        <div class="luxe-admin-banner" aria-label="Quản lý khách hàng">
+          <span class="luxe-admin-banner-eyebrow">LUXE ESCAPE <span aria-hidden="true">/</span> <span>CHĂM SÓC KHÁCH HÀNG</span></span>
+          <span class="luxe-admin-banner-title"><span>Quản lý khách hàng</span></span>
           <span class="luxe-admin-banner-art" aria-hidden="true"></span>
         </div>
 
@@ -61,7 +60,7 @@
 
                 <div class="alert alert-danger text-center">
 
-                    <ui:text key="screen.5ac5e9b89eeea9ce"/>
+                    <span>Thông tin khách hàng không hợp lệ.</span>
 
                 </div>
 
@@ -72,7 +71,7 @@
 
                 <div class="alert alert-danger text-center">
 
-                    <ui:text key="screen.9fe4ec40d1dfeb7b"/>
+                    <span>Không tìm thấy khách hàng.</span>
 
                 </div>
 
@@ -103,7 +102,7 @@
                         for="keyword"
                         class="form-label fw-semibold">
 
-                        <ui:text key="screen.91caf622ea92e81b"/>
+                        <span>Tìm khách hàng</span>
 
                     </label>
 
@@ -114,7 +113,7 @@
                         name="keyword"
                         class="form-control"
                         value="${keyword}"
-                        placeholder="${requestScope.i18n['screen.54738f70a52dbbf3']}">
+                        placeholder="Mã, tên, email, điện thoại hoặc tên đăng nhập">
 
                 </div>
 
@@ -127,7 +126,7 @@
                         for="status"
                         class="form-label fw-semibold">
 
-                        <ui:text key="screen.dafb01abaf3dd0c7"/>
+                        <span>Trạng thái tài khoản</span>
 
                     </label>
 
@@ -139,7 +138,7 @@
 
 
                         <option value="">
-                            ${requestScope.i18n['screen.05f567125eb09680']}
+                            Tất cả trạng thái
                         </option>
 
 
@@ -149,7 +148,7 @@
                               ? 'selected'
                               : ''}>
 
-                            ${requestScope.i18n['screen.92340695899bd2d8']}
+                            Đang hoạt động
 
                         </option>
 
@@ -160,7 +159,7 @@
                               ? 'selected'
                               : ''}>
 
-                            ${requestScope.i18n['screen.a424e33d90931d1e']}
+                            Đã khóa
 
                         </option>
 
@@ -171,7 +170,7 @@
                               ? 'selected'
                               : ''}>
 
-                            ${requestScope.i18n['screen.ac7c949f1211b781']}
+                            Ngừng hoạt động
 
                         </option>
 
@@ -191,7 +190,7 @@
                         type="submit"
                         class="btn btn-primary w-100">
 
-                        <ui:text key="screen.49c266baaaa70981"/>
+                        <span>Tìm kiếm</span>
 
                     </button>
 
@@ -211,9 +210,9 @@
 
                 <span class="text-muted">
 
-                    <ui:text key="screen.18e872be2359d76e"/>
+                    <span>Tổng cộng:</span>
                     ${totalCustomers}
-                    <ui:text key="screen.1512f1021c59c4bf"/>
+                    <span>khách hàng</span>
 
                 </span>
 
@@ -225,7 +224,7 @@
                         href="${pageContext.request.contextPath}/customers"
                         class="btn btn-outline-secondary btn-sm">
 
-                        <ui:text key="screen.910bda6aed78b23e"/>
+                        <span>Xóa bộ lọc</span>
 
                     </a>
 
@@ -261,31 +260,31 @@
                                 <tr>
 
                                     <th class="text-center">
-                                        <ui:text key="screen.3843971dcfdee508"/>
+                                        <span>Mã</span>
                                     </th>
 
                                     <th>
-                                        <ui:text key="screen.bf3763383aaf4306"/>
+                                        <span>Khách hàng</span>
                                     </th>
 
                                     <th>
-                                        <ui:text key="screen.969ccbd3cf6300ec"/>
+                                        <span>Email</span>
                                     </th>
 
                                     <th>
-                                        <ui:text key="screen.63dceb8800b2dd4a"/>
+                                        <span>Điện thoại</span>
                                     </th>
 
                                     <th>
-                                        <ui:text key="screen.e3b89e9d33f88e52"/>
+                                        <span>Tên đăng nhập</span>
                                     </th>
 
                                     <th>
-                                        <ui:text key="screen.920e413c7d411b61"/>
+                                        <span>Trạng thái</span>
                                     </th>
 
                                     <th class="text-center">
-                                        <ui:text key="screen.ff8059dc6752afdd"/>
+                                        <span>Thao tác</span>
                                     </th>
 
                                 </tr>
@@ -330,7 +329,7 @@
 
                                                     <span class="text-muted">
 
-                                                        <ui:text key="screen.d83b9ff3c07a8390"/>
+                                                        <span>Chưa cung cấp</span>
 
                                                     </span>
 
@@ -403,7 +402,7 @@
                                                     <span
                                                         class="badge bg-success">
 
-                                                        <ui:text key="screen.92340695899bd2d8"/>
+                                                        <span>Đang hoạt động</span>
 
                                                     </span>
 
@@ -415,7 +414,7 @@
                                                     <span
                                                         class="badge bg-danger">
 
-                                                        <ui:text key="screen.a424e33d90931d1e"/>
+                                                        <span>Đã khóa</span>
 
                                                     </span>
 
@@ -427,7 +426,7 @@
                                                     <span
                                                         class="badge bg-secondary">
 
-                                                        <ui:text key="screen.ac7c949f1211b781"/>
+                                                        <span>Ngừng hoạt động</span>
 
                                                     </span>
 
@@ -460,7 +459,7 @@
                                                            btn-outline-primary
                                                            btn-sm">
 
-                                                    <ui:text key="screen.45989de49fb7f66d"/>
+                                                    <span>Chi tiết</span>
 
                                                 </a>
 
@@ -473,7 +472,7 @@
                                                            btn-outline-success
                                                            btn-sm">
 
-                                                    <ui:text key="screen.4e5f81ada70c344e"/>
+                                                    <span>Đặt phòng</span>
 
                                                 </a>
 
@@ -486,7 +485,7 @@
                                                            btn-outline-secondary
                                                            btn-sm">
 
-                                                    <ui:text key="screen.632e1c5839411a10"/>
+                                                    <span>Thanh toán</span>
 
                                                 </a>
 
@@ -520,7 +519,7 @@
 
 
                         <nav
-                            aria-label="${requestScope.i18n['screen.26cafe6bad420ca0']}"
+                            aria-label="Phân trang khách hàng"
                             class="d-flex
                                    justify-content-center
                                    mt-4">
@@ -540,7 +539,7 @@
                                         class="page-link"
                                         href="${pageContext.request.contextPath}/customers?view=list&page-index=${currentPage - 1}&keyword=${keyword}&status=${selectedStatus}">
 
-                                        <ui:text key="screen.a57b08a480b822a0"/>
+                                        <span>Trước</span>
 
                                     </a>
 
@@ -587,7 +586,7 @@
                                         class="page-link"
                                         href="${pageContext.request.contextPath}/customers?view=list&page-index=${currentPage + 1}&keyword=${keyword}&status=${selectedStatus}">
 
-                                        <ui:text key="screen.1ff57a29d7c9d11b"/>
+                                        <span>Tiếp</span>
 
                                     </a>
 
@@ -616,7 +615,7 @@
                                text-center">
 
 
-                        <ui:text key="screen.1538ef0040c700d1"/>
+                        <span>Không tìm thấy khách hàng.</span>
 
                     </div>
 

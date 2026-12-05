@@ -12,17 +12,17 @@
 
 <div class="report-heading ${reportView == 'bookings' ? 'management-hero' : ''}">
     <div>
-        <p class="report-eyebrow eyebrow"><ui:text key="screen.5f18b34f7d5f3244"/></p>
+        <p class="report-eyebrow eyebrow"><span>Luxe Escape / Báo cáo</span></p>
 
         <h1>
             <c:choose>
                 <c:when test="${reportView == 'bookings'}">
-                    <ui:text key="screen.c596d8da1fd843f7"/>
+                    <span>Báo cáo đặt phòng</span>
                 </c:when>
 
-                <c:when test="${reportView == 'reviews'}"><ui:text key="screen.d515fdd22c1437ff"/></c:when>
+                <c:when test="${reportView == 'reviews'}"><span>Báo cáo đánh giá</span></c:when>
                 <c:otherwise>
-                    <ui:text key="screen.69095f9b883fb24a"/>
+                    <span>Báo cáo thanh toán</span>
                 </c:otherwise>
             </c:choose>
         </h1>
@@ -30,12 +30,12 @@
         <p class="report-description">
             <c:choose>
                 <c:when test="${reportView == 'bookings'}">
-                    <ui:text key="screen.12a9797df1bc48aa"/>
+                    <span>Lọc đặt phòng theo ngày tạo.</span>
                 </c:when>
 
-                <c:when test="${reportView == 'reviews'}"><ui:text key="screen.b76ac54f5654f7c8"/></c:when>
+                <c:when test="${reportView == 'reviews'}"><span>Lọc đánh giá theo ngày gửi.</span></c:when>
                 <c:otherwise>
-                    <ui:text key="screen.d09c5afbc1a2fe30"/>
+                    <span>Lọc giao dịch theo ngày thanh toán.</span>
                 </c:otherwise>
             </c:choose>
         </p>
@@ -43,28 +43,28 @@
 
     <a class="report-button"
        href="<c:out value='${dashboardUrl}' />">
-        <ui:text key="screen.a7750c2b09f60f0b"/>
+        <span>Về tổng quan ↗</span>
     </a>
 </div>
 
-<div class="report-tabs" aria-label="${requestScope.i18n['screen.19025f8911e31c54']}">
+<div class="report-tabs" aria-label="Menu báo cáo">
 
     <a href="<c:out value='${bookingsUrl}' />"
        aria-current="${reportView == 'bookings' ? 'page' : 'false'}">
-        <ui:text key="screen.4e5f81ada70c344e"/>
+        <span>Đặt phòng</span>
     </a>
 
     <a href="<c:out value='${paymentsUrl}' />"
        aria-current="${reportView == 'payments' ? 'page' : 'false'}">
-        <ui:text key="screen.632e1c5839411a10"/>
+        <span>Thanh toán</span>
     </a>
 
     <a href="<c:out value='${reviewsUrl}' />" aria-current="${reportView == 'reviews' ? 'page' : 'false'}">
-        <ui:text key="screen.84cb7871b741c32e"/>
+        <span>Đánh giá</span>
     </a>
 
     <a href="<c:out value='${revenueUrl}' />">
-        <ui:text key="screen.c4b7330bd91e0c97"/>
+        <span>Doanh thu</span>
     </a>
 
 </div>
@@ -82,7 +82,7 @@
            value="1">
 
     <div>
-        <label for="fromDate"><ui:text key="screen.8169693101a4536c"/></label>
+        <label for="fromDate"><span>Ngày bắt đầu</span></label>
 
         <input type="date"
                id="fromDate"
@@ -93,7 +93,7 @@
     </div>
 
     <div>
-        <label for="toDate"><ui:text key="screen.14303aa0c4a08d39"/></label>
+        <label for="toDate"><span>Ngày kết thúc</span></label>
 
         <input type="date"
                id="toDate"
@@ -104,35 +104,35 @@
     </div>
 
     <div>
-        <label for="reportStatus"><ui:text key="screen.920e413c7d411b61"/></label>
+        <label for="reportStatus"><span>Trạng thái</span></label>
         <select id="reportStatus" name="status">
-            <option value="">${requestScope.i18n['screen.8ee57323a6f24cc7']}</option>
+            <option value="">Tất cả trạng thái</option>
             <c:forEach var="option" items="${filter.statuses}">
                 <option value="${option}" ${filter.status == option ? 'selected' : ''}>
-                    <ui:message text="${option}"/>
+                    <ui:displayLabel value="${option}"/>
                 </option>
             </c:forEach>
         </select>
     </div>
     <c:if test="${reportView == 'payments'}">
         <div>
-            <label for="reportMethod"><ui:text key="screen.52a0f9b65b278850"/></label>
+            <label for="reportMethod"><span>Phương thức</span></label>
             <select id="reportMethod" name="method">
-                <option value="">${requestScope.i18n['screen.e601c19e94dbad07']}</option>
+                <option value="">Tất cả phương thức</option>
                 <c:forEach var="option" items="${filter.methods}">
                     <option value="${option}" ${filter.method == option ? 'selected' : ''}>
-                        <ui:message text="${option}"/>
+                        <ui:displayLabel value="${option}"/>
                     </option>
                 </c:forEach>
             </select>
         </div>
     </c:if>
     <div>
-        <label for="reportBookingId"><ui:text key="screen.a85aca2f532a24ab"/></label>
-        <input id="reportBookingId" type="number" min="1" max="2147483647" name="bookingId" value="${filter.bookingId}" placeholder="${requestScope.i18n['screen.39cefa5922bf6c16']}">
+        <label for="reportBookingId"><span>Mã đặt phòng</span></label>
+        <input id="reportBookingId" type="number" min="1" max="2147483647" name="bookingId" value="${filter.bookingId}" placeholder="Tất cả đặt phòng">
     </div>
     <div>
-        <label for="reportPageSize"><ui:text key="screen.101f2ff3de22441f"/></label>
+        <label for="reportPageSize"><span>Số dòng</span></label>
         <select id="reportPageSize" name="pageSize">
             <c:forEach var="size" items="${[10,25,50]}">
                 <option value="${size}" ${filter.pageSize == size ? 'selected' : ''}>${size}</option>
@@ -142,12 +142,12 @@
 
     <button type="submit"
             class="report-button primary">
-        <ui:text key="screen.d75f056b1bbfeec2"/>
+        <span>Áp dụng bộ lọc</span>
     </button>
 
     <a class="report-button"
        href="<c:out value='${resetUrl}' />">
-        <ui:text key="screen.2150d8df37e48957"/>
+        <span>Hiện tất cả</span>
     </a>
 
 </form>
@@ -166,21 +166,21 @@
 
             <c:choose>
                 <c:when test="${filterActive}">
-                    <ui:text key="screen.8d688de89d8556f2"/>
-                    <strong>${fromDate} → ${toDate}</strong><ui:text key="screen.3425d50137b7431c"/>
+                    <span>Kỳ đã chọn:</span>
+                    <strong>${fromDate} → ${toDate}</strong><span>. Bao gồm cả ngày đầu và ngày cuối.</span>
                 </c:when>
 
                 <c:otherwise>
-                    <ui:text key="screen.739484e1d8a75d81"/>
+                    <span>Đang hiển thị mọi kỳ báo cáo.</span>
                 </c:otherwise>
             </c:choose>
 
             <c:if test="${reportView == 'payments'}">
-                <ui:text key="screen.5487f626e6d9a76b"/>
+                <span>Chỉ giao dịch đã thanh toán được tính vào doanh thu. Giao dịch chưa có ngày thanh toán chỉ xuất hiện khi xem mọi thời kỳ.</span>
             </c:if>
 
             <c:if test="${reportView == 'bookings'}">
-                <ui:text key="screen.1c1b3255c6514808"/>
+                <span>Tổng tiền đặt phòng là giá trị đơn đặt, không phải số tiền đã thu.</span>
             </c:if>
 
         </div>

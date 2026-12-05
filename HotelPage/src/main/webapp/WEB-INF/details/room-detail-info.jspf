@@ -1,3 +1,4 @@
+<%@ page pageEncoding="UTF-8" %>
 <c:url var="pictureUrl" value="/assets/img/${empty roomType.picture ? 'avatar.jpg' : roomType.picture}"/>
 <c:if test="${inRoomPreview}"><div class="room-preview-column"></c:if>
 <img src="<c:out value='${pictureUrl}'/>"
@@ -8,7 +9,7 @@
 <!-- Room Description -->
 <c:if test="${not inRoomPreview}"><div class="bg-white border rounded-4 p-4 shadow-sm mb-4"></c:if>
     <div class="${inRoomPreview ? 'room-preview-copy bg-white border rounded-4' : ''}">
-        <h4 class="fw-bold mb-3"><ui:text key="screen.de659431fe98de4e"/></h4>
+        <h4 class="fw-bold mb-3"><span>Mô tả và thông tin phòng</span></h4>
         <p class="text-secondary ${inRoomPreview ? 'mb-0' : 'mb-3'}">
             <c:out value="${not empty roomType.description ? roomType.description : 'Không gian nghỉ ngơi thoải mái trong kỳ lưu trú.'}"/>
         </p>
@@ -20,19 +21,19 @@
     <div class="text-center ${inRoomPreview ? 'room-preview-specs' : 'row g-3 pt-2 border-top'}">
         <div class="${inRoomPreview ? '' : 'col-sm-4'}">
             <div class="room-spec-card">
-                <div class="text-muted small text-uppercase"><ui:text key="screen.bf193eab4a1aafb0"/></div>
+                <div class="text-muted small text-uppercase"><span>Giá mỗi đêm</span></div>
                 <div class="fw-bold text-dark ${inRoomPreview ? 'room-preview-spec-value' : 'fs-5'}"><ui:money amount="${roomType.pricePerNight}"/></div>
             </div>
         </div>
         <div class="${inRoomPreview ? '' : 'col-sm-4'}">
             <div class="room-spec-card">
-                <div class="text-muted small text-uppercase"><ui:text key="screen.2e2a3cd1a00809d3"/></div>
-                <div class="fw-bold text-dark ${inRoomPreview ? 'room-preview-spec-value' : 'fs-5'}">${roomType.beds} <ui:text key="screen.3ec3cf485f379517"/></div>
+                <div class="text-muted small text-uppercase"><span>Số giường</span></div>
+                <div class="fw-bold text-dark ${inRoomPreview ? 'room-preview-spec-value' : 'fs-5'}">${roomType.beds} <span>Giường</span></div>
             </div>
         </div>
         <div class="${inRoomPreview ? '' : 'col-sm-4'}">
             <div class="room-spec-card">
-                <div class="text-muted small text-uppercase"><ui:text key="${inRoomPreview ? 'room.preview.capacity' : 'screen.a641d8404ba319e8'}"/></div>
+                <div class="text-muted small text-uppercase"><span><c:out value="${inRoomPreview ? 'Sức chứa' : 'Số khách tối đa'}"/></span></div>
                 <div class="${inRoomPreview ? 'room-preview-spec-value' : 'fs-5'} fw-bold text-dark">
                     <ui:roomCapacity type="${roomType}"/>
                 </div>

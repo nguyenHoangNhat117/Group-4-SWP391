@@ -1,4 +1,3 @@
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@page import="util.AuthSupport"%>
 <%-- 
     Document   : forgot password
@@ -21,7 +20,7 @@
         <meta name="viewport"
               content="width=device-width, initial-scale=1.0">
 
-        <title>${requestScope.i18n['screen.a2e53a4889187d56']}</title>
+        <title>Quên mật khẩu | Luxe Escape</title>
 
         <link href="<%= contextPath%>/assets/css/bootstrap.min.css"
               rel="stylesheet">
@@ -53,12 +52,12 @@
                            name="csrfToken"
                            value="<%= AuthSupport.token(session)%>">
 
-                    <h1 class="text-center"><ui:text key="screen.fdfd41de7ae5e1d9"/></h1>
+                    <h1 class="text-center"><span>Quên mật khẩu</span></h1>
 
                     <% if (error != null) {%>
                     <div class="alert alert-danger mt-3 auth-message"
                          role="alert">
-                        <ui:message text="<%= error %>"/>
+                        <c:out value="<%= error %>"/>
                     </div>
                     <% }%>
 
@@ -71,16 +70,16 @@
                                value="<%= AuthSupport.html(enteredEmail)%>"
                                placeholder=" "
                                required>
-                        <label for="email"><ui:text key="screen.969ccbd3cf6300ec"/></label>
+                        <label for="email"><span>Email</span></label>
                     </div>
 
                     <button class="btn" type="submit">
-                        <ui:text key="screen.9c45665a6ee4c7d0"/>
+                        <span>Gửi OTP</span>
                     </button>
 
                     <div class="login-register mt-3">
                         <a href="<%= contextPath%>/login">
-                            <ui:text key="screen.3e3806ff17302cba"/>
+                            <span>Quay lại đăng nhập</span>
                         </a>
                     </div>
                 </form>
@@ -88,7 +87,7 @@
         </main>
 
         <footer>
-            <ui:text key="screen.e054863fe5b390e5"/>
+            <span>© 2026 Đại học FPT SE2001 Nhóm 4. Bảo lưu mọi quyền.</span>
         </footer>
     </body>
 </html>

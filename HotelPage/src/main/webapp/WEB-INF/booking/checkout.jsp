@@ -6,7 +6,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><c:out value="${requestScope.i18n['room.booking.checkout.title']}"/></title>
+    <title>Xác nhận đặt phòng</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/general.css">
@@ -25,15 +25,15 @@
             <c:param name="quantity" value="${quantity}"/>
             <c:param name="guests" value="${guests}"/>
         </c:url>
-        <a href="${stayUrl}" class="stay-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> <ui:text key="room.back.stay"/></a>
-        <div class="stay-heading"><div class="stay-brand">Luxe Escape</div><h1><ui:text key="room.booking.checkout.title"/></h1></div>
+        <a href="${stayUrl}" class="stay-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> <span>Quay lại chi tiết hạng phòng</span></a>
+        <div class="stay-heading"><div class="stay-brand">Luxe Escape</div><h1><span>Xác nhận đặt phòng</span></h1></div>
         <div class="row g-4">
             <aside class="col-lg-5 order-lg-2">
                 <div class="stay-panel stay-summary p-3 p-md-4">
                     <h2 class="h4 fw-bold mb-3"><c:out value="${roomType.name}"/></h2>
                     <p class="checkout-stay-meta mb-2">
-                        <span><i class="bi bi-door-open" aria-hidden="true"></i> <ui:text key="room.quantity"/> <strong>${quantity}</strong></span>
-                        <span><i class="bi bi-people" aria-hidden="true"></i> <ui:text key="room.guests.total"/> <strong>${guests}</strong></span>
+                        <span><i class="bi bi-door-open" aria-hidden="true"></i> <span>Số phòng</span> <strong>${quantity}</strong></span>
+                        <span><i class="bi bi-people" aria-hidden="true"></i> <span>Tổng số khách</span> <strong>${guests}</strong></span>
                     </p>
                     <p class="stay-dates flex-wrap"><i class="bi bi-calendar3" aria-hidden="true"></i>
                         <ui:stayDateTime date="${checkIn}" arrival="${true}"/>
@@ -41,30 +41,30 @@
                         <ui:stayDateTime date="${checkOut}" arrival="${false}"/>
                     </p>
                     <dl class="mb-0" aria-live="polite">
-                        <div><dt><ui:text key="room.checkout.stay.total"/></dt>
+                        <div><dt><span>Tổng chi phí lưu trú</span></dt>
                             <dd><ui:money amount="${total}"/></dd></div>
-                        <div class="checkout-due-row"><dt><ui:text key="room.checkout.due"/></dt>
+                        <div class="checkout-due-row"><dt><span>Số tiền thanh toán ngay</span></dt>
                             <dd id="checkout-due"><ui:money amount="${initialDue}"/></dd></div>
-                        <div><dt><ui:text key="room.checkout.hotel.balance"/></dt>
+                        <div><dt><span>Còn lại, thanh toán trực tiếp tại khách sạn</span></dt>
                             <dd id="checkout-balance"><ui:money amount="${initialBalance}"/></dd></div>
                     </dl>
                 </div>
             </aside>
             <div class="col-lg-7">
-                <c:if test="${paymentChoiceError}"><p class="alert alert-warning" role="alert"><ui:text key="room.checkout.choice.error"/></p></c:if>
+                <c:if test="${paymentChoiceError}"><p class="alert alert-warning" role="alert"><span>Phương thức hoặc voucher vừa chọn không khả dụng. Vui lòng chọn lại.</span></p></c:if>
                 <c:if test="${not empty paymentError}">
                     <p class="alert alert-warning" role="alert">
                         <c:choose>
-                            <c:when test="${paymentError == 'online-not-configured'}"><ui:text key="room.checkout.qr.config"/></c:when>
-                            <c:when test="${paymentError == 'invalid-discount'}"><ui:text key="room.checkout.choice.error"/></c:when>
-                            <c:otherwise><ui:text key="room.checkout.qr.failed"/></c:otherwise>
+                            <c:when test="${paymentError == 'online-not-configured'}"><span>Thanh toán QR chưa được cấu hình. Vui lòng thử lại sau.</span></c:when>
+                            <c:when test="${paymentError == 'invalid-discount'}"><span>Phương thức hoặc voucher vừa chọn không khả dụng. Vui lòng chọn lại.</span></c:when>
+                            <c:otherwise><span>Chưa mở được trang thanh toán QR. Bạn có thể thử lại với đơn này.</span></c:otherwise>
                         </c:choose>
                     </p>
                 </c:if>
                 <c:if test="${paymentSubmitted}">
                     <div class="alert alert-info" role="status">
-                        <p class="mb-2"><ui:text key="room.checkout.qr.submitted"/></p>
-                        <a href="<c:url value='/history?view=bookings'/>"><ui:text key="room.checkout.history"/></a>
+                        <p class="mb-2"><span>Yêu cầu thanh toán đã được gửi. Xem trạng thái hiện tại trong lịch sử đặt phòng.</span></p>
+                        <a href="<c:url value='/history?view=bookings'/>"><span>Xem lịch sử đặt phòng</span></a>
                     </div>
                 </c:if>
                 <c:if test="${!paymentSubmitted}">
@@ -72,26 +72,26 @@
                     <input type="hidden" name="action" value="confirm">
                     <input type="hidden" name="draft" value="${draftToken}">
                     <input type="hidden" name="csrfToken" value="${checkoutCsrfToken}">
-                    <c:if test="${contactError}"><p class="alert alert-warning" role="alert"><ui:text key="room.booking.contact.error"/></p></c:if>
+                    <c:if test="${contactError}"><p class="alert alert-warning" role="alert"><span>Vui lòng nhập đầy đủ họ tên, số điện thoại hợp lệ, email và quốc gia của người đại diện.</span></p></c:if>
                     <fieldset class="mb-4">
-                        <legend class="h5 stay-form-heading"><ui:text key="room.booking.contact.representative"/></legend>
+                        <legend class="h5 stay-form-heading"><span>Người đại diện</span></legend>
                         <%@ include file="booking-contact-fields.jspf" %>
                     </fieldset>
                     <fieldset class="border-top pt-4">
-                        <legend class="h5 stay-form-heading"><i class="bi bi-credit-card me-2" aria-hidden="true"></i><ui:text key="room.booking.payment.title"/></legend>
+                        <legend class="h5 stay-form-heading"><i class="bi bi-credit-card me-2" aria-hidden="true"></i><span>Thông tin thanh toán</span></legend>
                         <div class="mb-3">
-                            <label for="payment-plan" class="form-label booking-select-label"><ui:text key="room.checkout.method"/></label>
+                            <label for="payment-plan" class="form-label booking-select-label"><span>Phương thức thanh toán</span></label>
                             <select id="payment-plan" name="payment-plan" class="form-select booking-select" required
                                     aria-describedby="${canDeposit ? '' : 'deposit-note'}">
-                                <option value="deposit" ${canDeposit ? '' : 'disabled'}><c:out value="${requestScope.i18n['room.checkout.deposit']}"/></option>
-                                <option value="transfer" ${!canDeposit || selectedPlan == 'transfer' ? 'selected' : ''}><c:out value="${requestScope.i18n['room.checkout.transfer']}"/></option>
+                                <option value="deposit" ${canDeposit ? '' : 'disabled'}>Đặt cọc bằng ví (50%)</option>
+                                <option value="transfer" ${!canDeposit || selectedPlan == 'transfer' ? 'selected' : ''}>Thanh toán bằng ví (100%)</option>
                             </select>
-                            <div id="deposit-note" class="form-text" ${canDeposit ? 'hidden' : ''}><ui:text key="room.checkout.deposit.unavailable"/></div>
+                            <div id="deposit-note" class="form-text" ${canDeposit ? 'hidden' : ''}><span>Số tiền hiện tại không đủ điều kiện chia thành hai lần thanh toán. Bạn có thể thanh toán toàn bộ hoặc đổi voucher.</span></div>
                         </div>
                         <div class="mb-4">
-                            <label for="discount-code" class="form-label booking-select-label"><ui:text key="room.checkout.discount"/></label>
+                            <label for="discount-code" class="form-label booking-select-label"><span>Mã giảm giá</span></label>
                             <select id="discount-code" name="discount-code" class="form-select booking-select">
-                                <option value=""><c:out value="${requestScope.i18n['room.checkout.no.voucher']}"/></option>
+                                <option value="">Không áp dụng voucher</option>
                                 <c:forEach var="voucher" items="${voucherTotals}">
                                     <option value="<c:out value='${voucher.key}'/>" data-total="${voucher.value}"
                                             ${selectedVoucher == voucher.key ? 'selected' : ''}>
@@ -102,11 +102,11 @@
                         </div>
                     </fieldset>
                     <%@ include file="booking-consent.jspf" %>
-                    <button class="btn stay-action w-100" type="submit"><ui:text key="room.booking.payment.confirm"/></button>
+                    <button class="btn stay-action w-100" type="submit"><span>Xác nhận thanh toán</span></button>
                 </form>
                 </c:if>
                 <div class="stay-panel stay-policy p-3 p-md-4 mt-4">
-                    <h2 class="h5"><ui:text key="room.policy.title"/></h2>
+                    <h2 class="h5"><span>Chính sách đặt cọc và hoàn hủy</span></h2>
                     <c:set var="policyCheckIn" value="${checkIn}"/>
                     <c:set var="policyCheckOut" value="${checkOut}"/>
                     <ul class="mb-0">

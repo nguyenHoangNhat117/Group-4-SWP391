@@ -123,7 +123,7 @@ public class EquipmentServlet extends HttpServlet {
                 photo = contentType != null && contentType.startsWith("multipart/form-data")
                         ? readPhoto(request.getPart("photo")) : null;
             } catch (IOException | IllegalArgumentException ex) {
-                submittedEditor(request, response, dao, id, item, "equipment.photo.invalid");
+                submittedEditor(request, response, dao, id, item, "Ảnh không hợp lệ. Hãy chọn ảnh JPEG hoặc PNG dưới 5 MB.");
                 return;
             }
             EquipmentDAO.Result result = item == null ? null : dao.save(item, photo);
@@ -132,7 +132,7 @@ public class EquipmentServlet extends HttpServlet {
             } else if (result == EquipmentDAO.Result.MISSING) {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND);
             } else {
-                submittedEditor(request, response, dao, id, item, result == null ? "equipment.invalid" : errorKey(result));
+                submittedEditor(request, response, dao, id, item, equipmentErrorMessage(result));
             }
         } catch (SQLException ex) {
             throw new ServletException("Could not update equipment catalog", ex);
@@ -210,13 +210,17 @@ public class EquipmentServlet extends HttpServlet {
                 new BigDecimal(priceText), "yes".equals(request.getParameter("active")));
     }
 
-    private static String errorKey(EquipmentDAO.Result result) {
-        switch (result) {
-            case DUPLICATE: return "equipment.duplicate";
-            case RESERVED_STOCK: return "equipment.reservedStock";
-            case INVALID_REFERENCE: return "equipment.invalidReference";
-            default: return "equipment.invalid";
+    private static String equipmentErrorMessage(EquipmentDAO.Result result) {
+        if (result == EquipmentDAO.Result.DUPLICATE) {
+            return "Tên thiết bị này đã tồn tại trong cùng loại và thương hiệu.";
         }
+        if (result == EquipmentDAO.Result.RESERVED_STOCK) {
+            return "Số lượng mới thấp hơn số thiết bị đã được giữ trong các kỳ thuê hiện tại hoặc sắp tới.";
+        }
+        if (result == EquipmentDAO.Result.INVALID_REFERENCE) {
+            return "Loại thiết bị hoặc thương hiệu đã thay đổi. Vui lòng chọn lại.";
+        }
+        return "Vui lòng kiểm tra tên, loại thiết bị, thương hiệu, số lượng và giá thuê nguyên đồng.";
     }
 
     private static int integer(String value) {

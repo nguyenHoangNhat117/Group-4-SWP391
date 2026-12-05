@@ -235,7 +235,7 @@
                                         </td>
 
                                         <td>
-                                            <ui:message text="${t.type}"/>
+                                            <ui:displayLabel value="${t.type}"/>
                                         </td>
 
                                         <td>

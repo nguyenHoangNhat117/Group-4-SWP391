@@ -1,21 +1,22 @@
+<%@ page pageEncoding="UTF-8" %>
 <%@ page import="java.time.format.DateTimeFormatter" %>
 <c:set var="reviewDateFormat" value="${DateTimeFormatter.ofPattern('dd/MM/uuuu HH:mm')}"/>
 <div class="bg-white border rounded-4 shadow-sm ${inRoomPreview ? '' : 'p-4'}" id="review-title">
     <h4 class="fw-bold mb-3">
-        <ui:text key="${inRoomPreview ? 'room.preview.reviews' : 'screen.e7cb00891c5b4234'}"/>
+        <span><c:out value="${inRoomPreview ? 'Đánh Giá Phòng' : 'Đánh giá đã được duyệt'}"/></span>
         <c:if test="${not empty reviews}">
-            <span class="text-muted fw-normal fs-6">(${reviews.size()} <ui:text key="room.details.reviewUnit"/>)</span>
+            <span class="text-muted fw-normal fs-6">(${reviews.size()} <span>đánh giá</span>)</span>
         </c:if>
     </h4>
     <c:choose>
         <c:when test="${empty reviews}">
-            <p class="text-muted mb-0"><ui:text key="screen.f53aac7ea48e404f"/></p>
+            <p class="text-muted mb-0"><span>Phòng này chưa có đánh giá được duyệt.</span></p>
         </c:when>
         <c:otherwise>
             <div class="mb-3 text-warning fw-semibold">
-                <i class="bi bi-star-fill"></i> ${averageStar} <ui:text key="screen.18fa6f5773c7b8cf"/>
+                <i class="bi bi-star-fill"></i> ${averageStar} <span>/ 5 điểm trung bình</span>
             </div>
-            <div style="${inRoomPreview ? '' : 'max-height: 390px; overflow-y: auto;'}" aria-label="${requestScope.i18n['screen.8380c237806a24e2']}">
+            <div style="${inRoomPreview ? '' : 'max-height: 390px; overflow-y: auto;'}" aria-label="Đánh giá của khách về phòng">
                 <c:forEach var="review" items="${reviews}">
                     <div class="review-box mb-2">
                         <div class="d-flex align-items-center gap-2 mb-2">

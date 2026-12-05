@@ -48,6 +48,10 @@ HotelPage/
 
 ## 2. Database
 
+Trước khi triển khai thanh toán online bằng ví, chạy [migration thanh toán ví](HotelPage/src/main/resources/db/wallet_booking_payment.sql) trên database đã có `WalletTopUp`. Luồng giữ lựa chọn cọc 50%/trả 100%, nạp phần thiếu tối thiểu 2.000đ và tự thanh toán booking sau khi xác minh nạp tiền. QR ban đầu hết hạn cùng thời gian giữ phòng 15 phút; tiền được xác minh khi booking hết hạn/hủy chỉ được cộng vào ví.
+
+Kiểm tra tích hợp ví: từ thư mục `HotelPage`, chạy `mvn test-compile package -DskipTests`, rồi `java -cp "target/test-classes;target/classes;target/HotelPage-1.0-SNAPSHOT/WEB-INF/lib/*" dao.WalletBookingPaymentIntegrationCheck` (Windows). Kiểm tra dùng SQL Server theo cấu hình `DBContext`, tạo database `WalletBookingTest_*` riêng và tự xóa sau khi chạy; tài khoản kiểm thử cần quyền tạo/xóa database. Không gọi payOS hay sửa dữ liệu trong database ứng dụng.
+
 ```text
 NewDB.sql
 ```

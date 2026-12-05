@@ -1,4 +1,3 @@
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 
@@ -7,7 +6,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>${requestScope.i18n['screen.bec3590ecb65cee8']}</title>
+        <title>Xóa loại phòng</title>
 
         <link href="${pageContext.request.contextPath}/assets/css/bootstrap.min.css"
               rel="stylesheet">
@@ -30,15 +29,15 @@
                           class="text-center">
 
                         <h2 class="mb-4 text-dark">
-                            <ui:text key="screen.0d213f0f35f58ea3"/>
+                            <span>Xóa loại phòng</span>
                         </h2>
 
                         <p class="fs-5 fw-semibold mb-4">
-                            <ui:text key="screen.2c1a6b28ded633cd"/>
+                            <span>Bạn có muốn xóa</span>
                             <strong>
                                 <c:out value="${roomType.name}"/>
                             </strong>
-                            <ui:text key="screen.91d8e3132e03ddff"/>
+                            <span>có mã</span>
                             <strong>${roomType.id}</strong>?
                         </p>
 
@@ -50,12 +49,12 @@
                         <div class="d-flex justify-content-center gap-3">
                             <button type="submit"
                                     class="btn btn-danger btn-lg px-5 py-2 rounded-3">
-                                <ui:text key="screen.85a39ab345d672ff"/>
+                                <span>Có</span>
                             </button>
 
                             <a href="${pageContext.request.contextPath}/room"
                                class="btn btn-secondary btn-lg px-5 py-2 rounded-3">
-                                <ui:text key="screen.1ea442a134b2a184"/>
+                                <span>Không</span>
                             </a>
                         </div>
                     </form>

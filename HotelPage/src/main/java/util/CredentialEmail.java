@@ -61,7 +61,7 @@ public final class CredentialEmail {
         message.setFrom(new InternetAddress(from));
         message.setRecipient(Message.RecipientType.TO, new InternetAddress(email, true));
         message.setSubject("Luxe Escape — Thông tin đăng nhập của bạn", "UTF-8");
-        message.setText("Luxe Escape Hotel\n\nTên đăng nhập: " + username + "\nMật khẩu ban đầu: " + password + "\nVai trò: " + MessageTranslations.text(role) + "\nĐăng nhập: " + base.replaceAll("/+$", "") + "/login\n\nVui lòng đổi mật khẩu sau khi đăng nhập và giữ kín thông tin đăng nhập.", "UTF-8");
+        message.setText("Luxe Escape Hotel\n\nTên đăng nhập: " + username + "\nMật khẩu ban đầu: " + password + "\nVai trò: " + DisplayLabels.text(role) + "\nĐăng nhập: " + base.replaceAll("/+$", "") + "/login\n\nVui lòng đổi mật khẩu sau khi đăng nhập và giữ kín thông tin đăng nhập.", "UTF-8");
         Transport.send(message);
     }
 }

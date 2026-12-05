@@ -1,15 +1,16 @@
+<%@ page pageEncoding="UTF-8" %>
 <div class="mb-4">
-    <label for="floor-number" class="form-label fs-5 fw-semibold"><ui:text key="room.admin.floor"/></label>
+    <label for="floor-number" class="form-label fs-5 fw-semibold"><span>Tầng</span></label>
     <select id="floor-number" name="floor-number" class="form-select" required>
-        <option value=""><ui:text key="room.admin.floor.choose"/></option>
+        <option value=""><span>Chọn tầng</span></option>
         <c:forEach var="floor" items="${floors}">
             <option value="${floor.number}" data-room-slots="${floor.limit - floor.registered}"
                     ${floor.number == selectedFloor ? 'selected' : ''}>
-                <ui:text key="room.admin.floor"/> ${floor.number} (${floor.registered}/${floor.limit})
+                <span>Tầng</span> ${floor.number} (${floor.registered}/${floor.limit})
             </option>
         </c:forEach>
     </select>
     <c:if test="${editingRoom and empty room.floorNumber}">
-        <p class="form-text"><ui:text key="room.admin.floor.assign"/></p>
+        <p class="form-text"><span>Hãy chọn tầng thực tế của phòng này.</span></p>
     </c:if>
 </div>

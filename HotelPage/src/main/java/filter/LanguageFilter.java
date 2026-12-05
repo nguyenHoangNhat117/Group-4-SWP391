@@ -19,8 +19,6 @@ import java.util.Collections;
 import java.util.Enumeration;
 import java.util.Locale;
 
-import util.LanguageSupport;
-
 @WebFilter(
         filterName = "LanguageFilter",
         urlPatterns = "/*",
@@ -64,7 +62,6 @@ public class LanguageFilter implements Filter {
         res.setCharacterEncoding("UTF-8");
         res.setHeader("Cache-Control", "no-store");
 
-        req.setAttribute("i18n", LanguageSupport.messages());
         Config.set(req, Config.FMT_LOCALE, VIETNAMESE);
         res.setHeader("Content-Language", "vi");
 

@@ -1,4 +1,3 @@
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%-- 
     Document   : report-list-pagination
     Created on : Oct 26, 2026, 9:56:02 PM
@@ -12,17 +11,17 @@
 <c:if test="${empty reportError and totalPages > 1}">
 
     <nav class="report-pagination d-flex justify-content-center flex-wrap w-100 p-0"
-         aria-label="${requestScope.i18n['screen.797d81d2f4c89f38']}">
+         aria-label="Trang báo cáo">
 
         <c:choose>
             <c:when test="${currentPage > 1}">
 
                 <a href="<c:out value='${firstPageUrl}' />">
-                    <ui:text key="screen.a151ceb1711aad52"/>
+                    <span>Đầu</span>
                 </a>
 
                 <a href="<c:out value='${previousPageUrl}' />">
-                    <ui:text key="screen.a57b08a480b822a0"/>
+                    <span>Trước</span>
                 </a>
 
             </c:when>
@@ -30,11 +29,11 @@
             <c:otherwise>
 
                 <span class="disabled" aria-disabled="true">
-                    <ui:text key="screen.a151ceb1711aad52"/>
+                    <span>Đầu</span>
                 </span>
 
                 <span class="disabled" aria-disabled="true">
-                    <ui:text key="screen.a57b08a480b822a0"/>
+                    <span>Trước</span>
                 </span>
 
             </c:otherwise>
@@ -48,11 +47,11 @@
             <c:when test="${currentPage < totalPages}">
 
                 <a href="<c:out value='${nextPageUrl}' />">
-                    <ui:text key="screen.1ff57a29d7c9d11b"/>
+                    <span>Tiếp</span>
                 </a>
 
                 <a href="<c:out value='${lastPageUrl}' />">
-                    <ui:text key="screen.eb970eb0951c6cde"/>
+                    <span>Cuối</span>
                 </a>
 
             </c:when>
@@ -60,11 +59,11 @@
             <c:otherwise>
 
                 <span class="disabled" aria-disabled="true">
-                    <ui:text key="screen.1ff57a29d7c9d11b"/>
+                    <span>Tiếp</span>
                 </span>
 
                 <span class="disabled" aria-disabled="true">
-                    <ui:text key="screen.eb970eb0951c6cde"/>
+                    <span>Cuối</span>
                 </span>
 
             </c:otherwise>

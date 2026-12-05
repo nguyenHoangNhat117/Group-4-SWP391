@@ -69,8 +69,7 @@ public class ChangePasswordServlet extends HttpServlet {
                     10, 15 * 60 * 1000L)) {
                 res.setStatus(429);
                 fail(req, res,
-                        "Too many password change requests. "
-                        + "Please try again after 15 minutes.");
+                        "Bạn yêu cầu đổi mật khẩu quá nhiều lần. Vui lòng thử lại sau 15 phút.");
                 return;
             }
 
@@ -81,20 +80,18 @@ public class ChangePasswordServlet extends HttpServlet {
             if (currentPassword == null
                     || currentPassword.isEmpty()
                     || currentPassword.length() > 128) {
-                fail(req, res, "Enter your current password.");
+                fail(req, res, "Nhập mật khẩu hiện tại.");
                 return;
             }
 
             if (!AuthSupport.validPassword(newPassword)) {
                 fail(req, res,
-                        "New password must contain 8 to 128 characters, "
-                        + "including uppercase, lowercase, a number, "
-                        + "and a special character, without spaces.");
+                        "Mật khẩu mới phải dài từ 8 đến 128 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt, không chứa dấu cách.");
                 return;
             }
 
             if (!newPassword.equals(confirmPassword)) {
-                fail(req, res, "Password confirmation does not match.");
+                fail(req, res, "Mật khẩu xác nhận không khớp.");
                 return;
             }
 
@@ -106,7 +103,7 @@ public class ChangePasswordServlet extends HttpServlet {
                 log("Unable to load account for password change", ex);
                 res.setStatus(503);
                 fail(req, res,
-                        "Account service is temporarily unavailable.");
+                        "Dịch vụ tài khoản tạm thời không khả dụng.");
                 return;
             }
 
@@ -128,15 +125,14 @@ public class ChangePasswordServlet extends HttpServlet {
 
             if (!PasswordUtil.verify(
                     currentPassword, currentUser.getPassword())) {
-                fail(req, res, "Current password is incorrect.");
+                fail(req, res, "Mật khẩu hiện tại không đúng.");
                 return;
             }
 
             if (PasswordUtil.verify(
                     newPassword, currentUser.getPassword())) {
                 fail(req, res,
-                        "New password must be different "
-                        + "from the current password.");
+                        "Mật khẩu mới phải khác mật khẩu hiện tại.");
                 return;
             }
 
@@ -153,8 +149,7 @@ public class ChangePasswordServlet extends HttpServlet {
                 log("Password change database error", ex);
                 res.setStatus(503);
                 fail(req, res,
-                        "Password change is temporarily unavailable. "
-                        + "Please try again later.");
+                        "Chức năng đổi mật khẩu tạm thời không khả dụng. Vui lòng thử lại sau.");
                 return;
             }
 

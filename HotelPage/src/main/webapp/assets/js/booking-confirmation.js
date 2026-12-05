@@ -8,6 +8,13 @@ import {enhanceBookingSelect} from './booking-select.js';
     const deposit = plan.querySelector('[value="deposit"]');
     const button = document.getElementById('confirm-booking');
     const due = document.getElementById('confirmation-due');
+    const wallet = document.getElementById('confirmation-wallet');
+    const walletBalance = wallet ? BigInt(wallet.dataset.balance) : null;
+    const minimumTopUp = wallet ? BigInt(wallet.dataset.minimumTopUp) : null;
+    const walletReady = wallet?.querySelector('[data-wallet-ready]');
+    const walletWarning = wallet?.querySelector('[data-wallet-warning]');
+    const walletShortfall = wallet?.querySelector('[data-wallet-shortfall]');
+    const walletMinimum = wallet?.querySelector('[data-wallet-minimum]');
     const depositRounding = document.getElementById('confirmation-deposit-rounding');
     const gross = BigInt(form.dataset.total.split('.')[0]);
     const total = document.getElementById('confirmation-total');
@@ -69,7 +76,18 @@ import {enhanceBookingSelect} from './booking-select.js';
         discount.textContent = '−' + money.format(gross - net);
         total.textContent = money.format(net);
         const isDeposit = plan.value === 'deposit';
-        due.textContent = money.format(isDeposit ? (net + 1n) / 2n : net);
+        const paymentDue = isDeposit ? (net + 1n) / 2n : net;
+        due.textContent = money.format(paymentDue);
+        if (wallet) {
+            const shortfall = paymentDue - walletBalance;
+            walletReady.hidden = shortfall > 0n;
+            walletWarning.hidden = shortfall <= 0n;
+            walletMinimum.hidden = shortfall >= minimumTopUp;
+            if (shortfall > 0n) {
+                const formatted = money.format(shortfall);
+                if (walletShortfall.textContent !== formatted) walletShortfall.textContent = formatted;
+            }
+        }
         depositRounding.hidden = !isDeposit || net % 2n === 0n;
         button.disabled = updateRentals() || submitting || !consent.checked || form.dataset.conflict === 'true';
     }

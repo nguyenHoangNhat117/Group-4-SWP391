@@ -27,7 +27,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        <title>${requestScope.i18n['screen.d0315fc960e50004']}</title>
+        <title>Đánh giá khách hàng | Luxe Escape</title>
 
         <link rel="stylesheet" href="${ctx}/assets/css/bootstrap.min.css">
         <link rel="stylesheet" href="${ctx}/assets/css/general.css">
@@ -43,9 +43,9 @@
 
         <%@ include file="/WEB-INF/include/header.jsp" %>
 
-        <main class="hotel-reports"><c:if test="${requestScope.reviewManagement}"><div class="management-hero"><div><div class="eyebrow">LUXE ESCAPE</div><h1><ui:text key="screen.47bf4e92fa8a67be"/></h1><p><ui:text key="screen.326be3a3dda19299"/></p></div><a class="btn btn-light" href="${ctx}/"><ui:text key="management.back"/></a></div></c:if>
+        <main class="hotel-reports"><c:if test="${requestScope.reviewManagement}"><div class="management-hero"><div><div class="eyebrow">LUXE ESCAPE</div><h1><span>Quản lý đánh giá</span></h1><p><span>Điểm, nhận xét và trạng thái duyệt đánh giá của khách hàng.</span></p></div><a class="btn btn-light" href="${ctx}/"><span>← Quay lại</span></a></div></c:if>
 
-            <c:if test="${requestScope.reviewManagement}"><form method="get" action="${ctx}/admin/reviews" class="management-filters"><div><label for="rating"><ui:text key="management.rating"/></label><select id="rating" name="rating" class="form-select"><option value="">${requestScope.i18n['management.all']}</option><c:forEach var="i" begin="2" end="10"><option value="${i / 2}" ${param.rating == i / 2 ? 'selected' : ''}>${i / 2} ★</option></c:forEach></select></div><div><label for="roomStatus"><ui:text key="management.roomStatus"/></label><select id="roomStatus" name="roomStatus" class="form-select"><option value="">${requestScope.i18n['management.all']}</option><option value="available" ${param.roomStatus == 'available' ? 'selected' : ''}>${requestScope.i18n['management.available']}</option><option value="maintenance" ${param.roomStatus == 'maintenance' ? 'selected' : ''}>${requestScope.i18n['management.maintenance']}</option><option value="out_of_service" ${param.roomStatus == 'out_of_service' ? 'selected' : ''}>${requestScope.i18n['management.out_of_service']}</option></select></div><div><label for="reviewStatus"><ui:text key="management.reviewStatus"/></label><select id="reviewStatus" name="reviewStatus" class="form-select"><option value="">${requestScope.i18n['management.all']}</option><option value="pending" ${param.reviewStatus == 'pending' ? 'selected' : ''}>${requestScope.i18n['management.pending']}</option><option value="approved" ${param.reviewStatus == 'approved' ? 'selected' : ''}>${requestScope.i18n['management.approved']}</option><option value="rejected" ${param.reviewStatus == 'rejected' ? 'selected' : ''}>${requestScope.i18n['management.rejected']}</option></select></div><button type="submit" class="btn btn-primary"><ui:text key="room.admin.applyFilters"/></button><a class="btn btn-outline-secondary" href="${ctx}/admin/reviews"><ui:text key="room.admin.clearFilters"/></a></form></c:if>
+            <c:if test="${requestScope.reviewManagement}"><form method="get" action="${ctx}/admin/reviews" class="management-filters"><div><label for="rating"><span>Điểm đánh giá</span></label><select id="rating" name="rating" class="form-select"><option value="">Tất cả</option><c:forEach var="i" begin="2" end="10"><option value="${i / 2}" ${param.rating == i / 2 ? 'selected' : ''}>${i / 2} ★</option></c:forEach></select></div><div><label for="roomStatus"><span>Trạng thái phòng</span></label><select id="roomStatus" name="roomStatus" class="form-select"><option value="">Tất cả</option><option value="available" ${param.roomStatus == 'available' ? 'selected' : ''}>Sẵn sàng</option><option value="maintenance" ${param.roomStatus == 'maintenance' ? 'selected' : ''}>Bảo trì</option><option value="out_of_service" ${param.roomStatus == 'out_of_service' ? 'selected' : ''}>Ngừng phục vụ</option></select></div><div><label for="reviewStatus"><span>Trạng thái đánh giá</span></label><select id="reviewStatus" name="reviewStatus" class="form-select"><option value="">Tất cả</option><option value="pending" ${param.reviewStatus == 'pending' ? 'selected' : ''}>Chờ duyệt</option><option value="approved" ${param.reviewStatus == 'approved' ? 'selected' : ''}>Đã duyệt</option><option value="rejected" ${param.reviewStatus == 'rejected' ? 'selected' : ''}>Đã từ chối</option></select></div><button type="submit" class="btn btn-primary"><span>Tìm kiếm</span></button><a class="btn btn-outline-secondary" href="${ctx}/admin/reviews"><span>Xóa bộ lọc</span></a></form></c:if>
 <%-- Review summary for the currently loaded result set. Manager filters/pages apply. --%>
             <c:set var="approvedCount" value="0" />
             <c:set var="pendingCount" value="0" />
@@ -63,13 +63,13 @@
                     <c:when test="${review.reviewStatus == 'rejected'}"><c:set var="rejectedCount" value="${rejectedCount + 1}" /></c:when>
                 </c:choose>
             </c:forEach>
-            <section class="container my-4" aria-label="${requestScope.i18n['screen.d796c3f47a2c5009']}">
-                <h2><ui:text key="screen.d796c3f47a2c5009"/></h2>
+            <section class="container my-4" aria-label="Tổng hợp đánh giá">
+                <h2><span>Tổng hợp đánh giá</span></h2>
                 <div class="row g-3">
-                    <div class="col-md-3"><div class="card p-3"><strong><ui:text key="screen.980777020186b784"/></strong><h3>${fn:length(reviews)}</h3></div></div>
-                    <div class="col-md-3"><div class="card p-3"><strong><ui:text key="screen.87b42e40c2a290e0"/></strong><h3>${approvedCount}</h3></div></div>
-                    <div class="col-md-3"><div class="card p-3"><strong><ui:text key="screen.0bcdff77493ef760"/></strong><h3>${pendingCount} / ${rejectedCount}</h3></div></div>
-                    <div class="col-md-3"><div class="card p-3"><strong><ui:text key="screen.a3ee576b0504de9f"/></strong><h3><c:choose><c:when test="${approvedCount > 0}"><fmt:formatNumber value="${starTotal / approvedCount}" maxFractionDigits="1" minFractionDigits="1"/> / 5</c:when><c:otherwise><ui:text key="screen.e2f79e5b60330bba"/></c:otherwise></c:choose></h3></div></div>
+                    <div class="col-md-3"><div class="card p-3"><strong><span>Tổng số đánh giá</span></strong><h3>${fn:length(reviews)}</h3></div></div>
+                    <div class="col-md-3"><div class="card p-3"><strong><span>Đã duyệt</span></strong><h3>${approvedCount}</h3></div></div>
+                    <div class="col-md-3"><div class="card p-3"><strong><span>Chờ duyệt / Bị từ chối</span></strong><h3>${pendingCount} / ${rejectedCount}</h3></div></div>
+                    <div class="col-md-3"><div class="card p-3"><strong><span>Điểm trung bình đã duyệt</span></strong><h3><c:choose><c:when test="${approvedCount > 0}"><fmt:formatNumber value="${starTotal / approvedCount}" maxFractionDigits="1" minFractionDigits="1"/> / 5</c:when><c:otherwise><span>Không áp dụng</span></c:otherwise></c:choose></h3></div></div>
                         </div>
 
                         <div class="rating-distribution">
@@ -106,29 +106,29 @@
                     </c:forEach>
                 </div>
 
-                <c:if test="${not requestScope.reviewManagement}"><small><ui:text key="screen.4bfc5c616de51c80"/></small></c:if>
+                <c:if test="${not requestScope.reviewManagement}"><small><span>Tổng hợp chỉ tính đánh giá trên trang hiện tại, không phải toàn bộ kết quả lọc.</span></small></c:if>
                 </section>
             <c:choose>
                 <c:when test="${requestScope.reviewManagement}">
                     <%-- Manager report navigation. --%>
                     <c:if test="${not requestScope.reviewManagement}">
-                        <div class="report-tabs" aria-label="${requestScope.i18n['screen.19025f8911e31c54']}">
+                        <div class="report-tabs" aria-label="Menu báo cáo">
 
                             <a href="${ctx}/reports?view=bookings&amp;page-index=1">
-                                <ui:text key="screen.4e5f81ada70c344e"/>
+                                <span>Đặt phòng</span>
                             </a>
 
                             <a href="${ctx}/reports?view=payments&amp;page-index=1">
-                                <ui:text key="screen.632e1c5839411a10"/>
+                                <span>Thanh toán</span>
                             </a>
 
                             <a href="${ctx}/reports?view=reviews"
                                aria-current="page">
-                                <ui:text key="screen.84cb7871b741c32e"/>
+                                <span>Đánh giá</span>
                             </a>
 
                             <a href="${ctx}/reports?view=month">
-                                <ui:text key="screen.c4b7330bd91e0c97"/>
+                                <span>Doanh thu</span>
                             </a>
 
                         </div>
@@ -148,7 +148,7 @@
                     <section class="report-panel">
 
                         <div class="report-panel-heading">
-                            <h2><ui:text key="screen.b4aef2f0b115f5bb"/></h2>
+                            <h2><span>Chưa thể tải dữ liệu đánh giá</span></h2>
                         </div>
 
                         <div class="report-empty" role="alert">
@@ -161,7 +161,7 @@
 
                             <a class="report-button primary"
                                href="<c:out value='${reviewRetryUrl}' />">
-                                <ui:text key="screen.d8b8392e2c542950"/>
+                                <span>Thử lại</span>
                             </a>
 
                         </div>
@@ -178,13 +178,13 @@
 
                             <c:when test="${param.message == 'approved'}">
                                 <div class="report-note" role="status">
-                                    <ui:text key="screen.61346df63f9b47f3"/>
+                                    <span>Đã duyệt đánh giá.</span>
                                 </div>
                             </c:when>
 
                             <c:when test="${param.message == 'rejected'}">
                                 <div class="report-note" role="status">
-                                    <ui:text key="screen.ad3c9f5b35ae0bed"/>
+                                    <span>Đã từ chối đánh giá.</span>
                                 </div>
                             </c:when>
 
@@ -197,13 +197,13 @@
 
                             <c:when test="${param.message == 'update-failed'}">
                                 <div class="report-note" role="alert">
-                                    <ui:text key="screen.d08ffcf9874a378b"/>
+                                    <span>Không thể cập nhật đánh giá.</span>
                                 </div>
                             </c:when>
 
                             <c:when test="${param.message == 'invalid-review'}">
                                 <div class="report-note" role="alert">
-                                    <ui:text key="screen.1ecdd4240beb3569"/>
+                                    <span>Yêu cầu đánh giá không hợp lệ.</span>
                                 </div>
                             </c:when>
 
@@ -215,12 +215,12 @@
                     <section class="report-panel">
 
                         <div class="report-panel-heading">
-                            <h2><ui:text key="screen.ed9ee489ce7cc90d"/></h2>
+                            <h2><span>Danh sách phản hồi khách hàng</span></h2>
 
                             <span class="report-meta">
                                 <c:choose>
-                                    <c:when test="${requestScope.reviewManagement}">${fn:length(reviews)} <ui:text key="screen.5464105120381493"/></c:when>
-                                    <c:otherwise>${totalRecords} <ui:text key="screen.1a5d1077e5a88835"/> ${fn:length(reviews)} <ui:text key="screen.c36ee348ff2d354a"/></c:otherwise>
+                                    <c:when test="${requestScope.reviewManagement}">${fn:length(reviews)} <span>đánh giá</span></c:when>
+                                    <c:otherwise>${totalRecords} <span>đánh giá phù hợp ·</span> ${fn:length(reviews)} <span>trên trang này</span></c:otherwise>
                                 </c:choose>
                             </span>
                         </div>
@@ -235,17 +235,17 @@
 
                                         <thead>
                                             <tr>
-                                                <th scope="col"><ui:text key="screen.aff0766a5290e117"/></th>
-                                                <th scope="col"><ui:text key="screen.948e03e7054b919e"/></th>
-                                                <th scope="col"><ui:text key="screen.fe43f0a1373a3d68"/></th>
-                                                <th scope="col"><ui:text key="screen.bf3763383aaf4306"/></th>
-                                                <th scope="col"><ui:text key="screen.9f29530464f730bd"/></th>
-                                                <th scope="col"><ui:text key="screen.44f5e3fbec57be75"/></th>
-                                                <th scope="col"><ui:text key="screen.1c205cbb90e19abd"/></th>
-                                                <th scope="col"><ui:text key="screen.920e413c7d411b61"/></th>
+                                                <th scope="col"><span>Đánh giá</span></th>
+                                                <th scope="col"><span>Đặt phòng</span></th>
+                                                <th scope="col"><span>Phòng / Lưu trú</span></th>
+                                                <th scope="col"><span>Khách hàng</span></th>
+                                                <th scope="col"><span>Điểm đánh giá</span></th>
+                                                <th scope="col"><span>Nhận xét</span></th>
+                                                <th scope="col"><span>Ngày đánh giá</span></th>
+                                                <th scope="col"><span>Trạng thái</span></th>
 
                                                 <c:if test="${requestScope.reviewManagement}">
-                                                    <th scope="col"><ui:text key="screen.ff8059dc6752afdd"/></th>
+                                                    <th scope="col"><span>Thao tác</span></th>
                                                     </c:if>
                                             </tr>
                                         </thead>
@@ -264,7 +264,7 @@
                                                         <strong>#${r.booking.id}</strong>
 
                                                         <span class="report-muted">
-                                                            <ui:message text="${fn:replace(r.booking.status, '_', ' ')}"/>
+                                                            <ui:displayLabel value="${fn:replace(r.booking.status, '_', ' ')}"/>
                                                         </span>
                                                     </td>
 
@@ -282,7 +282,7 @@
                                                                             <c:choose>
                                                                                 <c:when test="${empty detail.roomNumber}">Chưa xếp phòng</c:when>
                                                                                 <c:otherwise><a href="${ctx}/details?roomNumber=${detail.roomNumber}">
-                                                                                    <ui:text key="screen.6c8c6af24c9b021c"/>${detail.roomNumber}
+                                                                                    <span>Phòng #</span>${detail.roomNumber}
                                                                                     </a></c:otherwise>
                                                                             </c:choose>
                                                                             <c:if test="${not empty detail.roomTypeName}"> · <c:out value="${detail.roomTypeName}"/></c:if>
@@ -301,7 +301,7 @@
 
                                                             <c:otherwise>
                                                                 <span class="report-muted">
-                                                                    <ui:text key="screen.448d8aa4cbfe963c"/>
+                                                                    <span>Chưa có thông tin phòng</span>
                                                                 </span>
                                                             </c:otherwise>
 
@@ -321,7 +321,7 @@
                                                             </c:when>
 
                                                             <c:otherwise>
-                                                                <ui:text key="screen.641d305570b93564"/>${r.booking.customer.customerID}
+                                                                <span>Khách hàng #</span>${r.booking.customer.customerID}
                                                             </c:otherwise>
                                                         </c:choose>
 
@@ -373,7 +373,7 @@
                                                                 <c:if test="${r.reviewStatus == 'pending'}">
 
                                                                     <form action="${ctx}/admin/reviews/moderate"
-                                                                          method="post" data-confirm="${requestScope.i18n['management.moderateConfirm']}">
+                                                                          method="post" data-confirm="Bạn có chắc muốn thực hiện thao tác duyệt đánh giá này?">
                                                                         <input type="hidden"
                                                                                name="csrfToken"
                                                                                value="${sessionScope.reviewModerationCsrfToken}">
@@ -388,7 +388,7 @@
 
                                                                         <button type="submit"
                                                                                 class="report-button approve">
-                                                                            <ui:text key="screen.6007acbe30b2cd98"/>
+                                                                            <span>Duyệt</span>
                                                                         </button>
 
                                                                     </form>
@@ -398,7 +398,7 @@
                                                                 <c:if test="${r.reviewStatus == 'pending'}">
 
                                                                     <form action="${ctx}/admin/reviews/moderate"
-                                                                          method="post" data-confirm="${requestScope.i18n['management.moderateConfirm']}"><input type="hidden" name="csrfToken" value="${sessionScope.reviewModerationCsrfToken}">
+                                                                          method="post" data-confirm="Bạn có chắc muốn thực hiện thao tác duyệt đánh giá này?"><input type="hidden" name="csrfToken" value="${sessionScope.reviewModerationCsrfToken}">
 
                                                                         <input type="hidden"
                                                                                name="reviewID"
@@ -410,7 +410,7 @@
 
                                                                         <button type="submit"
                                                                                 class="report-button reject">
-                                                                            <ui:text key="screen.ab604a360777735f"/>
+                                                                            <span>Từ chối</span>
                                                                         </button>
 
                                                                     </form>
@@ -435,7 +435,7 @@
 
                             <c:otherwise>
                                 <div class="report-empty">
-                                    <ui:text key="screen.b6b9cb7b06b6fef0"/>
+                                    <span>Không tìm thấy đánh giá.</span>
                                 </div>
                             </c:otherwise>
 

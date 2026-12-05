@@ -7,59 +7,59 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title><c:out value="${requestScope.i18n['room.booking.checkout.title']}"/></title>
+        <title>Xác nhận đặt phòng</title>
         <link rel="stylesheet" href="<c:url value='/assets/css/bootstrap.min.css'/>">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
         <link rel="stylesheet" href="<c:url value='/assets/css/general.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/online-booking-select.css?v=4'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/booking-confirmation.css?v=5'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-confirmation.css?v=6'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/equipment.css?v=5'/>">
     </head>
     <body class="body-wrapper">
         <%@ include file="../include/header.jsp" %>
         <main class="confirmation-content">
             <div class="confirmation-shell container">
-                <h1 class="confirmation-title"><ui:text key="room.booking.checkout.title"/></h1>
+                <h1 class="confirmation-title"><span>Xác nhận đặt phòng</span></h1>
                 <c:if test="${not empty selectionConflict}">
                     <div class="alert alert-warning" role="alert">
                         <c:choose>
                             <c:when test="${selectionConflict.reason == 'stock'}">
-                                <c:out value="${selectionConflict.roomName}"/> <ui:text key="room.booking.confirm.stock"/>
-                                <strong>${selectionConflict.available}</strong> <ui:text key="room.selection.roomUnit"/>.
+                                <c:out value="${selectionConflict.roomName}"/> <span>vừa có người giữ chỗ, hiện còn</span>
+                                <strong>${selectionConflict.available}</strong> <span>phòng</span>.
                             </c:when>
-                            <c:when test="${selectionConflict.reason == 'price'}"><ui:text key="room.booking.confirm.priceChanged"/></c:when>
-                            <c:when test="${selectionConflict.reason == 'capacity'}"><ui:text key="room.selection.shortGuests"/></c:when>
-                            <c:when test="${selectionConflict.reason == 'children'}"><ui:text key="room.selection.shortChildren"/></c:when>
-                            <c:otherwise><ui:text key="room.selection.invalid"/></c:otherwise>
+                            <c:when test="${selectionConflict.reason == 'price'}"><span>Giá phòng đã thay đổi. Quay lại chọn phòng để kiểm tra giá mới.</span></c:when>
+                            <c:when test="${selectionConflict.reason == 'capacity'}"><span>Giỏ phòng chưa đủ chỗ cho số người lớn. Hãy chọn thêm phòng hoặc đổi hạng phòng.</span></c:when>
+                            <c:when test="${selectionConflict.reason == 'children'}"><span>Số trẻ em vượt giới hạn của các phòng đã chọn. Hãy chọn thêm phòng hoặc đổi hạng phòng.</span></c:when>
+                            <c:otherwise><span>Vui lòng kiểm tra số phòng và sức chứa.</span></c:otherwise>
                         </c:choose>
-                        <a class="alert-link ms-2" href="<c:url value='/room'/>"><ui:text key="room.booking.confirm.back"/></a>
+                        <a class="alert-link ms-2" href="<c:url value='/room'/>"><span>Quay lại chọn phòng</span></a>
                     </div>
                 </c:if>
                 <c:if test="${confirmationUnavailable}">
-                    <div class="alert alert-warning" role="alert"><ui:text key="room.confirm.unavailable"/></div>
+                    <div class="alert alert-warning" role="alert"><span>Chưa thể xác nhận đặt phòng. Thông tin bạn đã nhập vẫn còn trên trang. Vui lòng thử lại.</span></div>
                 </c:if>
 
-                <dl class="confirmation-stay" aria-label="${requestScope.i18n['room.booking.confirm.stay']}">
+                <dl class="confirmation-stay" aria-label="Thông tin kỳ lưu trú">
                     <div>
-                        <dt><ui:text key="history.bookings.detail.checkIn"/></dt>
+                        <dt><span>Nhận phòng</span></dt>
                         <dd><ui:stayDateTime date="${confirmationDraft.checkIn}" arrival="${true}"/></dd>
                     </div>
                     <div>
-                        <dt><ui:text key="history.bookings.detail.checkOut"/></dt>
+                        <dt><span>Trả phòng</span></dt>
                         <dd><ui:stayDateTime date="${confirmationDraft.checkOut}" arrival="${false}"/></dd>
                     </div>
                     <div>
-                        <dt><ui:text key="history.bookings.detail.nights"/></dt>
-                        <dd>${confirmationDraft.nights} <ui:text key="room.search.party.nights"/></dd>
+                        <dt><span>Số đêm</span></dt>
+                        <dd>${confirmationDraft.nights} <span>đêm</span></dd>
                     </div>
                     <div class="confirmation-stay-guests">
-                        <dt><ui:text key="room.selection.partyTotal"/></dt>
+                        <dt><span>Tổng khách</span></dt>
                         <dd>
-                            <span>${confirmationDraft.adults} <ui:text key="room.selection.adultUnit"/></span>
-                            <span>${confirmationDraft.children} <ui:text key="room.selection.childUnit"/></span>
-                            <span>${confirmationDraft.infants} <ui:text key="room.selection.infantUnit"/></span>
+                            <span>${confirmationDraft.adults} <span>người lớn</span></span>
+                            <span>${confirmationDraft.children} <span>trẻ em</span></span>
+                            <span>${confirmationDraft.infants} <span>bé dưới 2 tuổi</span></span>
                         </dd>
                     </div>
                 </dl>
@@ -74,10 +74,10 @@
                     <div class="confirmation-main">
                         <fieldset class="confirmation-card confirmation-contact" aria-labelledby="confirmation-contact-title">
                             <legend class="confirmation-section-title" id="confirmation-contact-title">
-                                <i class="bi bi-person" aria-hidden="true"></i><ui:text key="room.confirm.contactTitle"/>
+                                <i class="bi bi-person" aria-hidden="true"></i><span>Thông tin người đại diện</span>
                             </legend>
                             <c:if test="${contactError}">
-                                <p class="alert alert-warning" role="alert"><ui:text key="room.booking.contact.error"/></p>
+                                <p class="alert alert-warning" role="alert"><span>Vui lòng nhập đầy đủ họ tên, số điện thoại hợp lệ, email và quốc gia của người đại diện.</span></p>
                             </c:if>
                             <c:set var="showConfirmationRequiredMarks" value="${true}"/>
                             <%@ include file="booking-contact-fields.jspf" %>
@@ -85,16 +85,16 @@
 
                         <section class="confirmation-card" aria-labelledby="confirmation-rooms-title">
                             <h2 class="confirmation-section-title" id="confirmation-rooms-title">
-                                <i class="bi bi-door-open" aria-hidden="true"></i><ui:text key="room.confirm.roomsTitle"/>
+                                <i class="bi bi-door-open" aria-hidden="true"></i><span>Phòng đã chọn</span>
                             </h2>
                             <ul class="confirmation-rooms list-unstyled mb-0" role="list">
                                 <c:forEach var="line" items="${confirmationDraft.rooms}">
                                     <li class="confirmation-room">
                                         <div class="confirmation-room-heading">
                                             <h3><c:out value="${line.name}"/></h3>
-                                            <span>${line.quantity} <ui:text key="room.selection.roomUnit"/></span>
+                                            <span>${line.quantity} <span>phòng</span></span>
                                             <div class="confirmation-room-subtotal">
-                                                <span><ui:text key="room.confirm.lineTotal"/></span>
+                                                <span><span>Thành tiền</span></span>
                                                 <strong><ui:money amount="${line.nightlyTotal * confirmationDraft.nights}"/></strong>
                                             </div>
                                         </div>
@@ -102,29 +102,29 @@
                                             <c:forEach var="party" items="${line.parties}" varStatus="roomIndex">
                                                 <li class="confirmation-party">
                                                     <div>
-                                                        <strong><ui:text key="room.confirm.roomOrdinal"/> ${roomIndex.count}</strong>
-                                                        <p>${party.adults} <ui:text key="room.selection.adultUnit"/> &middot;
-                                                            ${party.children} <ui:text key="room.selection.childUnit"/> &middot;
-                                                            ${party.infants} <ui:text key="room.selection.infantUnit"/></p>
+                                                        <strong><span>Phòng</span> ${roomIndex.count}</strong>
+                                                        <p>${party.adults} <span>người lớn</span> &middot;
+                                                            ${party.children} <span>trẻ em</span> &middot;
+                                                            ${party.infants} <span>bé dưới 2 tuổi</span></p>
                                                         <c:if test="${line.extraChildren(party) > 0}">
-                                                            <p><ui:text key="room.cart.childSurcharge"/> <ui:money amount="${line.surcharge(party)}"/></p>
+                                                            <p><span>Phụ thu suất trẻ em mỗi đêm</span> <ui:money amount="${line.surcharge(party)}"/></p>
                                                         </c:if>
                                                     </div>
                                                     <span class="confirmation-nightly">
-                                                        <strong><ui:money amount="${line.nightly(party)}"/></strong> / <ui:text key="room.search.party.nights"/>
+                                                        <strong><ui:money amount="${line.nightly(party)}"/></strong> / <span>đêm</span>
                                                     </span>
                                                     <c:set var="roomKey" value="${line.typeId}-${roomIndex.index}"/>
                                                     <c:set var="selectedEquipment" value="${confirmationDraft.equipmentByRoom[roomKey]}"/>
                                                     <c:if test="${not empty selectedEquipment}">
                                                         <c:set var="equipmentCount" value="${fn:length(selectedEquipment)}"/>
                                                         <div class="confirmation-room-equipment">
-                                                            <h4><ui:text key="equipment.booking.selected"/></h4>
+                                                            <h4><span>Thiết bị đã chọn</span></h4>
                                                             <ui:roomEquipmentList rentals="${selectedEquipment}" roomKey="${roomKey}" begin="${0}" end="${2}"/>
                                                             <c:if test="${equipmentCount > 3}">
                                                                 <details class="confirmation-equipment-more">
                                                                     <summary class="confirmation-disclosure">
-                                                                        <span class="equipment-more-label"><ui:text key="equipment.booking.showMore"/> (${equipmentCount - 3})</span>
-                                                                        <span class="equipment-less-label"><ui:text key="equipment.booking.showLess"/></span>
+                                                                        <span class="equipment-more-label"><span>Xem thêm</span> (${equipmentCount - 3})</span>
+                                                                        <span class="equipment-less-label"><span>Thu gọn</span></span>
                                                                     </summary>
                                                                     <ui:roomEquipmentList rentals="${selectedEquipment}" roomKey="${roomKey}" begin="${3}" end="${equipmentCount - 1}"/>
                                                                 </details>
@@ -143,58 +143,89 @@
 
                     <section class="confirmation-card confirmation-payment" aria-labelledby="confirmation-payment-title">
                         <h2 class="confirmation-section-title" id="confirmation-payment-title">
-                            <i class="bi bi-credit-card" aria-hidden="true"></i><ui:text key="room.booking.payment.title"/>
+                            <i class="bi bi-credit-card" aria-hidden="true"></i><span>Thông tin thanh toán</span>
                         </h2>
                         <div class="confirmation-payment-fields">
                             <div>
-                                <label class="form-label booking-select-label" for="payment-plan"><ui:text key="room.checkout.method"/></label>
+                                <label class="form-label booking-select-label" for="payment-plan"><span>Phương thức thanh toán</span></label>
                                 <select id="payment-plan" name="payment-plan" class="form-select booking-select"
                                         aria-invalid="${paymentChoiceError eq true}" required>
-                                    <option value="deposit" ${canDeposit ? '' : 'disabled'} ${selectedPlan == 'deposit' ? 'selected' : ''}><ui:text key="room.checkout.deposit"/></option>
-                                    <option value="transfer" ${selectedPlan == 'transfer' ? 'selected' : ''}><ui:text key="room.checkout.transfer"/></option>
+                                    <option value="deposit" ${canDeposit ? '' : 'disabled'} ${selectedPlan == 'deposit' ? 'selected' : ''}><span>Đặt cọc bằng ví (50%)</span></option>
+                                    <option value="transfer" ${selectedPlan == 'transfer' ? 'selected' : ''}><span>Thanh toán bằng ví (100%)</span></option>
                                 </select>
-                                <c:if test="${paymentChoiceError}"><p class="confirmation-field-note text-danger" role="alert"><ui:text key="room.checkout.choice.error"/></p></c:if>
+                                <c:if test="${paymentChoiceError}"><p class="confirmation-field-note text-danger" role="alert"><span>Phương thức hoặc voucher vừa chọn không khả dụng. Vui lòng chọn lại.</span></p></c:if>
                             </div>
                             <div>
-                                <label class="form-label booking-select-label" for="discount-code"><ui:text key="room.checkout.discount"/></label>
+                                <label class="form-label booking-select-label" for="discount-code"><span>Mã giảm giá</span></label>
                                 <select id="discount-code" name="discount-code" class="form-select booking-select" aria-invalid="${voucherError eq true}">
-                                    <option value=""><ui:text key="room.checkout.no.voucher"/></option>
+                                    <option value=""><span>Không áp dụng voucher</span></option>
                                     <c:forEach var="voucher" items="${voucherTotals}">
                                         <option value="<c:out value='${voucher.key}'/>" data-total="${voucher.value}"
                                                 ${selectedVoucher == voucher.key ? 'selected' : ''}>
-                                            <c:out value="${voucher.key}"/> &middot; <ui:text key="room.confirm.voucher.subtract"/>
+                                            <c:out value="${voucher.key}"/> &middot; <span>Trừ</span>
                                             <ui:money amount="${confirmationDraft.total - voucher.value}"/>
                                         </option>
                                     </c:forEach>
                                 </select>
-                                <c:if test="${empty voucherTotals}"><p class="confirmation-field-note"><ui:text key="room.confirm.voucher.empty"/></p></c:if>
-                                <c:if test="${voucherError}"><p class="confirmation-field-note text-danger" role="alert"><ui:text key="room.confirm.voucher.changed"/></p></c:if>
+                                <c:if test="${empty voucherTotals}"><p class="confirmation-field-note"><span>Hiện không có mã giảm giá phù hợp với đơn này.</span></p></c:if>
+                                <c:if test="${voucherError}"><p class="confirmation-field-note text-danger" role="alert"><span>Mã giảm giá đã hết lượt hoặc thay đổi. Vui lòng kiểm tra lại số tiền và chọn mã khác.</span></p></c:if>
                             </div>
                         </div>
                         <dl class="confirmation-totals">
-                            <div><dt><ui:text key="history.bookings.detail.roomTotal"/></dt><dd><ui:money amount="${confirmationDraft.roomTotal}"/></dd></div>
+                            <div><dt><span>Tiền phòng</span></dt><dd><ui:money amount="${confirmationDraft.roomTotal}"/></dd></div>
                             <c:if test="${not empty confirmationDraft.equipmentByRoom}">
-                                <div><dt><ui:text key="equipment.booking.total"/></dt><dd><ui:money amount="${confirmationDraft.equipmentTotal}"/></dd></div>
+                                <div><dt><span>Tiền thuê thiết bị</span></dt><dd><ui:money amount="${confirmationDraft.equipmentTotal}"/></dd></div>
                             </c:if>
                             <div id="confirmation-discount-row" class="confirmation-discount" ${discountAmount == 0 ? 'hidden' : ''}>
-                                <dt><ui:text key="room.confirm.voucher.amount"/> <span id="confirmation-voucher-code"><c:out value="${selectedVoucher}"/></span></dt>
+                                <dt><span>Giảm giá</span> <span id="confirmation-voucher-code"><c:out value="${selectedVoucher}"/></span></dt>
                                 <dd id="confirmation-discount">&minus;<ui:money amount="${discountAmount}"/></dd>
                             </div>
                             <div class="confirmation-total">
-                                <dt><ui:text key="room.confirm.orderTotal"/></dt>
+                                <dt><span>Tổng tiền đơn</span></dt>
                                 <dd id="confirmation-total" aria-live="polite"><ui:money amount="${payableTotal}"/></dd>
                             </div>
                             <div class="confirmation-due">
-                                <dt><ui:text key="room.checkout.due"/></dt>
+                                <dt><span>Số tiền thanh toán ngay</span></dt>
                                 <dd id="confirmation-due" aria-live="polite"><ui:money amount="${paymentDue}"/></dd>
                             </div>
                         </dl>
                         <p id="confirmation-deposit-rounding" class="confirmation-field-note"
                            ${selectedPlan == 'deposit' and payableTotal % 2 != 0 ? '' : 'hidden'}>
-                            <ui:text key="room.checkout.deposit.rounding"/>
+                            <span>Tiền cọc được làm tròn lên đến 1 đồng. Phần còn lại bằng tổng tiền đơn trừ số tiền đã cọc.</span>
                         </p>
+                        <c:choose>
+                            <c:when test="${not empty confirmationWalletBalance}">
+                                <div id="confirmation-wallet" class="confirmation-wallet"
+                                     data-balance="${confirmationWalletBalance}" data-minimum-top-up="${confirmationMinimumTopUp}">
+                                    <dl class="confirmation-wallet-balance">
+                                        <dt><span>Số dư ví hiện tại</span></dt>
+                                        <dd><ui:money amount="${confirmationWalletBalance}"/></dd>
+                                    </dl>
+                                    <div role="status" aria-atomic="true">
+                                        <p class="confirmation-wallet-ready" data-wallet-ready ${confirmationWalletShortfall > 0 ? 'hidden' : ''}>
+                                            <i class="bi bi-check-circle" aria-hidden="true"></i>
+                                            <span>Số dư đủ để thanh toán.</span>
+                                        </p>
+                                        <div class="confirmation-wallet-warning" data-wallet-warning ${confirmationWalletShortfall == 0 ? 'hidden' : ''}>
+                                            <p><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                                <span>Số tiền còn thiếu</span>
+                                                <strong data-wallet-shortfall><ui:money amount="${confirmationWalletShortfall}"/></strong>
+                                            </p>
+                                            <p data-wallet-minimum ${confirmationWalletShortfall lt confirmationMinimumTopUp ? '' : 'hidden'}>
+                                                <span>Số tiền cần nạp tối thiểu</span>
+                                                <strong><ui:money amount="${confirmationMinimumTopUp}"/></strong>
+                                            </p>
+                                            <p><span>Mã QR sẽ hiển thị sau khi bạn xác nhận.</span></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </c:when>
+                            <c:otherwise>
+                                <p class="confirmation-field-note"><span>Chưa xem được số dư ví. Hệ thống sẽ kiểm tra lại khi bạn xác nhận.</span></p>
+                            </c:otherwise>
+                        </c:choose>
                         <details class="confirmation-policy">
-                            <summary class="confirmation-disclosure"><ui:text key="room.booking.consent.terms"/></summary>
+                            <summary class="confirmation-disclosure"><span>Điều khoản đặt phòng &amp; Chính sách hủy phòng</span></summary>
                             <c:set var="policyCheckIn" value="${confirmationDraft.checkIn}"/>
                             <c:set var="policyCheckOut" value="${confirmationDraft.checkOut}"/>
                             <ul>
@@ -205,10 +236,10 @@
                             <%@ include file="booking-consent.jspf" %>
                         </div>
                         <button class="btn confirmation-submit w-100" id="confirm-booking" type="submit" ${not empty selectionConflict ? 'disabled' : ''}>
-                            <ui:text key="room.confirm.pay"/><i class="bi bi-arrow-right" aria-hidden="true"></i>
+                            <span>Xác nhận &amp; Thanh toán</span><i class="bi bi-arrow-right" aria-hidden="true"></i>
                         </button>
                         <button class="btn confirmation-back" type="submit" name="back-to-rooms" value="yes" formnovalidate>
-                            <i class="bi bi-arrow-left" aria-hidden="true"></i><ui:text key="room.booking.confirm.back"/>
+                            <i class="bi bi-arrow-left" aria-hidden="true"></i><span>Quay lại chọn phòng</span>
                         </button>
                     </section>
                 </form>
@@ -216,6 +247,6 @@
         </main>
         <%@ include file="../include/footer.jsp" %>
         <script src="<c:url value='/assets/js/bootstrap.bundle.min.js'/>"></script>
-        <script type="module" src="<c:url value='/assets/js/booking-confirmation.js?v=9'/>"></script>
+        <script type="module" src="<c:url value='/assets/js/booking-confirmation.js?v=10'/>"></script>
     </body>
 </html>

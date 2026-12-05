@@ -167,20 +167,24 @@ public class RoomTypeServlet extends HttpServlet {
         String name = values.get("name");
         String description = values.get("description");
         if (name.isEmpty() || name.length() > 50 || description.isEmpty() || description.length() > 500) {
-            showError(request, response, existing, values, "room.type.fields.invalid");
+            showError(request, response, existing, values, "Nhập tên hạng phòng tối đa 50 ký tự và mô tả tối đa 500 ký tự.");
             return;
         }
 
         RoomType type;
         try {
             BigDecimal price = new BigDecimal(values.get("pricePerNight"));
+            if (price.signum() <= 0) {
+                showError(request, response, existing, values, "Giá mỗi đêm phải lớn hơn 0đ.");
+                return;
+            }
             int beds = Integer.parseInt(values.get("beds"));
             int adults = Integer.parseInt(values.get("capacity"));
             int children = Integer.parseInt(values.get("maxChildren"));
             int infants = Integer.parseInt(values.get("maxInfants"));
             int total = Integer.parseInt(values.get("maxTotalGuests"));
             BigDecimal surcharge = new BigDecimal(values.get("childSurchargePerNight"));
-            if (price.signum() < 0 || price.stripTrailingZeros().scale() > 0
+            if (price.stripTrailingZeros().scale() > 0
                     || surcharge.signum() < 0 || surcharge.stripTrailingZeros().scale() > 0
                     || price.add(surcharge.multiply(BigDecimal.valueOf(children))).compareTo(MAX_NIGHTLY_PRICE) > 0
                     || beds < 1 || adults < 1 || children < 0 || infants < 0
@@ -195,7 +199,7 @@ public class RoomTypeServlet extends HttpServlet {
             type.setMaxTotalGuests(total);
             type.setChildSurchargePerNight(surcharge);
         } catch (NumberFormatException ex) {
-            showError(request, response, existing, values, "room.type.numbers.invalid");
+            showError(request, response, existing, values, "Kiểm tra giá, số giường và sức chứa. Tổng sức chứa từ 2 tuổi phải nằm trong khoảng từ số suất chính đến số suất chính cộng số suất bổ sung.");
             return;
         }
 
@@ -203,7 +207,7 @@ public class RoomTypeServlet extends HttpServlet {
         try {
             image = request.getPart("img");
         } catch (IllegalStateException ex) {
-            showError(request, response, existing, values, "room.type.image.size");
+            showError(request, response, existing, values, "Hãy chọn ảnh không quá 10 MB.");
             return;
         }
         if (existing == null && (image == null || image.getSize() == 0)) {
@@ -212,13 +216,18 @@ public class RoomTypeServlet extends HttpServlet {
         }
         if (image != null && image.getSize() > 0 && (image.getSubmittedFileName() == null
                 || RoomTypeImageServlet.imageContentType(image.getSubmittedFileName()) == null)) {
-            showError(request, response, existing, values, "room.type.image.type");
+            showError(request, response, existing, values, "Hãy chọn ảnh JPG hoặc PNG.");
             return;
         }
 
         SaveResult result;
         try {
             result = saveWithImage(dao, type, image);
+        } catch (RoomTypeDAO.CapacityConflict ex) {
+            response.setStatus(HttpServletResponse.SC_CONFLICT);
+            request.setAttribute("capacityBookingIds", ex.getBookingIds());
+            showError(request, response, existing, values, "Không thể giảm sức chứa vì các đơn bên dưới còn hiệu lực và có thể vượt giới hạn mới. Hãy kiểm tra, bố trí phòng phù hợp hoặc xử lý với khách trước khi lưu lại.");
+            return;
         } catch (IOException | SQLException ex) {
             LOGGER.log(Level.SEVERE, "Could not save room type", ex);
             result = SaveResult.FAILED;
@@ -231,7 +240,7 @@ public class RoomTypeServlet extends HttpServlet {
                 showError(request, response, existing, values, "screen.9dda0b654299ce61");
                 return;
             default:
-                showError(request, response, existing, values, "room.type.save.failed");
+                showError(request, response, existing, values, "Không thể lưu loại phòng. Hãy kiểm tra thông tin rồi thử lại.");
         }
     }
 

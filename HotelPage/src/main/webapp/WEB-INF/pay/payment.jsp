@@ -137,7 +137,7 @@
 
                     <strong>Trạng thái:</strong>
 
-                    <ui:message text="${booking.status}"/>
+                    <ui:displayLabel value="${booking.status}"/>
 
                 </p>
 

@@ -1,4 +1,3 @@
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@page import="util.AuthSupport"%>
 <%-- 
     Document   : enter_otp
@@ -29,7 +28,7 @@
         <meta name="viewport"
               content="width=device-width, initial-scale=1.0">
 
-        <title>${requestScope.i18n['screen.23edc073bb72c0d2']}</title>
+        <title>Xác minh OTP | Luxe Escape</title>
 
         <link href="<%= contextPath%>/assets/css/bootstrap.min.css"
               rel="stylesheet">
@@ -50,23 +49,23 @@
 
         <main class="form-signin wrapper show">
             <div class="form-box">
-                <h1 class="text-center"><ui:text key="screen.9aa6fb054220c5b7"/></h1>
+                <h1 class="text-center"><span>Xác minh OTP</span></h1>
 
                 <% if (error != null) {%>
                 <div class="alert alert-danger mt-3" role="alert">
-                    <ui:message text="<%= error %>"/>
+                    <c:out value="<%= error %>"/>
                 </div>
                 <% } %>
 
                 <% if (message != null) {%>
                 <div class="alert alert-success mt-3" role="status">
-                    <ui:message text="<%= message %>"/>
+                    <c:out value="<%= message %>"/>
                 </div>
                 <% } %>
 
                 <% if (otpAvailable) {%>
                 <p class="mt-3" style="color: white;">
-                    <ui:text key="screen.047b45c910874492"/>
+                    <span>Nhập mã 6 chữ số trong email. Số lần thử còn lại:</span>
                     <strong><%= AuthSupport.html(remaining)%></strong>.
                 </p>
 
@@ -88,17 +87,17 @@
                                autocomplete="one-time-code"
                                placeholder=" "
                                required>
-                        <label for="otp"><ui:text key="screen.6c0e6acd35694622"/></label>
+                        <label for="otp"><span>Mã OTP</span></label>
                     </div>
 
                     <button class="btn" type="submit">
-                        <ui:text key="screen.eea2745e2867a677"/>
+                        <span>Xác minh</span>
                     </button>
                 </form>
 
                 <% } else { %>
                 <p class="mt-3" style="color: white;">
-                    <ui:text key="screen.df5cc6f9df892087"/>
+                    <span>Mã này không còn hiệu lực. Vui lòng yêu cầu mã mới.</span>
                 </p>
                 <% }%>
 
@@ -116,24 +115,24 @@
                            value="<%= AuthSupport.html(recoveryEmail)%>">
 
                     <button class="btn" type="submit">
-                        <ui:text key="screen.6747ac5ba6564a3e"/>
+                        <span>Gửi lại OTP</span>
                     </button>
                 </form>
 
                 <div class="login-register mt-3">
                     <a href="<%= contextPath%>/forgot-password">
-                        <ui:text key="screen.687da8b89baf2c10"/>
+                        <span>Dùng email khác</span>
                     </a>
                     <br>
                     <a href="<%= contextPath%>/login">
-                        <ui:text key="screen.3e3806ff17302cba"/>
+                        <span>Quay lại đăng nhập</span>
                     </a>
                 </div>
             </div>
         </main>
 
         <footer>
-            <ui:text key="screen.e054863fe5b390e5"/>
+            <span>© 2026 Đại học FPT SE2001 Nhóm 4. Bảo lưu mọi quyền.</span>
         </footer>
     </body>
 </html>

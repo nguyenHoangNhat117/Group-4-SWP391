@@ -1,3 +1,6 @@
+<%@ page pageEncoding="UTF-8" %>
+<input type="hidden" name="csrfToken" value="${walletCsrf}">
+<input type="hidden" name="wallet-paid" value="${paidAmount}">
 <c:if test="${firstPayment}">
     <div class="mb-4">
         <label for="payment-percent" class="form-label fw-semibold">Tỷ lệ thanh toán ban đầu</label>
@@ -25,7 +28,7 @@
     <select id="payment-method" name="payment-method" class="form-select form-select-lg" required>
         <option value="">-- Chọn phương thức thanh toán --</option>
         <option value="cash" ${param['payment-method'] == 'cash' ? 'selected' : ''}>Tiền mặt</option>
-        <option value="bank_transfer" ${param['payment-method'] == 'bank_transfer' ? 'selected' : ''}>Chuyển khoản (payOS)</option>
+        <option value="bank_transfer" ${param['payment-method'] == 'bank_transfer' ? 'selected' : ''}>Ví (nạp qua QR nếu thiếu tiền)</option>
     </select>
 </div>
 

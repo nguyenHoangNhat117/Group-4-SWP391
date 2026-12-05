@@ -100,7 +100,7 @@
         return lastCheckout && end.format('YYYY-MM-DD') <= lastCheckout;
     }
 
-    const months = details && window.matchMedia('(max-width: 575px)').matches ? 1 : 2;
+    const months = window.matchMedia('(max-width: 575px)').matches ? 1 : 2;
     const picker = new Litepicker({
         element: input,
         singleMode: false,
@@ -118,9 +118,6 @@
                     form.elements.checkIn.value = start.format('YYYY-MM-DD');
                     form.elements.checkOut.value = end.format('YYYY-MM-DD');
                     input.dispatchEvent(new Event('change', {bubbles: true}));
-                }
-                if (input.hasAttribute('data-submit-on-select') && start.format('YYYY-MM-DD') < end.format('YYYY-MM-DD')) {
-                    form.requestSubmit();
                 }
             });
             calendar.on('render:day', (day, date) => {

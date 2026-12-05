@@ -1,4 +1,3 @@
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 
@@ -7,7 +6,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>${requestScope.i18n['screen.28dd027503c97963']}</title>
+        <title>Cập nhật phòng</title>
         <link rel="stylesheet" href="<c:url value='/assets/css/bootstrap.min.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/general.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
@@ -23,19 +22,19 @@
             <main class="room-edit">
                 <c:url var="roomListUrl" value="/room"/>
                 <a class="room-edit-back" href="${roomListUrl}">
-                    <span aria-hidden="true">&larr;</span> <ui:text key="room.admin.title"/>
+                    <span aria-hidden="true">&larr;</span> <span>Quản lý phòng</span>
                 </a>
 
                 <header class="room-edit-heading">
                     <div class="room-edit-heading-copy">
-                        <h1><ui:text key="screen.9181744d5adbd775"/></h1>
+                        <h1><span>Cập nhật phòng</span></h1>
                         <p class="room-edit-summary">
                             <strong>#${room.roomNumber}</strong>
                             <span><c:out value="${room.roomType.name}"/></span>
                             <span>
                                 <c:choose>
-                                    <c:when test="${empty room.floorNumber}"><ui:text key="room.admin.floor.unassigned"/></c:when>
-                                    <c:otherwise><ui:text key="room.admin.floor"/> ${room.floorNumber}</c:otherwise>
+                                    <c:when test="${empty room.floorNumber}"><span>Chưa gán tầng</span></c:when>
+                                    <c:otherwise><span>Tầng</span> ${room.floorNumber}</c:otherwise>
                                 </c:choose>
                             </span>
                         </p>
@@ -48,39 +47,39 @@
 
                 <c:choose>
                     <c:when test="${not empty updateError}">
-                        <c:set var="alertKey" value="${'room.admin.edit.error.'.concat(updateError)}"/>
+                        <c:set var="alertText" value="${updateError}"/>
                     </c:when>
                     <c:when test="${param.error == 'legacy-booking'}">
-                        <c:set var="alertKey" value="room.admin.legacyBooking"/>
+                        <c:set var="alertText" value="${'Không thể chuyển loại vì một đơn đặt phòng cũ dùng phòng này để xác định loại phòng.'}"/>
                     </c:when>
                     <c:when test="${param.error == 'active-booking'}">
-                        <c:set var="alertKey" value="room.update.activeBooking"/>
+                        <c:set var="alertText" value="${'Không thể thay đổi phòng vì sẽ ảnh hưởng đến đơn đặt phòng đang hiệu lực.'}"/>
                     </c:when>
                     <c:when test="${param.error == 'missing-params'}">
-                        <c:set var="alertKey" value="screen.9eca9b88d5fc8dff"/>
+                        <c:set var="alertText" value="${'Biểu mẫu thiếu dữ liệu. Vui lòng thử lại.'}"/>
                     </c:when>
                     <c:when test="${param.error == 'room-not-exist'}">
-                        <c:set var="alertKey" value="screen.3fdba5bec2f36527"/>
+                        <c:set var="alertText" value="${'Phòng đã chọn không tồn tại. Vui lòng thử lại.'}"/>
                     </c:when>
                     <c:when test="${param.error == 'number-format'}">
-                        <c:set var="alertKey" value="screen.c3aca855791617f8"/>
+                        <c:set var="alertText" value="${'Số phòng không hợp lệ. Vui lòng thử lại.'}"/>
                     </c:when>
                     <c:when test="${param.error == 'invalid-status'}">
-                        <c:set var="alertKey" value="screen.3e84be96fde86c7f"/>
+                        <c:set var="alertText" value="${'Trạng thái phòng không hợp lệ. Vui lòng thử lại.'}"/>
                     </c:when>
                     <c:when test="${param.error == 'invalid-room-type'}">
-                        <c:set var="alertKey" value="screen.cb5b07a14e46aec9"/>
+                        <c:set var="alertText" value="${'Loại phòng không hợp lệ. Vui lòng thử lại.'}"/>
                     </c:when>
                     <c:when test="${param.error == 'update-failed'}">
-                        <c:set var="alertKey" value="screen.7a6796bf186f2fdc"/>
+                        <c:set var="alertText" value="${'Không thể cập nhật phòng. Vui lòng thử lại.'}"/>
                     </c:when>
                 </c:choose>
-                <c:if test="${not empty alertKey}">
+                <c:if test="${not empty alertText}">
                     <div class="alert alert-danger" role="alert">
-                        <ui:text key="${alertKey}"/>
-                        <c:if test="${alertKey == 'room.update.activeBooking' and not empty param.stayFrom and not empty param.stayTo}">
+                        <span><c:out value="${alertText}"/></span>
+                        <c:if test="${empty updateError and param.error == 'active-booking' and not empty param.stayFrom and not empty param.stayTo}">
                             <span class="d-block">
-                                <ui:text key="room.inventory.affectedStay"/>
+                                <span>Kỳ lưu trú bị ảnh hưởng</span>
                                 <c:out value="${param.stayFrom}"/> &rarr; <c:out value="${param.stayTo}"/>
                             </span>
                         </c:if>
@@ -99,11 +98,11 @@
 
                     <div class="room-edit-grid">
                         <section class="room-edit-section room-edit-details" aria-labelledby="room-edit-details-title">
-                            <h2 id="room-edit-details-title"><ui:text key="room.admin.edit.details"/></h2>
+                            <h2 id="room-edit-details-title"><span>Thông tin phòng</span></h2>
 
                             <div class="room-edit-fields">
                                 <div>
-                                    <label for="room-type" class="form-label"><ui:text key="screen.82dea9a01c0033ec"/></label>
+                                    <label for="room-type" class="form-label"><span>Loại phòng</span></label>
                                     <select id="room-type" name="room-type-id" class="form-select booking-select"
                                             data-room-admin-select required>
                                         <c:forEach var="roomType" items="${roomTypes}">
@@ -118,17 +117,17 @@
                                 <%@include file="room-number-select.jspf" %>
 
                                 <div>
-                                    <label for="status" class="form-label"><ui:text key="screen.920e413c7d411b61"/></label>
+                                    <label for="status" class="form-label"><span>Trạng thái</span></label>
                                     <select id="status" name="status" class="form-select booking-select"
                                             data-room-admin-select required>
                                         <option value="available" ${editStatus == 'available' ? 'selected' : ''}>
-                                            <ui:text key="room.admin.operationalAvailable"/>
+                                            <span>Đang hoạt động</span>
                                         </option>
                                         <option value="maintenance" ${editStatus == 'maintenance' ? 'selected' : ''}>
-                                            <ui:text key="screen.17ccfa5b681e3e7b"/>
+                                            <span>Đang bảo trì</span>
                                         </option>
                                         <option value="out_of_service" ${editStatus == 'out_of_service' ? 'selected' : ''}>
-                                            <ui:text key="screen.3cd4b662003a9db7"/>
+                                            <span>Ngừng phục vụ</span>
                                         </option>
                                     </select>
                                 </div>
@@ -138,8 +137,8 @@
                     </div>
 
                     <div class="room-edit-actions">
-                        <a class="btn room-edit-cancel" href="${roomListUrl}"><ui:text key="common.cancel"/></a>
-                        <button type="submit" class="btn room-edit-save"><ui:text key="room.admin.edit.save"/></button>
+                        <a class="btn room-edit-cancel" href="${roomListUrl}"><span>Hủy</span></a>
+                        <button type="submit" class="btn room-edit-save"><span>Lưu thay đổi</span></button>
                     </div>
                 </form>
             </main>

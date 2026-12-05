@@ -381,11 +381,12 @@ public class PaymentDAO extends DBContext {
         BigDecimal total;
         String status;
         try (PreparedStatement ps = conn.prepareStatement("SELECT TotalPrice, Status FROM Booking WITH (UPDLOCK,HOLDLOCK) WHERE BookingID=? AND CustomerID=? AND CreatedByUserID IS NULL "
-                + "AND (OnlineDepositPolicy=0 OR (Status='pending' AND "
+                + "AND (OnlineDepositPolicy=0 OR (Status='confirmed' AND ?='e_wallet') OR (Status='pending' AND "
                 + "((HoldExpiresAt IS NOT NULL AND HoldExpiresAt>SYSUTCDATETIME()) OR "
                 + "(HoldExpiresAt IS NULL AND DATEADD(MINUTE,30,BookingDate)>SYSDATETIME()))))")) {
             ps.setInt(1, bookingId);
             ps.setInt(2, customerId);
+            ps.setString(3, method);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
                     throw new SQLException("Invalid booking");
@@ -445,10 +446,10 @@ public class PaymentDAO extends DBContext {
         BigDecimal amount;
         if (first) {
             if (paymentPercent == null || (paymentPercent != 10 && paymentPercent != 20
-                    && paymentPercent != 100 && !(paymentPercent == 50 && "bank_transfer".equals(method)))) {
+                    && paymentPercent != 100 && paymentPercent != 50)) {
                 throw new SQLException("Invalid payment percentage");
             }
-            if (paymentPercent == 50 && "bank_transfer".equals(method)
+            if (paymentPercent == 50
                     && !util.OnlineStayPolicy.canDeposit(discounted)) {
                 throw new SQLException("The 50% deposit must be a whole VND amount");
             }
@@ -466,7 +467,7 @@ public class PaymentDAO extends DBContext {
         // The range is disjoint from legacy INT IDs and safe in JSON clients.
         String code = "bank_transfer".equals(method)
                 ? PAYOS_CODE_PREFIX + ThreadLocalRandom.current().nextLong(PAYOS_ORDER_MIN, PAYOS_ORDER_LIMIT)
-                : "HP-" + UUID.randomUUID().toString().replace("-", "").toUpperCase();
+                : "WALLET-" + UUID.randomUUID().toString().replace("-", "").toUpperCase();
         String sql = "INSERT INTO Payment(BookingID,PaymentDate,Amount,PaymentMethod,PaymentStatus,TransactionCode,DiscountID,DiscountAmount) VALUES(?,NULL,?,?,'pending',?,?,?)";
         long id;
         try (PreparedStatement ps = conn.prepareStatement(sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
@@ -496,6 +497,14 @@ public class PaymentDAO extends DBContext {
                 if (ps.executeUpdate() != 1) {
                     throw new VoucherUnavailableException();
                 }
+            }
+        }
+        if ("e_wallet".equals(method)) {
+            try (PreparedStatement ps = conn.prepareStatement("UPDATE p SET WalletExpiresAt=CASE WHEN b.Status='pending' "
+                    + "AND b.HoldExpiresAt IS NOT NULL THEN b.HoldExpiresAt ELSE DATEADD(MINUTE,15,SYSUTCDATETIME()) END "
+                    + "FROM Payment p JOIN Booking b ON b.BookingID=p.BookingID WHERE p.PaymentID=?")) {
+                ps.setLong(1, id);
+                ps.executeUpdate();
             }
         }
         return id;

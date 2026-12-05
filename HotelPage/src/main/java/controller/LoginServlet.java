@@ -41,14 +41,13 @@ public class LoginServlet extends HttpServlet {
         if ("reset".equals(req.getParameter("success"))) {
             req.setAttribute(
                     "message",
-                    "Password reset successful. Please sign in.");
+                    "Đã đặt lại mật khẩu. Vui lòng đăng nhập.");
         }
 
         if ("account-status".equals(req.getParameter("error"))) {
             req.setAttribute(
                     "error",
-                    "Your session expired or your account changed. "
-                    + "Please sign in again.");
+                    "Phiên đăng nhập đã hết hạn hoặc tài khoản đã thay đổi. Vui lòng đăng nhập lại.");
         }
 
         // Chỉ khôi phục username đã nhớ, không khôi phục mật khẩu.
@@ -130,7 +129,7 @@ public class LoginServlet extends HttpServlet {
                 15 * 60 * 1000L)) {
             res.setStatus(429);
             fail(req, res,
-                    "Too many login requests. Please try again later.");
+                    "Bạn đăng nhập quá nhiều lần. Vui lòng thử lại sau.");
             return;
         }
 
@@ -141,7 +140,7 @@ public class LoginServlet extends HttpServlet {
                 || password.isEmpty()
                 || password.length() > 128) {
             fail(req, res,
-                    "Enter a valid username or email and password.");
+                    "Nhập tên đăng nhập hoặc email và mật khẩu hợp lệ.");
             return;
         }
 
@@ -153,23 +152,20 @@ public class LoginServlet extends HttpServlet {
                     result.getStatus())) {
                 res.setStatus(429);
                 fail(req, res,
-                        "Too many failed login attempts. "
-                        + "Login is temporarily blocked. "
-                        + "Please try again after the 15-minute block.");
+                        "Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.");
                 return;
             }
 
             if (UserDAO.LOGIN_ERROR.equals(result.getStatus())) {
                 res.setStatus(503);
                 fail(req, res,
-                        "Login is temporarily unavailable. "
-                        + "Please try again later.");
+                        "Chức năng đăng nhập tạm thời không khả dụng. Vui lòng thử lại sau.");
                 return;
             }
 
             // Dùng chung thông báo cho tài khoản sai/khóa/ngừng hoạt động.
             fail(req, res,
-                    "Invalid credentials or account unavailable.");
+                    "Thông tin đăng nhập không đúng hoặc tài khoản không khả dụng.");
             return;
         }
 
@@ -185,14 +181,14 @@ public class LoginServlet extends HttpServlet {
                 log("Customer profile lookup failed", ex);
                 res.setStatus(503);
                 fail(req, res,
-                        "Customer profile is temporarily unavailable.");
+                        "Hồ sơ khách hàng tạm thời không khả dụng.");
                 return;
             }
 
             if (customer == null) {
                 res.setStatus(503);
                 fail(req, res,
-                        "Customer profile could not be loaded.");
+                        "Không thể tải hồ sơ khách hàng.");
                 return;
             }
         }
@@ -312,8 +308,7 @@ public class LoginServlet extends HttpServlet {
                     log("Unable to validate existing login", ex);
                     res.setStatus(503);
                     fail(req, res,
-                            "Login is temporarily unavailable. "
-                            + "Please try again later.");
+                            "Chức năng đăng nhập tạm thời không khả dụng. Vui lòng thử lại sau.");
                     return true;
                 }
 
@@ -339,8 +334,7 @@ public class LoginServlet extends HttpServlet {
 
                     req.setAttribute(
                             "error",
-                            "Your session expired or your account changed. "
-                            + "Please sign in again.");
+                            "Phiên đăng nhập đã hết hạn hoặc tài khoản đã thay đổi. Vui lòng đăng nhập lại.");
                     return false;
                 }
 

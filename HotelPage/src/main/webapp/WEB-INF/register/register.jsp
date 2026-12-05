@@ -1,4 +1,3 @@
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@page import="util.AuthSupport"%>
 <%@page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%-- Updated by Nguyen Hoang Nhat --%>
@@ -27,7 +26,7 @@
         <meta name="viewport"
               content="width=device-width, initial-scale=1.0">
 
-        <title>${requestScope.i18n['screen.569a24b2de3553fb']}</title>
+        <title>Đăng ký | Luxe Escape</title>
 
         <link href="<%= contextPath%>/assets/css/bootstrap.min.css"
               rel="stylesheet">
@@ -64,11 +63,11 @@
             </span>
 
             <nav class="navigation">
-                <a href="<%= contextPath%>/#rooms"><ui:text key="screen.bd32f6cedb5fb7ae"/></a>
+                <a href="<%= contextPath%>/#rooms"><span>Phòng</span></a>
                 <a href="<%= contextPath%>/#restaurant-leap">
-                    <ui:text key="screen.1212ea9e20949ffc"/>
+                    <span>Nhà hàng</span>
                 </a>
-                <a href="<%= contextPath%>/booking"><ui:text key="screen.948e03e7054b919e"/></a>
+                <a href="<%= contextPath%>/booking"><span>Đặt phòng</span></a>
             </nav>
         </header>
 
@@ -76,16 +75,16 @@
             <div class="form-box">
 
                 <% if (success != null) {%>
-                <h1 class="text-center"><ui:text key="screen.9966be402136ee5e"/></h1>
+                <h1 class="text-center"><span>Đã tạo tài khoản</span></h1>
 
                 <div class="alert alert-success mt-3 auth-message"
                      role="status">
-                    <ui:message text="<%= success %>"/>
+                    <c:out value="<%= success %>"/>
                 </div>
 
                 <a class="btn btn-primary"
                    href="<%= contextPath%>/login">
-                    <ui:text key="screen.bfd402b2f6f38125"/>
+                    <span>Đăng nhập</span>
                 </a>
 
                 <% } else {%>
@@ -98,12 +97,12 @@
                            name="csrfToken"
                            value="<%= AuthSupport.token(session)%>">
 
-                    <h1 class="text-center"><ui:text key="screen.bb7234ec12451361"/></h1>
+                    <h1 class="text-center"><span>Đăng ký</span></h1>
 
                     <% if (error != null) {%>
                     <div class="alert alert-danger mt-3 auth-message"
                          role="alert">
-                        <ui:message text="<%= error %>"/>
+                        <c:out value="<%= error %>"/>
                     </div>
                     <% }%>
 
@@ -117,7 +116,7 @@
                                autocomplete="username"
                                placeholder=" "
                                required>
-                        <label for="username"><ui:text key="screen.e3b89e9d33f88e52"/></label>
+                        <label for="username"><span>Tên đăng nhập</span></label>
                     </div>
 
                     <div class="input-box">
@@ -129,7 +128,7 @@
                                autocomplete="family-name"
                                placeholder=" "
                                required>
-                        <label for="lastName"><ui:text key="screen.7b4888049459f04a"/></label>
+                        <label for="lastName"><span>Họ</span></label>
                     </div>
 
                     <div class="input-box">
@@ -141,7 +140,7 @@
                                autocomplete="given-name"
                                placeholder=" "
                                required>
-                        <label for="firstName"><ui:text key="screen.702ef921ed1d89bf"/></label>
+                        <label for="firstName"><span>Tên</span></label>
                     </div>
 
                     <div class="input-box">
@@ -153,7 +152,7 @@
                                autocomplete="email"
                                placeholder=" "
                                required>
-                        <label for="email"><ui:text key="screen.969ccbd3cf6300ec"/></label>
+                        <label for="email"><span>Email</span></label>
                     </div>
 
                     <div class="input-box">
@@ -166,10 +165,10 @@
                                pattern="[0-9]{10,11}"
                                inputmode="numeric"
                                autocomplete="tel"
-                               title="${requestScope.i18n['screen.44a29b20510265e4']}"
+                               title="Nhập 10 hoặc 11 chữ số."
                                placeholder=" "
                                required>
-                        <label for="phone"><ui:text key="screen.306f1bb20677a622"/></label>
+                        <label for="phone"><span>Số điện thoại</span></label>
                     </div>
 
                     <%-- Password fields remain empty after errors. --%>
@@ -182,7 +181,7 @@
                                autocomplete="new-password"
                                placeholder=" "
                                required>
-                        <label for="password"><ui:text key="screen.e7cf3ef4f17c3999"/></label>
+                        <label for="password"><span>Mật khẩu</span></label>
                     </div>
 
                     <div class="input-box">
@@ -195,19 +194,19 @@
                                placeholder=" "
                                required>
                         <label for="confirmPassword">
-                            <ui:text key="screen.5ac265f396a2c586"/>
+                            <span>Xác nhận mật khẩu</span>
                         </label>
                     </div>
 
                     <button class="btn btn-primary" type="submit">
-                        <ui:text key="screen.bb7234ec12451361"/>
+                        <span>Đăng ký</span>
                     </button>
 
                     <div class="mt-3 login-register">
                         <span>
-                            <ui:text key="screen.e77fea936d3e0118"/>
+                            <span>Bạn đã có tài khoản?</span>
                             <a href="<%= contextPath%>/login">
-                                <ui:text key="screen.bfd402b2f6f38125"/>
+                                <span>Đăng nhập</span>
                             </a>
                         </span>
                     </div>
@@ -217,7 +216,7 @@
         </main>
 
         <footer>
-            <ui:text key="screen.e054863fe5b390e5"/>
+            <span>© 2026 Đại học FPT SE2001 Nhóm 4. Bảo lưu mọi quyền.</span>
         </footer>
 
         <script src="<%= contextPath%>/assets/js/bootstrap.bundle.min.js">

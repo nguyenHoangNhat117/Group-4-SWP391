@@ -1,4 +1,3 @@
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@page import="util.AuthSupport"%>
 <%-- 
     Document   : reset_password
@@ -20,7 +19,7 @@
         <meta name="viewport"
               content="width=device-width, initial-scale=1.0">
 
-        <title>${requestScope.i18n['screen.2611d4632dce2a7a']}</title>
+        <title>Đặt lại mật khẩu | Luxe Escape</title>
 
         <link href="<%= contextPath%>/assets/css/bootstrap.min.css"
               rel="stylesheet">
@@ -51,12 +50,12 @@
                            name="csrfToken"
                            value="<%= AuthSupport.token(session)%>">
 
-                    <h1 class="text-center"><ui:text key="screen.4e70f1fd24babdea"/></h1>
+                    <h1 class="text-center"><span>Đặt lại mật khẩu</span></h1>
 
                     <% if (error != null) {%>
                     <div class="alert alert-danger mt-3 auth-message"
                          role="alert">
-                        <ui:message text="<%= error %>"/>
+                        <c:out value="<%= error %>"/>
                     </div>
                     <% }%>
 
@@ -70,7 +69,7 @@
                                autocomplete="new-password"
                                placeholder=" "
                                required>
-                        <label for="password"><ui:text key="screen.3dd9df4441fb348f"/></label>
+                        <label for="password"><span>Mật khẩu mới</span></label>
                     </div>
 
                     <div class="input-box">
@@ -83,17 +82,17 @@
                                placeholder=" "
                                required>
                         <label for="confirmPassword">
-                            <ui:text key="screen.5ac265f396a2c586"/>
+                            <span>Xác nhận mật khẩu</span>
                         </label>
                     </div>
 
                     <button class="btn" type="submit">
-                        <ui:text key="screen.e0edfeb3a71a1002"/>
+                        <span>Đặt lại mật khẩu</span>
                     </button>
 
                     <div class="login-register mt-3">
                         <a href="<%= contextPath%>/login">
-                            <ui:text key="screen.3e3806ff17302cba"/>
+                            <span>Quay lại đăng nhập</span>
                         </a>
                     </div>
                 </form>
@@ -101,7 +100,7 @@
         </main>
 
         <footer>
-            <ui:text key="screen.e054863fe5b390e5"/>
+            <span>© 2026 Đại học FPT SE2001 Nhóm 4. Bảo lưu mọi quyền.</span>
         </footer>
     </body>
 </html>

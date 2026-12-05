@@ -57,7 +57,7 @@ public class ResetPasswordServlet extends HttpServlet {
         } catch (IllegalStateException e) {
             res.sendError(
                     403,
-                    "Session expired. Verify a new OTP."
+                    "Phiên đã hết hạn. Vui lòng xác minh OTP mới."
             );
         }
     }
@@ -91,7 +91,7 @@ public class ResetPasswordServlet extends HttpServlet {
 
                     res.sendError(
                             403,
-                            "Verify a new OTP before resetting your password."
+                            "Vui lòng xác minh OTP mới trước khi đặt lại mật khẩu."
                     );
                     return;
                 }
@@ -103,14 +103,12 @@ public class ResetPasswordServlet extends HttpServlet {
 
                 if (!AuthSupport.validPassword(password)) {
                     fail(req, res,
-                            "Password must contain 8 to 128 characters, "
-                            + "including uppercase, lowercase, a number, "
-                            + "and a special character, without spaces.");
+                            "Mật khẩu phải dài từ 8 đến 128 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt, không chứa dấu cách.");
                     return;
                 }
 
                 if (!password.equals(confirmPassword)) {
-                    fail(req, res, "Passwords do not match.");
+                    fail(req, res, "Mật khẩu xác nhận không khớp.");
                     return;
                 }
 
@@ -123,7 +121,7 @@ public class ResetPasswordServlet extends HttpServlet {
                     if (!state.canReset(System.currentTimeMillis())) {
                         res.sendError(
                                 403,
-                                "Reset permission expired. Request a new OTP."
+                                "Quyền đặt lại mật khẩu đã hết hạn. Vui lòng yêu cầu OTP mới."
                         );
                         return;
                     }
@@ -147,8 +145,7 @@ public class ResetPasswordServlet extends HttpServlet {
                 if (changed != 1) {
                     req.setAttribute(
                             "error",
-                            "Password was not changed. "
-                            + "Request a new OTP and try again."
+                            "Chưa đổi được mật khẩu. Vui lòng yêu cầu OTP mới và thử lại."
                     );
 
                     req.getRequestDispatcher(
@@ -165,7 +162,7 @@ public class ResetPasswordServlet extends HttpServlet {
         } catch (IllegalStateException e) {
             res.sendError(
                     403,
-                    "Session expired. Start password recovery again."
+                    "Phiên đã hết hạn. Vui lòng thực hiện lại việc khôi phục mật khẩu."
             );
             return;
         }

@@ -25,6 +25,7 @@ import java.util.Objects;
             "/checkout",
             "/booking-confirmation",
             "/payment",
+            "/wallet/booking-payment",
             "/review",
             "/profile",
             "/avatar",
@@ -366,6 +367,7 @@ public class AuthenticationFilter implements Filter {
                 || "/booking-confirmation".equals(path)
                 || "/checkout".equals(path)
                 || "/payment".equals(path)
+                || "/wallet/booking-payment".equals(path)
                 || "/review".equals(path)
                 || "/profile".equals(path)
                 || "/avatar".equals(path)

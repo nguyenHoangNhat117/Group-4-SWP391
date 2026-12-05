@@ -378,13 +378,11 @@ public class BookingDAO extends DBContext {
                         }
                     }
                 }
-                if (voucherCode != null) {
-                    try {
-                        PaymentDAO.createPendingOnlinePayment(conn, bookingId, customerId,
-                                "bank_transfer", voucherCode, percent, payable);
-                    } catch (PaymentDAO.VoucherUnavailableException ex) {
-                        throw new SelectionConflict("voucher", null, 0);
-                    }
+                try {
+                    PaymentDAO.createPendingOnlinePayment(conn, bookingId, customerId,
+                            "e_wallet", voucherCode, percent, payable);
+                } catch (PaymentDAO.VoucherUnavailableException ex) {
+                    throw new SelectionConflict("voucher", null, 0);
                 }
                 conn.commit();
                 return bookingId;
@@ -854,6 +852,22 @@ public class BookingDAO extends DBContext {
      * 7. PAGINATED CUSTOMER BOOKING HISTORY
      * =========================================================
      */
+    public int findCustomerBookingPage(int customerId, int bookingId, int pageSize) {
+        String sql = "SELECT Position FROM (SELECT BookingID, ROW_NUMBER() OVER "
+                + "(ORDER BY BookingDate DESC, BookingID DESC) AS Position "
+                + "FROM Booking WHERE CustomerID = ?) AS Bookings WHERE BookingID = ?";
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, customerId);
+            ps.setInt(2, bookingId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? (rs.getInt("Position") - 1) / pageSize + 1 : 1;
+            }
+        } catch (SQLException ex) {
+            Logger.getLogger(BookingDAO.class.getName()).log(Level.WARNING, "Could not locate booking in history", ex);
+            return 1;
+        }
+    }
+
     public List<Booking> getBookingsByCustomerID(
             int customerId,
             int page,
