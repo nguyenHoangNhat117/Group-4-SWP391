@@ -1,5 +1,6 @@
 <%@page import="util.AuthSupport"%>
 <%@page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@taglib prefix="c" uri="jakarta.tags.core"%>
 <%-- Updated by Nguyen Hoang Nhat --%>
 <%
     String contextPath = request.getContextPath();
