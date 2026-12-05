@@ -1,6 +1,7 @@
+<%@ page pageEncoding="UTF-8" %>
 <div class="row g-3">
     <div class="col-12">
-        <label for="contact-name" class="form-label"><ui:text key="room.contact.name"/>
+        <label for="contact-name" class="form-label"><span>Họ và tên</span>
             <c:if test="${showConfirmationRequiredMarks}"><span class="text-danger fw-semibold" aria-hidden="true">*</span></c:if>
         </label>
         <input class="form-control" id="contact-name" name="contact-name" type="text" autocomplete="name"
@@ -8,7 +9,7 @@
                value="<c:out value="${contactFields['contact-name']}"/>">
     </div>
     <div class="col-6">
-        <label for="contact-phone" class="form-label"><ui:text key="room.contact.phone"/>
+        <label for="contact-phone" class="form-label"><span>Số điện thoại</span>
             <c:if test="${showConfirmationRequiredMarks}"><span class="text-danger fw-semibold" aria-hidden="true">*</span></c:if>
         </label>
         <input class="form-control" id="contact-phone" name="contact-phone" type="tel" autocomplete="tel"
@@ -16,7 +17,7 @@
                value="<c:out value="${contactFields['contact-phone']}"/>">
     </div>
     <div class="col-6">
-        <label for="contact-email" class="form-label"><ui:text key="room.contact.email"/></label>
+        <label for="contact-email" class="form-label"><span>Email</span></label>
         <input class="form-control" id="contact-email" name="contact-email" type="email" autocomplete="email"
                maxlength="254" required ${contactReadOnly ? 'readonly' : ''}
                value="<c:out value="${contactFields['contact-email']}"/>">

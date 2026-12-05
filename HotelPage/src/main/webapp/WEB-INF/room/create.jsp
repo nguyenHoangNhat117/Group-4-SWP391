@@ -1,4 +1,3 @@
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 
@@ -7,7 +6,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>${requestScope.i18n['screen.3f855ba1babcbd8a']}</title>
+        <title>Tạo phòng</title>
         <link rel="stylesheet" href="<c:url value='/assets/css/bootstrap.min.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/general.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
@@ -24,15 +23,15 @@
             <main class="room-edit room-create">
                 <c:url var="roomListUrl" value="/room"/>
                 <a class="room-edit-back" href="${roomListUrl}">
-                    <span aria-hidden="true">&larr;</span> <ui:text key="room.admin.title"/>
+                    <span aria-hidden="true">&larr;</span> <span>Quản lý phòng</span>
                 </a>
 
                 <header class="room-edit-heading">
                     <div class="room-edit-heading-copy">
-                        <h1><ui:text key="screen.4494068281a6d314"/></h1>
+                        <h1><span>Tạo phòng</span></h1>
                         <p class="room-edit-summary">
-                            <span><ui:text key="room.admin.capacity.registered"/> <strong>${registeredRoomCount} / ${roomLimit}</strong></span>
-                            <span><ui:text key="room.admin.capacity.remaining"/> <strong>${remainingRoomSlots}</strong></span>
+                            <span><span>Phòng đã khai báo</span> <strong>${registeredRoomCount} / ${roomLimit}</strong></span>
+                            <span><span>Còn có thể thêm</span> <strong>${remainingRoomSlots}</strong></span>
                         </p>
                     </div>
                     <img class="room-edit-picture" src="<c:url value='/assets/img/roomType/premium-ocean-view.jpeg'/>"
@@ -40,10 +39,10 @@
                 </header>
 
                 <c:if test="${not empty createError}">
-                    <p class="alert alert-danger" role="alert"><ui:text key="${'room.admin.edit.error.'.concat(createError)}"/></p>
+                    <p class="alert alert-danger" role="alert"><span><c:out value="${createError}"/></span></p>
                 </c:if>
                 <c:if test="${remainingRoomSlots eq 0}">
-                    <p class="alert alert-warning" role="status"><ui:text key="room.admin.capacity.full"/></p>
+                    <p class="alert alert-warning" role="status"><span>Khách sạn đã khai báo đủ số phòng theo giới hạn cài đặt.</span></p>
                 </c:if>
 
                 <form id="create-rooms-form" data-at-capacity="${remainingRoomSlots eq 0}"
@@ -52,11 +51,11 @@
 
                     <div class="room-create-grid">
                         <section class="room-edit-section" aria-labelledby="room-create-details-title">
-                            <h2 id="room-create-details-title"><ui:text key="room.admin.edit.details"/></h2>
+                            <h2 id="room-create-details-title"><span>Thông tin phòng</span></h2>
 
                             <div class="room-edit-fields room-create-fields">
                                 <div>
-                                    <label for="room-type" class="form-label"><ui:text key="screen.82dea9a01c0033ec"/></label>
+                                    <label for="room-type" class="form-label"><span>Loại phòng</span></label>
                                     <select id="room-type" name="room-type-id" class="form-select booking-select"
                                             data-room-admin-select required>
                                         <c:forEach var="category" items="${roomTypes}">
@@ -72,17 +71,17 @@
                                 <%@include file="room-number-select.jspf" %>
 
                                 <div>
-                                    <label for="status" class="form-label"><ui:text key="screen.920e413c7d411b61"/></label>
+                                    <label for="status" class="form-label"><span>Trạng thái</span></label>
                                     <select id="status" name="status" class="form-select booking-select"
                                             data-room-admin-select required>
                                         <option value="available" ${param.status == 'available' ? 'selected' : ''}>
-                                            <ui:text key="room.admin.operationalAvailable"/>
+                                            <span>Đang hoạt động</span>
                                         </option>
                                         <option value="maintenance" ${param.status == 'maintenance' ? 'selected' : ''}>
-                                            <ui:text key="screen.17ccfa5b681e3e7b"/>
+                                            <span>Đang bảo trì</span>
                                         </option>
                                         <option value="out_of_service" ${param.status == 'out_of_service' ? 'selected' : ''}>
-                                            <ui:text key="screen.3cd4b662003a9db7"/>
+                                            <span>Ngừng phục vụ</span>
                                         </option>
                                     </select>
                                 </div>
@@ -90,12 +89,12 @@
                         </section>
 
                         <aside class="room-edit-section" aria-labelledby="room-create-capacity-title">
-                            <h2 id="room-create-capacity-title"><ui:text key="room.admin.floor.overview"/></h2>
+                            <h2 id="room-create-capacity-title"><span>Sức chứa theo tầng</span></h2>
                             <ul class="room-create-capacity">
                                 <c:forEach var="floor" items="${floors}">
                                     <li class="${floor.registered ge floor.limit ? 'is-full' : ''}">
                                         <div class="room-create-floor">
-                                            <strong><ui:text key="room.admin.floor"/> ${floor.number}</strong>
+                                            <strong><span>Tầng</span> ${floor.number}</strong>
                                         </div>
                                         <span class="room-create-floor-count"><strong>${floor.registered}</strong> / ${floor.limit}</span>
                                         <meter min="0" max="${floor.limit}" value="${floor.registered}" aria-hidden="true"></meter>
@@ -106,11 +105,11 @@
                     </div>
 
                     <div class="room-edit-actions">
-                        <a class="btn room-edit-cancel" href="${roomListUrl}"><ui:text key="common.cancel"/></a>
+                        <a class="btn room-edit-cancel" href="${roomListUrl}"><span>Hủy</span></a>
                         <button id="create-rooms-submit" type="submit" class="btn room-edit-save"
                                 ${remainingRoomSlots eq 0 ? 'disabled' : ''}>
-                            <span id="create-rooms-submit-label"><ui:text key="screen.4759498ac2a719c6"/></span>
-                            <span id="create-rooms-pending-label" hidden><ui:text key="room.admin.creating"/></span>
+                            <span id="create-rooms-submit-label"><span>Tạo mới</span></span>
+                            <span id="create-rooms-pending-label" hidden><span>Đang thêm phòng…</span></span>
                         </button>
                     </div>
                 </form>

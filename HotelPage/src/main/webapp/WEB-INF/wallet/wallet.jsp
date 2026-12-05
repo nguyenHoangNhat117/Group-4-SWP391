@@ -1,4 +1,3 @@
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <%@ page contentType="text/html; charset=UTF-8"
          pageEncoding="UTF-8" %>
@@ -13,7 +12,7 @@
               content="width=device-width, initial-scale=1">
 
         <title>
-            ${requestScope.i18n['screen.97e8a79942bca1da']}
+            Ví của tôi | Luxe Escape
         </title>
 
         <link rel="stylesheet"
@@ -38,12 +37,12 @@
 
         <main class="wallet-wrap">
             <div class="wallet-eyebrow">
-                <ui:text key="screen.281a98aef303211d"/>
+                <span>Luxe Escape / Tài khoản</span>
             </div>
 
 
             <h1 class="wallet-heading">
-                <ui:text key="screen.46d8ad210d354832"/>
+                <span>Ví của tôi</span>
             </h1>
             <section class="wallet-balance">
 
@@ -82,7 +81,7 @@
 
             <section class="wallet-panel" id="transactions">
                 <div class="wallet-panel-head">
-                    <h2><ui:text key="screen.de7c340f640fdc51"/></h2>
+                    <h2><span>Lịch sử giao dịch</span></h2>
                     <p class="text-muted mb-0">Theo dõi các giao dịch trong ví của bạn</p>
                 </div>
 

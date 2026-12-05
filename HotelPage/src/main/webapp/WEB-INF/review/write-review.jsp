@@ -1,4 +1,3 @@
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@taglib prefix="c" uri="jakarta.tags.core"%>
 <!DOCTYPE html>
@@ -6,7 +5,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>${requestScope.i18n['screen.95627b899e25e113']}</title>
+        <title>Viết đánh giá</title>
         <link href="${pageContext.request.contextPath}/assets/css/bootstrap.min.css" rel="stylesheet">
         <link href="${pageContext.request.contextPath}/assets/css/general.css" rel="stylesheet">
         <link href="${pageContext.request.contextPath}/assets/css/luxe-modern.css" rel="stylesheet">
@@ -83,15 +82,15 @@
     <body>
         <%@include file="/WEB-INF/include/header.jsp" %>
         <main class="container py-5 review-page">
-            <a href="${pageContext.request.contextPath}/history" class="text-decoration-none"><ui:text key="screen.75365a2c3de4d111"/></a>
+            <a href="${pageContext.request.contextPath}/history" class="text-decoration-none"><span>← Về lịch sử đặt phòng</span></a>
             <div class="review-card mt-4">
                 <div class="card-body p-4 p-md-5">
-                    <h1 class="review-title mb-3"><c:choose><c:when test="${not empty existingReview}"><ui:text key="screen.113fcf1cbe6996d1"/></c:when><c:otherwise><ui:text key="screen.95627b899e25e113"/></c:otherwise></c:choose></h1>
-                    <p class="text-muted mb-4"><ui:text key="screen.8e9d3e1467f7cc3f"/><c:out value="${bookingId}"/> <ui:text key="screen.fc22788d41d69b67"/><c:out value="${roomNumber}"/></p>
+                    <h1 class="review-title mb-3"><c:choose><c:when test="${not empty existingReview}"><span>Đánh giá của bạn</span></c:when><c:otherwise><span>Viết đánh giá</span></c:otherwise></c:choose></h1>
+                    <p class="text-muted mb-4"><span>Đặt phòng #</span><c:out value="${bookingId}"/> <span>· Phòng #</span><c:out value="${roomNumber}"/></p>
                     <c:choose>
                         <c:when test="${not empty existingReview}">
-                            <p><strong><ui:text key="screen.59cbcbca704be347"/></strong> <c:out value="${existingReview.star}"/> / 5 ★</p>
-                            <p><strong><ui:text key="screen.c266ec8162232fcf"/></strong></p>
+                            <p><strong><span>Điểm đánh giá:</span></strong> <c:out value="${existingReview.star}"/> / 5 ★</p>
+                            <p><strong><span>Nhận xét:</span></strong></p>
                             <div class="review-content mb-3">
                                 <c:out value="${existingReview.comment}"
                                        default="No written feedback"/>
@@ -113,14 +112,14 @@
                                     </c:otherwise>
                                 </c:choose>
                             </p>
-                            <a href="${pageContext.request.contextPath}/history" class="btn btn-outline-secondary"><ui:text key="screen.4f23f3773dbd070a"/></a>
+                            <a href="${pageContext.request.contextPath}/history" class="btn btn-outline-secondary"><span>Về lịch sử đặt phòng</span></a>
                         </c:when>
                         <c:otherwise>
                             <form action="${pageContext.request.contextPath}/review" method="post">
                                 <input type="hidden" name="booking-id" value="<c:out value='${bookingId}'/>">
                                 <input type="hidden" name="room-number" value="<c:out value='${roomNumber}'/>">
                                 <div class="mb-4">
-                                    <label for="star" class="form-label fw-semibold"><ui:text key="screen.e02bce4b378f5766"/></label>
+                                    <label for="star" class="form-label fw-semibold"><span>Điểm đánh giá của bạn</span></label>
                                     <select name="star" class="form-select" required>
                                         <option value="5.0">5.0</option>
                                         <option value="4.5">4.5</option>
@@ -134,13 +133,13 @@
                                     </select>
                                 </div>
                                 <div class="mb-4">
-                                    <label for="comment" class="form-label fw-semibold"><ui:text key="screen.61f84f05c17b6984"/></label>
-                                    <textarea id="comment" name="comment" maxlength="1000" rows="5" class="form-control" placeholder="${requestScope.i18n['screen.1645e3a7c9399884']}" required></textarea>
+                                    <label for="comment" class="form-label fw-semibold"><span>Nhận xét của bạn</span></label>
+                                    <textarea id="comment" name="comment" maxlength="1000" rows="5" class="form-control" placeholder="Chia sẻ trải nghiệm lưu trú của bạn…" required></textarea>
                                 </div>
-                                <button type="submit" class="btn btn-primary"><ui:text key="screen.f6cc12201a362b06"/></button>
-                                <a href="${pageContext.request.contextPath}/history" class="btn btn-outline-secondary ms-2"><ui:text key="screen.19766ed6ccb2f4a3"/></a>
+                                <button type="submit" class="btn btn-primary"><span>Gửi đánh giá</span></button>
+                                <a href="${pageContext.request.contextPath}/history" class="btn btn-outline-secondary ms-2"><span>Hủy</span></a>
                             </form>
-                            <p class="small text-muted mt-3 mb-0"><ui:text key="screen.a3f8a83bbcc76b56"/></p>
+                            <p class="small text-muted mt-3 mb-0"><span>Đánh giá sẽ hiển thị công khai sau khi quản trị viên duyệt.</span></p>
                         </c:otherwise>
                     </c:choose>
                 </div>

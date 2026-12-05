@@ -1,4 +1,3 @@
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
@@ -15,7 +14,7 @@
     <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta charset="UTF-8">
-        <title>${requestScope.i18n['screen.dbbe59230e6703c7']}</title>
+        <title>Hồ sơ cá nhân</title>
 
         <!-- Bootstrap & Custom CSS -->
         <link href="<%= request.getContextPath()%>/assets/css/bootstrap.min.css" rel="stylesheet">
@@ -62,7 +61,7 @@
                     <!-- Upload avatar trigger -->
                     <c:if test="${sessionScope.loggedUser.role == 'customer'}"><label for="avatarFile" class="upload-label">
                         <i class="fas fa-camera upload-icon"></i>
-                        <span><ui:text key="screen.8c58ac4a340f9aad"/></span>
+                        <span><span>Tải ảnh đại diện</span></span>
                     </label></c:if>
                     <input type="file" id="avatarFile" name="img" accept=".png, .jpg, .jpeg" class="d-none">
                     <div id="avatarError" class="small text-danger mt-2 d-none" role="alert">
@@ -80,7 +79,7 @@
 
 
                 <div class="account-section">
-                    <button class="account-btn active"><ui:text key="screen.3dae037ca0c24971"/></button>
+                    <button class="account-btn active"><span>Chi tiết tài khoản</span></button>
                 </div>
             </div>
 
@@ -132,14 +131,14 @@
 <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                     <!-- Personal Details Section -->
                     <div class="form-section">
-                        <h5><ui:text key="screen.3a886778636502fa"/></h5>
+                        <h5><span>Thông tin cá nhân</span></h5>
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label"><ui:text key="screen.e3b89e9d33f88e52"/></label>
+                                <label class="form-label"><span>Tên đăng nhập</span></label>
                                 <input type="text" class="form-control" name="username" value="${fn:escapeXml(loggedUser.username)}" readonly>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label"><ui:text key="screen.18d67c992b71ce69"/></label>
+                                <label class="form-label"><span>Tên hiển thị</span></label>
                                 <input type="text"
                                        class="form-control input_type"
                                        name="displayName"
@@ -152,22 +151,22 @@
 
                         <div class="row g-3 mt-3">
                             <div class="col-md-6">
-                                <label class="form-label"><ui:text key="screen.96ce6e6193a04726"/></label>
+                                <label class="form-label"><span>Tên</span></label>
                                 <input type="text" class="form-control input_type" name="firstName" value="${fn:escapeXml(customer.firstName)}" readonly>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label"><ui:text key="screen.f55563b386a39dc3"/></label>
+                                <label class="form-label"><span>Họ</span></label>
                                 <input type="text" class="form-control input_type" name="lastName" value="${fn:escapeXml(customer.lastName)}" readonly>
                             </div>
                         </div>
 
                         <div class="row g-3 mt-3">
                             <div class="col-md-6">
-                                <label class="form-label"><ui:text key="screen.969ccbd3cf6300ec"/></label>
+                                <label class="form-label"><span>Email</span></label>
                                 <input type="email" class="form-control input_type" name="email" value="${fn:escapeXml(customer.email)}" readonly>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label"><ui:text key="screen.63dceb8800b2dd4a"/></label>
+                                <label class="form-label"><span>Điện thoại</span></label>
                                 <input type="text" class="form-control input_type" name="phone" value="${fn:escapeXml(customer.phone)}" readonly>
                             </div>
                         </div>
@@ -175,10 +174,10 @@
 
                     <!-- Address Section -->
                     <div class="form-section">
-                        <h5><ui:text key="screen.56ef8f20955f2564"/></h5>
+                        <h5><span>Địa chỉ</span></h5>
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label"><ui:text key="screen.701d021d08c54579"/></label>
+                                <label class="form-label"><span>Quốc gia</span></label>
 
                                 <select id="country"
                                         name="country"
@@ -195,7 +194,7 @@
 
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label"><ui:text key="screen.fc33f73246f48295"/></label>
+                                <label class="form-label"><span>Thành phố</span></label>
 
                                 <select id="city"
                                         name="city"
@@ -220,7 +219,7 @@
 
                         <div class="row g-3 mt-3">
                             <div class="col-12">
-                                <label class="form-label"><ui:text key="screen.c666591df0537cf2"/></label>
+                                <label class="form-label"><span>Đường</span></label>
                                 <input type="text" class="form-control input_type" name="street" value="${fn:escapeXml(customer.street)}" readonly>
                             </div>
                         </div>
@@ -228,9 +227,9 @@
 
                     <!-- Action Buttons -->
                     <div class="form-actions">
-                        <a id="cancelBtn" class="btn btn-cancel-custom d-none" href="#"><ui:text key="screen.19766ed6ccb2f4a3"/></a>
-                        <button id="editBtn" type="button" class="btn btn-save-custom"><ui:text key="screen.fec2ac0f4cf167e3"/></button>
-                        <button id="saveBtn" type="submit" class="btn btn-save-custom d-none"><ui:text key="screen.1509f561f2416598"/></button>
+                        <a id="cancelBtn" class="btn btn-cancel-custom d-none" href="#"><span>Hủy</span></a>
+                        <button id="editBtn" type="button" class="btn btn-save-custom"><span>Chỉnh sửa hồ sơ</span></button>
+                        <button id="saveBtn" type="submit" class="btn btn-save-custom d-none"><span>Lưu</span></button>
                     </div>
                 </form>
             </div>

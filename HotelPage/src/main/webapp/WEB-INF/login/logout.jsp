@@ -1,4 +1,3 @@
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%-- 
     Document   : logout
     Created on : Oct 14, 2026, 6:16:24 PM
@@ -22,7 +21,7 @@
         <meta name="viewport"
               content="width=device-width, initial-scale=1.0">
 
-        <title>${requestScope.i18n['screen.de97b83b09a01c68']}</title>
+        <title>Đăng xuất | Luxe Escape</title>
 
         <link href="<%= contextPath%>/assets/css/bootstrap.min.css"
               rel="stylesheet">
@@ -66,18 +65,18 @@
             </span>
 
             <nav class="navigation">
-                <a href="<%= contextPath%>/#rooms"><ui:text key="screen.bd32f6cedb5fb7ae"/></a>
-                <a href="<%= contextPath%>/booking"><ui:text key="screen.948e03e7054b919e"/></a>
+                <a href="<%= contextPath%>/#rooms"><span>Phòng</span></a>
+                <a href="<%= contextPath%>/booking"><span>Đặt phòng</span></a>
             </nav>
         </header>
 
         <main class="form-signin wrapper show">
             <div class="form-box">
 
-                <h1 class="text-center"><ui:text key="screen.c1c084addfcc4f90"/></h1>
+                <h1 class="text-center"><span>Bạn muốn đăng xuất?</span></h1>
 
                 <p class="logout-description">
-                    <ui:text key="screen.b96ee565123c3b79"/>
+                    <span>Xác nhận kết thúc phiên đăng nhập. Tên đăng nhập đã ghi nhớ cũng sẽ bị xóa.</span>
                 </p>
 
                 <%-- Logout changes session state, so submit using POST. --%>
@@ -89,19 +88,19 @@
                            value="<%= AuthSupport.html(logoutToken)%>">
 
                     <button class="btn btn-primary" type="submit">
-                        <ui:text key="screen.48f0d3d397d49f13"/>
+                        <span>Đăng xuất</span>
                     </button>
                 </form>
 
                 <a class="logout-cancel"
                    href="<%= contextPath%>/">
-                    <ui:text key="screen.19766ed6ccb2f4a3"/>
+                    <span>Hủy</span>
                 </a>
             </div>
         </main>
 
         <footer>
-            <ui:text key="screen.e054863fe5b390e5"/>
+            <span>© 2026 Đại học FPT SE2001 Nhóm 4. Bảo lưu mọi quyền.</span>
         </footer>
 
         <script src="<%= contextPath%>/assets/js/bootstrap.bundle.min.js">

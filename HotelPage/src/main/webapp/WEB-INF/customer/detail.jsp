@@ -15,7 +15,7 @@
             http-equiv="Content-Type"
             content="text/html; charset=UTF-8">
 
-        <title>${requestScope.i18n['screen.559a9e5847c0b407']}</title>
+        <title>Chi tiết khách hàng</title>
 
         <link
             href="<%= request.getContextPath()%>/assets/css/bootstrap.min.css"
@@ -45,19 +45,19 @@
 
                 <c:if test="${param.message == 'info-updated'}">
                     <div class="alert alert-success text-center">
-                        <ui:text key="screen.bda8a60ea20c078f"/>
+                        <span>Đã cập nhật thông tin khách hàng.</span>
                     </div>
                 </c:if>
 
                 <c:if test="${param.message == 'info-update-failed'}">
                     <div class="alert alert-danger text-center">
-                        <ui:text key="screen.28be1ef3256dad41"/>
+                        <span>Không thể cập nhật thông tin. Email có thể đã được sử dụng.</span>
                     </div>
                 </c:if>
 
                 <c:if test="${param.message == 'invalid-data'}">
                     <div class="alert alert-danger text-center">
-                        <ui:text key="screen.5ac5e9b89eeea9ce"/>
+                        <span>Thông tin khách hàng không hợp lệ.</span>
                     </div>
                 </c:if>
 
@@ -80,7 +80,7 @@
 
                             <h2 class="mb-0">
 
-                                <ui:text key="screen.559a9e5847c0b407"/>
+                                <span>Chi tiết khách hàng</span>
 
                             </h2>
 
@@ -89,7 +89,7 @@
                                 href="${pageContext.request.contextPath}/customers"
                                 class="btn btn-outline-secondary">
 
-                                <ui:text key="screen.76900f1bfd16c8d4"/>
+                                <span>Quay lại</span>
 
                             </a>
 
@@ -110,7 +110,7 @@
                                 <p>
 
                                     <strong>
-                                        <ui:text key="screen.b01e76be2d45ae6f"/>
+                                        <span>Mã khách hàng:</span>
                                     </strong>
 
                                     ${customerDetail.customerID}
@@ -121,7 +121,7 @@
                                 <p>
 
                                     <strong>
-                                        <ui:text key="screen.f1f1fc8826026955"/>
+                                        <span>Tên:</span>
                                     </strong>
 
                                     <c:choose>
@@ -142,7 +142,7 @@
                                 <p>
 
                                     <strong>
-                                        <ui:text key="screen.53aca2c64b62c3f5"/>
+                                        <span>Họ:</span>
                                     </strong>
 
                                     <c:choose>
@@ -163,7 +163,7 @@
                                 <p>
 
                                     <strong>
-                                        <ui:text key="screen.17507dcf845793fa"/>
+                                        <span>Email:</span>
                                     </strong>
 
                                     ${customerDetail.email}
@@ -174,7 +174,7 @@
                                 <p>
 
                                     <strong>
-                                        <ui:text key="screen.3305eb58093dce17"/>
+                                        <span>Điện thoại:</span>
                                     </strong>
 
                                     <c:choose>
@@ -201,7 +201,7 @@
                                 <p>
 
                                     <strong>
-                                        <ui:text key="screen.3806d61c34063f85"/>
+                                        <span>Tên đăng nhập:</span>
                                     </strong>
 
                                     ${customerDetail.user.username}
@@ -212,7 +212,7 @@
                                 <p>
 
                                     <strong>
-                                        <ui:text key="screen.01c17432f91bc0ec"/>
+                                        <span>Tên hiển thị:</span>
                                     </strong>
 
                                     <c:choose>
@@ -235,7 +235,7 @@
                                 <p>
 
                                     <strong>
-                                        <ui:text key="screen.813c3318f9a1d31a"/>
+                                        <span>Quốc gia:</span>
                                     </strong>
 
                                     <c:choose>
@@ -256,7 +256,7 @@
                                 <p>
 
                                     <strong>
-                                        <ui:text key="screen.c5aaab3ec67f76d9"/>
+                                        <span>Thành phố:</span>
                                     </strong>
 
                                     <c:choose>
@@ -277,7 +277,7 @@
                                 <p>
 
                                     <strong>
-                                        <ui:text key="screen.1ad0a1ffe3863887"/>
+                                        <span>Đường:</span>
                                     </strong>
 
                                     <c:choose>
@@ -304,7 +304,7 @@
                         <hr class="my-4">
 
 
-                        <h4 class="mb-3"><ui:text key="screen.7435c82a2428274c"/></h4>
+                        <h4 class="mb-3"><span>Quản lý thông tin khách hàng</span></h4>
 
                         <form action="${pageContext.request.contextPath}/customers" method="post" class="row g-3 mb-4">
                             <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
@@ -312,36 +312,36 @@
                             <input type="hidden" name="customer-id" value="${customerDetail.customerID}">
 
                             <div class="col-md-6">
-                                <label class="form-label"><ui:text key="screen.96ce6e6193a04726"/></label>
+                                <label class="form-label"><span>Tên</span></label>
                                 <input class="form-control" name="first-name" maxlength="50" value="<c:out value='${customerDetail.firstName}'/>">
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label"><ui:text key="screen.f55563b386a39dc3"/></label>
+                                <label class="form-label"><span>Họ</span></label>
                                 <input class="form-control" name="last-name" maxlength="50" value="<c:out value='${customerDetail.lastName}'/>">
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label"><ui:text key="screen.969ccbd3cf6300ec"/></label>
+                                <label class="form-label"><span>Email</span></label>
                                 <input type="email" class="form-control" name="email" maxlength="100" ${customerDetail.user.id gt 0 ? 'required' : ''} value="<c:out value='${customerDetail.email}'/>">
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label"><ui:text key="screen.63dceb8800b2dd4a"/></label>
+                                <label class="form-label"><span>Điện thoại</span></label>
                                 <input class="form-control" name="phone" maxlength="20" value="<c:out value='${customerDetail.phone}'/>">
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label"><ui:text key="screen.701d021d08c54579"/></label>
+                                <label class="form-label"><span>Quốc gia</span></label>
                                 <input class="form-control" name="country" maxlength="50" value="<c:out value='${customerDetail.country}'/>">
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label"><ui:text key="screen.fc33f73246f48295"/></label>
+                                <label class="form-label"><span>Thành phố</span></label>
                                 <input class="form-control" name="city" maxlength="50" value="<c:out value='${customerDetail.city}'/>">
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label"><ui:text key="screen.c666591df0537cf2"/></label>
+                                <label class="form-label"><span>Đường</span></label>
                                 <input class="form-control" name="street" maxlength="100" value="<c:out value='${customerDetail.street}'/>">
                             </div>
                             <div class="col-12 text-end">
                                 <button type="submit" class="btn btn-primary" onclick="return confirm('Cập nhật thông tin khách hàng này?');">
-                                    <ui:text key="screen.593f5aaf288e59f6"/>
+                                    <span>Cập nhật thông tin</span>
                                 </button>
                             </div>
                         </form>
@@ -354,7 +354,7 @@
 
                         <h4 class="mb-3">
 
-                            <ui:text key="screen.4e59b6c72f6fd0b3"/>
+                            <span>Thông tin tài khoản</span>
 
                         </h4>
 
@@ -368,10 +368,10 @@
                                 <p>
 
                                     <strong>
-                                        <ui:text key="screen.44dd5f163cbadd27"/>
+                                        <span>Vai trò:</span>
                                     </strong>
 
-                                    <ui:message text="${customerDetail.user.role}"/>
+                                    <ui:displayLabel value="${customerDetail.user.role}"/>
 
                                 </p>
 
@@ -379,7 +379,7 @@
                                 <p>
 
                                     <strong>
-                                        <ui:text key="screen.8fd7542a821729b1"/>
+                                        <span>Ngày tạo:</span>
                                     </strong>
 
                                     ${customerDetail.user.createdAt}
@@ -393,32 +393,32 @@
                         </div>
 
                         <section id="account-status" aria-labelledby="account-status-title" class="border rounded-3 p-3 p-md-4 mt-3">
-                            <h4 id="account-status-title"><ui:text key="customer.status.title"/></h4>
+                            <h4 id="account-status-title"><span>Trạng thái tài khoản</span></h4>
                             <c:choose>
                                 <c:when test="${customerDetail.user.id eq 0}">
-                                    <span class="badge bg-secondary"><ui:text key="offline.noAccount"/></span>
+                                    <span class="badge bg-secondary"><span>Hồ sơ khách chưa có tài khoản website</span></span>
                                 </c:when>
                                 <c:otherwise>
                                     <c:set var="currentStatus" value="${customerDetail.user.accountStatus}"/>
-                                    <p><ui:text key="customer.status.current"/>
+                                    <p><span>Trạng thái hiện tại</span>
                                         <span class="badge ${currentStatus eq 'active' ? 'bg-success' : currentStatus eq 'locked' ? 'bg-danger' : 'bg-secondary'}">
-                                            <ui:text key="customer.status.${currentStatus}"/>
+                                            <span><ui:displayLabel value="${currentStatus}"/></span>
                                         </span>
                                     </p>
                                     <c:choose>
                                         <c:when test="${param.message eq 'status-updated'}">
-                                            <p class="alert alert-success" role="status"><ui:text key="customer.status.updated"/>
-                                                <ui:text key="customer.status.${param.from}"/> → <ui:text key="customer.status.${param.to}"/>
+                                            <p class="alert alert-success" role="status"><span>Đã cập nhật trạng thái tài khoản.</span>
+                                                <span><ui:displayLabel value="${param.from}"/></span> → <span><ui:displayLabel value="${param.to}"/></span>
                                             </p>
                                         </c:when>
                                         <c:when test="${param.message eq 'status-conflict'}">
-                                            <p class="alert alert-warning" role="alert"><ui:text key="customer.status.conflict"/></p>
+                                            <p class="alert alert-warning" role="alert"><span>Trạng thái tài khoản vừa thay đổi. Vui lòng kiểm tra lại và thử lại.</span></p>
                                         </c:when>
                                         <c:when test="${param.message eq 'status-unchanged'}">
-                                            <p class="alert alert-info" role="status"><ui:text key="customer.status.unchanged"/></p>
+                                            <p class="alert alert-info" role="status"><span>Trạng thái tài khoản giữ nguyên.</span></p>
                                         </c:when>
                                         <c:when test="${param.message eq 'update-failed'}">
-                                            <p class="alert alert-danger" role="alert"><ui:text key="screen.ca3960b905b70262"/></p>
+                                            <p class="alert alert-danger" role="alert"><span>Không thể cập nhật trạng thái tài khoản.</span></p>
                                         </c:when>
                                     </c:choose>
                                     <form id="status-form" action="<c:url value='/customers'/>" method="post"
@@ -428,27 +428,37 @@
                                         <input type="hidden" name="customer-id" value="${customerDetail.customerID}">
                                         <input type="hidden" name="account-version" value="${customerDetail.accountVersion}">
                                         <div class="col-md-7">
-                                            <label for="status-selection" class="form-label"><ui:text key="customer.status.target"/></label>
+                                            <label for="status-selection" class="form-label"><span>Trạng thái mới</span></label>
+                                            <c:set var="accountStatusActions" value="${{
+                                                'active': 'Kích hoạt tài khoản',
+                                                'locked': 'Khóa tài khoản',
+                                                'inactive': 'Ngừng hoạt động tài khoản'
+                                            }}"/>
+                                            <c:set var="accountStatusHints" value="${{
+                                                'active': 'Khách hàng có thể đăng nhập lại vào tài khoản.',
+                                                'locked': 'Khách hàng sẽ không thể đăng nhập khi tài khoản bị khóa.',
+                                                'inactive': 'Khách hàng sẽ không thể đăng nhập khi tài khoản ngừng hoạt động.'
+                                            }}"/>
                                             <select id="status-selection" name="account-status" class="form-select" required>
                                                 <c:forTokens var="status" items="active,locked,inactive" delims=",">
                                                     <option value="${status}" ${status eq currentStatus ? 'selected' : ''}
-                                                            data-action="<c:out value="${requestScope.i18n['customer.status.action.' += status]}"/>"
-                                                            data-hint="<c:out value="${requestScope.i18n['customer.status.hint.' += status]}"/>"><c:out value="${requestScope.i18n['customer.status.' += status]}"/></option>
+                                                            data-action="<c:out value="${accountStatusActions[status]}"/>"
+                                                            data-hint="<c:out value="${accountStatusHints[status]}"/>"><ui:displayLabel value="${status}"/></option>
                                                 </c:forTokens>
                                             </select>
                                         </div>
                                         <div class="col-md-auto">
-                                            <button id="status-save" class="btn btn-primary" type="submit"><ui:text key="customer.status.save"/></button>
+                                            <button id="status-save" class="btn btn-primary" type="submit"><span>Lưu trạng thái</span></button>
                                         </div>
                                     </form>
                                     <dialog id="status-confirm" aria-labelledby="status-confirm-title" class="m-auto border-0 rounded-3 shadow p-4">
-                                        <h5 id="status-confirm-title"><ui:text key="customer.status.confirm"/></h5>
-                                        <p><ui:text key="customer.status.account"/> <strong><c:out value="${customerDetail.user.username}"/></strong>
+                                        <h5 id="status-confirm-title"><span>Xác nhận thay đổi trạng thái</span></h5>
+                                        <p><span>Tài khoản</span> <strong><c:out value="${customerDetail.user.username}"/></strong>
                                             · <c:out value="${customerDetail.lastName} ${customerDetail.firstName}"/></p>
-                                        <p><ui:text key="customer.status.${currentStatus}"/> → <strong id="status-target"></strong></p>
+                                        <p><span><ui:displayLabel value="${currentStatus}"/></span> → <strong id="status-target"></strong></p>
                                         <p id="status-effect"></p>
                                         <div class="d-flex justify-content-end gap-2">
-                                            <button type="button" autofocus class="btn btn-outline-secondary" id="status-cancel"><ui:text key="common.back"/></button>
+                                            <button type="button" autofocus class="btn btn-outline-secondary" id="status-cancel"><span>Quay lại</span></button>
                                             <button type="submit" form="status-form" class="btn btn-primary" id="status-apply"></button>
                                         </div>
                                     </dialog>
@@ -465,7 +475,7 @@
 
                         <h4 class="mb-3">
 
-                            <ui:text key="screen.9e90b33666a3d8f3"/>
+                            <span>Lịch sử khách hàng</span>
 
                         </h4>
 
@@ -480,7 +490,7 @@
                                 href="${pageContext.request.contextPath}/history?id=${customerDetail.customerID}&view=bookings"
                                 class="btn btn-outline-primary">
 
-                                <ui:text key="screen.1db635e08edc4126"/>
+                                <span>Xem lịch sử đặt phòng</span>
 
                             </a>
 
@@ -489,7 +499,7 @@
                                 href="${pageContext.request.contextPath}/history?id=${customerDetail.customerID}&view=payments"
                                 class="btn btn-outline-success">
 
-                                <ui:text key="screen.8cf3d5aa6b487a0a"/>
+                                <span>Xem lịch sử thanh toán</span>
 
                             </a>
 

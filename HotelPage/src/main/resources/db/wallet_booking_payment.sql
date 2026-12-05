@@ -1,4 +1,6 @@
 -- Run against the hotel database before deploying wallet booking payments.
+USE [HotelDB];
+GO
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 IF COL_LENGTH('dbo.Payment', 'WalletExpiresAt') IS NULL

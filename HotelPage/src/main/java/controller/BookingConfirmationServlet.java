@@ -118,7 +118,7 @@ public class BookingConfirmationServlet extends HttpServlet {
                     try {
                         quoted = BookingEquipmentForm.read(request, draft, offers);
                     } catch (IllegalArgumentException ex) {
-                        request.setAttribute("equipmentError", "equipment.booking.invalid");
+                        request.setAttribute("equipmentError", "Số lượng thiết bị chưa hợp lệ hoặc đã hết. Vui lòng chọn lại.");
                         show(request, response, draft, percent, customerId, offers);
                         return;
                     }
@@ -126,7 +126,7 @@ public class BookingConfirmationServlet extends HttpServlet {
                     draft.setEquipmentByRoom(quoted);
                     if (quoteOnly || changed) {
                         if (changed && !quoteOnly) {
-                            request.setAttribute("equipmentError", "equipment.booking.review");
+                            request.setAttribute("equipmentError", "Tiền thuê thiết bị đã được cập nhật. Vui lòng kiểm tra tổng tiền và xác nhận lại.");
                         }
                         show(request, response, draft, percent, customerId, offers);
                         return;
@@ -171,7 +171,7 @@ public class BookingConfirmationServlet extends HttpServlet {
             if ("voucher".equals(ex.getReason())) {
                 request.setAttribute("voucherError", true);
             } else if ("equipment".equals(ex.getReason())) {
-                request.setAttribute("equipmentError", "equipment.booking.changed");
+                request.setAttribute("equipmentError", "Giá thuê hoặc tồn kho vừa thay đổi. Vui lòng chọn lại thiết bị.");
             } else {
                 request.setAttribute("selectionConflict", ex);
             }
@@ -197,7 +197,7 @@ public class BookingConfirmationServlet extends HttpServlet {
         } catch (SQLException ex) {
             log("Unable to load equipment options", ex);
             offers = List.of();
-            request.setAttribute("equipmentError", "equipment.booking.unavailable");
+            request.setAttribute("equipmentError", "Chưa thể tải danh sách trang thiết bị. Vui lòng thử lại.");
         }
         show(request, response, draft, percent, customerId, offers);
     }

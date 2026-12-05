@@ -1,5 +1,4 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <!DOCTYPE html>
 <html lang="vi">
@@ -27,30 +26,30 @@
                         </h1>
                         <div id="hero-content" class="text left ${cookie.animation.value == "enable" ? "hidden" : ""}">
                             <div id="hero-text">
-                                <p class="mb-0"><ui:text key="screen.d74b92a2c888a6b0"/></p>
+                                <p class="mb-0"><span>Chào mừng đến Luxe Escape, nơi bạn có thể thư giãn bên dòng sông Hậu.</span></p>
                             </div>
-                            <a href="./booking" class="cta-button" id="hero-cta"><ui:text key="screen.b6b3d1164a649595"/></a>
+                            <a href="./booking" class="cta-button" id="hero-cta"><span>Đặt ngay</span></a>
                         </div>
                     </div>
                     <div id="hero-img" class="card">
                         <img
                             src="${pageContext.request.contextPath}/assets/img/lobby.jpg"
                             class="lobby-photo"
-                            alt="${requestScope.i18n['screen.43b4ce3c717c67c9']}"
+                            alt="sảnh khách sạn"
                            />
                     </div>
                 </section>
                 <section id="rooms">
                     <div class="rooms-header">
-                        <h2 id="rooms-heading" class="text left"><ui:text key="screen.261fa3456965d5d4"/></h2>
+                        <h2 id="rooms-heading" class="text left"><span>KHÁM PHÁ PHÒNG NGHỈ</span></h2>
                         <c:if test="${not empty roomTypes}">
                             <div class="rooms-navigation" hidden>
                                 <button type="button" data-room-prev aria-controls="room-container" aria-disabled="true">
                                     <span aria-hidden="true">&larr;</span>
-                                    <ui:text key="screen.a57b08a480b822a0"/>
+                                    <span>Trước</span>
                                 </button>
                                 <button type="button" data-room-next aria-controls="room-container">
-                                    <ui:text key="screen.1ff57a29d7c9d11b"/>
+                                    <span>Tiếp</span>
                                     <span aria-hidden="true">&rarr;</span>
                                 </button>
                             </div>
@@ -59,7 +58,7 @@
 
                     <c:choose>
                         <c:when test="${empty roomTypes}">
-                            <p><ui:text key="home.rooms.empty"/></p>
+                            <p><span>Hiện chưa có hạng phòng nào trong danh mục.</span></p>
                         </c:when>
                         <c:otherwise>
                             <div id="room-container" class="rooms-carousel" role="region" aria-labelledby="rooms-heading" tabindex="0">
@@ -75,11 +74,11 @@
                                         </div>
                                         <div class="room-description">
                                             <p class="room-name"><c:out value="${roomType.name}"/></p>
-                                            <p class="room-short-desc"><ui:catalogText group="room.catalog.description" value="${roomType.description}"/></p>
+                                            <p class="room-short-desc"><span><c:out value="${roomType.description}"/></span></p>
                                             <a href="<c:out value='${detailsUrl}'/>" class="view-room">
                                                 <img src="${pageContext.request.contextPath}/assets/icons/arrow-up-right.svg"
                                                      width="30" height="30"
-                                                     alt="${requestScope.i18n['screen.1c6333509debf060']}"
+                                                     alt="hiện"
                                                      class="arrow-up-right"
                                                     />
                                                 <span class="visually-hidden"><c:out value="${roomType.name}"/></span>
@@ -96,9 +95,9 @@
                     <div class="restaurant-grid">
                         <div class="restaurant-wrap card">
                             <div class="restaurant-content">
-                                <h2 id="restaurant-heading"><ui:text key="screen.cdf780aa8a6db763"/></h2>
+                                <h2 id="restaurant-heading"><span>NHÀ HÀNG KHÁCH SẠN</span></h2>
                                 <p>
-                                    <ui:text key="screen.e52a3a77255e3b5e"/>
+                                    <span>Các đầu bếp phục vụ món ăn địa phương và quốc tế từ nguyên liệu tươi ngon. Tận hưởng ẩm thực, âm nhạc và không gian ấm cúng tại nhà hàng.</span>
                                 </p>
                             </div>
                         </div>
@@ -106,21 +105,21 @@
                             <img
                                 src="assets/img/restaurant-2.jpg"
                                 class="img-fluid"
-                                alt="${requestScope.i18n['screen.5ce401a9a57995a5']}"
+                                alt="bàn ăn tại nhà hàng"
                                />
                         </div>
                     </div>
                 </section>
             </div>
             <section id="call-to-action">
-                <h2 class="text left"><ui:text key="screen.d16572613a6246df"/></h2>
+                <h2 class="text left"><span>TẬN HƯỞNG KỲ NGHỈ — ĐẶT PHÒNG NGAY</span></h2>
                 <!-- <img
                     src="assets/img/cta-background.jpg"
                     class="img-fluid"
                     alt="Quầy lễ tân khách sạn"
                   /> -->
                 <a href="./booking" class="cta-button text bottom" id="cta-button"
-                   ><ui:text key="screen.b6b3d1164a649595"/></a
+                   ><span>Đặt ngay</span></a
                 >
             </section>
         </main>

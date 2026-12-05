@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="<c:url value='/assets/css/bootstrap.min.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/general.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/wallet-booking-payment.css?v=8'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/wallet-booking-payment.css?v=9'/>">
 </head>
 <body class="body-wrapper wallet-checkout-page">
 <%@ include file="../include/header.jsp" %>
@@ -153,13 +153,6 @@
             </div></c:otherwise>
         </c:choose>
     </section>
-    <c:if test="${activeQr}">
-        <div class="wc-assurance"><span aria-hidden="true">✓</span><p>Tiền vào ví → Tự động thanh toán đặt phòng → Chuyển đến lịch sử đặt phòng.</p></div>
-        <details class="wc-help"><summary>Thông tin cần biết khi thanh toán</summary>
-            <p>Bạn có thể đóng trang. Sau khi tiền nạp được xác minh, hệ thống vẫn tự thanh toán nếu yêu cầu còn hiệu lực.</p>
-            <p>Nếu đặt phòng hết hạn hoặc bị hủy trước khi xác minh, tiền chỉ được cộng vào ví. Rời QR khi chưa chuyển tiền sẽ không trừ ví.</p>
-        </details>
-    </c:if>
     </c:if>
     <c:if test="${activeQr || paymentState == 'paid'}">
         <dialog id="wallet-payment-success" class="wc-success-dialog" data-paid="${paymentState == 'paid'}" aria-labelledby="wc-success-title">

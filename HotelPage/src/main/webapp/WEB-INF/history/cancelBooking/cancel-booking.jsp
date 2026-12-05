@@ -13,7 +13,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${requestScope.i18n['screen.dcd0884db34dcece']}</title>
+    <title>Hủy đặt phòng</title>
     <link rel="stylesheet" href="${ctx}/assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="${ctx}/assets/css/general.css">
     <link rel="stylesheet" href="${ctx}/assets/css/luxe-modern.css">
@@ -29,24 +29,24 @@
     <main class="container py-4 py-lg-5">
         <div class="management-hero customer-bookings-heading">
             <div>
-                <div class="eyebrow"><ui:text key="screen.948e03e7054b919e"/> #${booking.id}</div>
-                <h1><ui:text key="screen.dcd0884db34dcece"/></h1>
+                <div class="eyebrow"><span>Đặt phòng</span> #${booking.id}</div>
+                <h1><span>Hủy đặt phòng</span></h1>
             </div>
             <a class="btn btn-light" href="<c:out value='${bookingHistoryUrl}'/>">
-                <ui:text key="history.bookings.back"/>
+                <span>Quay lại lịch sử đặt phòng</span>
             </a>
         </div>
 
         <div class="booking-cancel-grid">
             <section class="booking-cancel-panel" aria-labelledby="booking-cancel-summary">
-                <h2 id="booking-cancel-summary"><ui:text key="history.cancel.summary"/></h2>
+                <h2 id="booking-cancel-summary"><span>Thông tin đặt phòng</span></h2>
                 <dl class="booking-cancel-facts">
                     <div>
-                        <dt><ui:text key="screen.755c8b2a9fb11446"/></dt>
-                        <dd><ui:message text="${booking.status}"/></dd>
+                        <dt><span>Trạng thái:</span></dt>
+                        <dd><ui:displayLabel value="${booking.status}"/></dd>
                     </div>
                     <div>
-                        <dt><ui:text key="screen.c9b3c38247f744e1"/></dt>
+                        <dt><span>Tổng cộng</span></dt>
                         <dd><ui:money amount="${booking.totalPrice}"/></dd>
                     </div>
                 </dl>
@@ -57,20 +57,20 @@
                             <article class="booking-cancel-room">
                                 <h3><c:choose>
                                         <c:when test="${empty detail.roomNumber}">Phòng sẽ được xếp khi nhận phòng</c:when>
-                                        <c:otherwise><ui:text key="screen.911ea89c43d9dbb8"/> #${detail.roomNumber}</c:otherwise>
+                                        <c:otherwise><span>Phòng</span> #${detail.roomNumber}</c:otherwise>
                                     </c:choose>
                                     <c:if test="${not empty detail.roomTypeName}"> · <c:out value="${detail.roomTypeName}"/></c:if></h3>
                                 <dl class="booking-cancel-facts">
                                     <div>
-                                        <dt><ui:text key="screen.a44e12f354688caf"/></dt>
+                                        <dt><span>Nhận phòng:</span></dt>
                                         <dd><time datetime="${detail.checkInDate}">${fn:substring(detail.checkInDate, 8, 10)}/${fn:substring(detail.checkInDate, 5, 7)}/${fn:substring(detail.checkInDate, 0, 4)}</time></dd>
                                     </div>
                                     <div>
-                                        <dt><ui:text key="screen.865998541ea4eba7"/></dt>
+                                        <dt><span>Trả phòng:</span></dt>
                                         <dd><time datetime="${detail.checkOutDate}">${fn:substring(detail.checkOutDate, 8, 10)}/${fn:substring(detail.checkOutDate, 5, 7)}/${fn:substring(detail.checkOutDate, 0, 4)}</time></dd>
                                     </div>
                                     <div>
-                                        <dt><ui:text key="screen.1ac580f9fde7374f"/></dt>
+                                        <dt><span>Số khách:</span></dt>
                                         <dd>${detail.guestCount}</dd>
                                     </div>
                                 </dl>
@@ -81,15 +81,15 @@
             </section>
 
             <section class="booking-cancel-panel" aria-labelledby="booking-cancel-confirm">
-                <h2 id="booking-cancel-confirm"><ui:text key="screen.79442059c04c095a"/></h2>
+                <h2 id="booking-cancel-confirm"><span>Xác nhận hủy</span></h2>
                 <div class="booking-cancel-refund ${refundAmount > 0 ? 'has-refund' : ''}">
                     <c:choose>
                         <c:when test="${refundAmount > 0}">
-                            <span><ui:text key="room.cancel.refund"/></span>
+                            <span><span>Số tiền dự kiến hoàn vào ví nội bộ</span></span>
                             <strong><ui:money amount="${refundAmount}"/></strong>
                         </c:when>
                         <c:otherwise>
-                            <span><ui:text key="room.cancel.no.refund"/></span>
+                            <span><span>Đơn này không có khoản tiền được hoàn.</span></span>
                         </c:otherwise>
                     </c:choose>
                 </div>
@@ -97,19 +97,19 @@
                 <form action="${ctx}/history/cancel-booking" method="post">
                     <input type="hidden" name="id" value="${booking.id}">
                     <label for="reason" class="form-label fw-semibold">
-                        <ui:text key="screen.052aafb8ebd693e9"/>
-                        <span class="text-muted fw-normal"><ui:text key="screen.0059798b7f7023e4"/></span>
+                        <span>Lý do hủy</span>
+                        <span class="text-muted fw-normal"><span>(không bắt buộc)</span></span>
                     </label>
                     <textarea id="reason" name="reason" class="form-control" rows="4" maxlength="255"
                               aria-describedby="cancel-reason-help"
-                              placeholder="${requestScope.i18n['screen.4e158e9f92517c1a']}"></textarea>
-                    <p id="cancel-reason-help" class="small text-muted mt-2"><ui:text key="history.cancel.reasonLimit"/></p>
+                              placeholder="Vui lòng cho biết lý do bạn muốn hủy…"></textarea>
+                    <p id="cancel-reason-help" class="small text-muted mt-2"><span>Tối đa 255 ký tự.</span></p>
 
                     <div class="booking-cancel-actions">
                         <a class="btn btn-outline-secondary" href="<c:out value='${bookingHistoryUrl}'/>">
-                            <ui:text key="history.cancel.keep"/>
+                            <span>Giữ đặt phòng</span>
                         </a>
-                        <button type="submit" class="btn btn-danger"><ui:text key="screen.79442059c04c095a"/></button>
+                        <button type="submit" class="btn btn-danger"><span>Xác nhận hủy</span></button>
                     </div>
                 </form>
             </section>

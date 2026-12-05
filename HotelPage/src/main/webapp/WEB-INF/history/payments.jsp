@@ -33,7 +33,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><c:out value="${requestScope.i18n['screen.d4c7bc94c3af4d4f']}"/></title>
+    <title>Lịch sử thanh toán</title>
     <link rel="stylesheet" href="<c:url value='/assets/css/bootstrap.min.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/general.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-modern.css'/>">
@@ -50,13 +50,13 @@
         <a class="payment-history-back" href="<c:out value='${pageContext.request.contextPath}'/>/">
             <span aria-hidden="true">←</span>
             <span><c:out
-                value="${requestScope.i18n['history.payments.backHome']}"
+                value="${'Về trang chủ'}"
                 default="Về trang chủ"/></span>
         </a>
         <div class="payment-history-heading">
-            <h1 id="payment-history-title"><ui:text key="screen.d4c7bc94c3af4d4f"/></h1>
+            <h1 id="payment-history-title"><span>Lịch sử thanh toán</span></h1>
             <a class="payment-history-bookings-link" href="<c:out value='${bookingHistoryUrl}'/>">
-                <ui:text key="screen.0927faa59b0c912b"/>
+                <span>Lịch sử đặt phòng</span>
                 <span aria-hidden="true">→</span>
             </a>
         </div>
@@ -68,39 +68,39 @@
                 <input type="hidden" name="id" value="${historyCustomerId}">
             </c:if>
             <div class="payment-history-search-field">
-                <label id="payment-search-label" for="payment-search"><ui:text key="history.payments.search"/></label>
+                <label id="payment-search-label" for="payment-search"><span>Tìm trong lịch sử thanh toán</span></label>
                 <input class="form-control" id="payment-search" name="q" type="search" maxlength="100"
                        value="<c:out value='${paymentSearch}'/>"
-                       placeholder="<c:out value='${requestScope.i18n["history.payments.searchHint"]}'/>">
+                       placeholder="Mã đặt phòng, mã giao dịch hoặc mã giảm giá">
             </div>
             <div class="payment-history-filter">
-                <label for="payment-method"><ui:text key="screen.52a0f9b65b278850"/></label>
+                <label for="payment-method"><span>Phương thức</span></label>
                 <select class="form-select" id="payment-method" name="method">
-                    <option value=""><c:out value="${requestScope.i18n['screen.a52ace420f2175d0']}"/></option>
+                    <option value="">Tất cả</option>
                     <c:forEach var="method" items="${paymentMethods}">
-                        <option value="${method}" ${method == paymentMethodFilter ? 'selected' : ''}><c:out value="${requestScope.i18n[paymentLabels[method]]}"/></option>
+                        <option value="${method}" ${method == paymentMethodFilter ? 'selected' : ''}><c:out value="${paymentLabels[method]}"/></option>
                     </c:forEach>
                 </select>
             </div>
             <div class="payment-history-filter">
-                <label for="payment-status"><ui:text key="screen.920e413c7d411b61"/></label>
+                <label for="payment-status"><span>Trạng thái</span></label>
                 <select class="form-select" id="payment-status" name="status">
-                    <option value=""><c:out value="${requestScope.i18n['screen.a52ace420f2175d0']}"/></option>
+                    <option value="">Tất cả</option>
                     <c:forEach var="status" items="${paymentStatuses}">
-                        <option value="${status}" ${status == paymentStatusFilter ? 'selected' : ''}><c:out value="${requestScope.i18n[paymentLabels[status]]}"/></option>
+                        <option value="${status}" ${status == paymentStatusFilter ? 'selected' : ''}><c:out value="${paymentLabels[status]}"/></option>
                     </c:forEach>
                 </select>
             </div>
             <div class="payment-history-filter">
-                <label for="payment-date"><ui:text key="screen.10b5440f239de9cb"/></label>
+                <label for="payment-date"><span>Ngày thanh toán</span></label>
                 <input class="form-control" id="payment-date" name="date" type="date"
                        value="<c:out value='${paymentDateFilter}'/>" min="0001-01-01" max="9999-12-30">
             </div>
             <div class="payment-history-search-actions">
-                <button class="btn payment-history-search-submit" type="submit"><ui:text key="screen.49c266baaaa70981"/></button>
+                <button class="btn payment-history-search-submit" type="submit"><span>Tìm kiếm</span></button>
                 <c:if test="${hasPaymentFilters}">
                     <a class="payment-history-back payment-history-clear" href="<c:out value='${clearPaymentSearchUrl}'/>">
-                        <ui:text key="history.payments.clearSearch"/>
+                        <span>Xóa tìm kiếm</span>
                     </a>
                 </c:if>
             </div>
@@ -109,10 +109,10 @@
         <c:choose>
             <c:when test="${paymentHistoryUnavailable}">
                 <div class="payment-history-state" role="alert">
-                    <p><ui:text key="history.payments.unavailable"/></p>
+                    <p><span>Không tải được lịch sử thanh toán.</span></p>
                     <a class="btn btn-outline-secondary"
                        href="<c:out value='${paymentHistoryUrl}'/>&amp;page=${currentPage}">
-                        <ui:text key="history.payments.retry"/>
+                        <span>Thử lại</span>
                     </a>
                 </div>
             </c:when>
@@ -120,76 +120,76 @@
                 <div class="payment-history-state">
                     <p class="mb-0">
                         <c:choose>
-                            <c:when test="${hasPaymentFilters}"><ui:text key="history.payments.noMatches"/></c:when>
-                            <c:otherwise><ui:text key="screen.68a815f07fea6622"/></c:otherwise>
+                            <c:when test="${hasPaymentFilters}"><span>Không tìm thấy giao dịch phù hợp.</span></c:when>
+                            <c:otherwise><span>Chưa có giao dịch thanh toán.</span></c:otherwise>
                         </c:choose>
                     </p>
                 </div>
             </c:when>
             <c:otherwise>
                 <div class="payment-history-columns payment-history-grid" aria-hidden="true">
-                    <ui:text key="screen.a85aca2f532a24ab"/>
-                    <ui:text key="history.payments.amount"/>
-                    <ui:text key="screen.920e413c7d411b61"/>
-                    <ui:text key="screen.52a0f9b65b278850"/>
-                    <ui:text key="screen.10b5440f239de9cb"/>
+                    <span>Mã đặt phòng</span>
+                    <span>Số tiền giao dịch</span>
+                    <span>Trạng thái</span>
+                    <span>Phương thức</span>
+                    <span>Ngày thanh toán</span>
                 </div>
                 <ul class="payment-history-list" role="list">
                     <c:forEach var="payment" items="${payments}">
                         <li class="payment-history-card">
                             <dl class="payment-history-grid payment-history-overview">
                                 <div>
-                                    <dt><ui:text key="screen.a85aca2f532a24ab"/></dt>
+                                    <dt><span>Mã đặt phòng</span></dt>
                                     <dd class="payment-history-booking">#${payment.booking.id}</dd>
                                 </div>
                                 <div>
-                                    <dt><ui:text key="history.payments.amount"/></dt>
+                                    <dt><span>Số tiền giao dịch</span></dt>
                                     <dd class="payment-history-amount">
                                         <span><fmt:formatNumber value="${payment.amount}" maxFractionDigits="2"/></span>&nbsp;VND
                                     </dd>
                                 </div>
                                 <div>
-                                    <dt><ui:text key="screen.920e413c7d411b61"/></dt>
+                                    <dt><span>Trạng thái</span></dt>
                                     <dd>
                                         <c:choose>
                                             <c:when test="${payment.historyStatus == 'refunded'}">
-                                                <span class="payment-history-status status-refunded"><ui:text key="screen.117f6a7cf0372277"/></span>
+                                                <span class="payment-history-status status-refunded"><span>Đã hoàn tiền</span></span>
                                             </c:when>
                                             <c:when test="${payment.historyStatus == 'partially_refunded'}">
-                                                <span class="payment-history-status status-refunded"><ui:text key="history.payments.partiallyRefunded"/></span>
+                                                <span class="payment-history-status status-refunded"><span>Hoàn tiền một phần</span></span>
                                             </c:when>
                                             <c:when test="${payment.historyStatus == 'partial'}">
-                                                <span class="payment-history-status status-partial"><ui:text key="screen.1390db305695537e"/></span>
+                                                <span class="payment-history-status status-partial"><span>Đã thanh toán một phần</span></span>
                                             </c:when>
                                             <c:when test="${payment.historyStatus == 'paid'}">
-                                                <span class="payment-history-status status-paid"><ui:text key="screen.fb81b961af456e5e"/></span>
+                                                <span class="payment-history-status status-paid"><span>Đã thanh toán</span></span>
                                             </c:when>
                                             <c:when test="${payment.paymentStatus == 'pending'}">
-                                                <span class="payment-history-status status-pending"><ui:text key="screen.331551b0de4157c9"/></span>
+                                                <span class="payment-history-status status-pending"><span>Chờ xử lý</span></span>
                                             </c:when>
                                             <c:when test="${payment.paymentStatus == 'failed'}">
-                                                <span class="payment-history-status status-failed"><ui:text key="screen.031a8f0f659df890"/></span>
+                                                <span class="payment-history-status status-failed"><span>Thất bại</span></span>
                                             </c:when>
                                             <c:otherwise>
-                                                <span class="payment-history-status"><ui:message text="${payment.paymentStatus}"/></span>
+                                                <span class="payment-history-status"><ui:displayLabel value="${payment.paymentStatus}"/></span>
                                             </c:otherwise>
                                         </c:choose>
                                     </dd>
                                 </div>
                                 <div>
-                                    <dt><ui:text key="screen.52a0f9b65b278850"/></dt>
+                                    <dt><span>Phương thức</span></dt>
                                     <dd>
                                         <c:choose>
-                                            <c:when test="${payment.paymentMethod == 'cash'}"><ui:text key="screen.e2da108f63008e44"/></c:when>
-                                            <c:when test="${payment.paymentMethod == 'bank_transfer'}"><ui:text key="screen.ee82ae2801cf9097"/></c:when>
-                                            <c:when test="${payment.paymentMethod == 'credit_card'}"><ui:text key="screen.9f629f57b7d02936"/></c:when>
-                                            <c:when test="${payment.paymentMethod == 'e_wallet'}"><ui:text key="screen.f7bb9a1dcdb515df"/></c:when>
+                                            <c:when test="${payment.paymentMethod == 'cash'}"><span>Tiền mặt</span></c:when>
+                                            <c:when test="${payment.paymentMethod == 'bank_transfer'}"><span>Chuyển khoản</span></c:when>
+                                            <c:when test="${payment.paymentMethod == 'credit_card'}"><span>Thẻ tín dụng</span></c:when>
+                                            <c:when test="${payment.paymentMethod == 'e_wallet'}"><span>Ví điện tử</span></c:when>
                                             <c:otherwise><c:out value="${payment.paymentMethod}" default="—"/></c:otherwise>
                                         </c:choose>
                                     </dd>
                                 </div>
                                 <div>
-                                    <dt><ui:text key="screen.10b5440f239de9cb"/></dt>
+                                    <dt><span>Ngày thanh toán</span></dt>
                                     <dd>
                                         <c:choose>
                                             <c:when test="${payment.paymentDate != null}">
@@ -205,41 +205,41 @@
 
                             <details class="payment-history-details">
                                 <summary>
-                                    <span class="payment-history-show"><ui:text key="screen.90789c12d0731b44"/></span>
+                                    <span class="payment-history-show"><span>Xem chi tiết</span></span>
                                     <span class="payment-history-hide"><c:out
-                                        value="${requestScope.i18n['history.payments.hideDetails']}"
+                                        value="${'Thu gọn'}"
                                         default="Thu gọn"/></span>
                                     <span class="payment-history-chevron" aria-hidden="true"></span>
                                 </summary>
                                 <div class="payment-history-expanded">
                                     <section class="payment-history-panel">
-                                        <h2><ui:text key="screen.e9143587ebf6f078"/></h2>
+                                        <h2><span>Chi tiết thanh toán</span></h2>
                                         <dl class="payment-history-totals">
                                             <div>
-                                                <dt><ui:text key="history.payments.bookingTotal"/></dt>
+                                                <dt><span>Tổng đơn hiện tại</span></dt>
                                                 <dd>
                                                     <span><fmt:formatNumber value="${payment.booking.totalPrice}" maxFractionDigits="2"/></span>&nbsp;VND
                                                 </dd>
                                             </div>
                                             <c:if test="${payment.historyRemainingAmount > 0 and (payment.historyStatus == 'partial' or payment.historyStatus == 'partially_refunded')}">
                                                 <div class="payment-history-balance">
-                                                    <dt><ui:text key="history.payments.balance"/></dt>
+                                                    <dt><span>Số tiền còn lại của đơn</span></dt>
                                                     <dd><span><fmt:formatNumber value="${payment.historyRemainingAmount}" maxFractionDigits="2"/></span>&nbsp;VND</dd>
                                                 </div>
                                             </c:if>
                                         </dl>
                                         <dl class="payment-history-meta">
                                             <div>
-                                                <dt><ui:text key="screen.d9c9afd836811e5a"/></dt>
+                                                <dt><span>Mã thanh toán</span></dt>
                                                 <dd>#${payment.id}</dd>
                                             </div>
                                             <div class="payment-history-reference">
-                                                <dt><ui:text key="screen.346055a5f7d303b7"/></dt>
+                                                <dt><span>Mã giao dịch</span></dt>
                                                 <dd><code><c:out value="${empty payment.transactionCode ? '—' : payment.transactionCode}"/></code></dd>
                                             </div>
                                             <c:if test="${payment.discount != null or payment.discountAmount > 0}">
                                                 <div>
-                                                    <dt><ui:text key="screen.cb72ec985b5f3d75"/></dt>
+                                                    <dt><span>Giảm giá</span></dt>
                                                     <dd class="payment-history-discount">
                                                         <c:if test="${not empty payment.discount.code}">
                                                             <span class="payment-history-discount-code"><c:out value="${payment.discount.code}"/></span>
@@ -252,7 +252,7 @@
                                             </c:if>
                                             <c:if test="${payment.refundedAmount > 0}">
                                                 <div class="payment-history-refund">
-                                                    <dt><ui:text key="history.payments.refundedAmount"/></dt>
+                                                    <dt><span>Số tiền đã hoàn</span></dt>
                                                     <dd>
                                                         <span><fmt:formatNumber value="${payment.refundedAmount}" maxFractionDigits="2"/></span>&nbsp;VND
                                                     </dd>
@@ -261,10 +261,10 @@
                                         </dl>
                                     </section>
                                     <section class="payment-history-panel">
-                                        <h2><ui:text key="screen.fe43f0a1373a3d68"/></h2>
+                                        <h2><span>Phòng / Lưu trú</span></h2>
                                         <dl class="payment-history-stay-status">
-                                            <dt><ui:text key="screen.ea50259543e17999"/></dt>
-                                            <dd><ui:message text="${payment.booking.status}"/></dd>
+                                            <dt><span>Trạng thái đặt phòng</span></dt>
+                                            <dd><ui:displayLabel value="${payment.booking.status}"/></dd>
                                         </dl>
                                         <c:if test="${not empty payment.booking.details}">
                                             <ul class="payment-history-stays" role="list">
@@ -273,18 +273,18 @@
                                                         <div class="payment-history-room">
                                                             <strong><c:choose>
                                                                         <c:when test="${empty detail.roomNumber}">Phòng sẽ được xếp khi nhận phòng</c:when>
-                                                                        <c:otherwise><ui:text key="screen.6c8c6af24c9b021c"/>${detail.roomNumber}</c:otherwise>
+                                                                        <c:otherwise><span>Phòng #</span>${detail.roomNumber}</c:otherwise>
                                                                     </c:choose>
                                                                     <c:if test="${not empty detail.roomTypeName}"> · <c:out value="${detail.roomTypeName}"/></c:if></strong>
-                                                            <span><ui:text key="screen.1ac580f9fde7374f"/> ${detail.guestCount}</span>
+                                                            <span><span>Số khách:</span> ${detail.guestCount}</span>
                                                         </div>
                                                         <dl class="payment-history-breakdown">
                                                             <div>
-                                                                <dt><ui:text key="screen.f49fc7767bcfb17b"/></dt>
+                                                                <dt><span>Nhận phòng</span></dt>
                                                                 <dd><time datetime="${detail.checkInDate}"><c:out value="${detail.checkInDate.format(stayDateFormat)}"/></time></dd>
                                                             </div>
                                                             <div>
-                                                                <dt><ui:text key="screen.5b4ecf4c9808dca1"/></dt>
+                                                                <dt><span>Trả phòng</span></dt>
                                                                 <dd><time datetime="${detail.checkOutDate}"><c:out value="${detail.checkOutDate.format(stayDateFormat)}"/></time></dd>
                                                             </div>
                                                         </dl>
@@ -301,9 +301,9 @@
 
                 <c:if test="${totalPages > 1}">
                     <nav class="payment-history-pages"
-                         aria-label="<c:out value="${requestScope.i18n['screen.34c35b4b93d2c51e']}"/>">
+                         aria-label="Phân trang lịch sử thanh toán">
                         <c:if test="${currentPage > 1}">
-                            <a href="<c:out value='${paymentHistoryUrl}'/>&amp;page=${currentPage - 1}"><ui:text key="screen.a57b08a480b822a0"/></a>
+                            <a href="<c:out value='${paymentHistoryUrl}'/>&amp;page=${currentPage - 1}"><span>Trước</span></a>
                         </c:if>
                         <c:if test="${firstPageLink > 1}">
                             <a href="<c:out value='${paymentHistoryUrl}'/>&amp;page=1">1</a>
@@ -324,7 +324,7 @@
                             <a href="<c:out value='${paymentHistoryUrl}'/>&amp;page=${totalPages}">${totalPages}</a>
                         </c:if>
                         <c:if test="${currentPage < totalPages}">
-                            <a href="<c:out value='${paymentHistoryUrl}'/>&amp;page=${currentPage + 1}"><ui:text key="screen.1ff57a29d7c9d11b"/></a>
+                            <a href="<c:out value='${paymentHistoryUrl}'/>&amp;page=${currentPage + 1}"><span>Tiếp</span></a>
                         </c:if>
                     </nav>
                 </c:if>

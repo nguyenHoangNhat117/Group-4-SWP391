@@ -15,7 +15,7 @@
         <meta name="viewport"
               content="width=device-width, initial-scale=1">
 
-        <title>${requestScope.i18n['management.withdrawals']}</title>
+        <title>Quản lý rút tiền</title>
 
         <link rel="stylesheet"
               href="${pageContext.request.contextPath}/assets/css/bootstrap.min.css">
@@ -70,11 +70,11 @@
 
             <div class="management-hero">
                 <div>
-                    <h1><ui:text key="management.withdrawals"/></h1>
-                    <p><ui:text key="management.withdrawalsDescription"/></p>
+                    <h1><span>Quản lý rút tiền</span></h1>
+                    <p><span>Xem yêu cầu rút tiền của khách hàng và ghi nhận các khoản đã chi trả.</span></p>
                 </div>
                 <a class="btn btn-light" href="${pageContext.request.contextPath}/hotel-wallet">
-                    <ui:text key="management.wallet"/>
+                    <span>Ví khách sạn</span>
                 </a>
             </div>
 
@@ -130,16 +130,16 @@
                     </div>
 
                     <div>
-                        <label for="withdrawal-date"><ui:text key="management.withdrawalDate"/></label>
+                        <label for="withdrawal-date"><span>Ngày gửi yêu cầu</span></label>
                         <input id="withdrawal-date" class="form-control" name="date" type="date" value="${selectedDate}">
                     </div>
                     <div>
-                        <label for="withdrawal-keyword"><ui:text key="management.withdrawalAccount"/></label>
+                        <label for="withdrawal-keyword"><span>Tên chủ tài khoản hoặc số tài khoản</span></label>
                         <input id="withdrawal-keyword" class="form-control" name="q" type="search" maxlength="150"
                                value="<c:out value='${keyword}'/>">
                     </div>
                     <div>
-                        <label for="withdrawal-bank"><ui:text key="management.withdrawalBank"/></label>
+                        <label for="withdrawal-bank"><span>Tên ngân hàng</span></label>
                         <input id="withdrawal-bank" class="form-control" name="bank" type="search" maxlength="100"
                                value="<c:out value='${bank}'/>">
                     </div>
@@ -237,7 +237,7 @@
                                             </c:when>
 
                                             <c:otherwise>
-                                                <ui:message text="${w.status}"/>
+                                                <ui:displayLabel value="${w.status}"/>
                                             </c:otherwise>
 
                                         </c:choose>

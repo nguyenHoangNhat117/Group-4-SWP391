@@ -150,17 +150,17 @@
 
 <main class="hotel-wallet-container">
 
-    <div class="management-hero"><div><div class="eyebrow">LUXE ESCAPE</div><h1><ui:text key="management.wallet"/></h1><p><ui:text key="management.walletDescription"/></p></div></div>
+    <div class="management-hero"><div><div class="eyebrow">LUXE ESCAPE</div><h1><span>Ví khách sạn</span></h1><p><span>Tổng quan tài chính và lịch sử thanh toán của khách hàng.</span></p></div></div>
 
 
 
     <div class="wallet-shortcuts">
         <a class="wallet-shortcut" href="${pageContext.request.contextPath}/withdrawal-management">
-            <ui:text key="management.withdrawals"/>
+            <span>Quản lý rút tiền</span>
             <span aria-hidden="true">→</span>
         </a>
         <a class="wallet-shortcut" href="${pageContext.request.contextPath}/wallet-management">
-            <ui:text key="management.customerWallet"/>
+            <span>Quản lý ví khách hàng</span>
             <span aria-hidden="true">→</span>
         </a>
     </div>
@@ -168,7 +168,7 @@
     <div class="wallet-summary">
 
         <div class="wallet-stat">
-            <h4><ui:text key="management.totalPaid"/></h4>
+            <h4><span>Tổng thanh toán ghi nhận</span></h4>
             <div class="amount">
                 <fmt:formatNumber
                     value="${totalPayments}"
@@ -178,7 +178,7 @@
         </div>
 
         <div class="wallet-stat">
-            <h4><ui:text key="management.totalRefunds"/></h4>
+            <h4><span>Tổng hoàn tiền</span></h4>
             <div class="amount">
                 <fmt:formatNumber
                     value="${totalRefunds}"
@@ -188,7 +188,7 @@
         </div>
 
         <div class="wallet-stat">
-            <h4><ui:text key="management.activePayments"/></h4>
+            <h4><span>Thanh toán đặt phòng đang hoạt động</span></h4>
             <div class="amount">
                 <fmt:formatNumber
                     value="${activePayments}"
@@ -198,7 +198,7 @@
         </div>
 
         <div class="wallet-stat">
-            <h4><ui:text key="management.customerBalances"/></h4>
+            <h4><span>Số dư ví khách hàng</span></h4>
             <div class="amount">
                 <fmt:formatNumber
                     value="${customerBalances}"
@@ -211,22 +211,22 @@
 
     <div class="wallet-panel">
 
-        <h3 class="mb-4"><ui:text key="management.transactionsTitle"/></h3>
+        <h3 class="mb-4"><span>Giao dịch thanh toán</span></h3>
 
-        <form method="get" class="management-filters" action="${pageContext.request.contextPath}/hotel-wallet"><input type="hidden" name="sort" value="${param.sort == 'asc' ? 'asc' : param.sort == 'desc' ? 'desc' : ''}"><div><label for="paymentId"><ui:text key="management.paymentId"/></label><input id="paymentId" name="paymentId" class="form-control" type="text" inputmode="numeric" pattern="[0-9]{1,9}" value="<c:out value='${param.paymentId}'/>"></div><div><label for="method"><ui:text key="management.method"/></label><select class="form-select" id="method" name="method"><option value="">${requestScope.i18n['management.all']}</option><c:forEach var="option" items="${paymentMethods}"><option value="<c:out value='${option}'/>" ${param.method == option ? 'selected' : ''}><ui:message text="${option}"/></option></c:forEach></select></div><div><label for="paymentStatus"><ui:text key="management.paymentStatus"/></label><select class="form-select" id="paymentStatus" name="paymentStatus"><option value="">${requestScope.i18n['management.all']}</option><c:forEach var="option" items="${paymentStatuses}"><option value="<c:out value='${option}'/>" ${param.paymentStatus == option ? 'selected' : ''}><ui:message text="${option}"/></option></c:forEach></select></div><div><label for="bookingStatus"><ui:text key="management.bookingStatus"/></label><select class="form-select" id="bookingStatus" name="bookingStatus"><option value="">${requestScope.i18n['management.all']}</option><c:forEach var="option" items="${bookingStatuses}"><option value="<c:out value='${option}'/>" ${param.bookingStatus == option ? 'selected' : ''}><ui:message text="${option}"/></option></c:forEach></select></div><div><label for="paymentDate"><ui:text key="management.paymentDate"/></label><input id="paymentDate" class="form-control" type="date" name="date" value="<c:out value='${param.date}'/>"></div><button class="btn btn-primary" type="submit"><ui:text key="room.admin.applyFilters"/></button><a class="btn btn-outline-secondary" href="${pageContext.request.contextPath}/hotel-wallet"><ui:text key="room.admin.clearFilters"/></a></form>
+        <form method="get" class="management-filters" action="${pageContext.request.contextPath}/hotel-wallet"><input type="hidden" name="sort" value="${param.sort == 'asc' ? 'asc' : param.sort == 'desc' ? 'desc' : ''}"><div><label for="paymentId"><span>Mã thanh toán</span></label><input id="paymentId" name="paymentId" class="form-control" type="text" inputmode="numeric" pattern="[0-9]{1,9}" value="<c:out value='${param.paymentId}'/>"></div><div><label for="method"><span>Phương thức</span></label><select class="form-select" id="method" name="method"><option value="">Tất cả</option><c:forEach var="option" items="${paymentMethods}"><option value="<c:out value='${option}'/>" ${param.method == option ? 'selected' : ''}><ui:displayLabel value="${option}"/></option></c:forEach></select></div><div><label for="paymentStatus"><span>Trạng thái thanh toán</span></label><select class="form-select" id="paymentStatus" name="paymentStatus"><option value="">Tất cả</option><c:forEach var="option" items="${paymentStatuses}"><option value="<c:out value='${option}'/>" ${param.paymentStatus == option ? 'selected' : ''}><ui:displayLabel value="${option}"/></option></c:forEach></select></div><div><label for="bookingStatus"><span>Trạng thái đặt phòng</span></label><select class="form-select" id="bookingStatus" name="bookingStatus"><option value="">Tất cả</option><c:forEach var="option" items="${bookingStatuses}"><option value="<c:out value='${option}'/>" ${param.bookingStatus == option ? 'selected' : ''}><ui:displayLabel value="${option}"/></option></c:forEach></select></div><div><label for="paymentDate"><span>Ngày thanh toán</span></label><input id="paymentDate" class="form-control" type="date" name="date" value="<c:out value='${param.date}'/>"></div><button class="btn btn-primary" type="submit"><span>Tìm kiếm</span></button><a class="btn btn-outline-secondary" href="${pageContext.request.contextPath}/hotel-wallet"><span>Xóa bộ lọc</span></a></form>
 <div class="table-responsive">
 
             <table class="table wallet-table">
 
                 <thead>
                     <tr>
-                        <th><ui:text key="management.paymentId"/></th>
-                        <th><ui:text key="management.bookingId"/></th>
-                        <th><button type="button" class="management-sort" data-sort><ui:text key="management.amount"/></button></th>
-                        <th><ui:text key="management.method"/></th>
-                        <th><ui:text key="management.paymentStatus"/></th>
-                        <th><ui:text key="management.bookingStatus"/></th>
-                        <th><ui:text key="management.paymentDate"/></th>
+                        <th><span>Mã thanh toán</span></th>
+                        <th><span>Mã đặt phòng</span></th>
+                        <th><button type="button" class="management-sort" data-sort><span>Số tiền</span></button></th>
+                        <th><span>Phương thức</span></th>
+                        <th><span>Trạng thái thanh toán</span></th>
+                        <th><span>Trạng thái đặt phòng</span></th>
+                        <th><span>Ngày thanh toán</span></th>
                     </tr>
                 </thead>
 
@@ -251,15 +251,15 @@
                             </td>
 
                             <td>
-                                <ui:message text="${p.method}"/>
+                                <ui:displayLabel value="${p.method}"/>
                             </td>
 
                             <td>
-                                <ui:message text="${p.status}"/>
+                                <ui:displayLabel value="${p.status}"/>
                             </td>
 
                             <td>
-                                <ui:message text="${p.bookingStatus}"/>
+                                <ui:displayLabel value="${p.bookingStatus}"/>
                             </td>
 
                             <td>
@@ -273,13 +273,13 @@
                         <tr>
                             <td colspan="7"
                                 class="text-center">
-                                <ui:text key="management.noPayments"/>
+                                <span>Không có giao dịch phù hợp với bộ lọc.</span>
                             </td>
                         </tr>
                     </c:if>
 
                 </tbody>
-            </table><nav aria-label="Phân trang"><ul class="pagination"><li class="page-item ${currentPage <= 1 ? 'disabled' : ''}"><button type="button" class="page-link" data-page="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''} aria-label="${requestScope.i18n['screen.1208ec01f223c616']}">‹</button></li><c:forEach var="n" begin="${currentPage > 2 ? currentPage - 2 : 1}" end="${currentPage + 2 < totalPages ? currentPage + 2 : totalPages}"><c:url var="pageUrl" value="/hotel-wallet"><c:param name="page" value="${n}"/><c:param name="paymentId" value="${param.paymentId}"/><c:param name="method" value="${param.method}"/><c:param name="paymentStatus" value="${param.paymentStatus}"/><c:param name="bookingStatus" value="${param.bookingStatus}"/><c:param name="date" value="${param.date}"/><c:param name="sort" value="${param.sort}"/></c:url><li class="page-item ${n == currentPage ? 'active' : ''}"><a class="page-link" href="<c:out value='${pageUrl}'/>" ${n == currentPage ? 'aria-current="page"' : ''}>${n}</a></li></c:forEach><li class="page-item ${currentPage >= totalPages ? 'disabled' : ''}"><button type="button" class="page-link" data-page="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''} aria-label="${requestScope.i18n['screen.c08ac736a5e29c29']}">›</button></li></ul><p class="text-center text-muted"><ui:text key="management.page"/> ${currentPage} / ${totalPages} · ${totalPaymentsCount} <ui:text key="management.transactions"/></p></nav>
+            </table><nav aria-label="Phân trang"><ul class="pagination"><li class="page-item ${currentPage <= 1 ? 'disabled' : ''}"><button type="button" class="page-link" data-page="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''} aria-label="Trang trước">‹</button></li><c:forEach var="n" begin="${currentPage > 2 ? currentPage - 2 : 1}" end="${currentPage + 2 < totalPages ? currentPage + 2 : totalPages}"><c:url var="pageUrl" value="/hotel-wallet"><c:param name="page" value="${n}"/><c:param name="paymentId" value="${param.paymentId}"/><c:param name="method" value="${param.method}"/><c:param name="paymentStatus" value="${param.paymentStatus}"/><c:param name="bookingStatus" value="${param.bookingStatus}"/><c:param name="date" value="${param.date}"/><c:param name="sort" value="${param.sort}"/></c:url><li class="page-item ${n == currentPage ? 'active' : ''}"><a class="page-link" href="<c:out value='${pageUrl}'/>" ${n == currentPage ? 'aria-current="page"' : ''}>${n}</a></li></c:forEach><li class="page-item ${currentPage >= totalPages ? 'disabled' : ''}"><button type="button" class="page-link" data-page="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''} aria-label="Trang sau">›</button></li></ul><p class="text-center text-muted"><span>Trang</span> ${currentPage} / ${totalPages} · ${totalPaymentsCount} <span>giao dịch</span></p></nav>
         </div>
     </div>
 

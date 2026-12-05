@@ -637,7 +637,7 @@ public class RoomServlet extends HttpServlet {
                         error = "save-failed";
                     }
                 }
-                request.setAttribute("floorSettingsError", error);
+                request.setAttribute("floorSettingsError", floorSettingsErrorMessage(error));
                 showFloorSettings(request, response, roomDAO);
                 return;
             }
@@ -694,7 +694,7 @@ public class RoomServlet extends HttpServlet {
                         }
                     }
                 }
-                request.setAttribute("createError", error);
+                request.setAttribute("createError", roomErrorMessage(error));
                 request.setAttribute("selectedRoomTypeId", roomTypeId);
                 request.setAttribute("submittedFloor", floor);
                 request.setAttribute("submittedRoomNumbers",
@@ -742,7 +742,7 @@ public class RoomServlet extends HttpServlet {
                         error = ex.getMessage();
                     }
                 }
-                request.setAttribute("updateError", error);
+                request.setAttribute("updateError", roomErrorMessage(error));
                 request.setAttribute("submittedFloor", floor);
                 request.setAttribute("submittedRoomTypeId", roomTypeId);
                 request.setAttribute("submittedRoomNumber", newNumber);
@@ -856,5 +856,51 @@ public class RoomServlet extends HttpServlet {
         }
 
         redirect(request, response, "/room?page-index=1");
+    }
+
+    private static String floorSettingsErrorMessage(String error) {
+        switch (error) {
+            case "floor-count":
+                return "Vui lòng chọn số tầng từ 1 đến 9.";
+            case "floor-limit":
+                return "Nhập giới hạn từ 1 đến 99 phòng.";
+            case "occupied-floor":
+                return "Tầng này vẫn còn phòng. Hãy chuyển các phòng sang tầng khác trước khi bỏ tầng.";
+            case "floor-below-count":
+                return "Giới hạn mới thấp hơn số phòng đã khai báo trên tầng.";
+            case "hotel-below-count":
+                return "Tổng giới hạn mới thấp hơn số phòng đã khai báo, tính cả phòng chưa gán tầng.";
+            case "save-failed":
+                return "Không thể lưu cấu hình tầng và số phòng. Vui lòng thử lại.";
+            default:
+                return "Không thể lưu cấu hình tầng và số phòng. Vui lòng thử lại.";
+        }
+    }
+
+    private static String roomErrorMessage(String error) {
+        switch (error) {
+            case "number-floor-mismatch":
+                return "Số phòng phải bắt đầu bằng số tầng đã chọn và kết thúc bằng hai chữ số từ 01 đến 99.";
+            case "invalid-number":
+                return "Vui lòng nhập số phòng nguyên dương hợp lệ.";
+            case "duplicate-number":
+                return "Số phòng bị trùng. Hãy nhập số khác.";
+            case "invalid-floor":
+                return "Vui lòng chọn một tầng trong danh mục.";
+            case "floor-full":
+                return "Tầng được chọn không còn đủ chỗ cho số phòng này.";
+            case "capacity-limit":
+                return "Khách sạn không còn đủ chỗ cho số phòng này.";
+            case "invalid-status":
+                return "Trạng thái phòng không hợp lệ.";
+            case "invalid-room-type":
+                return "Vui lòng chọn một loại phòng hợp lệ.";
+            case "create-failed":
+                return "Không thể tạo phòng. Vui lòng thử lại.";
+            case "update-failed":
+                return "Không thể cập nhật phòng. Vui lòng thử lại.";
+            default:
+                return "Không thể cập nhật phòng. Vui lòng thử lại.";
+        }
     }
 }

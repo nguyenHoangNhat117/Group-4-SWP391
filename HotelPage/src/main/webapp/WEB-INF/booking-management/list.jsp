@@ -11,7 +11,7 @@
         <meta name="viewport"
               content="width=device-width, initial-scale=1">
 
-        <title>${requestScope.i18n['screen.60bbdeefb7640eb4']}</title>
+        <title>Quản lý đặt phòng</title>
 
         <link rel="stylesheet"
               href="${pageContext.request.contextPath}/assets/css/bootstrap.min.css">
@@ -37,15 +37,15 @@
             <%@include file="/WEB-INF/include/header.jsp"%>
 
             <main><div class="container booking-list-shell py-4 py-lg-5">
-                <div class="luxe-admin-banner" aria-label="${requestScope.i18n['screen.687cac03f6dbbfad']}">
+                <div class="luxe-admin-banner" aria-label="Quản lý đặt phòng">
                     <span class="luxe-admin-banner-eyebrow">
                         LUXE ESCAPE
                         <span aria-hidden="true">/</span>
-                        <ui:text key="screen.fdf811baf35bc1f1"/>
+                        <span>ĐẶT PHÒNG VÀ LƯU TRÚ</span>
                     </span>
 
                     <span class="luxe-admin-banner-title">
-                        <ui:text key="screen.687cac03f6dbbfad"/>
+                        <span>Quản lý đặt phòng</span>
                     </span>
 
                     <span class="luxe-admin-banner-art" aria-hidden="true"></span>
@@ -56,7 +56,7 @@
                         <div>
 
                             <span class="booking-result-count">
-                                <ui:text key="screen.18e872be2359d76e"/> ${totalBookings} <ui:text key="screen.1576870e601b1e12"/>
+                                <span>Tổng cộng:</span> ${totalBookings} <span>đặt phòng</span>
                             </span>
                         </div>
 
@@ -64,20 +64,20 @@
 
                     <c:if test="${param.message == 'invalid-data'}">
                         <div class="alert alert-danger">
-                            <ui:text key="screen.05b9746d136b68f2"/>
+                            <span>Thông tin đặt phòng không hợp lệ.</span>
                         </div>
                     </c:if>
 
                     <c:if test="${param.message == 'booking-not-found'}">
                         <div class="alert alert-danger">
-                            <ui:text key="screen.8c3d35a16594da92"/>
+                            <span>Không tìm thấy đặt phòng.</span>
                         </div>
                     </c:if>
 
                     <c:if test="${invalidDates || invalidRoom}">
                         <div class="alert alert-warning" role="alert">
-                            <c:if test="${invalidDates}"><p class="mb-0"><ui:text key="booking.list.date.error"/></p></c:if>
-                            <c:if test="${invalidRoom}"><p class="mb-0"><ui:text key="booking.list.room.error"/></p></c:if>
+                            <c:if test="${invalidDates}"><p class="mb-0"><span>Chọn ngày lưu trú hợp lệ. Ngày kết thúc phải trùng hoặc sau ngày bắt đầu.</span></p></c:if>
+                            <c:if test="${invalidRoom}"><p class="mb-0"><span>Nhập số phòng là số nguyên dương hợp lệ.</span></p></c:if>
                         </div>
                     </c:if>
 
@@ -92,7 +92,7 @@
                                 <div class="booking-filter-keyword">
                                     <label for="keyword"
                                            class="form-label fw-semibold">
-                                        <ui:text key="screen.49c266baaaa70981"/>
+                                        <span>Tìm kiếm</span>
                                     </label>
 
                                     <input type="text"
@@ -100,11 +100,11 @@
                                            name="keyword"
                                            class="form-control"
                                            value="${fn:escapeXml(keyword)}"
-                                           placeholder="${requestScope.i18n['screen.47077267c183fca4']}">
+                                           placeholder="Mã đặt phòng, khách hàng, email…">
                                 </div>
 
                                 <div class="booking-filter-room">
-                                    <label for="room-number" class="form-label fw-semibold"><ui:text key="booking.list.room"/></label>
+                                    <label for="room-number" class="form-label fw-semibold"><span>Số phòng</span></label>
                                     <input type="text" inputmode="numeric" pattern="[0-9]+" maxlength="10"
                                            id="room-number" name="room-number" class="form-control ${invalidRoom ? 'is-invalid' : ''}"
                                            value="${fn:escapeXml(roomInput)}">
@@ -113,50 +113,50 @@
                                 <div class="booking-filter-field">
                                     <label for="status"
                                            class="form-label fw-semibold">
-                                        <ui:text key="screen.920e413c7d411b61"/>
+                                        <span>Trạng thái</span>
                                     </label>
 
                                     <select id="status"
                                             name="status"
                                             class="form-select">
-                                        <option value="">${requestScope.i18n['screen.a52ace420f2175d0']}</option>
+                                        <option value="">Tất cả</option>
 
                                         <option value="pending"
                                                 ${selectedStatus == 'pending' ? 'selected' : ''}>
-                                            ${requestScope.i18n['screen.331551b0de4157c9']}
+                                            Chờ xử lý
                                         </option>
 
                                         <option value="confirmed"
                                                 ${selectedStatus == 'confirmed' ? 'selected' : ''}>
-                                            ${requestScope.i18n['screen.fe00b67b6dd1143f']}
+                                            Đã xác nhận
                                         </option>
 
                                         <option value="checked_in"
                                                 ${selectedStatus == 'checked_in' ? 'selected' : ''}>
-                                            ${requestScope.i18n['screen.17c05c08a9ac3e5a']}
+                                            Đã nhận phòng
                                         </option>
 
                                         <option value="checked_out"
                                                 ${selectedStatus == 'checked_out' ? 'selected' : ''}>
-                                            ${requestScope.i18n['screen.cbe2b33735c6335c']}
+                                            Đã trả phòng
                                         </option>
 
                                         <option value="completed"
                                                 ${selectedStatus == 'completed' ? 'selected' : ''}>
-                                            ${requestScope.i18n['screen.22a970d2e5b1cc23']}
+                                            Hoàn tất
                                         </option>
 
                                         <option value="cancelled"
                                                 ${selectedStatus == 'cancelled' ? 'selected' : ''}>
-                                            ${requestScope.i18n['screen.d353a99eb4556847']}
+                                            Đã hủy
                                         </option>
                                     </select>
                                 </div>
 
                                 <div class="booking-filter-field">
-                                    <input type="hidden" name="sort" value="${param.sort == 'asc' ? 'asc' : param.sort == 'desc' ? 'desc' : ''}"><label for="source" class="form-label fw-semibold"><ui:text key="booking.list.source"/></label>
+                                    <input type="hidden" name="sort" value="${param.sort == 'asc' ? 'asc' : param.sort == 'desc' ? 'desc' : ''}"><label for="source" class="form-label fw-semibold"><span>Nguồn đặt phòng</span></label>
                                     <select id="source" name="source" class="form-select">
-                                        <option value="">${requestScope.i18n['screen.a52ace420f2175d0']}</option>
+                                        <option value="">Tất cả</option>
                                         <option value="online" ${selectedSource eq 'online' ? 'selected' : ''}>Trực tuyến</option>
                                         <option value="offline" ${selectedSource eq 'offline' ? 'selected' : ''}>Tại quầy</option>
                                     </select>
@@ -165,7 +165,7 @@
                                 <div class="booking-filter-field">
                                     <label for="from-date"
                                            class="form-label fw-semibold">
-                                        <ui:text key="booking.list.stay.from"/>
+                                        <span>Lưu trú từ ngày</span>
                                     </label>
 
                                     <div class="search-calendar-field">
@@ -181,7 +181,7 @@
                                 <div class="booking-filter-field">
                                     <label for="to-date"
                                            class="form-label fw-semibold">
-                                        <ui:text key="booking.list.stay.to"/>
+                                        <span>Lưu trú đến hết ngày</span>
                                     </label>
 
                                     <div class="search-calendar-field">
@@ -196,12 +196,12 @@
 
                                 <div class="booking-filter-actions">
                                     <button type="submit" class="btn btn-primary">
-                                        <ui:text key="screen.49c266baaaa70981"/>
+                                        <span>Tìm kiếm</span>
                                     </button>
                                     <c:if test="${not empty keyword || not empty selectedStatus || not empty selectedSource || not empty roomInput
                                                   || not empty fromDate || not empty toDate || invalidDates}">
                                         <a href="<c:url value='/booking-management'/>" class="btn btn-outline-secondary">
-                                            <ui:text key="screen.5776503c1a52f4fa"/>
+                                            <span>Xóa bộ lọc</span>
                                         </a>
                                     </c:if>
                                 </div>
@@ -215,14 +215,14 @@
                                 <table class="table table-hover align-middle mb-0">
                                     <thead>
                                         <tr>
-                                            <th><ui:text key="screen.a85aca2f532a24ab"/></th>
-                                            <th scope="col"><ui:text key="booking.list.source"/></th>
-                                            <th><ui:text key="screen.bf3763383aaf4306"/></th>
-                                            <th><ui:text key="screen.011519b48fd7ae0a"/></th>
-                                            <th><ui:text key="screen.fe43f0a1373a3d68"/></th>
-                                            <th><button type="button" class="management-sort" data-sort><ui:text key="screen.3cb3f0517ef0da8b"/></button></th>
-                                            <th><ui:text key="screen.920e413c7d411b61"/></th>
-                                            <th class="text-center"><ui:text key="screen.64cff1319d2fd2cb"/></th>
+                                            <th><span>Mã đặt phòng</span></th>
+                                            <th scope="col"><span>Nguồn đặt phòng</span></th>
+                                            <th><span>Khách hàng</span></th>
+                                            <th><span>Ngày đặt phòng</span></th>
+                                            <th><span>Phòng / Lưu trú</span></th>
+                                            <th><button type="button" class="management-sort" data-sort><span>Tổng tiền</span></button></th>
+                                            <th><span>Trạng thái</span></th>
+                                            <th class="text-center"><span>Thao tác</span></th>
                                         </tr>
                                     </thead>
 
@@ -240,7 +240,7 @@
                                                             <c:out value="${booking.customer.firstName}"/>
                                                         </c:when>
                                                         <c:otherwise>
-                                                            <ui:text key="screen.641d305570b93564"/>${booking.customer.customerID}
+                                                            <span>Khách hàng #</span>${booking.customer.customerID}
                                                         </c:otherwise>
                                                     </c:choose>
 
@@ -264,7 +264,7 @@
                                                                     <strong>
                                                                         <c:choose>
                                                                             <c:when test="${empty detail.roomNumber}">Chưa xếp phòng</c:when>
-                                                                            <c:otherwise><ui:text key="screen.6c8c6af24c9b021c"/>${detail.roomNumber}</c:otherwise>
+                                                                            <c:otherwise><span>Phòng #</span>${detail.roomNumber}</c:otherwise>
                                                                         </c:choose>
                                                                         <c:if test="${not empty detail.roomTypeName}"> · <c:out value="${detail.roomTypeName}"/></c:if>
                                                                     </strong>
@@ -276,14 +276,14 @@
                                                                     </small>
                                                                     <br>
                                                                     <small>
-                                                                        <ui:text key="screen.1ac580f9fde7374f"/> ${detail.guestCount}
+                                                                        <span>Số khách:</span> ${detail.guestCount}
                                                                     </small>
                                                                 </div>
                                                             </c:forEach>
                                                         </c:when>
                                                         <c:otherwise>
                                                             <span class="text-muted">
-                                                                <ui:text key="screen.7184c1650cd25a38"/>
+                                                                <span>Chưa có chi tiết</span>
                                                             </span>
                                                         </c:otherwise>
                                                     </c:choose>
@@ -300,43 +300,43 @@
                                             <c:choose>
                                                 <c:when test="${booking.status == 'pending'}">
                                                     <span class="badge bg-warning text-dark">
-                                                        <ui:text key="screen.331551b0de4157c9"/>
+                                                        <span>Chờ xử lý</span>
                                                     </span>
                                                 </c:when>
 
                                                 <c:when test="${booking.status == 'confirmed'}">
                                                     <span class="badge bg-primary">
-                                                        <ui:text key="screen.fe00b67b6dd1143f"/>
+                                                        <span>Đã xác nhận</span>
                                                     </span>
                                                 </c:when>
 
                                                 <c:when test="${booking.status == 'checked_in'}">
                                                     <span class="badge bg-info text-dark">
-                                                        <ui:text key="screen.17c05c08a9ac3e5a"/>
+                                                        <span>Đã nhận phòng</span>
                                                     </span>
                                                 </c:when>
 
                                                 <c:when test="${booking.status == 'checked_out'}">
                                                     <span class="badge bg-secondary">
-                                                        <ui:text key="screen.cbe2b33735c6335c"/>
+                                                        <span>Đã trả phòng</span>
                                                     </span>
                                                 </c:when>
 
                                                 <c:when test="${booking.status == 'completed'}">
                                                     <span class="badge bg-success">
-                                                        <ui:text key="screen.22a970d2e5b1cc23"/>
+                                                        <span>Hoàn tất</span>
                                                     </span>
                                                 </c:when>
 
                                                 <c:when test="${booking.status == 'cancelled'}">
                                                     <span class="badge bg-danger">
-                                                        <ui:text key="screen.d353a99eb4556847"/>
+                                                        <span>Đã hủy</span>
                                                     </span>
                                                 </c:when>
 
                                                 <c:otherwise>
                                                     <span class="badge bg-dark">
-                                                        <ui:message text="${booking.status}"/>
+                                                        <ui:displayLabel value="${booking.status}"/>
                                                     </span>
                                                 </c:otherwise>
                                             </c:choose>
@@ -345,7 +345,7 @@
                                         <td class="text-center">
                                             <a href="${pageContext.request.contextPath}/booking-management?view=detail&amp;id=${booking.id}"
                                                class="btn btn-outline-primary btn-sm">
-                                                <ui:text key="screen.45989de49fb7f66d"/>
+                                                <span>Chi tiết</span>
                                             </a>
                                         </td>
                                         </tr>
@@ -358,7 +358,7 @@
                         <c:otherwise>
                             <c:if test="${!invalidDates && !invalidRoom}">
                                 <div class="booking-empty text-center" role="status">
-                                    <ui:text key="screen.07b38d42ae8d6405"/>
+                                    <span>Không tìm thấy đặt phòng.</span>
                                 </div>
                             </c:if>
                         </c:otherwise>
@@ -387,12 +387,12 @@
                             <c:param name="to-date" value="${toDate}"/>
                         </c:url>
 
-                        <nav class="booking-pagination mt-4" aria-label="${requestScope.i18n['screen.15fced987e317bf7']}">
+                        <nav class="booking-pagination mt-4" aria-label="Trang đặt phòng">
                             <ul class="pagination justify-content-center flex-wrap">
                                 <li class="page-item ${currentPage == 1 ? 'disabled' : ''}">
                                     <a class="page-link"
                                        href="${fn:escapeXml(previousPageUrl)}">
-                                        <ui:text key="screen.a57b08a480b822a0"/>
+                                        <span>Trước</span>
                                     </a>
                                 </li>
 
@@ -419,7 +419,7 @@
                                 <li class="page-item ${currentPage == totalPages ? 'disabled' : ''}">
                                     <a class="page-link"
                                        href="${fn:escapeXml(nextPageUrl)}">
-                                        <ui:text key="screen.1ff57a29d7c9d11b"/>
+                                        <span>Tiếp</span>
                                     </a>
                                 </li>
                             </ul>

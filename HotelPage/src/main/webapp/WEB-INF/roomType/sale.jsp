@@ -1,4 +1,3 @@
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <!DOCTYPE html>
@@ -6,7 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><ui:text key="room.admin.sale.manage"/></title>
+    <title><span>Quản lý mở bán loại phòng</span></title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/general.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/luxe-shared-shell.css">
@@ -15,12 +14,12 @@
     <div class="body-wrapper">
         <%@ include file="../include/header.jsp" %>
         <main class="container py-5">
-            <h1><ui:text key="${roomType.active ? 'room.admin.sale.stop' : 'room.admin.sale.resume'}"/></h1>
+            <h1><span><c:out value="${roomType.active ? 'Ngừng bán loại phòng' : 'Mở bán lại loại phòng'}"/></span></h1>
             <p><strong><c:out value="${roomType.name}"/></strong></p>
-            <p><ui:text key="room.admin.sale.rooms"/> <strong>${roomType.roomCount}</strong></p>
-            <p><ui:text key="room.admin.sale.bookings"/> <strong>${roomType.activeBookingCount}</strong></p>
+            <p><span>Số phòng:</span> <strong>${roomType.roomCount}</strong></p>
+            <p><span>Số đơn đặt phòng đang hiệu lực:</span> <strong>${roomType.activeBookingCount}</strong></p>
             <c:if test="${roomType.active}">
-                <p><ui:text key="room.admin.sale.existing"/></p>
+                <p><span>Các đơn đặt phòng hiện có vẫn được giữ nguyên.</span></p>
             </c:if>
             <form action="${pageContext.request.contextPath}/room-type?action=sale" method="post" class="d-flex gap-2">
                 <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}"/>
@@ -28,10 +27,10 @@
                 <input type="hidden" name="page-index" value="<c:out value="${param['page-index']}"/>"/>
                 <input type="hidden" name="active" value="${not roomType.active}"/>
                 <button type="submit" class="btn btn-primary">
-                    <ui:text key="${roomType.active ? 'room.admin.sale.stop' : 'room.admin.sale.resume'}"/>
+                    <span><c:out value="${roomType.active ? 'Ngừng bán loại phòng' : 'Mở bán lại loại phòng'}"/></span>
                 </button>
                 <a href="${pageContext.request.contextPath}/room" class="btn btn-secondary">
-                    <ui:text key="screen.1ea442a134b2a184"/>
+                    <span>Không</span>
                 </a>
             </form>
         </main>

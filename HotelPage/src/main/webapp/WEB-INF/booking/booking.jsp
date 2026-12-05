@@ -1,4 +1,3 @@
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <!DOCTYPE html>
@@ -6,7 +5,7 @@
     <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta charset="UTF-8">
-        <title>${requestScope.i18n['screen.126850cb3c7e0489']}</title>
+        <title>Xác nhận đặt phòng</title>
         <link href="<%= request.getContextPath()%>/assets/css/bootstrap.min.css" rel="stylesheet">
         <link href="<%= request.getContextPath()%>/assets/css/general.css" rel="stylesheet">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/litepicker/dist/css/litepicker.css" />
@@ -22,17 +21,17 @@
             <main class="d-flex flex-column justify-content-center align-items-center">
                 <c:if test="${param.error == 'already-booked'}">
                     <p class="alert alert-danger text-center">
-                        <ui:text key="screen.6ddd82eba57508d6"/>
+                        <span>Phòng này đã được đặt trong khoảng thời gian đã chọn.</span>
                     </p>
                 </c:if>
                 <c:if test="${param.error == 'invalid-payment-option'}">
                     <p class="alert alert-danger text-center">
-                        <ui:text key="screen.bcc23b87d3979559"/>
+                        <span>Vui lòng chọn mức thanh toán ban đầu: 0%, 10%, 20% hoặc 100%.</span>
                     </p>
                 </c:if>
                 <form action="./booking?action=confirm" method="post" class="rounded-4 bg-light p-5" style="min-width: 400px;">
 
-                    <h2 class="text-center mb-4"><ui:text key="screen.c5b08e9a585393a8"/></h2>
+                    <h2 class="text-center mb-4"><span>Đặt phòng của bạn</span></h2>
 
                     <input type="hidden" name="csrfToken" value="${checkoutCsrfToken}">
                     <div class="mb-3">
@@ -55,30 +54,30 @@
                     <!-- Total Price Display -->
                     <div class="mb-3">
                         <p class="fs-5 fw-bold text-center text-dark border rounded py-2 bg-white">
-                            <ui:text key="screen.d104a659abae9ebc"/> <span class="text-primary" id="totalPrice"><ui:text key="screen.d5ad0a70d0af2aaa"/></span>
+                            <span>Tổng tiền:</span> <span class="text-primary" id="totalPrice"><span>Đang tính…</span></span>
                         </p>
                     </div>
 
                     <!-- Initial payment option -->
                     <div class="mb-3">
-                        <label for="prepayment-percent" class="form-label booking-select-label"><ui:text key="screen.6462ea238a580eb8"/></label>
+                        <label for="prepayment-percent" class="form-label booking-select-label"><span>Thanh toán ban đầu</span></label>
                         <select id="prepayment-percent" name="prepayment-percent" class="form-select booking-select" required>
-                            <option value="0">${requestScope.i18n['screen.6500570368820548']}</option>
-                            <option value="10">${requestScope.i18n['screen.ba120e159f543d2e']}</option>
-                            <option value="20">${requestScope.i18n['screen.4a6ff799acf7bfce']}</option>
-                            <option value="100">${requestScope.i18n['screen.8e92879488898a6c']}</option>
+                            <option value="0">Đặt phòng không đặt cọc</option>
+                            <option value="10">Thanh toán trước 10%</option>
+                            <option value="20">Thanh toán trước 20%</option>
+                            <option value="100">Thanh toán toàn bộ</option>
                         </select>
-                        <div class="form-text"><ui:text key="screen.b6db22362a703521"/></div>
+                        <div class="form-text"><span>Bạn có thể đặt không cọc hoặc thanh toán trước 10%, 20%, 100%. Phần còn lại có thể thanh toán trong Lịch sử đặt phòng.</span></div>
                     </div>
 
                     <div class="border rounded-3 p-3 mb-4 bg-white">
-                        <div class="d-flex justify-content-between"><span><ui:text key="screen.bded39f26f017751"/></span><strong class="text-success"><span id="payNowAmount">0.00</span></strong></div>
-                        <div class="d-flex justify-content-between"><span><ui:text key="screen.8d779b7e1ba93913"/></span><strong><span id="remainingAmount">0.00</span></strong></div>
+                        <div class="d-flex justify-content-between"><span><span>Thanh toán ngay:</span></span><strong class="text-success"><span id="payNowAmount">0.00</span></strong></div>
+                        <div class="d-flex justify-content-between"><span><span>Còn lại sau thanh toán:</span></span><strong><span id="remainingAmount">0.00</span></strong></div>
                     </div>
 
                     <%@ include file="booking-consent.jspf" %>
                     <button type="submit" class="btn btn-lg w-100 text-white" style="background-color: #b29575;">
-                        <i class="bi bi-check-circle"></i> <span id="booking-submit-text"><ui:text key="screen.4755e39fe9490bb6"/></span>
+                        <i class="bi bi-check-circle"></i> <span id="booking-submit-text"><span>Xác nhận đặt phòng không thanh toán trước</span></span>
                     </button>
                 </form>
             </main>

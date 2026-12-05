@@ -64,7 +64,7 @@ public class RegisterServlet extends HttpServlet {
             if (!AuthRateLimiter.allow(
                     "register:" + req.getRemoteAddr(), 10, 900000L)) {
                 res.setStatus(429);
-                fail(req, res, "Too many requests. Try again later.");
+                fail(req, res, "Bạn gửi quá nhiều yêu cầu. Vui lòng thử lại sau.");
                 return;
             }
 
@@ -85,63 +85,55 @@ public class RegisterServlet extends HttpServlet {
 
             if (!AuthSupport.validUsername(username)) {
                 fail(req, res,
-                        "Username must contain 3 to 50 characters "
-                        + "without control characters.");
+                        "Tên đăng nhập phải dài từ 3 đến 50 ký tự và không chứa ký tự điều khiển.");
                 return;
             }
 
             if (!validName(firstName) || !validName(lastName)
                     || (lastName + " " + firstName).length() > 100) {
                 fail(req, res,
-                        "First name and last name are required, "
-                        + "with a maximum of 50 characters each "
-                        + "and 100 characters for the full name.");
+                        "Vui lòng nhập họ và tên. Mỗi phần tối đa 50 ký tự và họ tên đầy đủ tối đa 100 ký tự.");
                 return;
             }
 
             if (!AuthUcPolicy.validEmail(email)) {
                 fail(req, res,
-                        "Enter a valid email address "
-                        + "with a maximum of 100 characters.");
+                        "Nhập địa chỉ email hợp lệ, tối đa 100 ký tự.");
                 return;
             }
 
             if (!AuthSupport.validPhone(phone)) {
-                fail(req, res, "Phone number must contain 10 or 11 digits.");
+                fail(req, res, "Số điện thoại cần 10–11 chữ số.");
                 return;
             }
 
             if (!AuthSupport.validPassword(password)) {
                 fail(req, res,
-                        "Password must contain 8 to 128 characters, "
-                        + "including uppercase, lowercase, a number, "
-                        + "and a special character, without spaces.");
+                        "Mật khẩu phải dài từ 8 đến 128 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt, không chứa dấu cách.");
                 return;
             }
 
             if (!password.equals(confirm)) {
-                fail(req, res, "Passwords do not match.");
+                fail(req, res, "Mật khẩu xác nhận không khớp.");
                 return;
             }
 
             UserDAO dao = new UserDAO();
 
             if (dao.isRegistrationIdentifierTaken(username)) {
-                fail(req, res, "Username is already registered.");
+                fail(req, res, "Tên đăng nhập đã được đăng ký.");
                 return;
             }
 
             if (dao.isRegistrationIdentifierTaken(email)) {
-                fail(req, res, "Email is already registered.");
+                fail(req, res, "Email đã được đăng ký.");
                 return;
             }
 
             if (!dao.register(
                     username, password, email, firstName, lastName, phone)) {
                 fail(req, res,
-                        "Registration failed. The username or email "
-                        + "may have just been registered, "
-                        + "or the service is temporarily unavailable.");
+                        "Đăng ký thất bại. Tên đăng nhập hoặc email có thể vừa được sử dụng, hoặc dịch vụ tạm thời không khả dụng.");
                 return;
             }
 
@@ -154,8 +146,7 @@ public class RegisterServlet extends HttpServlet {
             log("Registration could not be completed", ex);
             res.setStatus(503);
             fail(req, res,
-                    "Registration temporarily unavailable. "
-                    + "Please try again later.");
+                    "Chức năng đăng ký tạm thời không khả dụng. Vui lòng thử lại sau.");
             return;
         }
 
@@ -166,11 +157,11 @@ public class RegisterServlet extends HttpServlet {
         try {
             session.setAttribute(
                     "registrationSuccess",
-                    "Registration successful. Please sign in.");
+                    "Đăng ký thành công. Vui lòng đăng nhập.");
         } catch (IllegalStateException ex) {
             req.getSession(true).setAttribute(
                     "registrationSuccess",
-                    "Registration successful. Please sign in.");
+                    "Đăng ký thành công. Vui lòng đăng nhập.");
         }
 
         res.sendRedirect(req.getContextPath() + "/register?success=1");

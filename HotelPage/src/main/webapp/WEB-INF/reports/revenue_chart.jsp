@@ -1,4 +1,3 @@
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
@@ -31,7 +30,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        <title>${requestScope.i18n['screen.e67911ea05589dbe']}</title>
+        <title>Báo cáo doanh thu | Luxe Escape</title>
 
         <link rel="stylesheet" href="${ctx}/assets/css/bootstrap.min.css">
         <link rel="stylesheet" href="${ctx}/assets/css/general.css">
@@ -49,32 +48,32 @@
 
             <div class="report-heading">
                 <div>
-                    <p class="report-eyebrow"><ui:text key="screen.2178403c69e346cf"/></p>
-                    <h1><ui:text key="screen.528b29eef603567f"/></h1>
+                    <p class="report-eyebrow"><span>Luxe Escape / Báo cáo tài chính</span></p>
+                    <h1><span>Báo cáo doanh thu</span></h1>
 
                     <p class="report-description">
-                        <ui:text key="screen.6c13e23d64623ef0"/>
+                        <span>Các khoản thanh toán thành công được tổng hợp trong phạm vi báo cáo đã chọn.</span>
                     </p>
                 </div>
 
                 <a class="report-button" href="<c:out value='${dashboardUrl}' />">
-                    <ui:text key="screen.a7750c2b09f60f0b"/>
+                    <span>Về tổng quan ↗</span>
                 </a>
             </div>
 
-            <div class="report-tabs" aria-label="${requestScope.i18n['screen.19025f8911e31c54']}">
+            <div class="report-tabs" aria-label="Menu báo cáo">
                 <a href="${ctx}/reports?view=bookings&amp;page-index=1">
-                    <ui:text key="screen.4e5f81ada70c344e"/>
+                    <span>Đặt phòng</span>
                 </a>
 
                 <a href="${ctx}/reports?view=payments&amp;page-index=1">
-                    <ui:text key="screen.632e1c5839411a10"/>
+                    <span>Thanh toán</span>
                 </a>
 
-                <a href="${ctx}/reports?view=reviews"><ui:text key="screen.84cb7871b741c32e"/></a>
+                <a href="${ctx}/reports?view=reviews"><span>Đánh giá</span></a>
 
                 <a href="${ctx}/reports?view=month"
-                   aria-current="page"><ui:text key="screen.c4b7330bd91e0c97"/></a>
+                   aria-current="page"><span>Doanh thu</span></a>
             </div>
 
             <div class="report-toolbar">
@@ -84,19 +83,19 @@
                 </c:if>
                 <a class="report-button ${view == 'month' ? 'primary' : ''}"
                    href="${ctx}/reports?view=month&amp;year=${selectedYear}">
-                    <ui:text key="screen.4f882faa2c05da9f"/>
+                    <span>Doanh thu theo tháng</span>
                 </a>
 
                 <a class="report-button ${view == 'year' ? 'primary' : ''}"
                    href="${ctx}/reports?view=year">
-                    <ui:text key="screen.0f2aa9af9d53016f"/>
+                    <span>Doanh thu theo năm</span>
                 </a>
 
                 <c:if test="${view == 'month'}">
                     <form action="${ctx}/reports" method="get">
                         <input type="hidden" name="view" value="month">
 
-                        <label for="reportYear"><ui:text key="screen.cf86732f74bb8446"/></label>
+                        <label for="reportYear"><span>Năm báo cáo</span></label>
 
                         <select id="reportYear" name="year">
                             <%-- Preserve the selected year even when it has no paid records. --%>
@@ -112,7 +111,7 @@
                         </select>
 
                         <button type="submit" class="report-button">
-                            <ui:text key="screen.31e392d1c0378bec"/>
+                            <span>Áp dụng</span>
                         </button>
                     </form>
                 </c:if>
@@ -121,13 +120,13 @@
             <div class="report-total">
                 <span>
                     <c:choose>
-                        <c:when test="${view == 'period'}"><ui:text key="screen.dfeca3e02aa8b709"/> ${fromDate} → ${toDate}</c:when>
+                        <c:when test="${view == 'period'}"><span>Tiền đã thu ·</span> ${fromDate} → ${toDate}</c:when>
                         <c:when test="${view == 'month'}">
-                            <ui:text key="screen.b17feebf2d53bc81"/> ${selectedYear}
+                            <span>Tổng doanh thu đã thu ·</span> ${selectedYear}
                         </c:when>
 
                         <c:otherwise>
-                            <ui:text key="screen.03e422bd6786afb2"/>
+                            <span>Tổng doanh thu đã thu · Các năm báo cáo</span>
                         </c:otherwise>
                     </c:choose>
                 </span>
@@ -140,13 +139,13 @@
                 </strong>
 
                 <small>
-                    <ui:text key="screen.a349105c4ce55fb4"/>
+                    <span>Bao gồm tiền cọc và thanh toán phần còn lại thành công.</span>
                 </small>
             </div>
 
             <c:if test="${reportTotalRevenue == 0}">
                 <div class="report-note">
-                    <ui:text key="screen.8a5c6959db35ed40"/>
+                    <span>Chưa ghi nhận doanh thu đã thu cho lựa chọn này.</span>
                 </div>
             </c:if>
 
@@ -155,18 +154,18 @@
                 <div class="report-panel-heading">
                     <h2>
                         <c:choose>
-                            <c:when test="${view == 'period'}"><ui:text key="screen.e4e6d0cb054ca22e"/></c:when>
+                            <c:when test="${view == 'period'}"><span>Chi tiết kỳ đã chọn</span></c:when>
                             <c:when test="${view == 'month'}">
-                                <ui:text key="screen.fbd7c48bcbd7114c"/> ${selectedYear}
+                                <span>Chi tiết theo tháng ·</span> ${selectedYear}
                             </c:when>
 
                             <c:otherwise>
-                                <ui:text key="screen.7e55f0cd9ba01ed9"/>
+                                <span>Chi tiết theo năm</span>
                             </c:otherwise>
                         </c:choose>
                     </h2>
 
-                    <span class="report-meta"><ui:text key="screen.dafe6d618c939493"/></span>
+                    <span class="report-meta"><span>Đơn vị tiền: VND</span></span>
                 </div>
 
                 <c:choose>
@@ -178,20 +177,20 @@
                                         <th scope="col">
                                             <c:choose>
                                                 <c:when test="${view == 'month'}">
-                                                    <ui:text key="screen.310ca503ef36f177"/>
+                                                    <span>Tháng</span>
                                                 </c:when>
 
-                                                <c:when test="${view == 'period'}"><ui:text key="screen.6e795d4d3cc21c5c"/></c:when>
-                                                <c:otherwise><ui:text key="screen.89f6832560dec0b7"/></c:otherwise>
+                                                <c:when test="${view == 'period'}"><span>Kỳ</span></c:when>
+                                                <c:otherwise><span>Năm</span></c:otherwise>
                                             </c:choose>
                                         </th>
 
                                         <th scope="col" class="numeric">
-                                            <ui:text key="screen.6a9dc608ac78821b"/>
+                                            <span>Doanh thu đã thu</span>
                                         </th>
 
                                         <th scope="col">
-                                            <ui:text key="screen.75b6e40fccbd44e6"/>
+                                            <span>Tỷ lệ tương đối</span>
                                         </th>
                                     </tr>
                                 </thead>
@@ -202,7 +201,7 @@
                                             <td class="report-nowrap">
                                                 <strong>
                                                     <c:if test="${view == 'month'}">
-                                                        <ui:text key="screen.310ca503ef36f177"/>
+                                                        <span>Tháng</span>
                                                     </c:if>
 
                                                     <c:out value="${item.timeUnit}" />
@@ -234,7 +233,7 @@
 
                     <c:otherwise>
                         <div class="report-empty">
-                            <ui:text key="screen.e7f481db98c67e75"/>
+                            <span>Không tìm thấy dữ liệu doanh thu.</span>
                         </div>
                     </c:otherwise>
                 </c:choose>
@@ -242,7 +241,7 @@
             </section>
 
             <div class="report-note">
-                <ui:text key="screen.6df61cba3c3f8e22"/>
+                <span>Độ dài thanh so sánh doanh thu với mức cao nhất trong báo cáo. Doanh thu tính theo ngày thanh toán, bao gồm tiền cọc và số dư đã thu thành công; loại giao dịch chờ, thất bại và đã hoàn. Đây không phải báo cáo dòng tiền sau hoàn tiền.</span>
             </div>
 
         </main>

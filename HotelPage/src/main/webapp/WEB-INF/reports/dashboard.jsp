@@ -321,7 +321,7 @@
                             <option value="${option}"
                                     ${filter.status == option
                                       ? 'selected' : ''}>
-                                <ui:message text="${option}"/>
+                                <ui:displayLabel value="${option}"/>
                             </option>
                         </c:forEach>
                     </select>
@@ -342,7 +342,7 @@
                                 <option value="${option}"
                                         ${filter.method == option
                                           ? 'selected' : ''}>
-                                    <ui:message text="${option}"/>
+                                    <ui:displayLabel value="${option}"/>
                                 </option>
                             </c:forEach>
                         </select>
@@ -604,7 +604,7 @@
                 <section class="report-panel revenue-feature" data-revenue-chart>
                     <c:set var="chartRows" value="${revenueView ? reportData : monthlyRevenue}"/>
                     <div class="report-panel-heading revenue-feature-heading">
-                        <h2><ui:text key="management.revenueTrend"/></h2>
+                        <h2><span>Doanh thu theo ngày thanh toán gốc</span></h2>
                         <c:if test="${not revenueView}">
                             <a class="revenue-feature-link" href="<c:out value='${revenueUrl}'/>">
                                 Chi tiết
@@ -614,43 +614,43 @@
 
                     <c:choose>
                         <c:when test="${empty chartRows}">
-                            <p class="report-empty"><ui:text key="management.revenueEmpty"/></p>
+                            <p class="report-empty"><span>Không có dữ liệu doanh thu trong kỳ đã chọn.</span></p>
                         </c:when>
                         <c:otherwise>
                             <div class="revenue-chart" hidden>
                                 <div class="revenue-chart-topline">
                                     <div class="revenue-chart-total">
-                                        <span><ui:text key="management.revenueTotal"/></span>
+                                        <span><span>Tổng theo chỉ số đã chọn</span></span>
                                         <strong></strong>
                                     </div>
                                     <label class="revenue-chart-filter" for="revenue-metric">
-                                        <ui:text key="management.revenueMetric"/>
+                                        <span>Chỉ số</span>
                                         <select id="revenue-metric" class="form-select">
-                                            <option value="net">${requestScope.i18n['management.revenueNet']}</option>
-                                            <option value="collected">${requestScope.i18n['management.revenueCollected']}</option>
-                                            <option value="refunded">${requestScope.i18n['management.revenueRefunded']}</option>
+                                            <option value="net">Còn lại sau hoàn tiền</option>
+                                            <option value="collected">Tiền đã thu</option>
+                                            <option value="refunded">Tiền đã hoàn</option>
                                         </select>
                                     </label>
                                 </div>
                                 <div class="revenue-chart-frame">
                                     <div class="revenue-chart-axis" aria-hidden="true"></div>
                                     <div class="revenue-chart-scroll" tabindex="0" role="region"
-                                         aria-label="${requestScope.i18n['management.revenueTrend']}">
+                                         aria-label="Doanh thu theo ngày thanh toán gốc">
                                         <div class="revenue-chart-bars"></div>
                                     </div>
                                 </div>
                                 <p class="revenue-chart-value" aria-live="polite"></p>
                             </div>
                             <details class="revenue-chart-data" open>
-                                <summary><ui:text key="management.revenueTable"/></summary>
+                                <summary><span>Xem bảng số liệu</span></summary>
                                 <div class="report-table-scroll">
                                     <table class="report-table">
                                         <thead>
                                             <tr>
-                                                <th><ui:text key="management.revenuePeriod"/></th>
-                                                <th class="numeric"><ui:text key="management.revenueCollected"/></th>
-                                                <th class="numeric"><ui:text key="management.revenueRefunded"/></th>
-                                                <th class="numeric"><ui:text key="management.revenueNet"/></th>
+                                                <th><span>Kỳ</span></th>
+                                                <th class="numeric"><span>Tiền đã thu</span></th>
+                                                <th class="numeric"><span>Tiền đã hoàn</span></th>
+                                                <th class="numeric"><span>Còn lại sau hoàn tiền</span></th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -786,7 +786,7 @@
                         <ul>
                             <c:forEach var="r" items="${bookingStatistics}">
                                 <li>
-                                    <span><ui:message text="${r.status}"/></span>
+                                    <span><ui:displayLabel value="${r.status}"/></span>
                                     <strong>${r.totalCount}</strong>
                                 </li>
                             </c:forEach>
@@ -805,7 +805,7 @@
                         <ul>
                             <c:forEach var="r" items="${roomStatistics}">
                                 <li>
-                                    <span><ui:message text="${r.status}"/></span>
+                                    <span><ui:displayLabel value="${r.status}"/></span>
                                     <strong>${r.totalCount}</strong>
                                 </li>
                             </c:forEach>
@@ -840,7 +840,7 @@
                             <tbody>
                             <c:forEach var="r" items="${paymentStatistics}">
                                 <tr>
-                                    <td><ui:message text="${r.status}"/></td>
+                                    <td><ui:displayLabel value="${r.status}"/></td>
                                     <td>${r.totalCount}</td>
                                     <td class="numeric">
                                         <fmt:formatNumber
@@ -1169,7 +1169,7 @@
                                                         </c:when>
 
                                                         <c:otherwise>
-                                                            <ui:message text="${p.paymentStatus}"/>
+                                                            <ui:displayLabel value="${p.paymentStatus}"/>
                                                         </c:otherwise>
                                                     </c:choose>
                                                 </span>
@@ -1274,7 +1274,7 @@
 
                                             <td>
                                                 <span class="report-status <c:out value='${b.status}'/>">
-                                                    <ui:message text="${b.status}"/>
+                                                    <ui:displayLabel value="${b.status}"/>
                                                 </span>
                                             </td>
 

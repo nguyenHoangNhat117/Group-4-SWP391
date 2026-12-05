@@ -1,5 +1,3 @@
-<%@ taglib prefix="msg" uri="/WEB-INF/i18n.tld" %>
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%-- 
     Document   : auth-password-toggle
     Created on : Nov 2, 2026, 8:37:10 PM
@@ -74,8 +72,8 @@
     (() => {
         function initializePasswordFields() {
             const labels = {
-                show: ${msg:js("Show password")},
-                hide: ${msg:js("Hide password")}
+                show: "Hiện mật khẩu",
+                hide: "Ẩn mật khẩu"
             };
 
             document.querySelectorAll('.input-box input[type="password"], .ua-password input[type="password"]').forEach(input => {
@@ -144,7 +142,7 @@
 
                     confirmation.setCustomValidity(
                             mismatch
-                            ? ${msg:js("Passwords do not match.")}
+                            ? "Mật khẩu xác nhận không khớp."
                             : ""
                             );
 
@@ -155,7 +153,7 @@
 
                         newPassword.setCustomValidity(
                                 sameAsCurrent
-                                ? ${msg:js("New password must differ from the current password.")}
+                                ? "Mật khẩu mới phải khác mật khẩu hiện tại."
                                 : ""
                                 );
                     }

@@ -1,13 +1,14 @@
+<%@ page pageEncoding="UTF-8" %>
 <%@ page import="java.time.format.DateTimeFormatter,util.HotelStayHours" %>
 <c:set var="policyDateFormat" value="${DateTimeFormatter.ofPattern('dd/MM/uuuu')}"/>
-<li><ui:text key="room.policy.checkIn"/>
+<li><span>Nhận phòng từ</span>
     <time datetime="${policyCheckIn}T${HotelStayHours.checkInLabel()}"><strong>${HotelStayHours.checkInLabel()}</strong>
-        <ui:text key="room.policy.onDate"/> ${policyCheckIn.format(policyDateFormat)}</time>
+        <span>ngày</span> ${policyCheckIn.format(policyDateFormat)}</time>
 </li>
-<li><ui:text key="room.policy.checkOut"/>
+<li><span>Trả phòng chậm nhất lúc</span>
     <time datetime="${policyCheckOut}T${HotelStayHours.checkOutLabel()}"><strong>${HotelStayHours.checkOutLabel()}</strong>
-        <ui:text key="room.policy.onDate"/> ${policyCheckOut.format(policyDateFormat)}</time>
+        <span>ngày</span> ${policyCheckOut.format(policyDateFormat)}</time>
 </li>
-<li><ui:text key="room.policy.deposit"/></li>
-<li><ui:text key="room.policy.free"/></li>
-<li><ui:text key="room.policy.late"/></li>
+<li><span>Thanh toán trước 50% giá trị đơn sau voucher để giữ phòng. Phần còn lại thanh toán tại quầy lễ tân khi nhận phòng.</span></li>
+<li><span>Hủy miễn phí nếu hủy ít nhất 7 ngày trước ngày nhận phòng, tính theo ngày Việt Nam. Toàn bộ số tiền đã trả được hoàn vào ví nội bộ.</span></li>
+<li><span>Không hoàn cọc nếu hủy muộn hoặc không đến nhận phòng trước khi kết thúc ngày check-in (23:59). Nếu đã trả toàn bộ, phần vượt mức cọc được hoàn vào ví nội bộ.</span></li>

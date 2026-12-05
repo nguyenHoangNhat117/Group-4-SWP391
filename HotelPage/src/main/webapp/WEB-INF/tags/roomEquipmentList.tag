@@ -9,11 +9,11 @@
     <c:forEach var="rental" items="${rentals}" begin="${begin}" end="${end}">
         <li>
             <span class="confirmation-equipment-name"><c:out value="${rental.name}"/></span>
-            <span class="confirmation-equipment-quantity"><span aria-hidden="true">&times;</span>${rental.quantity}<span class="visually-hidden"> <ui:text key="equipment.booking.quantityUnit"/></span></span>
+            <span class="confirmation-equipment-quantity"><span aria-hidden="true">&times;</span>${rental.quantity}<span class="visually-hidden"> <span>chiếc</span></span></span>
             <strong><ui:money amount="${rental.total}"/></strong>
             <button type="submit" class="confirmation-remove-equipment" name="remove-equipment" value="${roomKey}-${rental.equipmentId}" formnovalidate
-                    aria-label="<c:out value='${requestScope.i18n["equipment.booking.remove"]} ${rental.name}'/>">
-                <ui:text key="equipment.booking.remove"/>
+                    aria-label="<c:out value='Bỏ ${rental.name}'/>">
+                <span>Bỏ</span>
             </button>
         </li>
     </c:forEach>

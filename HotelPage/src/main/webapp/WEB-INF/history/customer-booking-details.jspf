@@ -1,81 +1,82 @@
+<%@ page pageEncoding="UTF-8" %>
 <c:set var="summary" value="${bookingDetailsMap[booking.id]}"/>
 <section class="customer-booking-details booking-detail-panel" aria-labelledby="booking-detail-title-${booking.id}">
     <header class="booking-detail-heading">
-        <h2 id="booking-detail-title-${booking.id}"><ui:text key="history.bookings.detail.title"/> #${booking.id}</h2>
+        <h2 id="booking-detail-title-${booking.id}"><span>Chi tiết đặt phòng</span> #${booking.id}</h2>
         <%@ include file="booking-status.jspf" %>
     </header>
     <div class="booking-detail-grid">
         <div class="booking-detail-stay">
             <section class="booking-detail-card">
                 <div class="booking-detail-section-heading">
-                    <h3><ui:text key="room.booking.confirm.stay"/></h3>
+                    <h3><span>Thông tin kỳ lưu trú</span></h3>
                     <c:if test="${not empty summary.checkIn and not summary.mixedDates}">
-                        <span class="booking-detail-nights">${summary.nights} <ui:text key="room.nights"/></span>
+                        <span class="booking-detail-nights">${summary.nights} <span>đêm</span></span>
                     </c:if>
                 </div>
                 <dl class="booking-detail-facts">
                     <c:if test="${not empty summary.checkIn}">
                         <div class="booking-detail-date">
-                            <dt><ui:text key="history.bookings.detail.checkIn"/></dt>
+                            <dt><span>Nhận phòng</span></dt>
                             <dd><ui:stayDateTime date="${summary.checkIn}" arrival="${true}"/></dd>
                         </div>
                         <div class="booking-detail-date">
-                            <dt><ui:text key="history.bookings.detail.checkOut"/></dt>
+                            <dt><span>Trả phòng</span></dt>
                             <dd><ui:stayDateTime date="${summary.checkOut}" arrival="${false}"/></dd>
                         </div>
                     </c:if>
                     <c:if test="${not empty booking.adults or summary.guestCount > 0}">
                         <div class="booking-detail-guest-fact">
-                            <dt><ui:text key="history.bookings.detail.guests"/></dt>
+                            <dt><span>Khách lưu trú</span></dt>
                             <dd>
                                 <c:choose>
                                     <c:when test="${not empty booking.adults and not empty booking.children}">
                                         <ul class="booking-detail-guest-types">
-                                            <li>${booking.adults} <ui:text key="room.selection.adultUnit"/></li>
-                                            <li>${booking.children} <ui:text key="room.selection.childUnit"/></li>
+                                            <li>${booking.adults} <span>người lớn</span></li>
+                                            <li>${booking.children} <span>trẻ em</span></li>
                                             <c:if test="${summary.infantCountsRecorded}">
-                                                <li>${summary.infants} <ui:text key="room.selection.infantUnit"/></li>
+                                                <li>${summary.infants} <span>bé dưới 2 tuổi</span></li>
                                             </c:if>
                                         </ul>
                                     </c:when>
-                                    <c:otherwise>${summary.guestCount} <ui:text key="room.selection.guestUnit"/></c:otherwise>
+                                    <c:otherwise>${summary.guestCount} <span>khách</span></c:otherwise>
                                 </c:choose>
                             </dd>
                         </div>
                     </c:if>
                     <c:if test="${not empty booking.contact.name}">
                         <div class="booking-detail-contact">
-                            <dt><ui:text key="room.booking.contact.representative"/></dt>
+                            <dt><span>Người đại diện</span></dt>
                             <dd><c:out value="${booking.contact.name}"/></dd>
                         </div>
                     </c:if>
                 </dl>
                 <c:if test="${not empty booking.specialRequest}">
-                    <p class="booking-detail-note"><strong><ui:text key="screen.906fb211c5e1ee2e"/></strong> <c:out value="${booking.specialRequest}"/></p>
+                    <p class="booking-detail-note"><strong><span>Yêu cầu đặc biệt:</span></strong> <c:out value="${booking.specialRequest}"/></p>
                 </c:if>
                 <c:if test="${booking.status == 'cancelled' and (not empty booking.cancellationDate or not empty booking.cancellationReason)}">
                     <div class="booking-detail-note">
                         <c:if test="${not empty booking.cancellationDate}">
-                            <div><strong><ui:text key="screen.873135e90ec6e045"/></strong> ${booking.cancellationDate.format(historyDayFormat)}</div>
+                            <div><strong><span>Ngày hủy:</span></strong> ${booking.cancellationDate.format(historyDayFormat)}</div>
                         </c:if>
                         <c:if test="${not empty booking.cancellationReason}">
-                            <div><strong><ui:text key="screen.821b8e24bc1baa29"/></strong> <c:out value="${booking.cancellationReason}"/></div>
+                            <div><strong><span>Lý do hủy:</span></strong> <c:out value="${booking.cancellationReason}"/></div>
                         </c:if>
                     </div>
                 </c:if>
             </section>
             <c:if test="${not empty summary.rooms}">
                 <section class="booking-detail-card">
-                    <h3><ui:text key="history.bookings.detail.rooms"/></h3>
+                    <h3><span>Phòng đã đặt</span></h3>
                     <ul class="booking-detail-room-list">
                         <c:forEach var="line" items="${summary.rooms}">
                             <li class="booking-detail-room">
                                 <div class="booking-detail-room-heading">
                                     <div>
-                                        <h4><c:out value="${line.name}" default="${requestScope.i18n['history.bookings.detail.room']}"/></h4>
+                                        <h4><c:out value="${line.name}" default="Hạng phòng"/></h4>
                                         <p class="booking-detail-calculation">
-                                            ${line.quantity} <ui:text key="room.selection.roomUnit"/> &times;
-                                            ${line.nights} <ui:text key="room.nights"/> &times;
+                                            ${line.quantity} <span>phòng</span> &times;
+                                            ${line.nights} <span>đêm</span> &times;
                                             <ui:money amount="${line.nightly}"/>
                                         </p>
                                     </div>
@@ -93,35 +94,42 @@
                                             <c:forEach var="roomDetail" items="${line.details}" varStatus="partyIndex">
                                                 <div class="booking-detail-room-party">
                                                     <c:if test="${line.quantity gt 1}">
-                                                        <strong><ui:text key="room.confirm.roomOrdinal"/> ${partyIndex.count}</strong>
+                                                        <strong><span>Phòng</span> ${partyIndex.count}</strong>
                                                     </c:if>
                                                     <c:choose>
                                                         <c:when test="${empty roomDetail.bookedAdults}">
-                                                            <ui:text key="room.booking.party.unknown"/>
+                                                            <span>Chưa có phân bổ theo phòng</span>
                                                         </c:when>
                                                         <c:otherwise>
                                                             <ul class="booking-detail-guest-types">
-                                                                <li>${roomDetail.bookedAdults} <ui:text key="room.selection.adultUnit"/></li>
-                                                                <li>${roomDetail.bookedChildren} <ui:text key="room.selection.childUnit"/></li>
+                                                                <li>${roomDetail.bookedAdults} <span>người lớn</span></li>
+                                                                <li>${roomDetail.bookedChildren} <span>trẻ em</span></li>
                                                                 <c:if test="${not empty roomDetail.bookedInfants}">
-                                                                    <li>${roomDetail.bookedInfants} <ui:text key="room.selection.infantUnit"/></li>
+                                                                    <li>${roomDetail.bookedInfants} <span>bé dưới 2 tuổi</span></li>
                                                                 </c:if>
                                                             </ul>
                                                         </c:otherwise>
                                                     </c:choose>
                                                     <c:if test="${not empty roomDetail.equipmentRentals}">
-                                                        <ul class="booking-detail-guest-types">
-                                                            <c:forEach var="rental" items="${roomDetail.equipmentRentals}">
-                                                                <li>${rental.quantity} &times; <c:out value="${rental.name}"/> &middot; <ui:money amount="${rental.total}"/></li>
-                                                            </c:forEach>
-                                                        </ul>
+                                                        <div class="booking-detail-equipment">
+                                                            <h5><span>Thiết bị đã thuê</span></h5>
+                                                            <ul class="booking-detail-equipment-list">
+                                                                <c:forEach var="rental" items="${roomDetail.equipmentRentals}">
+                                                                    <li>
+                                                                        <span class="booking-detail-equipment-count">${rental.quantity} &times;</span>
+                                                                        <span class="booking-detail-equipment-name"><c:out value="${rental.name}"/></span>
+                                                                        <strong class="booking-detail-equipment-price"><ui:money amount="${rental.total}"/></strong>
+                                                                    </li>
+                                                                </c:forEach>
+                                                            </ul>
+                                                        </div>
                                                     </c:if>
                                                 </div>
                                             </c:forEach>
                                         </c:if>
                                         <c:if test="${not empty line.roomNumbers}">
                                             <p class="booking-detail-calculation">
-                                                <ui:text key="history.bookings.detail.roomNumbers"/>
+                                                <span>Số phòng</span>
                                                 <c:forEach var="roomNumber" items="${line.roomNumbers}" varStatus="numberIndex">
                                                     <c:url var="assignedRoomUrl" value="/details"><c:param name="roomNumber" value="${roomNumber}"/></c:url>
                                                     <c:if test="${not numberIndex.first}">, </c:if><a href="<c:out value='${assignedRoomUrl}'/>">#${roomNumber}</a>
@@ -137,54 +145,57 @@
                         </c:forEach>
                     </ul>
                     <c:if test="${summary.unassigned and booking.status != 'cancelled'}">
-                        <p class="booking-detail-note booking-detail-assignment"><ui:text key="room.confirm.unassigned"/></p>
+                        <p class="booking-detail-note booking-detail-assignment"><span>Lễ tân sẽ xếp số phòng khi nhận phòng.</span></p>
                     </c:if>
                 </section>
             </c:if>
         </div>
 
         <section class="booking-detail-card booking-detail-payment">
-            <h3><ui:text key="history.bookings.detail.payment"/></h3>
+            <h3><span>Tóm tắt thanh toán</span></h3>
             <dl class="booking-detail-totals">
                 <c:if test="${not empty summary.rooms}">
-                    <div><dt><ui:text key="history.bookings.detail.roomTotal"/></dt><dd><ui:money amount="${summary.roomTotal}"/></dd></div>
+                    <div><dt><span>Tiền phòng</span></dt><dd><ui:money amount="${summary.roomTotal}"/></dd></div>
                 </c:if>
                 <c:if test="${summary.equipmentTotal gt 0}">
-                    <div><dt><ui:text key="equipment.booking.total"/></dt><dd><ui:money amount="${summary.equipmentTotal}"/></dd></div>
+                    <div><dt><span>Tiền thuê thiết bị</span></dt><dd><ui:money amount="${summary.equipmentTotal}"/></dd></div>
                 </c:if>
                 <c:if test="${not empty summary.discountCode or summary.discountAmount > 0}">
                     <div>
-                        <dt><ui:text key="history.bookings.detail.discount"/></dt>
+                        <dt><span>Giảm giá</span></dt>
                         <c:if test="${summary.discountAmount > 0}"><dd>&minus;<ui:money amount="${summary.discountAmount}"/></dd></c:if>
                         <c:if test="${not empty summary.discountCode}">
-                            <dd class="booking-detail-voucher"><ui:text key="history.bookings.detail.discountCode"/> : <strong><c:out value="${summary.discountCode}"/></strong></dd>
+                            <dd class="booking-detail-voucher"><span>Mã giảm giá</span> : <strong><c:out value="${summary.discountCode}"/></strong></dd>
                         </c:if>
                     </div>
                 </c:if>
                 <c:if test="${not empty summary.rooms and (summary.adjustment > 0 or summary.adjustment < 0)}">
-                    <div><dt><ui:text key="history.bookings.detail.adjustment"/></dt><dd><ui:money amount="${summary.adjustment}"/></dd></div>
+                    <div><dt><span>Điều chỉnh khác</span></dt><dd><ui:money amount="${summary.adjustment}"/></dd></div>
                 </c:if>
-                <div class="booking-detail-order-total"><dt><ui:text key="room.confirm.orderTotal"/></dt><dd><ui:money amount="${summary.orderTotal}"/></dd></div>
-                <div><dt><ui:text key="history.bookings.detail.paid"/></dt><dd><ui:money amount="${summary.paid}"/></dd></div>
+                <div class="booking-detail-order-total"><dt><span>Tổng tiền đơn</span></dt><dd><ui:money amount="${summary.orderTotal}"/></dd></div>
+                <div><dt><span>Đã thanh toán</span></dt><dd><ui:money amount="${summary.paid}"/></dd></div>
                 <c:if test="${summary.refunded > 0}">
-                    <div><dt><ui:text key="history.payments.refundedAmount"/></dt><dd><ui:money amount="${summary.refunded}"/></dd></div>
+                    <div><dt><span>Số tiền đã hoàn</span></dt><dd><ui:money amount="${summary.refunded}"/></dd></div>
                 </c:if>
                 <c:if test="${booking.status != 'cancelled'}">
-                    <div class="booking-detail-balance"><dt><ui:text key="history.bookings.detail.balance"/></dt><dd><ui:money amount="${summary.remaining}"/></dd></div>
+                    <div class="booking-detail-balance"><dt><span>Còn phải thanh toán</span></dt><dd><ui:money amount="${summary.remaining}"/></dd></div>
                 </c:if>
             </dl>
             <c:choose>
-                <c:when test="${not empty lateRefundMessageMap[booking.id]}">
-                    <p class="booking-detail-note"><ui:text key="${lateRefundMessageMap[booking.id]}"/></p>
+                <c:when test="${lateRefundPendingMap[booking.id] ne null}">
+                    <p class="booking-detail-note"><span><c:choose>
+                        <c:when test="${lateRefundPendingMap[booking.id]}">Đã nhận tiền sau khi đơn bị hủy. Khoản hoàn vào ví đang được xử lý.</c:when>
+                        <c:otherwise>Khoản thanh toán đến sau khi hủy đã được hoàn vào ví.</c:otherwise>
+                    </c:choose></span></p>
                 </c:when>
                 <c:when test="${booking.status == 'cancelled' and refundedMap[booking.id]}">
-                    <p class="booking-detail-note"><ui:text key="screen.ace7885e1829b09f"/></p>
+                    <p class="booking-detail-note"><span>Đã hoàn tiền; không tính vào doanh thu đã thu.</span></p>
                 </c:when>
                 <c:when test="${booking.status == 'cancelled' and summary.refunded == 0}">
-                    <p class="booking-detail-note"><ui:text key="room.cancel.no.refund"/></p>
+                    <p class="booking-detail-note"><span>Đơn này không có khoản tiền được hoàn.</span></p>
                 </c:when>
                 <c:when test="${booking.onlineDepositPolicy and booking.status == 'confirmed' and summary.remaining > 0}">
-                    <p class="booking-detail-note"><ui:text key="history.bookings.detail.payAtHotel"/></p>
+                    <p class="booking-detail-note"><span>Thanh toán phần còn lại tại khách sạn.</span></p>
                 </c:when>
             </c:choose>
             <c:if test="${booking.status != 'cancelled'
@@ -193,20 +204,20 @@
                 <form action="<c:url value='/payment'/>" method="get" class="mt-3">
                     <input type="hidden" name="bookingId" value="${booking.id}">
                     <button class="btn booking-detail-pay w-100" type="submit">
-                        <ui:text key="${paidAmountMap[booking.id] > 0 ? 'screen.4c84ed0cee20c477' : 'screen.42a327fadf7f52c2'}"/>
+                        <span><c:out value="${paidAmountMap[booking.id] > 0 ? 'Thanh toán phần còn lại' : 'Thanh toán ngay'}"/></span>
                     </button>
                 </form>
             </c:if>
             <c:if test="${not cancellableMap[booking.id] and (booking.status == 'pending'
                           or booking.status == 'confirmed' or booking.status == 'checked_in')}">
-                <p class="booking-detail-note"><ui:text key="screen.b0ebf4bfbb10b71b"/></p>
+                <p class="booking-detail-note"><span>Chỉ có thể hủy đặt phòng chờ xử lý hoặc đã xác nhận trước khi nhận phòng.</span></p>
             </c:if>
             <c:if test="${booking.status == 'completed' and not empty booking.details and booking.details[0].roomNumber > 0}">
                 <c:url var="reviewUrl" value="/review">
                     <c:param name="booking-id" value="${booking.id}"/>
                     <c:param name="room-number" value="${booking.details[0].roomNumber}"/>
                 </c:url>
-                <a href="<c:out value='${reviewUrl}'/>" class="btn btn-outline-primary btn-sm mt-3"><ui:text key="screen.aff0766a5290e117"/></a>
+                <a href="<c:out value='${reviewUrl}'/>" class="btn btn-outline-primary btn-sm mt-3"><span>Đánh giá</span></a>
             </c:if>
         </section>
     </div>

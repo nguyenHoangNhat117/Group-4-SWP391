@@ -3,7 +3,6 @@
 
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 
 
 <%
@@ -60,32 +59,32 @@
                 <c:when test="${sessionScope.loggedUser.role == 'admin'}">
                     <li>
                         <a href="${pageContext.request.contextPath}/admin/users">
-                            <ui:text key="nav.accounts"/>
+                            <span>Tài khoản</span>
                         </a>
                     </li>
 
                     <li>
                         <a href="${pageContext.request.contextPath}/room">
-                            <ui:text key="room.admin.title"/>
+                            <span>Quản lý phòng</span>
                         </a>
                     </li>
-                    <li><a href="<c:url value='/equipment'/>"><ui:text key="equipment.title"/></a></li>
+                    <li><a href="<c:url value='/equipment'/>"><span>Trang thiết bị</span></a></li>
 
                 </c:when>
 
                 <c:when test="${sessionScope.loggedUser.role == 'staff'}">
                     <li>
                         <a href="${pageContext.request.contextPath}/booking-management">
-                            <ui:text key="nav.bookings"/>
+                            <span>Đơn đặt phòng</span>
                         </a>
                     </li>
 
                     <li>
                         <a href="${pageContext.request.contextPath}/customers">
-                            <ui:text key="nav.customers"/>
+                            <span>Khách hàng</span>
                         </a>
                     </li>
-                    <li><a href="<c:url value='/equipment'/>"><ui:text key="equipment.title"/></a></li>
+                    <li><a href="<c:url value='/equipment'/>"><span>Trang thiết bị</span></a></li>
 
 
 
@@ -94,37 +93,37 @@
                 <c:when test="${sessionScope.loggedUser.role == 'manager'}">
                     <li>
                         <a href="${pageContext.request.contextPath}/dashboard">
-                            <ui:text key="nav.dashboard"/>
+                            <span>Tổng quan</span>
                         </a>
                     </li>
 
                     <li>
                         <a href="${pageContext.request.contextPath}/reports?view=bookings&amp;page-index=1">
-                            <ui:text key="nav.reports"/>
+                            <span>Báo cáo</span>
                         </a>
                     </li>
 
                     <li>
                         <a href="${pageContext.request.contextPath}/discounts">
-                            <ui:text key="nav.discounts"/>
+                            <span>Khuyến mãi</span>
                         </a>
                     </li>
 
                     <li>
                         <a href="${pageContext.request.contextPath}/admin/reviews">
-                            <ui:text key="nav.reviews"/>
+                            <span>Đánh giá</span>
                         </a>
                     </li>
 
                     <li>
                         <a href="${pageContext.request.contextPath}/hotel-wallet">
-                            <ui:text key="nav.hotelWallet"/>
+                            <span>Ví khách sạn</span>
                         </a>
                     </li>
 
                     <li>
                         <a href="${pageContext.request.contextPath}/withdrawal-management">
-                            <ui:text key="management.withdrawals"/>
+                            <span>Quản lý rút tiền</span>
                         </a>
                     </li>
 
@@ -133,19 +132,19 @@
                 <c:otherwise>
                     <li>
                         <a href="${pageContext.request.contextPath}/#rooms">
-                            <ui:text key="nav.rooms"/>
+                            <span>Phòng</span>
                         </a>
                     </li>
 
                     <li>
                         <a href="${pageContext.request.contextPath}/booking">
-                            <ui:text key="nav.booking"/>
+                            <span>Đặt phòng</span>
                         </a>
                     </li>
 
                     <li>
                         <a href="${pageContext.request.contextPath}/promotions">
-                            <ui:text key="nav.promotions"/>
+                            <span>Ưu đãi</span>
                         </a>
                     </li>
 
@@ -165,7 +164,7 @@
                     data-luxe-nav-toggle
                     aria-controls="navbar"
                     aria-expanded="false"
-                    aria-label="${requestScope.i18n['nav.toggle']}">
+                    aria-label="Mở/đóng menu">
 
                 <svg viewBox="0 0 24 24"
                      aria-hidden="true">
@@ -180,7 +179,7 @@
                            id="login"
                            class="luxe-auth-button">
 
-                            <ui:text key="auth.login"/>
+                            <span>Đăng nhập</span>
                         </a>
                     </div>
                 </c:when>
@@ -193,28 +192,28 @@
 
                     <c:choose>
                         <c:when test="${sessionScope.loggedUser.role == 'admin'}">
-                            <c:set var="luxeRoleKey"
-                                   value="role.admin"/>
+                            <c:set var="luxeRoleLabel"
+                                   value="${'Quản trị viên'}"/>
                         </c:when>
 
                         <c:when test="${sessionScope.loggedUser.role == 'staff'}">
-                            <c:set var="luxeRoleKey"
-                                   value="role.staff"/>
+                            <c:set var="luxeRoleLabel"
+                                   value="${'Nhân viên khách sạn'}"/>
                         </c:when>
 
                         <c:when test="${sessionScope.loggedUser.role == 'manager'}">
-                            <c:set var="luxeRoleKey"
-                                   value="role.manager"/>
+                            <c:set var="luxeRoleLabel"
+                                   value="${'Quản lý khách sạn'}"/>
                         </c:when>
 
                         <c:when test="${sessionScope.loggedUser.role == 'customer'}">
-                            <c:set var="luxeRoleKey"
-                                   value="role.customer"/>
+                            <c:set var="luxeRoleLabel"
+                                   value="${'Khách hàng'}"/>
                         </c:when>
 
                         <c:otherwise>
-                            <c:set var="luxeRoleKey"
-                                   value="role.account"/>
+                            <c:set var="luxeRoleLabel"
+                                   value="${'Tài khoản'}"/>
                         </c:otherwise>
                     </c:choose>
 
@@ -224,7 +223,7 @@
                                  data-luxe-account>
 
                             <summary class="luxe-account-trigger"
-                                     aria-label="${requestScope.i18n['account.options']}">
+                                     aria-label="Tùy chọn tài khoản">
 
 
 
@@ -279,7 +278,7 @@
                                     </strong>
 
                                     <small>
-                                        <ui:text key="${luxeRoleKey}"/>
+                                        <span><c:out value="${luxeRoleLabel}"/></span>
                                     </small>
                                 </span>
 
@@ -293,7 +292,7 @@
 
                             <div class="luxe-account-panel"
                                  role="group"
-                                 aria-label="${requestScope.i18n['account.actions']}">
+                                 aria-label="Thao tác tài khoản">
 
                                 <div class="luxe-account-panel-heading">
                                     <strong>
@@ -315,7 +314,7 @@
                                         <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
                                         </svg>
 
-                                        <ui:text key="account.profile"/>
+                                        <span>Hồ sơ</span>
                                     </a>
 
                                 <c:if test="${sessionScope.loggedUser.role == 'customer'}">
@@ -334,7 +333,7 @@
                                         <path d="M8 3v4m8-4v4M4 11h16"/>
                                         </svg>
 
-                                        <ui:text key="account.bookingHistory"/>
+                                        <span>Lịch sử đặt phòng</span>
                                     </a>
 
 
@@ -348,7 +347,7 @@
                                         <path d="M20 12h-5v4h5"/>
                                         </svg>
 
-                                        <ui:text key="account.wallet"/>
+                                        <span>Ví của tôi</span>
                                     </a>
                                 </c:if>
 
@@ -362,7 +361,7 @@
                                     <path d="m12 11 8-8m-3 3 3 3m-6 0 3 3"/>
                                     </svg>
 
-                                    <ui:text key="auth.changePassword"/>
+                                    <span>Đổi mật khẩu</span>
                                 </a>
 
                                 <c:if test="${sessionScope.loggedUser.role == 'manager'}">
@@ -375,7 +374,7 @@
                                         <path d="M20 12h-5v4h5"/>
                                         </svg>
 
-                                        <ui:text key="account.walletManagement"/>
+                                        <span>Quản lý ví</span>
                                     </a>
                                 </c:if>
 
@@ -399,7 +398,7 @@
                                         <path d="M9 4H4v16h5m5-12 4 4-4 4m-6-4h13"/>
                                         </svg>
 
-                                        <ui:text key="auth.logout"/>
+                                        <span>Đăng xuất</span>
                                     </button>
                                 </form>
                             </div>

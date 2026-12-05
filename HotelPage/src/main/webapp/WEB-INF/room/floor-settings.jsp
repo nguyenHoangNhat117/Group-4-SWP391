@@ -1,4 +1,3 @@
-<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <!DOCTYPE html>
@@ -6,7 +5,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title><c:out value="${requestScope.i18n['room.admin.floor.settings']}"/></title>
+        <title>Cấu hình tầng và số phòng</title>
         <link rel="stylesheet" href="<c:url value='/assets/css/bootstrap.min.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/general.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
@@ -20,21 +19,21 @@
             <main class="room-edit">
                 <c:url var="roomListUrl" value="/room"/>
                 <a class="room-edit-back" href="${roomListUrl}">
-                    <span aria-hidden="true">&larr;</span> <ui:text key="room.admin.title"/>
+                    <span aria-hidden="true">&larr;</span> <span>Quản lý phòng</span>
                 </a>
                 <header class="room-edit-heading">
                     <div class="room-edit-heading-copy">
-                        <h1><ui:text key="room.admin.floor.settings"/></h1>
+                        <h1><span>Cấu hình tầng và số phòng</span></h1>
                         <p class="room-edit-summary">
-                            <ui:text key="room.admin.capacity.registered"/> <strong>${registeredRoomCount} / ${roomLimit}</strong>
+                            <span>Phòng đã khai báo</span> <strong>${registeredRoomCount} / ${roomLimit}</strong>
                         </p>
                     </div>
                 </header>
 
                 <c:if test="${not empty floorSettingsError}">
                     <p class="alert alert-danger" role="alert">
-                        <c:if test="${not empty errorFloor}"><strong><ui:text key="room.admin.floor"/> ${errorFloor}.</strong></c:if>
-                        <ui:text key="${'room.admin.floor.settings.error.'.concat(floorSettingsError)}"/>
+                        <c:if test="${not empty errorFloor}"><strong><span>Tầng</span> ${errorFloor}.</strong></c:if>
+                        <span><c:out value="${floorSettingsError}"/></span>
                     </p>
                 </c:if>
 
@@ -43,26 +42,26 @@
                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                     <div class="room-edit-grid">
                         <section class="room-edit-section" aria-labelledby="floor-settings-count-title">
-                            <h2 id="floor-settings-count-title"><ui:text key="room.admin.floor.settings.hotel"/></h2>
+                            <h2 id="floor-settings-count-title"><span>Cấu hình khách sạn</span></h2>
                             <div class="room-edit-fields">
                                 <div>
-                                    <label for="floor-count" class="form-label"><ui:text key="room.admin.floor.settings.count"/></label>
+                                    <label for="floor-count" class="form-label"><span>Số tầng</span></label>
                                     <select class="form-select" id="floor-count" name="floor-count" required
                                             aria-describedby="floor-count-help">
                                         <c:forEach var="n" begin="1" end="${maxFloors}">
                                             <option value="${n}" ${n eq selectedCount ? 'selected' : ''}>${n}</option>
                                         </c:forEach>
                                     </select>
-                                    <p class="form-text" id="floor-count-help"><ui:text key="room.admin.floor.settings.removeHelp"/></p>
+                                    <p class="form-text" id="floor-count-help"><span>Khi giảm số tầng, các tầng ở trên cùng phải không còn phòng.</span></p>
                                 </div>
                                 <p class="mb-0">
-                                    <label for="planned-capacity"><ui:text key="room.admin.floor.settings.total"/></label>
+                                    <label for="planned-capacity"><span>Tổng sức chứa dự kiến</span></label>
                                     <output id="planned-capacity" class="fw-bold ms-1">${roomLimit}</output>
                                 </p>
                             </div>
                         </section>
                         <section class="room-edit-section" aria-labelledby="floor-settings-limits-title">
-                            <h2 id="floor-settings-limits-title"><ui:text key="room.admin.floor.settings.limits"/></h2>
+                            <h2 id="floor-settings-limits-title"><span>Giới hạn phòng từng tầng</span></h2>
                             <div class="room-edit-fields room-floor-limits">
                                 <c:forEach var="n" begin="1" end="${maxFloors}">
                                     <c:set var="floor" value="${activeFloors[n]}"/>
@@ -70,7 +69,7 @@
                                     <c:set var="limit" value="${not empty floor ? floor.limit : 10}"/>
                                     <div data-floor-limit-row="${n}" ${n gt selectedCount ? 'hidden' : ''}>
                                         <label class="form-label" for="${fieldName}">
-                                            <ui:text key="room.admin.floor"/> ${n}
+                                            <span>Tầng</span> ${n}
                                         </label>
                                         <input class="form-control" id="${fieldName}" name="${fieldName}" type="number"
                                                min="${not empty floor and floor.registered gt 0 ? floor.registered : 1}"
@@ -78,7 +77,7 @@
                                                value="<c:out value='${not empty param[fieldName] ? param[fieldName] : limit}'/>"
                                                ${n gt selectedCount ? 'disabled' : ''}>
                                         <p class="form-text">
-                                            <ui:text key="room.admin.capacity.registered"/> ${empty floor ? 0 : floor.registered}
+                                            <span>Phòng đã khai báo</span> ${empty floor ? 0 : floor.registered}
                                         </p>
                                     </div>
                                 </c:forEach>
@@ -86,8 +85,8 @@
                         </section>
                     </div>
                     <div class="room-edit-actions">
-                        <a class="btn room-edit-cancel" href="${roomListUrl}"><ui:text key="common.cancel"/></a>
-                        <button class="btn room-edit-save" type="submit"><ui:text key="room.admin.edit.save"/></button>
+                        <a class="btn room-edit-cancel" href="${roomListUrl}"><span>Hủy</span></a>
+                        <button class="btn room-edit-save" type="submit"><span>Lưu thay đổi</span></button>
                     </div>
                 </form>
             </main>

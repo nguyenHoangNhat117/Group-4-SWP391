@@ -14,7 +14,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>${requestScope.i18n['screen.d087fa13cc38edb1']}</title>
+    <title>Báo cáo đặt phòng | Luxe Escape</title>
 
     <link rel="stylesheet" href="${ctx}/assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="${ctx}/assets/css/general.css">
@@ -41,10 +41,10 @@
         <section class="report-panel">
 
             <div class="report-panel-heading">
-                <h2><ui:text key="screen.a47bf2af83d478c2"/></h2>
+                <h2><span>Danh sách đặt phòng</span></h2>
 
                 <span class="report-meta">
-                    ${totalRecords} <ui:text key="screen.804486f0fad7fd3f"/> ${fn:length(bookings)} <ui:text key="screen.c36ee348ff2d354a"/>
+                    ${totalRecords} <span>đặt phòng phù hợp ·</span> ${fn:length(bookings)} <span>trên trang này</span>
                 </span>
             </div>
 
@@ -58,13 +58,13 @@
 
                             <thead>
                             <tr>
-                                <th scope="col"><ui:text key="screen.948e03e7054b919e"/></th>
-                                <th scope="col"><ui:text key="screen.bf3763383aaf4306"/></th>
-                                <th scope="col"><ui:text key="screen.775b5bf9646856d5"/></th>
-                                <th scope="col"><ui:text key="screen.fe43f0a1373a3d68"/></th>
-                                <th scope="col"><ui:text key="screen.920e413c7d411b61"/></th>
+                                <th scope="col"><span>Đặt phòng</span></th>
+                                <th scope="col"><span>Khách hàng</span></th>
+                                <th scope="col"><span>Ngày tạo</span></th>
+                                <th scope="col"><span>Phòng / Lưu trú</span></th>
+                                <th scope="col"><span>Trạng thái</span></th>
                                 <th scope="col" class="numeric">
-                                    <ui:text key="screen.dac7b8fa08bd5f4e"/>
+                                    <span>Tổng tiền đặt phòng</span>
                                 </th>
                             </tr>
                             </thead>
@@ -95,7 +95,7 @@
                                             </c:when>
 
                                             <c:otherwise>
-                                                <ui:text key="screen.641d305570b93564"/>${booking.customer.customerID}
+                                                <span>Khách hàng #</span>${booking.customer.customerID}
                                             </c:otherwise>
 
                                         </c:choose>
@@ -123,7 +123,7 @@
                                                             <c:choose>
                                                                 <c:when test="${empty detail.roomNumber}">Chưa xếp phòng</c:when>
                                                                 <c:otherwise><a href="${ctx}/details?roomNumber=${detail.roomNumber}">
-                                                                    <ui:text key="screen.6c8c6af24c9b021c"/>${detail.roomNumber}
+                                                                    <span>Phòng #</span>${detail.roomNumber}
                                                                     </a></c:otherwise>
                                                             </c:choose>
                                                             <c:if test="${not empty detail.roomTypeName}"> · <c:out value="${detail.roomTypeName}"/></c:if>
@@ -135,11 +135,11 @@
                                                         </span>
 
                                                         <span class="report-muted">
-                                                            ${detail.guestCount} <ui:text key="screen.45f69c6d7bebdee3"/>
+                                                            ${detail.guestCount} <span>khách ·</span>
                                                             <fmt:formatNumber
                                                                     value="${detail.pricePerNight}"
                                                                     pattern="#,##0.##" />
-                                                            <ui:text key="screen.9504b0b5c7c215ef"/>
+                                                            <span>₫ / đêm</span>
                                                         </span>
 
                                                         <c:if test="${not empty detail.specialRequest}">
@@ -156,7 +156,7 @@
 
                                             <c:otherwise>
                                                 <span class="report-muted">
-                                                    <ui:text key="screen.448d8aa4cbfe963c"/>
+                                                    <span>Chưa có thông tin phòng</span>
                                                 </span>
                                             </c:otherwise>
 
@@ -165,7 +165,7 @@
 
                                     <td>
                                         <span class="report-status <c:out value='${booking.status}' />">
-                                            <ui:message text="${fn:replace(booking.status, '_', ' ')}"/>
+                                            <ui:displayLabel value="${fn:replace(booking.status, '_', ' ')}"/>
                                         </span>
 
                                         <c:if test="${booking.status == 'cancelled'}">
@@ -208,7 +208,7 @@
 
                 <c:otherwise>
                     <div class="report-empty">
-                        <ui:text key="screen.3c63a71979d97ec7"/>
+                        <span>Không có đặt phòng trong khoảng thời gian đã chọn.</span>
                     </div>
                 </c:otherwise>
 

@@ -39,10 +39,10 @@ public class HistoryServlet extends HttpServlet {
     private static final List<String> PAYMENT_METHODS = List.of("bank_transfer", "cash", "e_wallet");
     private static final List<String> PAYMENT_STATUSES = List.of("paid", "partial", "pending", "failed", "refunded");
     private static final Map<String, String> PAYMENT_LABELS = Map.of(
-            "bank_transfer", "screen.ee82ae2801cf9097", "cash", "screen.e2da108f63008e44", "e_wallet", "screen.f7bb9a1dcdb515df",
-            "paid", "screen.fb81b961af456e5e", "partial", "screen.1390db305695537e",
-            "pending", "screen.331551b0de4157c9", "failed", "screen.031a8f0f659df890",
-            "refunded", "screen.117f6a7cf0372277");
+            "bank_transfer", "Chuyển khoản", "cash", "Tiền mặt", "e_wallet", "Ví điện tử",
+            "paid", "Đã thanh toán", "partial", "Đã thanh toán một phần",
+            "pending", "Chờ xử lý", "failed", "Thất bại",
+            "refunded", "Đã hoàn tiền");
 
     @Override
     protected void doGet(
@@ -251,7 +251,7 @@ public class HistoryServlet extends HttpServlet {
         Map<Integer, BigDecimal> remainingAmountMap = new HashMap<>();
         Map<Integer, Boolean> reviewedMap = new HashMap<>();
         Map<Integer, Boolean> refundedMap = new HashMap<>();
-        Map<Integer, String> lateRefundMessageMap = new HashMap<>();
+        Map<Integer, Boolean> lateRefundPendingMap = new HashMap<>();
 
         Map<Integer, Boolean> cancellableMap = new HashMap<>();
         Map<Integer, BookingHistoryDetails> bookingDetailsMap = new HashMap<>();
@@ -274,9 +274,9 @@ public class HistoryServlet extends HttpServlet {
                 paidAmountMap.put(booking.getId(), paidAmount);
                 remainingAmountMap.put(booking.getId(), booking.getTotalPrice().subtract(paidAmount).max(BigDecimal.ZERO));
             }
-            String lateRefundMessage = checkLateRefund ? lateRefundMessage(booking, payments, refunded) : null;
-            if (lateRefundMessage != null) {
-                lateRefundMessageMap.put(booking.getId(), lateRefundMessage);
+            Boolean lateRefundPending = checkLateRefund ? lateRefundPending(booking, payments, refunded) : null;
+            if (lateRefundPending != null) {
+                lateRefundPendingMap.put(booking.getId(), lateRefundPending);
             }
             reviewedMap.put(
                     booking.getId(),
@@ -297,7 +297,7 @@ public class HistoryServlet extends HttpServlet {
         request.setAttribute("bookingDetailsMap", bookingDetailsMap);
         request.setAttribute("historyDayFormat", DateTimeFormatter.ofPattern("dd/MM/yyyy"));
         request.setAttribute("refundedMap", refundedMap);
-        request.setAttribute("lateRefundMessageMap", lateRefundMessageMap);
+        request.setAttribute("lateRefundPendingMap", lateRefundPendingMap);
         request.setAttribute("remainingAmountMap", remainingAmountMap);
 
         request.setAttribute(
@@ -325,7 +325,8 @@ public class HistoryServlet extends HttpServlet {
         ).forward(request, response);
     }
 
-    private String lateRefundMessage(Booking booking, List<Payment> payments, boolean refunded) {
+    // Null means there is no late refund to display.
+    private Boolean lateRefundPending(Booking booking, List<Payment> payments, boolean refunded) {
         boolean lateRefunded = false;
         for (Payment payment : payments) {
             if (!"bank_transfer".equals(payment.getPaymentMethod()) || payment.getPaymentDate() == null
@@ -333,11 +334,11 @@ public class HistoryServlet extends HttpServlet {
                 continue;
             }
             if ("paid".equals(payment.getPaymentStatus())) {
-                return "room.late.refund.pending";
+                return Boolean.TRUE;
             }
             lateRefunded |= "refunded".equals(payment.getPaymentStatus());
         }
-        return lateRefunded && refunded ? "room.late.refund.complete" : null;
+        return lateRefunded && refunded ? Boolean.FALSE : null;
     }
 
     /*

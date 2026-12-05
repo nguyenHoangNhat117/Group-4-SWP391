@@ -53,7 +53,7 @@ public final class EmailUtility {
         send(to, "Luxe Escape - Tài khoản mới của bạn",
                 "Tài khoản Luxe Escape của bạn đã được tạo."
                 + "\nTên đăng nhập: " + username + "\nMật khẩu ban đầu: " + password
-                + "\nVai trò: " + MessageTranslations.text(role) + "\nĐăng nhập: " + base + "/login"
+                + "\nVai trò: " + DisplayLabels.text(role) + "\nĐăng nhập: " + base + "/login"
                 + "\n\nSau khi đăng nhập, vui lòng dùng chức năng Đổi mật khẩu để đổi mật khẩu ban đầu."
                 + "\nVui lòng giữ kín email và mật khẩu của bạn.");
     }

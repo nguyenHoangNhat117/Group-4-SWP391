@@ -174,7 +174,7 @@
                                         </c:when>
 
                                         <c:otherwise>
-                                            <ui:message text="${w.status}"/>
+                                            <ui:displayLabel value="${w.status}"/>
                                         </c:otherwise>
                                     </c:choose>
                                 </td>

@@ -8,7 +8,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>${requestScope.i18n['screen.67a6f4f9750ef17b']}</title>
+        <title>Quản lý phòng và tình trạng phòng - Luxe Hotel</title>
 
         <!-- CSS Dependencies -->
         <link href="${pageContext.request.contextPath}/assets/css/bootstrap.min.css" rel="stylesheet">
@@ -164,7 +164,7 @@
         </c:choose>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
     <link rel="stylesheet" href="<c:url value='/assets/css/online-booking-select.css?v=4'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/room-search-form.css?v=2'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/room-search-form.css?v=3'/>">
     <c:if test="${sessionScope.loggedUser.role == 'admin'}">
         <link rel="stylesheet" href="<c:url value='/assets/css/room-admin.css?v=2'/>">
     </c:if>
@@ -185,27 +185,27 @@
 
                         <header class="room-admin-hero">
                             <div>
-                                <h1><ui:text key="room.admin.title"/></h1>
-                                <p><strong>${registeredRoomCount} / ${roomLimit}</strong> <ui:text key="room.admin.capacity.registered"/>
-                                    <span aria-hidden="true">·</span> <ui:text key="room.admin.capacity.remaining"/> <strong>${remainingRoomSlots}</strong></p>
+                                <h1><span>Quản lý phòng</span></h1>
+                                <p><strong>${registeredRoomCount} / ${roomLimit}</strong> <span>Phòng đã khai báo</span>
+                                    <span aria-hidden="true">·</span> <span>Còn có thể thêm</span> <strong>${remainingRoomSlots}</strong></p>
                             </div>
                             <div class="room-admin-hero-actions">
                                 <div class="dropdown">
                                     <button class="btn room-admin-hero-secondary dropdown-toggle" type="button"
-                                            data-bs-toggle="dropdown" aria-expanded="false"><ui:text key="room.admin.catalog"/></button>
+                                            data-bs-toggle="dropdown" aria-expanded="false"><span>Danh mục</span></button>
                                     <div class="dropdown-menu dropdown-menu-end">
-                                        <a class="dropdown-item" href="<c:url value='/room-type?view=create'/>"><ui:text key="screen.dd593edcde22d368"/></a>
+                                        <a class="dropdown-item" href="<c:url value='/room-type?view=create'/>"><span>+ Thêm loại phòng</span></a>
                                     </div>
                                 </div>
                                 <c:choose>
                                     <c:when test="${remainingRoomSlots gt 0 and not empty roomTypes}">
                                         <a class="btn room-admin-hero-primary" href="<c:url value='/room?view=create'/>">
-                                            <i class="bi bi-plus-lg" aria-hidden="true"></i> <ui:text key="screen.3ff00245ea9cde06"/>
+                                            <i class="bi bi-plus-lg" aria-hidden="true"></i> <span>Thêm phòng mới</span>
                                         </a>
                                     </c:when>
                                     <c:when test="${remainingRoomSlots le 0}">
                                         <button class="btn room-admin-hero-primary" type="button" disabled>
-                                            <ui:text key="room.admin.capacity.reached"/>
+                                            <span>Đã đạt giới hạn phòng</span>
                                         </button>
                                     </c:when>
                                 </c:choose>
@@ -213,13 +213,13 @@
                         </header>
 
                         <c:if test="${param['floors-saved'] eq '1'}">
-                            <p class="alert alert-success" role="status"><ui:text key="room.admin.floor.settings.saved"/></p>
+                            <p class="alert alert-success" role="status"><span>Đã lưu cấu hình tầng và số phòng.</span></p>
                         </c:if>
                         <section class="room-admin-capacity" aria-labelledby="floor-capacity-title">
                             <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
-                                <h2 class="mb-0" id="floor-capacity-title"><ui:text key="room.admin.floor.overview"/></h2>
+                                <h2 class="mb-0" id="floor-capacity-title"><span>Sức chứa theo tầng</span></h2>
                                 <a class="btn btn-sm room-admin-reset" href="<c:url value='/room?view=floor-settings'/>">
-                                    <ui:text key="room.admin.floor.settings"/>
+                                    <span>Cấu hình tầng và số phòng</span>
                                 </a>
                             </div>
                             <ul class="room-admin-floors">
@@ -237,7 +237,7 @@
                                     <li>
                                         <a href="<c:out value='${floorUrl}'/>" class="room-admin-floor ${currentFloor ? 'is-current' : ''}"
                                            ${currentFloor ? 'aria-current="true"' : ''}>
-                                            <span class="room-admin-floor-name"><ui:text key="room.admin.floor"/> ${floor.number}</span>
+                                            <span class="room-admin-floor-name"><span>Tầng</span> ${floor.number}</span>
                                             <span class="room-admin-floor-count"><strong>${floor.registered}</strong> / ${floor.limit}</span>
                                             <meter value="${floor.registered}" min="0" max="${floor.limit}" aria-hidden="true"></meter>
                                         </a>
@@ -248,9 +248,9 @@
 
                         <c:if test="${not empty createdRooms}">
                             <div class="alert alert-success" role="status">
-                                <div><ui:text key="room.admin.createdCount"/> <strong>${createdRooms.size()}</strong></div>
+                                <div><span>Số phòng đã thêm</span> <strong>${createdRooms.size()}</strong></div>
                                 <details class="mt-2">
-                                    <summary><ui:text key="room.admin.viewCreated"/></summary>
+                                    <summary><span>Xem phòng vừa thêm</span></summary>
                                     <div class="d-flex flex-wrap gap-2 mt-2">
                                         <c:forEach var="createdNumber" items="${createdRooms}">
                                             <a class="btn btn-sm btn-outline-success"
@@ -262,20 +262,20 @@
                         </c:if>
 
                         <section class="room-admin-search" aria-labelledby="room-admin-list-title">
-                            <h2 id="room-admin-list-title"><ui:text key="room.admin.list.title"/></h2>
+                            <h2 id="room-admin-list-title"><span>Danh sách phòng</span></h2>
                             <form class="room-admin-filters" method="get"
                                   action="${pageContext.request.contextPath}/room">
                                 <div class="room-admin-filter-number">
-                                    <label for="admin-room-number" class="form-label"><ui:text key="room.admin.searchNumber"/></label>
+                                    <label for="admin-room-number" class="form-label"><span>Số phòng</span></label>
                                     <input id="admin-room-number" name="room-number" type="text" inputmode="numeric"
                                            class="form-control ${invalidRoomNumber ? 'is-invalid' : ''}"
                                            aria-invalid="${invalidRoomNumber}"
                                            value="<c:out value='${param["room-number"]}'/>">
                                 </div>
                                 <div class="room-admin-filter-type">
-                                    <label for="admin-room-type" class="form-label"><ui:text key="screen.82dea9a01c0033ec"/></label>
+                                    <label for="admin-room-type" class="form-label"><span>Loại phòng</span></label>
                                     <select id="admin-room-type" name="room-type-id" class="form-select">
-                                        <option value="">${requestScope.i18n['room.admin.allTypes']}</option>
+                                        <option value="">Tất cả loại phòng</option>
                                         <c:forEach var="roomType" items="${roomTypes}">
                                             <option value="${roomType.id}" ${roomType.id == adminRoomTypeId ? 'selected' : ''}>
                                                 <c:out value="${roomType.name}"/>
@@ -284,64 +284,64 @@
                                     </select>
                                 </div>
                                 <div class="room-admin-filter-floor">
-                                    <label for="admin-floor" class="form-label"><ui:text key="room.admin.floor"/></label>
+                                    <label for="admin-floor" class="form-label"><span>Tầng</span></label>
                                     <select id="admin-floor" name="floor-number" class="form-select">
-                                        <option value=""><ui:text key="management.all"/></option>
-                                        <option value="0" ${not empty adminFloor and adminFloor eq 0 ? 'selected' : ''}><ui:text key="room.admin.floor.unassigned"/></option>
+                                        <option value=""><span>Tất cả</span></option>
+                                        <option value="0" ${not empty adminFloor and adminFloor eq 0 ? 'selected' : ''}><span>Chưa gán tầng</span></option>
                                         <c:forEach var="floor" items="${floors}">
                                             <option value="${floor.number}" ${floor.number eq adminFloor ? 'selected' : ''}>
-                                                <ui:text key="room.admin.floor"/> ${floor.number}
+                                                <span>Tầng</span> ${floor.number}
                                             </option>
                                         </c:forEach>
                                     </select>
                                 </div>
                                 <div class="room-admin-filter-status">
-                                    <label for="admin-status" class="form-label"><ui:text key="screen.920e413c7d411b61"/></label>
+                                    <label for="admin-status" class="form-label"><span>Trạng thái</span></label>
                                     <select id="admin-status" name="status" class="form-select">
-                                        <option value="">${requestScope.i18n['management.all']}</option>
-                                        <option value="available" ${adminStatus == 'available' ? 'selected' : ''}>${requestScope.i18n['room.admin.operationalAvailable']}</option>
-                                        <option value="maintenance" ${adminStatus == 'maintenance' ? 'selected' : ''}>${requestScope.i18n['screen.17ccfa5b681e3e7b']}</option>
-                                        <option value="out_of_service" ${adminStatus == 'out_of_service' ? 'selected' : ''}>${requestScope.i18n['screen.3cd4b662003a9db7']}</option>
+                                        <option value="">Tất cả</option>
+                                        <option value="available" ${adminStatus == 'available' ? 'selected' : ''}>Đang hoạt động</option>
+                                        <option value="maintenance" ${adminStatus == 'maintenance' ? 'selected' : ''}>Đang bảo trì</option>
+                                        <option value="out_of_service" ${adminStatus == 'out_of_service' ? 'selected' : ''}>Ngừng phục vụ</option>
                                     </select>
                                 </div>
                                 <div class="room-admin-filter-sort">
-                                    <label for="admin-price-sort" class="form-label"><ui:text key="screen.0702805f3bf73124"/></label>
+                                    <label for="admin-price-sort" class="form-label"><span>Giá mỗi đêm</span></label>
                                     <select id="admin-price-sort" name="sort" class="form-select">
-                                        <option value=""><ui:text key="room.admin.defaultSort"/></option>
-                                        <option value="asc" ${priceSort == 'asc' ? 'selected' : ''}><ui:text key="room.admin.priceAscending"/></option>
-                                        <option value="desc" ${priceSort == 'desc' ? 'selected' : ''}><ui:text key="room.admin.priceDescending"/></option>
+                                        <option value=""><span>Theo tầng và số phòng</span></option>
+                                        <option value="asc" ${priceSort == 'asc' ? 'selected' : ''}><span>Giá tăng dần</span></option>
+                                        <option value="desc" ${priceSort == 'desc' ? 'selected' : ''}><span>Giá giảm dần</span></option>
                                     </select>
                                 </div>
                                 <div class="room-admin-filter-actions">
-                                    <button class="btn room-admin-button" type="submit"><ui:text key="room.admin.applyFilters"/></button>
+                                    <button class="btn room-admin-button" type="submit"><span>Tìm kiếm</span></button>
                                     <a class="btn room-admin-reset" href="${pageContext.request.contextPath}/room">
-                                        <ui:text key="room.admin.clearFilters"/>
+                                        <span>Xóa bộ lọc</span>
                                     </a>
                                 </div>
                             </form>
                         </section>
                         <c:if test="${invalidRoomNumber}">
-                            <p class="alert alert-danger" role="alert"><ui:text key="room.admin.invalidNumber"/></p>
+                            <p class="alert alert-danger" role="alert"><span>Hãy nhập số phòng hợp lệ.</span></p>
                         </c:if>
                         <c:if test="${param['room-updated'] == '1'}">
-                            <p class="alert alert-success" role="status"><ui:text key="room.admin.edit.saved"/></p>
+                            <p class="alert alert-success" role="status"><span>Đã cập nhật phòng.</span></p>
                         </c:if>
 
                         <c:if test="${param.deleted == '1' or param.saved == '1' or param['sale-updated'] == '1' or param['room-deleted'] == '1'}">
                             <p class="alert alert-success" role="status">
-                                <ui:text key="${param.deleted == '1' ? 'room.type.delete.success' : param.saved == '1' ? 'room.type.saved' : param['sale-updated'] == '1' ? 'room.admin.sale.updated' : 'room.admin.roomDeleted'}"/>
+                                <span><c:out value="${param.deleted == '1' ? 'Đã xóa loại phòng.' : param.saved == '1' ? 'Đã lưu hạng phòng.' : param['sale-updated'] == '1' ? 'Đã cập nhật trạng thái mở bán.' : 'Đã xóa phòng.'}"/></span>
                             </p>
                         </c:if>
                         <c:if test="${param.error == 'in-use' or param.error == 'type-delete-failed' or param.error == 'room-history'}">
                             <p class="alert alert-danger" role="alert">
-                                <ui:text key="${param.error == 'in-use' ? 'room.type.delete.inUse' : param.error == 'type-delete-failed' ? 'room.type.delete.failed' : 'room.admin.roomHistory'}"/>
+                                <span><c:out value="${param.error == 'in-use' ? 'Loại phòng này đang được sử dụng nên không thể xóa.' : param.error == 'type-delete-failed' ? 'Không thể xóa loại phòng. Hãy tải lại danh sách rồi thử lại.' : 'Phòng có lịch sử đặt phòng hoặc phục vụ nên không thể xóa. Có thể sửa trạng thái sang Ngừng sử dụng khi đủ điều kiện.'}"/></span>
                             </p>
                         </c:if>
                         <c:if test="${param.error == 'active-booking' || param.error == 'delete-failed'}">
                             <div class="alert alert-danger" role="alert">
-                                <ui:text key="${param.error == 'active-booking' ? 'room.delete.activeBooking' : 'management.deleteFailed'}"/>
+                                <span><c:out value="${param.error == 'active-booking' ? 'Không thể xóa phòng vì sẽ ảnh hưởng đến đơn đặt phòng đang hiệu lực.' : 'Không thể xóa phòng. Phòng có thể đã có lịch sử đặt phòng.'}"/></span>
                                 <c:if test="${param.error == 'active-booking' and not empty param.stayFrom and not empty param.stayTo}">
-                                    <span class="d-block"><ui:text key="room.inventory.affectedStay"/> <c:out value="${param.stayFrom}"/> → <c:out value="${param.stayTo}"/></span>
+                                    <span class="d-block"><span>Kỳ lưu trú bị ảnh hưởng</span> <c:out value="${param.stayFrom}"/> → <c:out value="${param.stayTo}"/></span>
                                 </c:if>
                             </div>
                         </c:if>
@@ -356,23 +356,23 @@
                                             <h3 id="room-type-${group.id}"><c:out value="${group.name}"/></h3>
                                             <div class="room-admin-group-meta">
                                                 <span class="room-admin-tag ${group.active ? 'is-green' : 'is-neutral'}">
-                                                    <ui:text key="${group.active ? 'room.admin.sale.active' : 'room.admin.sale.inactive'}"/>
+                                                    <span><c:out value="${group.active ? 'Đang mở bán' : 'Đã ngừng bán'}"/></span>
                                                 </span>
-                                                <span>${group.roomCount} <ui:text key="room.selection.roomUnit"/> &middot;
-                                                    ${group.activeBookingCount} <ui:text key="room.admin.sale.activeBookingUnit"/></span>
+                                                <span>${group.roomCount} <span>phòng</span> &middot;
+                                                    ${group.activeBookingCount} <span>đơn còn hiệu lực</span></span>
                                             </div>
                                             <p class="room-admin-type-specs">
                                                 <strong><ui:money amount="${group.pricePerNight}"/></strong>
-                                                &middot; <ui:text key="screen.2e2a3cd1a00809d3"/> ${group.beds}
-                                                &middot; ${group.capacity} <ui:text key="room.selection.adultUnit"/>
-                                                &middot; ${group.maxChildren} <ui:text key="room.selection.childUnit"/>
+                                                &middot; <span>Số giường</span> ${group.beds}
+                                                &middot; ${group.capacity} <span>người lớn</span>
+                                                &middot; ${group.maxChildren} <span>trẻ em</span>
                                             </p>
                                         </div>
                                     </div>
                                     <div class="dropdown room-admin-group-actions">
                                         <button class="btn room-admin-group-menu dropdown-toggle" type="button"
                                                 data-bs-toggle="dropdown" aria-expanded="false"
-                                                aria-label="${requestScope.i18n['room.admin.type.actions']}">
+                                                aria-label="Quản lý loại phòng">
                                             <span aria-hidden="true">⋯</span>
                                         </button>
                                         <div class="dropdown-menu dropdown-menu-end">
@@ -382,7 +382,7 @@
                                                     <c:param name="room-type-id" value="${group.id}"/>
                                                 </c:url>
                                                 <a class="dropdown-item" href="<c:out value='${addRoomUrl}'/>">
-                                                    <ui:text key="screen.3ff00245ea9cde06"/>
+                                                    <span>Thêm phòng mới</span>
                                                 </a>
                                             </c:if>
                                             <c:url var="editUrl" value="/room-type">
@@ -391,30 +391,30 @@
                                                 <c:param name="page-index" value="${pageIndex}"/>
                                             </c:url>
                                             <a class="dropdown-item" href="<c:out value='${editUrl}'/>">
-                                                <ui:text key="room.admin.editType"/>
+                                                <span>Sửa loại phòng</span>
                                             </a>
-                                            <c:set var="saleAction" value="${group.active ? 'room.admin.sale.action.stop' : 'room.admin.sale.action.resume'}"/>
-                                            <c:set var="salePrompt" value="${group.active ? 'room.admin.sale.confirm.stop' : 'room.admin.sale.confirm.resume'}"/>
+                                            <c:set var="saleAction" value="${group.active ? 'Ngừng bán' : 'Mở bán lại'}"/>
+                                            <c:set var="salePrompt" value="${group.active ? 'Ngừng bán “{name}”? Hạng phòng sẽ ngừng nhận đặt phòng mới. Các đơn hiện có vẫn được giữ nguyên.' : 'Mở bán lại “{name}”? Hạng phòng sẽ xuất hiện trong kết quả tìm kiếm khi còn phòng trống.'}"/>
                                             <form method="post" action="<c:url value='/room-type'/>"
-                                                  data-confirm="<c:out value='${requestScope.i18n[salePrompt]}'/>"
+                                                  data-confirm="<c:out value='${salePrompt}'/>"
                                                   data-confirm-target="<c:out value='${group.name}'/>"
-                                                  data-confirm-title="<c:out value='${requestScope.i18n[saleAction]}'/>"
-                                                  data-confirm-label="<c:out value='${requestScope.i18n[saleAction]}'/>">
+                                                  data-confirm-title="<c:out value='${saleAction}'/>"
+                                                  data-confirm-label="<c:out value='${saleAction}'/>">
                                                 <input type="hidden" name="action" value="sale">
                                                 <input type="hidden" name="active" value="${not group.active}">
                                                 <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                                                 <input type="hidden" name="id" value="${group.id}">
                                                 <input type="hidden" name="page-index" value="${pageIndex}">
-                                                <button class="dropdown-item" type="submit"><ui:text key="${saleAction}"/></button>
+                                                <button class="dropdown-item" type="submit"><span><c:out value="${saleAction}"/></span></button>
                                             </form>
                                             <c:if test="${group.roomCount == 0 and group.bookingCount == 0}">
                                                 <form method="post" action="<c:url value='/room-type?action=delete'/>"
-                                                      data-confirm="<c:out value="${requestScope.i18n['room.type.delete.prompt']}"/>"
+                                                      data-confirm="Xóa loại phòng “{name}”? Thao tác này không thể hoàn tác."
                                                       data-confirm-target="<c:out value='${group.name}'/>">
                                                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                                                     <input type="hidden" name="id" value="${group.id}">
                                                     <input type="hidden" name="page-index" value="${pageIndex}">
-                                                    <button class="dropdown-item text-danger" type="submit"><ui:text key="room.admin.deleteType"/></button>
+                                                    <button class="dropdown-item text-danger" type="submit"><span>Xóa loại phòng</span></button>
                                                 </form>
                                             </c:if>
                                         </div>
@@ -422,18 +422,18 @@
                                 </header>
                                 <c:choose>
                                     <c:when test="${empty roomsByType[group.id]}">
-                                        <p class="room-admin-group-empty"><ui:text key="room.admin.groupEmpty"/></p>
+                                        <p class="room-admin-group-empty"><span>Loại phòng này chưa có phòng vật lý.</span></p>
                                     </c:when>
                                     <c:otherwise>
                                         <div class="room-admin-table-wrap">
                                             <table class="room-admin-table" role="table" aria-labelledby="room-type-${group.id}">
                                                 <thead role="rowgroup">
                                                     <tr role="row">
-                                                        <th scope="col" role="columnheader"><ui:text key="screen.911ea89c43d9dbb8"/></th>
-                                                        <th scope="col" role="columnheader"><ui:text key="room.admin.floor"/></th>
-                                                        <th scope="col" role="columnheader"><ui:text key="room.admin.operationalStatus"/></th>
-                                                        <th scope="col" role="columnheader"><ui:text key="room.admin.stayStatus"/></th>
-                                                        <th scope="col" role="columnheader" class="text-end"><ui:text key="screen.ff8059dc6752afdd"/></th>
+                                                        <th scope="col" role="columnheader"><span>Phòng</span></th>
+                                                        <th scope="col" role="columnheader"><span>Tầng</span></th>
+                                                        <th scope="col" role="columnheader"><span>Trạng thái vận hành</span></th>
+                                                        <th scope="col" role="columnheader"><span>Lưu trú và vệ sinh</span></th>
+                                                        <th scope="col" role="columnheader" class="text-end"><span>Thao tác</span></th>
                                                     </tr>
                                                 </thead>
                                                 <tbody id="room-rows-${group.id}" role="rowgroup">
@@ -442,42 +442,42 @@
                                                             <th scope="row" role="rowheader" class="room-admin-room-number">
                                                                 #${room.roomNumber}
                                                                 <c:if test="${not room.numberMatchesFloor}">
-                                                                    <small><ui:text key="room.admin.number.needsCorrection"/></small>
+                                                                    <small><span>Cần đổi số phòng</span></small>
                                                                 </c:if>
                                                             </th>
                                                             <td role="cell" class="room-admin-room-floor">
                                                                 <c:choose>
-                                                                    <c:when test="${empty room.floorNumber}"><ui:text key="room.admin.floor.unassigned"/></c:when>
-                                                                    <c:otherwise><ui:text key="room.admin.floor"/> ${room.floorNumber}</c:otherwise>
+                                                                    <c:when test="${empty room.floorNumber}"><span>Chưa gán tầng</span></c:when>
+                                                                    <c:otherwise><span>Tầng</span> ${room.floorNumber}</c:otherwise>
                                                                 </c:choose>
                                                             </td>
                                                             <td role="cell" data-room-status class="room-admin-operational">
                                                                 <c:choose>
                                                                     <c:when test="${room.status == 'available'}">
-                                                                        <span class="room-admin-tag is-green"><ui:text key="room.admin.operationalAvailable"/></span>
+                                                                        <span class="room-admin-tag is-green"><span>Đang hoạt động</span></span>
                                                                     </c:when>
                                                                     <c:when test="${room.status == 'maintenance'}">
-                                                                        <span class="room-admin-tag is-amber"><ui:text key="screen.17ccfa5b681e3e7b"/></span>
+                                                                        <span class="room-admin-tag is-amber"><span>Đang bảo trì</span></span>
                                                                     </c:when>
                                                                     <c:otherwise>
-                                                                        <span class="room-admin-tag is-neutral"><ui:text key="screen.3cd4b662003a9db7"/></span>
+                                                                        <span class="room-admin-tag is-neutral"><span>Ngừng phục vụ</span></span>
                                                                     </c:otherwise>
                                                                 </c:choose>
                                                             </td>
                                                             <td role="cell" class="room-admin-stay">
                                                                 <div class="room-admin-stay-labels">
                                                                     <c:if test="${room.occupied}">
-                                                                        <span class="room-admin-tag is-blue"><ui:text key="room.admin.occupied"/></span>
+                                                                        <span class="room-admin-tag is-blue"><span>Đang có khách</span></span>
                                                                     </c:if>
                                                                     <c:if test="${room.needsCleaning}">
-                                                                        <span class="room-admin-tag is-amber"><ui:text key="room.admin.needsCleaning"/></span>
+                                                                        <span class="room-admin-tag is-amber"><span>Cần dọn phòng</span></span>
                                                                     </c:if>
                                                                     <c:if test="${not room.occupied and not room.needsCleaning}">
-                                                                        <span class="text-secondary"><ui:text key="room.admin.vacant"/></span>
+                                                                        <span class="text-secondary"><span>Chưa có khách</span></span>
                                                                     </c:if>
                                                                     <c:if test="${room.hasHistory}">
                                                                         <span class="room-admin-tag is-neutral"
-                                                                              title="<c:out value="${requestScope.i18n['room.admin.roomHistory']}"/>"><ui:text key="room.admin.roomHistoryBadge"/></span>
+                                                                              title="Phòng có lịch sử đặt phòng hoặc phục vụ nên không thể xóa. Có thể sửa trạng thái sang Ngừng sử dụng khi đủ điều kiện."><span>Có lịch sử</span></span>
                                                                     </c:if>
                                                                 </div>
                                                             </td>
@@ -491,23 +491,23 @@
                                                                             data-admin-room-preview data-preview-url="<c:out value='${adminPreviewUrl}'/>"
                                                                             data-preview-name="#${room.roomNumber} · <c:out value='${group.name}'/>"
                                                                             aria-haspopup="dialog" aria-controls="room-preview"
-                                                                            aria-label="${requestScope.i18n['screen.90789c12d0731b44']} #${room.roomNumber}"
-                                                                            data-bs-toggle="tooltip" title="${requestScope.i18n['screen.90789c12d0731b44']}">
-                                                                        <ui:text key="room.admin.preview.short"/>
+                                                                            aria-label="Xem chi tiết #${room.roomNumber}"
+                                                                            data-bs-toggle="tooltip" title="Xem chi tiết">
+                                                                        <span>Xem</span>
                                                                     </button>
                                                                     <a href="${pageContext.request.contextPath}/room?view=update&roomNumber=${room.roomNumber}"
                                                                        class="btn room-admin-edit-link"
-                                                                       aria-label="${requestScope.i18n['screen.1e15cc0c5d15cccb']} #${room.roomNumber}">
-                                                                        <ui:text key="room.admin.edit.short"/>
+                                                                       aria-label="Chỉnh sửa phòng #${room.roomNumber}">
+                                                                        <span>Sửa</span>
                                                                     </a>
                                                                     <c:if test="${not room.hasHistory}">
                                                                         <form method="post" action="<c:url value='/room?action=delete'/>"
-                                                                              data-confirm="<c:out value='${requestScope.i18n["management.deleteRoom"]}'/> #${room.roomNumber}?">
+                                                                              data-confirm="Xóa phòng #${room.roomNumber}?">
                                                                             <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                                                                             <input type="hidden" name="room-number" value="${room.roomNumber}">
                                                                             <button type="submit" class="btn room-admin-icon room-admin-delete"
-                                                                                    aria-label="${requestScope.i18n['screen.34e71958470b5088']} #${room.roomNumber}">
-                                                                                <ui:text key="room.admin.delete.short"/>
+                                                                                    aria-label="Xóa phòng #${room.roomNumber}">
+                                                                                <span>Xóa</span>
                                                                             </button>
                                                                         </form>
                                                                     </c:if>
@@ -523,10 +523,10 @@
                                                 <button type="button" class="btn room-admin-edit-link" data-room-list-toggle
                                                         aria-controls="room-rows-${group.id}" aria-describedby="room-type-${group.id}"
                                                         aria-expanded="false">
-                                                    <span data-room-list-more><ui:text key="room.admin.showMore"/>
-                                                        ${fn:length(roomsByType[group.id]) - roomPreviewLimit} <ui:text key="room.selection.roomUnit"/>
+                                                    <span data-room-list-more><span>Xem thêm</span>
+                                                        ${fn:length(roomsByType[group.id]) - roomPreviewLimit} <span>phòng</span>
                                                     </span>
-                                                    <span data-room-list-less hidden><ui:text key="room.admin.showLess"/></span>
+                                                    <span data-room-list-less hidden><span>Thu gọn</span></span>
                                                 </button>
                                             </div>
                                         </c:if>
@@ -536,16 +536,16 @@
                         </c:forEach>
                         <c:if test="${empty roomGroups and not invalidRoomNumber}">
                             <p class="alert alert-light border" role="status">
-                                <ui:text key="${empty roomTypes ? 'screen.072ba368d69fd3d8' : 'room.admin.noMatches'}"/>
+                                <span><c:out value="${empty roomTypes ? 'Chưa có loại phòng. Hãy thêm loại phòng để bắt đầu.' : 'Không tìm thấy phòng phù hợp.'}"/></span>
                             </p>
                         </c:if>
 
                         <!-- Pagination Admin -->
                         <c:if test="${totalPages > 1}">
-                            <nav class="room-admin-pagination d-flex justify-content-center w-100 p-0" aria-label="${requestScope.i18n['screen.d75e66b013af28b8']}">
+                            <nav class="room-admin-pagination d-flex justify-content-center w-100 p-0" aria-label="Phân trang phòng">
                                 <ul class="pagination justify-content-center flex-wrap w-100 mb-0">
                                     <li class="page-item ${pageIndex <= 1 ? 'disabled' : ''}">
-                                        <a class="page-link" href="${pageContext.request.contextPath}/room?page-index=${pageIndex - 1}&amp;room-type-id=${adminRoomTypeId}&amp;room-number=${adminRoomNumber}&amp;floor-number=${adminFloor}&amp;status=${adminStatus}&amp;sort=${priceSort}"><ui:text key="screen.a57b08a480b822a0"/></a>
+                                        <a class="page-link" href="${pageContext.request.contextPath}/room?page-index=${pageIndex - 1}&amp;room-type-id=${adminRoomTypeId}&amp;room-number=${adminRoomNumber}&amp;floor-number=${adminFloor}&amp;status=${adminStatus}&amp;sort=${priceSort}"><span>Trước</span></a>
                                     </li>
                                     <c:forEach var="i" begin="1" end="${totalPages}">
                                         <li class="page-item ${pageIndex == i ? 'active' : ''}">
@@ -553,7 +553,7 @@
                                         </li>
                                     </c:forEach>
                                     <li class="page-item ${pageIndex >= totalPages ? 'disabled' : ''}">
-                                        <a class="page-link" href="${pageContext.request.contextPath}/room?page-index=${pageIndex + 1}&amp;room-type-id=${adminRoomTypeId}&amp;room-number=${adminRoomNumber}&amp;floor-number=${adminFloor}&amp;status=${adminStatus}&amp;sort=${priceSort}"><ui:text key="screen.1ff57a29d7c9d11b"/></a>
+                                        <a class="page-link" href="${pageContext.request.contextPath}/room?page-index=${pageIndex + 1}&amp;room-type-id=${adminRoomTypeId}&amp;room-number=${adminRoomNumber}&amp;floor-number=${adminFloor}&amp;status=${adminStatus}&amp;sort=${priceSort}"><span>Tiếp</span></a>
                                     </li>
                                 </ul>
                             </nav>
@@ -571,27 +571,27 @@
                         <c:if test="${param.error == 'missing-dates' || param.error == 'invalid-dates'}">
                             <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
                                 <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                                <ui:text key="screen.0fd3e982eaee6db5"/>
-                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="${requestScope.i18n['screen.7d9eb7acb13e2462']}"></button>
+                                <span>Ngày trả phòng phải sau ngày nhận phòng; ngày nhận phòng không được trong quá khứ.</span>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
                             </div>
                         </c:if>
 
                         <c:if test="${param.error == 'invalid-filter' || param.error == 'invalid-guests'}">
                             <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
                                 <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                                <ui:text key="${param.error == 'invalid-guests' ? 'room.search.party.invalid' : 'screen.5effc47a5bae9591'}"/>
-                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="${requestScope.i18n['screen.7d9eb7acb13e2462']}"></button>
+                                <span><c:out value="${param.error == 'invalid-guests' ? 'Mỗi phòng cần ít nhất một khách từ 12 tuổi. Vui lòng nhập số khách hợp lệ.' : 'Vui lòng nhập bộ lọc hợp lệ: số khách lớn hơn 0 và giá thấp nhất không vượt giá cao nhất.'}"/></span>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
                             </div>
                         </c:if>
 
                         <c:if test="${not empty param.cartError}">
                             <div class="alert alert-warning" role="alert">
                                 <c:choose>
-                                    <c:when test="${param.cartError == 'dates'}"><ui:text key="room.cart.dates"/></c:when>
-                                    <c:when test="${param.cartError == 'stock'}"><ui:text key="room.cart.stock"/></c:when>
-                                    <c:when test="${param.cartError == 'equipment'}"><ui:text key="equipment.booking.changed"/></c:when>
-                                    <c:when test="${param.cartError == 'capacity'}"><ui:text key="room.cart.capacity"/></c:when>
-                                    <c:otherwise><ui:text key="room.cart.changed"/></c:otherwise>
+                                    <c:when test="${param.cartError == 'dates'}"><span>Các phòng trong giỏ phải dùng chung ngày lưu trú. Xóa giỏ để tìm phòng cho ngày khác.</span></c:when>
+                                    <c:when test="${param.cartError == 'stock'}"><span>Số phòng còn trống đã thay đổi. Vui lòng kiểm tra lại giỏ.</span></c:when>
+                                    <c:when test="${param.cartError == 'equipment'}"><span>Giá thuê hoặc tồn kho vừa thay đổi. Vui lòng chọn lại thiết bị.</span></c:when>
+                                    <c:when test="${param.cartError == 'capacity'}"><span>Số khách vượt sức chứa. Vui lòng kiểm tra phòng và số khách trong giỏ.</span></c:when>
+                                    <c:otherwise><span>Giỏ hoặc tiêu chí tìm phòng đã thay đổi. Vui lòng thử lại.</span></c:otherwise>
                                 </c:choose>
                             </div>
                         </c:if>
@@ -601,7 +601,7 @@
                                 <input type="hidden" name="source" value="room">
 
                                 <div class="room-search-form__dates">
-                                    <label for="floatingBookingDate"><ui:text key="screen.c832b0d0d927dcff"/></label>
+                                    <label for="floatingBookingDate"><span>Ngày nhận và trả phòng</span></label>
                                     <div class="room-search-form__date-control">
                                         <i class="bi bi-calendar-range" aria-hidden="true"></i>
                                         <input type="text"
@@ -612,36 +612,30 @@
                                                name="booking-dates" aria-describedby="search-calendar-status"
                                                readonly required>
                                         <small id="search-calendar-status" class="visually-hidden" aria-live="polite"
-                                           data-loading="${requestScope.i18n['room.calendar.loading']}"
-                                           data-error="${requestScope.i18n['room.calendar.error']}"
-                                           data-unavailable="${requestScope.i18n['room.calendar.unavailable']}"
-                                           data-changed="${requestScope.i18n['room.calendar.changed']}"></small>
+                                           data-loading="Đang kiểm tra ngày còn phòng…"
+                                           data-error="Chưa tải được lịch phòng trống. Bạn vẫn có thể tìm theo ngày."
+                                           data-unavailable="Ngày gạch chéo không thể chọn với bộ lọc hiện tại."
+                                           data-changed="Khoảng ngày vừa chọn đã hết phòng phù hợp. Vui lòng chọn ngày khác."></small>
                                     </div>
                                 </div>
 
                                 <%@ include file="../booking/search-guests.jspf" %>
                                 <div class="room-search-form__sort">
-                                    <label for="sort-by"><ui:text key="screen.6d2227555fccff99"/></label>
+                                    <label for="sort-by"><span>Sắp xếp theo</span></label>
                                     <select class="form-select" id="sort-by" name="sort-by">
-                                        <option value="price_asc" ${requestScope.searchSortBy == 'price_asc' ? 'selected' : ''}>${requestScope.i18n['screen.3044c75602f03114']}</option>
-                                        <option value="price_desc" ${requestScope.searchSortBy == 'price_desc' ? 'selected' : ''}>${requestScope.i18n['screen.8abbc1606cfd7f90']}</option>
+                                        <option value="price_asc" ${requestScope.searchSortBy == 'price_asc' ? 'selected' : ''}>Giá tăng dần</option>
+                                        <option value="price_desc" ${requestScope.searchSortBy == 'price_desc' ? 'selected' : ''}>Giá giảm dần</option>
                                     </select>
                                 </div>
 
                                 <button class="btn room-search-form__submit" type="submit">
-                                    <i class="bi bi-search me-1" aria-hidden="true"></i><ui:text key="screen.49c266baaaa70981"/>
+                                    <i class="bi bi-search me-1" aria-hidden="true"></i><span>Tìm kiếm</span>
                                 </button>
                             </form>
                         </div>
 
-                        <p class="room-search-summary">
-                            <ui:text key="room.search.party.summary"/>
-                            ${searchParty.adults} <ui:text key="room.selection.adultUnit"/>,
-                            ${searchParty.children} <ui:text key="room.selection.childUnit"/>,
-                            ${searchParty.infants} <ui:text key="room.selection.infantUnit"/>
-                        </p>
                         <div id="room-selection" class="room-selection-layout mb-5">
-                            <section class="row g-4" data-room-catalog aria-label="${requestScope.i18n['room.selection.catalog']}">
+                            <section class="row g-4" data-room-catalog aria-label="Danh sách hạng phòng">
                             <c:forEach var="result" items="${availableTypes}">
                                 <c:set var="type" value="${result.type}"/>
                                 <c:url var="pictureUrl" value="/assets/img/${empty type.picture ? 'avatar.jpg' : type.picture}"/>
@@ -654,12 +648,12 @@
                                     <article class="card room-card h-100">
                                         <button type="button" class="room-img-wrap d-block w-100 p-0 border-0"
                                                 data-preview-open aria-haspopup="dialog"
-                                                aria-label="<c:out value="${requestScope.i18n['screen.cb4759ed919a639c']} ${type.name}"/>">
+                                                aria-label="<c:out value="${'Xem chi tiết phòng'} ${type.name}"/>">
                                             <img src="<c:out value='${pictureUrl}'/>" alt="<c:out value='${type.name}'/>">
                                             <span class="room-badge" data-room-badge>
                                                 <c:choose>
-                                                    <c:when test="${result.available > 0}">${result.available} <ui:text key="room.available"/></c:when>
-                                                    <c:otherwise><ui:text key="room.selection.soldOut"/></c:otherwise>
+                                                    <c:when test="${result.available > 0}">${result.available} <span>phòng còn trống</span></c:when>
+                                                    <c:otherwise><span>Hết phòng</span></c:otherwise>
                                                 </c:choose>
                                             </span>
                                         </button>
@@ -672,29 +666,29 @@
                                                 <c:choose>
                                                     <c:when test="${result.reviewCount > 0}">
                                                         <i class="bi bi-star-fill text-warning" aria-hidden="true"></i>
-                                                        ${result.rating} <span class="text-muted">(${result.reviewCount} <ui:text key="room.details.reviewUnit"/>)</span>
+                                                        ${result.rating} <span class="text-muted">(${result.reviewCount} <span>đánh giá</span>)</span>
                                                     </c:when>
                                                     <c:otherwise>
                                                         <i class="bi bi-star text-muted" aria-hidden="true"></i>
-                                                        0.0 <span class="text-muted">(<ui:text key="room.details.noReviews"/>)</span>
+                                                        0.0 <span class="text-muted">(<span>chưa có đánh giá</span>)</span>
                                                     </c:otherwise>
                                                 </c:choose>
                                             </div>
-                                            <p class="text-muted small"><ui:catalogText group="room.catalog.description" value="${type.description}"/></p>
+                                            <p class="text-muted small"><span><c:out value="${type.description}"/></span></p>
                                             <div class="room-card-specs text-muted small mt-auto mb-3">
-                                                <span><i class="bi bi-moon-stars me-1" aria-hidden="true"></i><ui:text key="screen.2e2a3cd1a00809d3"/> ${type.beds}</span>
+                                                <span><i class="bi bi-moon-stars me-1" aria-hidden="true"></i><span>Số giường</span> ${type.beds}</span>
                                                 <span class="text-wrap"><i class="bi bi-people me-1" aria-hidden="true"></i>
                                                     <ui:roomCapacity type="${type}"/>
                                                 </span>
                                             </div>
                                             <c:if test="${searchParty.extraChildren(type.capacity) > 0}">
                                                 <p class="small text-muted">
-                                                    <ui:text key="room.cart.childSurcharge"/>
+                                                    <span>Phụ thu suất trẻ em mỗi đêm</span>
                                                     <ui:money amount="${nightlyPrices[type.id] - type.pricePerNight}"/>
                                                 </p>
                                             </c:if>
                                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top pt-3">
-                                                <span><strong class="room-price"><ui:money amount="${nightlyPrices[type.id]}"/></strong> <ui:text key="screen.f8b08898c2e4a561"/></span>
+                                                <span><strong class="room-price"><ui:money amount="${nightlyPrices[type.id]}"/></strong> <span>/đêm</span></span>
                                                 <form method="post" action="<c:url value='/room?action=cart'/>">
                                                     <input type="hidden" name="csrfToken" value="${selectionCsrfToken}">
                                                     <input type="hidden" name="operation" value="add">
@@ -703,12 +697,12 @@
                                                     <input type="hidden" name="criteria" value="<c:out value='${searchCriteria}'/>">
                                                     <button type="submit" class="btn btn-book" data-add-room
                                                             ${cartQuantities[type.id] >= result.available ? 'disabled' : ''}>
-                                                        <ui:text key="room.cart.add"/>
+                                                        <span>Thêm vào giỏ</span>
                                                     </button>
                                                 </form>
                                             </div>
                                             <button type="button" class="btn btn-link align-self-start p-0 mt-3"
-                                                    data-preview-open aria-haspopup="dialog"><ui:text key="screen.cb4759ed919a639c"/></button>
+                                                    data-preview-open aria-haspopup="dialog"><span>Xem chi tiết phòng</span></button>
                                         </div>
                                     </article>
                                 </div>
@@ -718,8 +712,8 @@
                             <c:if test="${empty availableTypes}">
                                 <div class="col-12 text-center py-5">
                                     <i class="bi bi-calendar-x display-1 text-muted mb-3"></i>
-                                    <h4 class="fw-bold text-dark"><ui:text key="screen.cbe53eabc103e3c8"/></h4>
-                                    <p class="text-muted"><ui:text key="room.search.party.noMatch"/></p>
+                                    <h4 class="fw-bold text-dark"><span>Không tìm thấy phòng trống</span></h4>
+                                    <p class="text-muted"><span>Không có phòng trống phù hợp với kỳ lưu trú và số khách đã nhập. Nếu đi theo nhóm, hãy chia khách thành nhiều phòng và tìm lại.</span></p>
                                 </div>
                             </c:if>
                             </section>
@@ -735,8 +729,8 @@
 
         <c:if test="${sessionScope.loggedUser.role == 'admin' ? not empty roomsByType : not empty availableTypes}">
             <div class="modal fade" id="room-preview" tabindex="-1" aria-labelledby="room-preview-title" aria-hidden="true"
-                 data-loading="${requestScope.i18n['room.preview.loading']}"
-                 data-failed="${requestScope.i18n['room.preview.failed']}">
+                 data-loading="Đang tải chi tiết phòng…"
+                 data-failed="Chưa tải được chi tiết phòng. Hãy đóng và mở lại để thử lại.">
                 <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
                     <div class="modal-content">
                         <div class="modal-header">
@@ -745,7 +739,7 @@
                                 <span class="room-preview-stock" data-preview-stock aria-live="polite"></span>
                             </div>
                             <button type="button" class="btn-close" data-bs-dismiss="modal"
-                                    aria-label="${requestScope.i18n['screen.7d9eb7acb13e2462']}"></button>
+                                    aria-label="Đóng"></button>
                         </div>
                         <div class="modal-body">
                             <p class="mb-0" role="status" data-preview-status></p>
@@ -754,7 +748,7 @@
                         <c:if test="${sessionScope.loggedUser.role != 'admin'}">
                             <div class="modal-footer gap-2">
                                 <p class="text-muted small mb-0" data-preview-limit-message role="status" hidden></p>
-                                <button type="button" class="btn btn-book" data-preview-add disabled><ui:text key="room.preview.choose"/></button>
+                                <button type="button" class="btn btn-book" data-preview-add disabled><span>Chọn phòng này</span></button>
                             </div>
                         </c:if>
                     </div>
