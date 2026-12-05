@@ -1394,6 +1394,7 @@ public class BookingDAO extends DBContext {
                 + "ELSE NULL "
                 + "END "
                 + "WHERE BookingID = ? AND Status=? "
+                + "AND (Status<>'checked_in' OR StayExtensionExpiresAt IS NULL OR StayExtensionExpiresAt<=SYSUTCDATETIME()) "
                 + "AND (? <> 'completed' OR ("
                 + "NOT EXISTS (SELECT 1 FROM Payment p WITH(UPDLOCK,HOLDLOCK) "
                 + "WHERE p.BookingID=Booking.BookingID AND p.PaymentStatus='pending') "

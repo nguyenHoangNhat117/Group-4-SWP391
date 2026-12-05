@@ -110,14 +110,21 @@ public class CounterPaymentServlet extends HttpServlet {
                 throw new IllegalArgumentException("QR đang chờ đối soát. Mở lại QR để kiểm tra trước khi thao tác.");
             }
             OfflineOperationsDAO ops = new OfflineOperationsDAO();
+            String successMessage = "Đã ghi nhận thao tác thành công.";
             switch (action) {
                 case "":
                 case "pay":
-                    if (!"cash".equals(AuthSupport.text(r.getParameter("method")))) {
-                        throw new IllegalArgumentException("Chuyển khoản phải dùng QR và chờ hệ thống xác nhận.");
+                    String method = AuthSupport.text(r.getParameter("method"));
+                    BigDecimal quotedPaid = (BigDecimal) quote.get("paid");
+                    BigDecimal quotedTotal = (BigDecimal) quote.get("total");
+                    BigDecimal quotedPayable = (BigDecimal) quote.get("payable");
+                    if ("bank_transfer".equals(method)) {
+                        ops.confirmOnlineBalanceTransfer(id, actor.getId(), key, quotedPaid, quotedTotal, quotedPayable);
+                        successMessage = "Đã ghi nhận khoản thu chuyển khoản tại quầy.";
+                    } else {
+                        ops.pay(id, actor.getId(), method, positive(r.getParameter("percent")), key,
+                                quotedPaid, quotedTotal, quotedPayable, r.getParameter("reference"));
                     }
-                    ops.pay(id, actor.getId(), AuthSupport.text(r.getParameter("method")), positive(r.getParameter("percent")), key,
-                            (BigDecimal) quote.get("paid"), (BigDecimal) quote.get("total"), (BigDecimal) quote.get("payable"), r.getParameter("reference"));
                     break;
                 case "qr": {
                     CounterQrDAO qr = new CounterQrDAO();
@@ -184,7 +191,7 @@ public class CounterPaymentServlet extends HttpServlet {
                 default:
                     throw new IllegalArgumentException("Thao tác không hợp lệ.");
             }
-            r.getSession(false).setAttribute("offlineMessage:" + id, "Đã ghi nhận thao tác thành công.");
+            r.getSession(false).setAttribute("offlineMessage:" + id, successMessage);
         } catch (IllegalArgumentException ex) {
             r.getSession(false).setAttribute("offlineMessage:" + id, ex.getMessage());
         } catch (SQLException ex) {

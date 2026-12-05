@@ -1,6 +1,20 @@
 <%@ page pageEncoding="UTF-8" %>
-<section id="booking-actions" class="card mb-4">
+<div class="booking-counter-workspace mb-4">
+<section id="booking-actions" class="card booking-counter" aria-labelledby="booking-counter-title">
     <div class="card-body">
+        <div class="booking-counter-heading">
+            <h2 id="booking-counter-title">Thanh toán tại quầy</h2>
+            <c:if test="${not empty summary}">
+                <c:choose>
+                    <c:when test="${summary.remaining gt 0}">
+                        <span class="booking-pill booking-pill--warning">Còn công nợ</span>
+                    </c:when>
+                    <c:otherwise>
+                        <span class="booking-pill booking-pill--success">Đã thu đủ</span>
+                    </c:otherwise>
+                </c:choose>
+            </c:if>
+        </div>
         <c:if test="${not empty operationMessage}">
             <div class="alert alert-info" role="status"><c:out value="${operationMessage}"/></div>
         </c:if>
@@ -9,13 +23,20 @@
         </c:if>
 
         <c:if test="${not empty summary}">
-            <p class="mb-3">
-            <span>Tổng sau giảm giá và phát sinh</span> <strong><ui:money amount="${summary.payable}"/></strong>
-            <span class="mx-2" aria-hidden="true">&middot;</span>
-            <span>Đã thu sau hoàn tiền</span> <strong><ui:money amount="${summary.paid}"/></strong>
-            <span class="mx-2" aria-hidden="true">&middot;</span>
-            <span>Còn phải thu</span> <strong><ui:money amount="${summary.remaining}"/></strong>
-            </p>
+            <dl class="booking-counter-totals">
+                <div class="booking-counter-total">
+                    <dt>Tổng sau giảm giá và phát sinh</dt>
+                    <dd><ui:money amount="${summary.payable}"/></dd>
+                </div>
+                <div class="booking-counter-total">
+                    <dt>Đã thu sau hoàn tiền</dt>
+                    <dd><ui:money amount="${summary.paid}"/></dd>
+                </div>
+                <div class="booking-counter-total booking-counter-total--balance ${summary.remaining le 0 ? 'booking-counter-total--settled' : ''}">
+                    <dt>Còn phải thu</dt>
+                    <dd><ui:money amount="${summary.remaining}"/></dd>
+                </div>
+            </dl>
         </c:if>
 
         <c:choose>
@@ -25,66 +46,59 @@
                     <c:param name="view" value="qr"/>
                     <c:param name="orderCode" value="${activeQr.OrderCode}"/>
                 </c:url>
-                <p><span>QR đang chờ đối soát.</span></p>
-                <a class="btn btn-primary" href="${resumeQrUrl}"><span>Mở lại QR thanh toán</span></a>
+                <div class="booking-counter-qr">
+                    <p class="mb-0">QR đang chờ đối soát.</p>
+                    <a class="btn btn-primary" href="${resumeQrUrl}">Mở lại QR thanh toán</a>
+                </div>
             </c:when>
             <c:otherwise>
-                <div class="d-flex gap-2 flex-wrap">
-                    <c:if test="${booking.status eq 'confirmed' or booking.status eq 'pending'}">
-                        <form method="post" action="<c:url value='/booking-management'/>">
-                            <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
-                            <input type="hidden" name="booking-id" value="${booking.id}">
-                            <input type="hidden" name="action" value="update-status">
-                            <c:if test="${booking.status eq 'pending' and paid}">
-                                <button class="btn btn-primary" name="status" value="confirmed"><span>Đã xác nhận</span></button>
-                            </c:if>
-                            <button class="btn btn-outline-danger" name="status" value="cancelled"
-                                    data-booking-confirm="Bạn có muốn hủy đơn đặt phòng này?">
-                                <span>Hủy / ghi nhận khách không đến</span>
-                            </button>
-                        </form>
-                    </c:if>
-                </div>
-
                 <c:if test="${summary.canPay}">
-                    <details class="mt-3" ${summary.status eq 'checked_in' ? 'open' : ''}>
-                        <summary><span>Thu phần còn lại</span></summary>
-                        <form class="oc-form mt-2" method="post" action="<c:url value='/counter-payment'/>">
+                    <details class="booking-counter-payment" ${summary.status eq 'checked_in' ? 'open' : ''}>
+                        <summary>Thu phần còn lại</summary>
+                        <form class="oc-form booking-counter-form" method="post" action="<c:url value='/counter-payment'/>"
+                              data-manual-transfer>
                             <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                             <input type="hidden" name="paymentKey" value="${paymentKey}">
                             <input type="hidden" name="action" value="pay">
                             <select name="percent" hidden aria-hidden="true">
                                 <option value="100" data-amount="${summary.remaining}"></option>
                             </select>
-                            <label for="balance-method" class="form-label"><span>Phương thức</span></label>
-                            <select id="balance-method" name="method" class="form-select w-auto">
-                                <option value="cash"><span>Tiền mặt</span></option>
-                                <option value="bank_transfer" ${qrConfigured ? '' : 'disabled'}>QR payOS</option>
-                            </select>
-                            <p class="small text-muted my-2" data-counter-method-note></p>
-                            <c:if test="${not qrConfigured}"><p class="small text-muted"><span>Chưa thể tạo QR. Bạn có thể ghi nhận tiền mặt đã nhận.</span></p></c:if>
-                            <p><span>Số tiền cần thu lần này</span> <strong data-counter-due><ui:money amount="${summary.remaining}"/></strong></p>
-                            <button class="btn btn-primary" type="submit"><span>Xác nhận đã nhận tiền</span></button>
+                            <div class="booking-counter-method">
+                                <label for="balance-method" class="form-label">Phương thức thanh toán</label>
+                                <select id="balance-method" name="method" class="form-select" aria-describedby="balance-method-note">
+                                    <option value="cash">Tiền mặt</option>
+                                    <option value="bank_transfer">Chuyển khoản tại quầy</option>
+                                </select>
+                                <p class="booking-counter-note" id="balance-method-note" data-counter-method-note>
+                                    Chỉ xác nhận sau khi đã nhận đủ tiền.
+                                </p>
+                            </div>
+                            <div class="booking-counter-submit">
+                                <p class="booking-counter-due">
+                                    <span>Số tiền thu lần này</span>
+                                    <strong data-counter-due><ui:money amount="${summary.remaining}"/></strong>
+                                </p>
+                                <button class="btn btn-primary" type="submit">Xác nhận đã nhận tiền mặt</button>
+                            </div>
                         </form>
                     </details>
                 </c:if>
 
-                <%@include file="online-arrivals.jspf"%>
-
-                <c:if test="${summary.status eq 'checked_in' and summary.remaining le 0}">
-                    <form class="oc-form" method="post" action="<c:url value='/counter-payment'/>" data-online-checkout>
+                <c:if test="${booking.status eq 'confirmed' or booking.status eq 'pending'}">
+                    <form class="booking-counter-status-actions" method="post" action="<c:url value='/booking-management'/>">
                         <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
-                        <input type="hidden" name="paymentKey" value="${paymentKey}">
-                        <input type="hidden" name="action" value="check_out">
-                        <c:if test="${operations.earlyCheckout}">
-                            <label class="form-check mb-2">
-                                <input class="form-check-input" type="checkbox" name="earlyCheckoutAccepted" value="yes" required>
-                                <span>Đã thông báo cho khách về việc trả sớm và xác nhận giữ nguyên tiền phòng.</span>
-                            </label>
+                        <input type="hidden" name="booking-id" value="${booking.id}">
+                        <input type="hidden" name="action" value="update-status">
+                        <c:if test="${booking.status eq 'pending' and paid}">
+                            <button class="btn btn-outline-primary" name="status" value="confirmed">Xác nhận đặt phòng</button>
                         </c:if>
-                        <button class="btn btn-primary" type="submit"><span>Trả phòng</span></button>
+                        <button class="btn btn-outline-danger" name="status" value="cancelled"
+                                data-booking-confirm="Bạn có muốn hủy đơn đặt phòng này?">
+                            Hủy / ghi nhận khách không đến
+                        </button>
                     </form>
                 </c:if>
+
             </c:otherwise>
         </c:choose>
 
@@ -112,3 +126,30 @@
         </c:if>
     </div>
 </section>
+
+<c:if test="${empty activeQr}">
+    <%@include file="online-arrivals.jspf"%>
+
+    <c:if test="${summary.status eq 'checked_in' and summary.remaining le 0}">
+        <section class="card booking-checkout" aria-labelledby="booking-checkout-title">
+            <div class="card-body">
+                <div class="booking-counter-heading">
+                    <h2 id="booking-checkout-title">Trả phòng</h2>
+                </div>
+                <form class="oc-form booking-checkout-form" method="post" action="<c:url value='/counter-payment'/>" data-online-checkout>
+                    <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                    <input type="hidden" name="paymentKey" value="${paymentKey}">
+                    <input type="hidden" name="action" value="check_out">
+                    <c:if test="${operations.earlyCheckout}">
+                        <label class="form-check">
+                            <input class="form-check-input" type="checkbox" name="earlyCheckoutAccepted" value="yes" required>
+                            <span>Đã thông báo cho khách về việc trả sớm và xác nhận giữ nguyên tiền phòng.</span>
+                        </label>
+                    </c:if>
+                    <button class="btn btn-primary" type="submit">Trả phòng</button>
+                </form>
+            </div>
+        </section>
+    </c:if>
+</c:if>
+</div>

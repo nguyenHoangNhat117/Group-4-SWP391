@@ -19,7 +19,10 @@ public final class RoomOccupancySql {
         return "(CASE WHEN " + b + ".Status IN ('checked_out','completed')"
                 + " AND " + b + ".ActualCheckOutAt IS NOT NULL"
                 + " AND " + actualDate + ">=" + d + ".CheckInDate"
-                + " THEN " + actualDate + " ELSE " + d + ".CheckOutDate END)";
+                + " THEN " + actualDate
+                + " WHEN " + b + ".Status='checked_in' AND " + b + ".StayExtensionExpiresAt>SYSUTCDATETIME()"
+                + " AND " + b + ".StayExtensionFrom=" + d + ".CheckOutDate"
+                + " THEN " + b + ".StayExtensionTo ELSE " + d + ".CheckOutDate END)";
     }
 
     public static String overlaps(String bookingAlias, String detailAlias) {

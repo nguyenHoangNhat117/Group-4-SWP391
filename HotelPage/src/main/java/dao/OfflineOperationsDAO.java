@@ -5,8 +5,13 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.*;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import util.ReportPeriod;
+import util.RoomOccupancySql;
 
 /**
  * Counter operations lock the booking before payments, refunds and room
@@ -53,9 +58,9 @@ public class OfflineOperationsDAO extends DBContext {
         }
     }
 
-    private static BigDecimal money(Connection c, String sql, int id) throws SQLException {
+    private static BigDecimal money(Connection c, String sql, Object... args) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setInt(1, id);
+            bind(ps, args);
             try (ResultSet rs = ps.executeQuery()) {
                 rs.next();
                 return rs.getBigDecimal(1);
@@ -159,11 +164,25 @@ public class OfflineOperationsDAO extends DBContext {
 
     public void pay(int id, int staff, String method, int percent, String key, BigDecimal quotedPaid,
             BigDecimal quotedTotal, BigDecimal quotedPayable, String bankReference) throws SQLException {
-        final String token = requestKey(key), ref = reference(method, bankReference);
+        recordCounterPayment(id, staff, method, percent, key, quotedPaid, quotedTotal, quotedPayable,
+                reference(method, bankReference), false);
+    }
+
+    public void confirmOnlineBalanceTransfer(int id, int staff, String key, BigDecimal quotedPaid,
+            BigDecimal quotedTotal, BigDecimal quotedPayable) throws SQLException {
+        recordCounterPayment(id, staff, "bank_transfer", 100, key, quotedPaid, quotedTotal, quotedPayable, null, true);
+    }
+
+    private void recordCounterPayment(int id, int staff, String method, int percent, String key, BigDecimal quotedPaid,
+            BigDecimal quotedTotal, BigDecimal quotedPayable, String ref, boolean onlineBalanceTransfer) throws SQLException {
+        final String token = requestKey(key);
         transaction(c -> {
             actor(c, staff);
             BookingRow b = booking(c, id, true);
+            require(!onlineBalanceTransfer || !b.offline, "Thanh toán chuyển khoản cho đơn tại quầy phải qua QR payOS.");
             if (already(c, id, staff, token, "payment")) {
+                require(money(c, "SELECT COUNT_BIG(*) FROM Payment WHERE BookingID=? AND CounterRequestKey=? AND PaymentMethod=?",
+                        id, token, method).signum() == 1, "Yêu cầu này đã ghi nhận một phương thức thanh toán khác.");
                 return null;
             }
             require(Arrays.asList("pending", "confirmed", "checked_in").contains(b.status), "Trạng thái không cho phép thu tiền.");
@@ -378,78 +397,216 @@ public class OfflineOperationsDAO extends DBContext {
         event(c, id, staff, token, "update_arrived_guests", note.toString(), BigDecimal.ZERO);
     }
 
-    /**
-     * Extends every room on an in-house booking and collects the added room
-     * charge atomically.
-     */
-    public BigDecimal extendStay(int id, int staff, String key, LocalDate newCheckout, String method, String reference) throws SQLException {
-        final String token = requestKey(key), ref = reference(method, reference);
-        require(newCheckout != null, "Chọn ngày trả phòng mới.");
+    private static final int EXTENSION_HOLD_MINUTES = 10;
+    private static final String CLEAR_EXTENSION_HOLD = "StayExtensionKey=NULL,StayExtensionFrom=NULL,"
+            + "StayExtensionTo=NULL,StayExtensionAmount=NULL,StayExtensionExpiresAt=NULL";
+
+    private static final class ExtensionQuote {
+        final LocalDate from, to;
+        final BigDecimal amount;
+        final long nights;
+
+        ExtensionQuote(LocalDate from, LocalDate to, BigDecimal amount) {
+            this.from = from;
+            this.to = to;
+            this.amount = amount;
+            this.nights = ChronoUnit.DAYS.between(from, to);
+        }
+
+        Map<String, Object> view(String key, String expiresAt) {
+            return Map.of("key", key, "from", from.toString(), "to", to.toString(),
+                    "nights", nights, "amount", amount, "expiresAt", expiresAt);
+        }
+    }
+
+    private static final class ExtensionHold {
+        final String key;
+        final ExtensionQuote quote;
+        final LocalDateTime expiresAt;
+
+        ExtensionHold(String key, ExtensionQuote quote, LocalDateTime expiresAt) {
+            this.key = key;
+            this.quote = quote;
+            this.expiresAt = expiresAt;
+        }
+    }
+
+    public Map<String, Object> quoteStayExtension(int id, int staff, LocalDate newCheckout) throws SQLException {
         return transaction(c -> {
-            actor(c, staff);
-            BookingRow b = booking(c, id, true);
-            if (already(c, id, staff, token, "stay_extension")) {
-                try (PreparedStatement ps = c.prepareStatement("SELECT Amount FROM OfflineBookingEvent WHERE RequestKey=?")) {
-                    ps.setString(1, token);
-                    try (ResultSet rs = ps.executeQuery()) {
-                        return rs.next() ? rs.getBigDecimal(1) : BigDecimal.ZERO;
-                    }
-                }
-            }
-            require("checked_in".equals(b.status), "Chỉ có thể gia hạn booking khách đã nhận phòng.");
-            requireSettledPayments(c, id);
-
-            LocalDate oldCheckout = null;
-            BigDecimal nightlyTotal = BigDecimal.ZERO;
-            int roomCount = 0;
-            try (PreparedStatement ps = c.prepareStatement("SELECT d.RoomNumber,d.CheckOutDate,d.PricePerNight FROM BookingDetail d WITH(UPDLOCK,HOLDLOCK) WHERE d.BookingID=? ORDER BY d.RoomNumber")) {
-                ps.setInt(1, id);
-                try (ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) {
-                        LocalDate checkout = rs.getObject("CheckOutDate", LocalDate.class);
-                        require(checkout != null, "Lịch lưu trú không hợp lệ.");
-                        if (oldCheckout == null) {
-                            oldCheckout = checkout;
-                        }
-                        require(oldCheckout.equals(checkout), "Các phòng có ngày trả khác nhau; không thể gia hạn cùng lúc.");
-                        nightlyTotal = nightlyTotal.add(rs.getBigDecimal("PricePerNight"));
-                        roomCount++;
-                    }
-                }
-            }
-            require(roomCount > 0 && oldCheckout != null, "Booking không có phòng để gia hạn.");
-            require(!newCheckout.isBefore(oldCheckout.plusDays(1)) && !newCheckout.isAfter(oldCheckout.plusDays(365)),
-                    "Ngày trả mới phải thêm từ 1 đến 365 đêm.");
-
-            // Keep the existing room assignment. Reject the extension if any other active booking overlaps it.
-            String conflictSql = "SELECT COUNT_BIG(*) FROM BookingDetail d WITH(UPDLOCK,HOLDLOCK) "
-                    + "JOIN Booking other WITH(UPDLOCK,HOLDLOCK) ON other.BookingID=d.BookingID "
-                    + "WHERE d.RoomNumber IN (SELECT RoomNumber FROM BookingDetail WHERE BookingID=?) "
-                    + "AND other.BookingID<>? AND (other.Status IN ('checked_in','confirmed') OR "
-                    + "(other.Status='pending' AND other.HoldExpiresAt>SYSUTCDATETIME())) "
-                    + "AND d.CheckInDate<? AND d.CheckOutDate>?";
-            try (PreparedStatement ps = c.prepareStatement(conflictSql)) {
-                ps.setInt(1, id);
-                ps.setInt(2, id);
-                ps.setObject(3, newCheckout);
-                ps.setObject(4, oldCheckout);
-                try (ResultSet rs = ps.executeQuery()) {
-                    rs.next();
-                    require(rs.getLong(1) == 0, "Phòng đã được đặt trong khoảng ngày gia hạn. Vui lòng chọn ngày khác hoặc đổi phòng.");
-                }
-            }
-            long addedNights = java.time.temporal.ChronoUnit.DAYS.between(oldCheckout, newCheckout);
-            BigDecimal amount = nightlyTotal.multiply(BigDecimal.valueOf(addedNights));
-            require(amount.signum() > 0 && amount.stripTrailingZeros().scale() <= 0, "Không tính được số tiền gia hạn hợp lệ.");
-            require(amount.compareTo(new BigDecimal("1000000000")) <= 0, "Tiền gia hạn vượt giới hạn cho phép.");
-            int updated = execute(c, "UPDATE BookingDetail SET CheckOutDate=? WHERE BookingID=? AND CheckOutDate=?", newCheckout, id, oldCheckout);
-            require(updated == roomCount, "Lịch booking đã thay đổi. Tải lại trang và thử lại.");
-            execute(c, "UPDATE Booking SET TotalPrice=TotalPrice+? WHERE BookingID=?", amount, id);
-            execute(c, "INSERT Payment(BookingID,PaymentDate,Amount,PaymentMethod,PaymentStatus,TransactionCode,DiscountAmount,CollectedByUserID,CounterRequestKey,CounterReference) VALUES(?,SYSDATETIME(),?,?,'paid',?,0,?,?,?)",
-                    id, amount, method, "EXTEND-" + token, staff, token, ref);
-            event(c, id, staff, token, "stay_extension", "Gia hạn đến " + newCheckout + " (" + addedNights + " đêm), thu bằng " + method, amount);
-            return amount;
+            lockExtension(c, id, staff);
+            require(!hasExtensionHold(c, id), "Đơn đang giữ phòng để thanh toán gia hạn.");
+            return priceExtension(c, id, newCheckout).view(UUID.randomUUID().toString(), "");
         });
+    }
+
+    public Map<String, Object> activeStayExtension(int id) throws SQLException {
+        try (Connection c = getConnection()) {
+            ExtensionHold hold = activeStayExtension(c, id);
+            if (hold == null) {
+                return Map.of();
+            }
+            String expiresAt = hold.expiresAt.atOffset(ZoneOffset.UTC).atZoneSameInstant(ReportPeriod.HOTEL_ZONE)
+                    .format(DateTimeFormatter.ofPattern("HH:mm:ss dd/MM/yyyy"));
+            return hold.quote.view(hold.key, expiresAt);
+        }
+    }
+
+    private static ExtensionHold activeStayExtension(Connection c, int id) throws SQLException {
+        String sql = "SELECT StayExtensionKey,StayExtensionFrom,StayExtensionTo,StayExtensionAmount,StayExtensionExpiresAt "
+                + "FROM Booking WHERE BookingID=? AND Status='checked_in' AND StayExtensionExpiresAt>SYSUTCDATETIME()";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rows = ps.executeQuery()) {
+                if (!rows.next()) {
+                    return null;
+                }
+                ExtensionQuote quote = new ExtensionQuote(rows.getObject(2, LocalDate.class),
+                        rows.getObject(3, LocalDate.class), rows.getBigDecimal(4));
+                return new ExtensionHold(rows.getString(1), quote, rows.getObject(5, LocalDateTime.class));
+            }
+        }
+    }
+
+    public void holdStayExtension(int id, int staff, String key, LocalDate quotedFrom, LocalDate newCheckout,
+            BigDecimal quotedAmount) throws SQLException {
+        String token = requestKey(key);
+        transaction(c -> {
+            lockExtension(c, id, staff);
+            ExtensionHold current = activeStayExtension(c, id);
+            if (current != null && token.equals(current.key)) {
+                return null;
+            }
+            require(current == null, "Đơn đã có lượt giữ gia hạn. Mở lượt giữ hiện tại để tiếp tục.");
+            ExtensionQuote quote = priceExtension(c, id, newCheckout);
+            require(quote.from.equals(quotedFrom) && quote.amount.compareTo(quotedAmount) == 0,
+                    "Ngày trả hiện tại hoặc số tiền đã thay đổi. Vui lòng xem lại giá.");
+            execute(c, "UPDATE Booking SET StayExtensionKey=?,StayExtensionFrom=?,StayExtensionTo=?,"
+                    + "StayExtensionAmount=?,StayExtensionExpiresAt=DATEADD(MINUTE,?,SYSUTCDATETIME()) WHERE BookingID=?",
+                    token, quote.from, quote.to, quote.amount, EXTENSION_HOLD_MINUTES, id);
+            return null;
+        });
+    }
+
+    public void cancelStayExtension(int id, int staff, String key) throws SQLException {
+        String token = requestKey(key);
+        transaction(c -> {
+            requireExtensionStaff(c, staff);
+            require(execute(c, "UPDATE Booking SET " + CLEAR_EXTENSION_HOLD
+                    + " WHERE BookingID=? AND Status='checked_in' AND StayExtensionKey=?", id, token) == 1,
+                    "Lượt giữ gia hạn đã kết thúc. Tải lại trang để kiểm tra.");
+            return null;
+        });
+    }
+
+    public BigDecimal confirmStayExtension(int id, int staff, String key, String method) throws SQLException {
+        String token = requestKey(key);
+        require("cash".equals(method) || "bank_transfer".equals(method), "Phương thức không hợp lệ.");
+        return transaction(c -> {
+            requireExtensionStaff(c, staff);
+            // Room type locks are shared with online and counter booking creation.
+            OnlineCheckInDAO.lockRoomTypes(c, id);
+            if (already(c, id, staff, token, "stay_extension")) {
+                return money(c, "SELECT Amount FROM OfflineBookingEvent WHERE RequestKey=?", token);
+            }
+            requireInHouse(c, id);
+            ExtensionHold hold = activeStayExtension(c, id);
+            require(hold != null && token.equals(hold.key),
+                    "Lượt giữ đã hết hạn hoặc đã hủy. Kiểm tra lại lịch trước khi xác nhận khoản đã nhận.");
+            ExtensionQuote quote = priceExtension(c, id, hold.quote.to);
+            require(quote.from.equals(hold.quote.from) && quote.amount.compareTo(hold.quote.amount) == 0,
+                    "Thông tin gia hạn đã thay đổi. Hủy lượt giữ và kiểm tra lại trước khi xác nhận.");
+            require(execute(c, "UPDATE Booking SET TotalPrice=TotalPrice+?," + CLEAR_EXTENSION_HOLD
+                    + " WHERE BookingID=? AND StayExtensionKey=? AND StayExtensionExpiresAt>SYSUTCDATETIME()",
+                    quote.amount, id, token) == 1, "Lượt giữ vừa hết hạn. Kiểm tra lại lịch trước khi xác nhận.");
+            execute(c, "UPDATE BookingDetail SET CheckOutDate=? WHERE BookingID=? AND CheckOutDate=?", quote.to, id, quote.from);
+            execute(c, "INSERT Payment(BookingID,PaymentDate,Amount,PaymentMethod,PaymentStatus,TransactionCode,DiscountAmount,CollectedByUserID,CounterRequestKey) VALUES(?,SYSDATETIME(),?,?,'paid',?,0,?,?)",
+                    id, quote.amount, method, "EXTEND-" + token, staff, token);
+            event(c, id, staff, token, "stay_extension", "Gia hạn đến " + quote.to + " (" + quote.nights
+                    + " đêm), thu bằng " + method, quote.amount);
+            return quote.amount;
+        });
+    }
+
+    private static void requireExtensionStaff(Connection c, int staff) throws SQLException {
+        require(money(c, "SELECT COUNT_BIG(*) FROM [User] WITH(HOLDLOCK) WHERE UserID=? "
+                + "AND Role='staff' AND AccountStatus='active'", staff).signum() == 1,
+                "Chỉ nhân viên đang hoạt động được gia hạn lưu trú.");
+    }
+
+    private static void lockExtension(Connection c, int id, int staff) throws SQLException {
+        requireExtensionStaff(c, staff);
+        OnlineCheckInDAO.lockRoomTypes(c, id);
+        requireInHouse(c, id);
+    }
+
+    private static void requireInHouse(Connection c, int id) throws SQLException {
+        require(money(c, "SELECT COUNT_BIG(*) FROM Booking WITH(UPDLOCK,HOLDLOCK) "
+                + "WHERE BookingID=? AND Status='checked_in'", id).signum() == 1,
+                "Chỉ có thể gia hạn đơn đang lưu trú.");
+        requireSettledPayments(c, id);
+    }
+
+    private static boolean hasExtensionHold(Connection c, int id) throws SQLException {
+        return money(c, "SELECT COUNT_BIG(*) FROM Booking WHERE BookingID=? AND Status='checked_in' "
+                + "AND StayExtensionExpiresAt>SYSUTCDATETIME()", id).signum() > 0;
+    }
+
+    private static ExtensionQuote priceExtension(Connection c, int id, LocalDate to) throws SQLException {
+        require(to != null, "Chọn ngày trả phòng mới.");
+        LocalDate from = null;
+        BigDecimal nightly = BigDecimal.ZERO;
+        Map<Integer, List<Integer>> roomsByType = new TreeMap<>();
+        String sql = "SELECT r.RoomNumber,r.RoomTypeID,r.Status,d.CheckOutDate,d.PricePerNight,d.IsProvisionalRoom "
+                + "FROM BookingDetail d LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber WHERE d.BookingID=? ORDER BY d.RoomNumber";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rows = ps.executeQuery()) {
+                while (rows.next()) {
+                    Integer room = rows.getObject(1, Integer.class);
+                    require(room != null && !rows.getBoolean(6), "Đơn còn phòng chưa được bàn giao.");
+                    require("available".equals(rows.getString(3)), "Phòng #" + room + " đang ngừng sử dụng.");
+                    LocalDate checkout = rows.getObject(4, LocalDate.class);
+                    require(checkout != null, "Lịch lưu trú không hợp lệ.");
+                    if (from == null) {
+                        from = checkout;
+                    }
+                    require(from.equals(checkout), "Các phòng có ngày trả khác nhau; không thể gia hạn cùng lúc.");
+                    roomsByType.computeIfAbsent(rows.getInt(2), type -> new ArrayList<>()).add(room);
+                    nightly = nightly.add(rows.getBigDecimal(5));
+                }
+            }
+        }
+        require(from != null, "Đơn không có phòng để gia hạn.");
+        long nights = ChronoUnit.DAYS.between(from, to);
+        require(nights >= 1 && nights <= 365, "Ngày trả mới phải thêm từ 1 đến 365 đêm.");
+        requireNoExtensionConflict(c, id, from, to, roomsByType);
+        BigDecimal amount = nightly.multiply(BigDecimal.valueOf(nights));
+        require(amount.signum() > 0 && amount.stripTrailingZeros().scale() <= 0
+                && amount.compareTo(new BigDecimal("1000000000")) <= 0, "Số tiền gia hạn không hợp lệ.");
+        return new ExtensionQuote(from, to, amount);
+    }
+
+    private static void requireNoExtensionConflict(Connection c, int id, LocalDate from, LocalDate to,
+            Map<Integer, List<Integer>> roomsByType) throws SQLException {
+        String sql = "SELECT TOP 1 d.RoomNumber,d.CheckInDate," + RoomOccupancySql.endDate("b", "d")
+                + " FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
+                + "WHERE d.RoomNumber IN (SELECT RoomNumber FROM BookingDetail WHERE BookingID=?) "
+                + "AND b.BookingID<>? AND " + RoomOccupancySql.overlaps("b", "d")
+                + " ORDER BY d.RoomNumber,d.CheckInDate";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            bind(ps, id, id, to, from);
+            try (ResultSet rows = ps.executeQuery()) {
+                if (rows.next()) {
+                    throw new IllegalArgumentException("Phòng #" + rows.getInt(1) + " đã có lịch từ "
+                            + rows.getObject(2, LocalDate.class) + " đến " + rows.getObject(3, LocalDate.class) + ".");
+                }
+            }
+        }
+        for (Map.Entry<Integer, List<Integer>> entry : roomsByType.entrySet()) {
+            RoomTypeInventory inventory = RoomTypeInventory.load(c, entry.getKey(), from, null);
+            require(inventory.canExtendRooms(entry.getValue(), from, to), "Không thể giữ các phòng "
+                    + entry.getValue() + " từ " + from + " đến " + to + " vì loại phòng đã có đơn chờ phân phòng.");
+        }
     }
 
     public void checkOut(int id, int staff, String key) throws SQLException {
@@ -465,6 +622,7 @@ public class OfflineOperationsDAO extends DBContext {
                 return null;
             }
             require("checked_in".equals(b.status), "Đơn chưa nhận phòng.");
+            require(!hasExtensionHold(c, id), "Hãy hoàn tất hoặc hủy lượt giữ gia hạn trước khi trả phòng.");
             requireSettledPayments(c, id);
             BigDecimal remaining = b.total.subtract(paid(c, id));
             require(remaining.signum() <= 0, "Còn công nợ " + remaining.stripTrailingZeros().toPlainString()

@@ -14,14 +14,20 @@
             }
             if (!paymentForm)
                 return;
-            const qr = method.value === "bank_transfer";
+            const transfer = method.value === "bank_transfer";
+            const qr = transfer && !form.hasAttribute('data-manual-transfer');
             action.value = qr ? "qr" : "pay";
-            button.textContent = qr
-                    ? "Tạo / mở QR thanh toán"
-                    : "Xác nhận đã nhận tiền mặt";
-            form.querySelector('[data-counter-method-note]').textContent = qr
-                    ? "Chỉ tạo QR; chưa ghi nhận đã thu. Hệ thống tự xác nhận sau khi đối soát payOS."
-                    : "Chỉ xác nhận sau khi nhận đủ số tiền cần thu hiển thị bên dưới.";
+            const note = form.querySelector('[data-counter-method-note]');
+            if (qr) {
+                button.textContent = "Tạo / mở QR thanh toán";
+                note.textContent = "Chỉ tạo QR; chưa ghi nhận đã thu. Hệ thống tự xác nhận sau khi đối soát payOS.";
+            } else if (transfer) {
+                button.textContent = "Xác nhận đã nhận chuyển khoản";
+                note.textContent = "Khách quét mã QR có sẵn tại quầy. Chỉ xác nhận sau khi tài khoản khách sạn đã nhận đủ tiền.";
+            } else {
+                button.textContent = "Xác nhận đã nhận tiền mặt";
+                note.textContent = "Chỉ xác nhận sau khi đã nhận đủ tiền.";
+            }
         };
         select.addEventListener('change', update);
         if (paymentForm)
