@@ -299,6 +299,31 @@ details[open] > .confirmation-disclosure::after { transform: translateY(.12rem) 
     font-variant-numeric: lining-nums tabular-nums;
 }
 
+.confirmation-wallet { margin-top: .75rem; font-size: .86rem; }
+
+.confirmation-wallet-balance {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .2rem .75rem;
+    margin: 0 0 .45rem;
+}
+
+.confirmation-wallet-balance dt { font-weight: 550; }
+.confirmation-wallet-balance dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.confirmation-wallet-ready { margin: 0; color: #286246; }
+.confirmation-wallet-warning {
+    padding: .6rem .75rem;
+    border: 1px solid #eed5b4;
+    border-radius: .65rem;
+    background: #fff3e3;
+    color: #75451d;
+}
+
+.confirmation-wallet-warning p { margin: 0; }
+.confirmation-wallet-warning p + p { margin-top: .25rem; }
+.confirmation-wallet i { margin-inline-end: .25rem; }
+
 .confirmation-field-note { margin: .35rem 0 0; font-size: .82rem; }
 .confirmation-policy { margin-block: .85rem .55rem; font-size: .86rem; }
 .confirmation-policy summary { padding: .3rem .45rem; color: var(--lx-espresso); font-weight: 700; }

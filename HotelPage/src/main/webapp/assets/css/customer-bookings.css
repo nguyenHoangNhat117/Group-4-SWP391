@@ -30,6 +30,32 @@ html:has(.customer-bookings-page) {
     min-width: 10rem;
 }
 
+.customer-booking-row:target {
+    position: relative;
+    scroll-margin-block-start: 1rem;
+}
+
+.customer-booking-row:target::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 2px solid #83c5a6;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    animation: paid-booking-highlight 3s ease-out;
+}
+
+@keyframes paid-booking-highlight {
+    0%, 80% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .customer-booking-row:target::after { animation-timing-function: steps(1, end); }
+}
+
 .customer-booking-cell {
     min-width: 0;
 }

@@ -7,10 +7,13 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import model.RoomType;
+import util.OnlineStayPolicy;
 import util.ReportPeriod;
 import util.RoomOccupancySql;
 
@@ -113,7 +116,21 @@ public class RoomTypeDAO extends DBContext {
 
     public enum SaveResult { SAVED, DUPLICATE_NAME, FAILED }
 
+    public static final class CapacityConflict extends SQLException {
+        private final List<Integer> bookingIds;
+
+        CapacityConflict(Set<Integer> bookingIds) {
+            super("Room type capacity affects upcoming bookings");
+            this.bookingIds = List.copyOf(bookingIds);
+        }
+
+        public List<Integer> getBookingIds() { return bookingIds; }
+    }
+
     public SaveResult saveRoomType(RoomType roomType) throws SQLException {
+        if (roomType.getPricePerNight().signum() <= 0) {
+            return SaveResult.FAILED;
+        }
         int id = roomType.getId();
         boolean creating = id == 0;
         String sql = creating
@@ -123,6 +140,9 @@ public class RoomTypeDAO extends DBContext {
         try (Connection conn = getConnection()) {
             conn.setAutoCommit(false);
             try (PreparedStatement save = conn.prepareStatement(sql)) {
+                if (!creating) {
+                    checkCapacityReduction(conn, roomType);
+                }
                 if (roomTypeNameExists(conn, roomType.getName(), id)) {
                     conn.rollback();
                     return SaveResult.DUPLICATE_NAME;
@@ -151,6 +171,56 @@ public class RoomTypeDAO extends DBContext {
                 throw ex;
             }
         }
+    }
+
+    private void checkCapacityReduction(Connection conn, RoomType proposed) throws SQLException {
+        RoomType current;
+        try (PreparedStatement read = conn.prepareStatement(
+                "SELECT * FROM RoomType WITH (UPDLOCK,HOLDLOCK) WHERE RoomTypeID=?")) {
+            read.setInt(1, proposed.getId());
+            try (ResultSet rows = read.executeQuery()) {
+                if (!rows.next()) return;
+                current = mapRoomType(rows);
+            }
+        }
+        boolean fewerAdults = proposed.getCapacity() < current.getCapacity();
+        boolean fewerChildren = proposed.getMaxChildren() < current.getMaxChildren();
+        boolean fewerInfants = proposed.getMaxInfants() < current.getMaxInfants();
+        boolean lowerTotal = proposed.getMaxTotalGuests() < current.getMaxTotalGuests();
+        if (!fewerAdults && !fewerChildren && !fewerInfants && !lowerTotal) return;
+
+        String sql = "SELECT b.BookingID, d.GuestCount, d.BookedAdults, d.BookedChildren, d.BookedInfants "
+                + "FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
+                + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber "
+                + "WHERE COALESCE(d.RoomTypeID,r.RoomTypeID)=? AND b.Status IN ('pending','confirmed') "
+                + "AND d.CheckOutDate>? AND " + RoomOccupancySql.active("b") + " ORDER BY b.BookingID";
+        Set<Integer> affected = new LinkedHashSet<>();
+        try (PreparedStatement read = conn.prepareStatement(sql)) {
+            read.setInt(1, proposed.getId());
+            read.setObject(2, ReportPeriod.today());
+            try (ResultSet rows = read.executeQuery()) {
+                while (rows.next()) {
+                    Integer adults = rows.getObject("BookedAdults", Integer.class);
+                    Integer children = rows.getObject("BookedChildren", Integer.class);
+                    boolean incompatible;
+                    if (adults != null && children != null) {
+                        int infants = rows.getInt("BookedInfants");
+                        incompatible = !OnlineStayPolicy.fitsParty(adults, children, infants, proposed.getCapacity(),
+                                proposed.getMaxChildren(), proposed.getMaxInfants(), proposed.getMaxTotalGuests());
+                    } else {
+                        // Older bookings only have a headcount. Require review if it could exceed a reduced limit.
+                        int guests = rows.getInt("GuestCount");
+                        incompatible = (fewerAdults && guests > proposed.getCapacity())
+                                || (lowerTotal && guests > proposed.getMaxTotalGuests())
+                                || ((fewerAdults || fewerChildren)
+                                    && guests > (long) proposed.getCapacity() + proposed.getMaxChildren())
+                                || (fewerInfants && guests - 1 > proposed.getMaxInfants());
+                    }
+                    if (incompatible) affected.add(rows.getInt("BookingID"));
+                }
+            }
+        }
+        if (!affected.isEmpty()) throw new CapacityConflict(affected);
     }
 
     public enum DeleteResult {

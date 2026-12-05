@@ -14,7 +14,7 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/online-booking-select.css?v=4'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/booking-confirmation.css?v=5'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-confirmation.css?v=6'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/equipment.css?v=5'/>">
     </head>
     <body class="body-wrapper">
@@ -193,6 +193,37 @@
                            ${selectedPlan == 'deposit' and payableTotal % 2 != 0 ? '' : 'hidden'}>
                             <ui:text key="room.checkout.deposit.rounding"/>
                         </p>
+                        <c:choose>
+                            <c:when test="${not empty confirmationWalletBalance}">
+                                <div id="confirmation-wallet" class="confirmation-wallet"
+                                     data-balance="${confirmationWalletBalance}" data-minimum-top-up="${confirmationMinimumTopUp}">
+                                    <dl class="confirmation-wallet-balance">
+                                        <dt><ui:text key="room.confirm.wallet.balance"/></dt>
+                                        <dd><ui:money amount="${confirmationWalletBalance}"/></dd>
+                                    </dl>
+                                    <div role="status" aria-atomic="true">
+                                        <p class="confirmation-wallet-ready" data-wallet-ready ${confirmationWalletShortfall > 0 ? 'hidden' : ''}>
+                                            <i class="bi bi-check-circle" aria-hidden="true"></i>
+                                            <ui:text key="room.confirm.wallet.enough"/>
+                                        </p>
+                                        <div class="confirmation-wallet-warning" data-wallet-warning ${confirmationWalletShortfall == 0 ? 'hidden' : ''}>
+                                            <p><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                                <ui:text key="room.confirm.wallet.shortfall"/>
+                                                <strong data-wallet-shortfall><ui:money amount="${confirmationWalletShortfall}"/></strong>
+                                            </p>
+                                            <p data-wallet-minimum ${confirmationWalletShortfall lt confirmationMinimumTopUp ? '' : 'hidden'}>
+                                                <ui:text key="room.confirm.wallet.minimum"/>
+                                                <strong><ui:money amount="${confirmationMinimumTopUp}"/></strong>
+                                            </p>
+                                            <p><ui:text key="room.confirm.wallet.qr"/></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </c:when>
+                            <c:otherwise>
+                                <p class="confirmation-field-note"><ui:text key="room.confirm.wallet.unavailable"/></p>
+                            </c:otherwise>
+                        </c:choose>
                         <details class="confirmation-policy">
                             <summary class="confirmation-disclosure"><ui:text key="room.booking.consent.terms"/></summary>
                             <c:set var="policyCheckIn" value="${confirmationDraft.checkIn}"/>
@@ -216,6 +247,6 @@
         </main>
         <%@ include file="../include/footer.jsp" %>
         <script src="<c:url value='/assets/js/bootstrap.bundle.min.js'/>"></script>
-        <script type="module" src="<c:url value='/assets/js/booking-confirmation.js?v=9'/>"></script>
+        <script type="module" src="<c:url value='/assets/js/booking-confirmation.js?v=10'/>"></script>
     </body>
 </html>

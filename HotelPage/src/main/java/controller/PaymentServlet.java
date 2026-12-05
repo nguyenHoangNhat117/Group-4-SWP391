@@ -7,7 +7,6 @@ import dao.DiscountDAO;
 import dao.OnlinePayOSDAO;
 import dao.OnlinePayOSDAO.State;
 import dao.PaymentDAO;
-import jakarta.servlet.DispatcherType;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -405,6 +404,12 @@ public class PaymentServlet
         }
 
         if (booking.isOnlineDepositPolicy()) {
+            try {
+                if (new PaymentDAO().findPendingPayOSPayment(bookingId, customer.getCustomerID()) == null) {
+                    request.getRequestDispatcher("/wallet/booking-payment?bookingId=" + bookingId).forward(request, response);
+                    return;
+                }
+            } catch (SQLException ex) { throw new ServletException(ex); }
             if (!"qr-status".equals(request.getParameter("view")) && "pending".equalsIgnoreCase(booking.getStatus())
                     && request.getParameter("error") == null
                     && OnlinePaymentConfig.callbacksConfigured()
@@ -472,6 +477,7 @@ public class PaymentServlet
         request.setAttribute("remainingAmount", remainingAmount);
         request.setAttribute("firstPayment", firstPayment);
         request.setAttribute("selectedPercent", selectedPercent);
+        request.setAttribute("walletCsrf", util.AuthSupport.token(session));
 
         DiscountDAO discountDAO
                 = new DiscountDAO();
@@ -598,19 +604,10 @@ public class PaymentServlet
         }
         Booking onlineBooking = bookingDAO.getBookingById(bookingId);
         if (onlineBooking != null && onlineBooking.isOnlineDepositPolicy()) {
-            if (request.getDispatcherType() != DispatcherType.FORWARD
-                    || !"confirm".equals(request.getParameter("action"))
-                    || !"bank_transfer".equals(paymentMethod)) {
-                response.sendRedirect(request.getContextPath() + qrPath(bookingId));
-                return;
-            }
-            Integer storedPercent = onlineBooking.getOnlinePaymentPercent();
-            startOnlineQr(request, response, paymentDAO, customer, onlineBooking,
-                    storedPercent == null ? discountCode : null,
-                    storedPercent == null ? paymentPercent : storedPercent);
+            if (!util.AuthSupport.checkCsrf(request, response)) return;
+            request.getRequestDispatcher("/wallet/booking-payment?bookingId=" + bookingId).forward(request, response);
             return;
         }
-
         BigDecimal alreadyPaid = paymentDAO.getTotalPaidAmount(bookingId);
         boolean firstPayment = alreadyPaid.compareTo(BigDecimal.ZERO) == 0;
 
@@ -635,71 +632,10 @@ public class PaymentServlet
             return;
         }
 
-        // Online gateways create a pending payment first. Only a verified
-        // webhook/IPN is allowed to mark it as paid.
-// Online payment through payOS only.
+        // Online payment uses the wallet; payOS funds only the shortfall.
         if ("bank_transfer".equals(paymentMethod)) {
-
-            if (!OnlinePaymentConfig.callbacksConfigured()
-                    || !OnlinePaymentConfig.payosConfigured()) {
-
-                response.sendRedirect(
-                        request.getContextPath()
-                        + "/payment?bookingId=" + bookingId
-                        + "&error=online-not-configured"
-                );
-                return;
-            }
-
-            long paymentId = -1;
-            String checkoutUrl;
-
-            try {
-                paymentId = paymentDAO.createPendingOnlinePayment(
-                        bookingId,
-                        customer.getCustomerID(),
-                        paymentMethod,
-                        discountCode,
-                        paymentPercent
-                );
-
-                BigDecimal pendingAmount
-                        = paymentDAO.getPaymentAmountById(paymentId);
-
-                long gatewayAmount = pendingAmount
-                        .setScale(0, java.math.RoundingMode.UNNECESSARY)
-                        .longValueExact();
-
-                checkoutUrl = OnlinePaymentGateway.createPayOSLink(
-                        paymentId,
-                        paymentDAO.getPayOSOrderCode(paymentId),
-                        gatewayAmount,
-                        OnlinePaymentConfig.publicBaseUrl()
-                );
-
-            } catch (Exception ex) {
-                ex.printStackTrace();
-
-                if (paymentId > 0) {
-                    try {
-                        paymentDAO.markOnlinePaymentFailed(
-                                paymentDAO.getTransactionCodeByPaymentId(paymentId),
-                                paymentMethod
-                        );
-                    } catch (Exception ignored) {
-                        // Keep the original payment error.
-                    }
-                }
-
-                response.sendRedirect(
-                        request.getContextPath()
-                        + "/payment?bookingId=" + bookingId
-                        + "&error=payment-failed"
-                );
-                return;
-            }
-
-            response.sendRedirect(checkoutUrl);
+            if (!util.AuthSupport.checkCsrf(request, response)) return;
+            request.getRequestDispatcher("/wallet/booking-payment?bookingId=" + bookingId).forward(request, response);
             return;
         }
 

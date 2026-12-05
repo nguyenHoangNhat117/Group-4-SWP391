@@ -3,6 +3,9 @@ package controller;
 import dao.BookingDAO;
 import dao.DiscountDAO;
 import dao.EquipmentDAO;
+import dao.WalletBookingPaymentDAO;
+import dao.WalletDAO;
+import db.DBContext;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -11,6 +14,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Map;
 import java.util.List;
@@ -86,7 +90,7 @@ public class BookingConfirmationServlet extends HttpServlet {
                 return;
             }
             if (!confirm) {
-                show(request, response, draft, percent);
+                show(request, response, draft, percent, customerId);
                 return;
             }
             if (back) {
@@ -106,7 +110,7 @@ public class BookingConfirmationServlet extends HttpServlet {
                     draft.saveContact(submittedFields, null);
                     if (removal != null) {
                         BookingEquipmentForm.remove(draft, removal);
-                        show(request, response, draft, percent);
+                        show(request, response, draft, percent, customerId);
                         return;
                     }
                     List<EquipmentDAO.Offer> offers = new EquipmentDAO().offers(draft.getCheckIn(), draft.getCheckOut());
@@ -115,7 +119,7 @@ public class BookingConfirmationServlet extends HttpServlet {
                         quoted = BookingEquipmentForm.read(request, draft, offers);
                     } catch (IllegalArgumentException ex) {
                         request.setAttribute("equipmentError", "equipment.booking.invalid");
-                        show(request, response, draft, percent, offers);
+                        show(request, response, draft, percent, customerId, offers);
                         return;
                     }
                     boolean changed = !draft.getEquipmentByRoom().equals(quoted);
@@ -124,7 +128,7 @@ public class BookingConfirmationServlet extends HttpServlet {
                         if (changed && !quoteOnly) {
                             request.setAttribute("equipmentError", "equipment.booking.review");
                         }
-                        show(request, response, draft, percent, offers);
+                        show(request, response, draft, percent, customerId, offers);
                         return;
                     }
 
@@ -148,7 +152,7 @@ public class BookingConfirmationServlet extends HttpServlet {
                         bookingId = bookings.confirmOnlineSelection(customerId, draft, percent, voucherCode, payable);
                         session.removeAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE);
                     } else {
-                        show(request, response, draft, percent, offers);
+                        show(request, response, draft, percent, customerId, offers);
                         return;
                     }
                 }
@@ -171,20 +175,21 @@ public class BookingConfirmationServlet extends HttpServlet {
             } else {
                 request.setAttribute("selectionConflict", ex);
             }
-            show(request, response, draft, percent);
+            show(request, response, draft, percent, customerId);
         } catch (SQLException ex) {
             if (draft != null && !response.isCommitted()) {
                 log("Unable to confirm online booking", ex);
                 response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
                 request.setAttribute("confirmationUnavailable", true);
-                show(request, response, draft, percent);
+                show(request, response, draft, percent, customerId);
                 return;
             }
             throw new ServletException("Unable to confirm online booking", ex);
         }
     }
 
-    private void show(HttpServletRequest request, HttpServletResponse response, OnlineBookingDraft draft, Integer percent)
+    private void show(HttpServletRequest request, HttpServletResponse response, OnlineBookingDraft draft,
+            Integer percent, int customerId)
             throws ServletException, IOException {
         List<EquipmentDAO.Offer> offers;
         try {
@@ -194,10 +199,10 @@ public class BookingConfirmationServlet extends HttpServlet {
             offers = List.of();
             request.setAttribute("equipmentError", "equipment.booking.unavailable");
         }
-        show(request, response, draft, percent, offers);
+        show(request, response, draft, percent, customerId, offers);
     }
 
-    private void show(HttpServletRequest request, HttpServletResponse response, OnlineBookingDraft draft, Integer percent,
+    private void show(HttpServletRequest request, HttpServletResponse response, OnlineBookingDraft draft, Integer percent, int customerId,
             List<EquipmentDAO.Offer> offers) throws ServletException, IOException {
         Map<String, BigDecimal> vouchers = new DiscountDAO().getOnlineVoucherTotals(draft.getTotal());
         String selectedVoucher = voucherCode(request);
@@ -219,7 +224,17 @@ public class BookingConfirmationServlet extends HttpServlet {
         request.setAttribute("discountAmount", draft.getTotal().subtract(payable));
         request.setAttribute("payableTotal", payable);
         request.setAttribute("selectedPlan", depositSelected ? "deposit" : "transfer");
-        request.setAttribute("paymentDue", depositSelected ? OnlineStayPolicy.deposit(payable) : payable);
+        BigDecimal due = depositSelected ? OnlineStayPolicy.deposit(payable) : payable;
+        request.setAttribute("paymentDue", due);
+        AuthSupport.noStore(response);
+        try (Connection connection = new DBContext().getConnection()) {
+            BigDecimal balance = new WalletDAO().getBalance(connection, customerId);
+            request.setAttribute("confirmationWalletBalance", balance);
+            request.setAttribute("confirmationWalletShortfall", due.subtract(balance).max(BigDecimal.ZERO));
+            request.setAttribute("confirmationMinimumTopUp", BigDecimal.valueOf(WalletBookingPaymentDAO.MINIMUM_TOP_UP));
+        } catch (SQLException ex) {
+            log("Unable to read wallet balance for booking confirmation", ex);
+        }
         request.getRequestDispatcher("/WEB-INF/booking/booking-confirmation.jsp").forward(request, response);
     }
 
@@ -230,7 +245,8 @@ public class BookingConfirmationServlet extends HttpServlet {
 
     private void forwardToPayment(HttpServletRequest request, HttpServletResponse response, int bookingId)
             throws ServletException, IOException {
-        request.getRequestDispatcher("/payment?bookingId=" + bookingId + "&payment-method=bank_transfer")
+        request.getSession().setAttribute("confirmedOnlineRequestKey", request.getParameter("draft"));
+        request.getRequestDispatcher("/wallet/booking-payment?bookingId=" + bookingId)
                 .forward(request, response);
     }
 }

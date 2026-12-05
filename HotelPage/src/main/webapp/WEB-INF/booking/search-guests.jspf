@@ -1,0 +1,34 @@
+<c:set var="pickerAdults" value="${empty sessionScope.searchAdults ? 1 : sessionScope.searchAdults}"/>
+<c:set var="pickerChildren" value="${empty sessionScope.searchChildren ? 0 : sessionScope.searchChildren}"/>
+<c:set var="pickerInfants" value="${empty sessionScope.searchInfants ? 0 : sessionScope.searchInfants}"/>
+<div class="room-search-form__guests">
+    <span class="room-search-form__label" id="search-guest-heading"><ui:text key="room.search.party.picker"/></span>
+    <details class="room-guest-picker" data-guest-picker ${param.error == 'invalid-guests' ? 'open' : ''}>
+        <summary class="room-guest-picker__trigger form-control" aria-labelledby="search-guest-heading search-guest-summary">
+            <i class="bi bi-people" aria-hidden="true"></i>
+            <span id="search-guest-summary" data-guest-summary>
+                ${pickerAdults} <ui:text key="room.selection.adultUnit"/><c:if test="${pickerChildren > 0}">, ${pickerChildren} <ui:text key="room.selection.childUnit"/></c:if><c:if test="${pickerInfants > 0}">, ${pickerInfants} <ui:text key="room.selection.infantUnit"/></c:if>
+            </span>
+            <i class="bi bi-chevron-down room-guest-picker__arrow" aria-hidden="true"></i>
+        </summary>
+        <div class="room-guest-picker__panel">
+            <fieldset aria-labelledby="search-guest-heading">
+                <div class="room-guest-picker__row">
+                    <label for="search-adults"><ui:text key="room.search.party.adults"/></label>
+                    <input class="form-control" type="number" id="search-adults" name="adults" min="1" max="1000" step="1" required
+                           value="${pickerAdults}" data-guest-unit="${requestScope.i18n['room.selection.adultUnit']}">
+                </div>
+                <div class="room-guest-picker__row">
+                    <label for="search-children"><ui:text key="room.search.party.children"/></label>
+                    <input class="form-control" type="number" id="search-children" name="children" min="0" max="1000" step="1" required
+                           value="${pickerChildren}" data-guest-unit="${requestScope.i18n['room.selection.childUnit']}">
+                </div>
+                <div class="room-guest-picker__row">
+                    <label for="search-infants"><ui:text key="room.search.party.infants"/></label>
+                    <input class="form-control" type="number" id="search-infants" name="infants" min="0" max="1000" step="1" required
+                           value="${pickerInfants}" data-guest-unit="${requestScope.i18n['room.selection.infantUnit']}">
+                </div>
+            </fieldset>
+        </div>
+    </details>
+</div>

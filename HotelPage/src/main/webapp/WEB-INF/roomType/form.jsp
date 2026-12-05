@@ -48,7 +48,20 @@
                 </div>
 
                 <c:if test="${not empty roomTypeError}">
-                    <p class="alert alert-danger" role="alert"><ui:text key="${roomTypeError}"/></p>
+                    <div class="alert alert-danger" role="alert">
+                        <ui:text key="${roomTypeError}"/>
+                        <c:if test="${not empty capacityBookingIds}">
+                            <ul class="mb-0 mt-2">
+                                <c:forEach var="bookingId" items="${capacityBookingIds}">
+                                    <c:url var="bookingUrl" value="/booking-management">
+                                        <c:param name="view" value="detail"/>
+                                        <c:param name="id" value="${bookingId}"/>
+                                    </c:url>
+                                    <li><a class="alert-link" href="<c:out value='${bookingUrl}'/>"><ui:text key="room.type.capacity.booking"/> #${bookingId}</a></li>
+                                </c:forEach>
+                            </ul>
+                        </c:if>
+                    </div>
                 </c:if>
 
                 <form action="<c:out value='${saveUrl}'/>" method="post" enctype="multipart/form-data">
@@ -76,7 +89,7 @@
                                     <div>
                                         <label for="pricePerNight" class="form-label"><ui:text key="screen.bf193eab4a1aafb0"/> (VND)</label>
                                         <input type="number" class="form-control" id="pricePerNight" name="pricePerNight"
-                                               value="<c:out value='${formValues.pricePerNight}'/>" inputmode="numeric" min="0" step="1" required>
+                                               value="<c:out value='${formValues.pricePerNight}'/>" inputmode="numeric" min="1" step="1" required>
                                     </div>
                                     <div>
                                         <label for="beds" class="form-label"><ui:text key="screen.2e2a3cd1a00809d3"/></label>

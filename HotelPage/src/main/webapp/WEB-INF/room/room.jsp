@@ -95,24 +95,9 @@
             }
             .search-bar-wrapper {
                 background: #fff;
-                padding: 20px;
                 border-radius: 12px;
                 box-shadow: 0 5px 20px rgba(0,0,0,0.05);
                 margin-bottom: 30px;
-            }
-            .search-bar-wrapper .room-search-control,
-            #sort-by,
-            #sort-by-trigger {
-                height: 2.25rem;
-                min-height: 0;
-                padding-block: .375rem;
-                padding-inline-start: .75rem;
-                border: none;
-                border-radius: 12px;
-                background-color: var(--lx-ivory);
-                color: var(--lx-ink);
-                font-weight: 400;
-                line-height: 1.5;
             }
             .room-selection-layout {
                 display: grid;
@@ -167,7 +152,8 @@
             }
         </style>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/search-calendar.css">
-        <script src="${pageContext.request.contextPath}/assets/js/search-calendar.js" defer></script>
+        <script src="<c:url value='/assets/js/search-calendar.js?v=2'/>" defer></script>
+        <script src="<c:url value='/assets/js/room-guest-picker.js?v=1'/>" defer></script>
         <c:choose>
             <c:when test="${sessionScope.loggedUser.role == 'admin'}">
                 <script type="module" src="<c:url value='/assets/js/admin-room-controls.js?v=2'/>"></script>
@@ -178,6 +164,7 @@
         </c:choose>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
     <link rel="stylesheet" href="<c:url value='/assets/css/online-booking-select.css?v=4'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/room-search-form.css?v=2'/>">
     <c:if test="${sessionScope.loggedUser.role == 'admin'}">
         <link rel="stylesheet" href="<c:url value='/assets/css/room-admin.css?v=2'/>">
     </c:if>
@@ -610,20 +597,20 @@
                         </c:if>
 
                         <div class="search-bar-wrapper mx-auto">
-                            <form class="row g-3 align-items-end pb-3" method="post" action="${pageContext.request.contextPath}/room?action=search">
+                            <form class="room-search-form room-search-form--results" method="post" action="${pageContext.request.contextPath}/room?action=search">
                                 <input type="hidden" name="source" value="room">
 
-                                <div class="col-lg-3 col-md-6">
-                                    <label for="floatingBookingDate" class="form-label small fw-bold text-uppercase text-muted mb-1"><ui:text key="screen.c832b0d0d927dcff"/></label>
-                                    <div class="position-relative">
-                                        <i class="bi bi-calendar-range position-absolute top-50 translate-middle-y ms-3 text-muted"></i>
+                                <div class="room-search-form__dates">
+                                    <label for="floatingBookingDate"><ui:text key="screen.c832b0d0d927dcff"/></label>
+                                    <div class="room-search-form__date-control">
+                                        <i class="bi bi-calendar-range" aria-hidden="true"></i>
                                         <input type="text"
-                                               class="form-control bg-light ps-5 ${param.error == 'missing-dates' || param.error == 'invalid-dates' ? 'is-invalid border-danger' : 'border-0'}"
+                                               class="form-control ${param.error == 'missing-dates' || param.error == 'invalid-dates' ? 'is-invalid' : ''}"
                                                id="floatingBookingDate"
                                                value="${sessionScope.dates}"
                                                placeholder="${sessionScope.dates}"
                                                name="booking-dates" aria-describedby="search-calendar-status"
-                                               data-submit-on-select readonly required>
+                                               readonly required>
                                         <small id="search-calendar-status" class="visually-hidden" aria-live="polite"
                                            data-loading="${requestScope.i18n['room.calendar.loading']}"
                                            data-error="${requestScope.i18n['room.calendar.error']}"
@@ -632,39 +619,27 @@
                                     </div>
                                 </div>
 
-                                <div class="col-lg-2 col-md-3 col-6">
-                                    <label for="selection-adults" class="form-label small fw-bold text-muted mb-1"><ui:text key="room.search.party.adults"/></label>
-                                    <input type="number" min="1" step="1" class="form-control room-search-control"
-                                           id="selection-adults" name="adults" value="${searchParty.adults}" required>
-                                </div>
-
-                                <div class="col-lg-2 col-md-3 col-6">
-                                    <label for="selection-children" class="form-label small fw-bold text-muted mb-1"><ui:text key="room.search.party.children"/></label>
-                                    <input type="number" min="0" step="1" class="form-control room-search-control"
-                                           id="selection-children" name="children" value="${searchParty.children}" required>
-                                </div>
-
-                                <div class="col-lg-2 col-md-3 col-6">
-                                    <label for="selection-infants" class="form-label small fw-bold text-muted mb-1"><ui:text key="room.search.party.infants"/></label>
-                                    <input type="number" min="0" max="1000" step="1" class="form-control room-search-control"
-                                           id="selection-infants" name="infants" value="${searchParty.infants}" required>
-                                </div>
-                                <div class="col-lg-2 col-md-4 col-6">
-                                    <label for="sort-by" class="form-label small fw-bold text-muted mb-1"><ui:text key="screen.6d2227555fccff99"/></label>
+                                <%@ include file="../booking/search-guests.jspf" %>
+                                <div class="room-search-form__sort">
+                                    <label for="sort-by"><ui:text key="screen.6d2227555fccff99"/></label>
                                     <select class="form-select" id="sort-by" name="sort-by">
                                         <option value="price_asc" ${requestScope.searchSortBy == 'price_asc' ? 'selected' : ''}>${requestScope.i18n['screen.3044c75602f03114']}</option>
                                         <option value="price_desc" ${requestScope.searchSortBy == 'price_desc' ? 'selected' : ''}>${requestScope.i18n['screen.8abbc1606cfd7f90']}</option>
                                     </select>
                                 </div>
 
-                                <div class="col-lg-1 col-md-4 col-12">
-                                    <button class="btn btn-book w-100 text-nowrap py-2" type="submit">
-                                        <ui:text key="room.cart.search"/>
-                                    </button>
-                                </div>
+                                <button class="btn room-search-form__submit" type="submit">
+                                    <i class="bi bi-search me-1" aria-hidden="true"></i><ui:text key="screen.49c266baaaa70981"/>
+                                </button>
                             </form>
                         </div>
 
+                        <p class="room-search-summary">
+                            <ui:text key="room.search.party.summary"/>
+                            ${searchParty.adults} <ui:text key="room.selection.adultUnit"/>,
+                            ${searchParty.children} <ui:text key="room.selection.childUnit"/>,
+                            ${searchParty.infants} <ui:text key="room.selection.infantUnit"/>
+                        </p>
                         <div id="room-selection" class="room-selection-layout mb-5">
                             <section class="row g-4" data-room-catalog aria-label="${requestScope.i18n['room.selection.catalog']}">
                             <c:forEach var="result" items="${availableTypes}">
@@ -744,7 +719,7 @@
                                 <div class="col-12 text-center py-5">
                                     <i class="bi bi-calendar-x display-1 text-muted mb-3"></i>
                                     <h4 class="fw-bold text-dark"><ui:text key="screen.cbe53eabc103e3c8"/></h4>
-                                    <p class="text-muted"><ui:text key="screen.2ce4d43e6899b3e3"/></p>
+                                    <p class="text-muted"><ui:text key="room.search.party.noMatch"/></p>
                                 </div>
                             </c:if>
                             </section>

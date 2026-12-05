@@ -29,8 +29,8 @@
             /* Hero Section Styles */
             .hero-section {
                 position: relative;
-                height: 60vh;
-                min-height: 400px;
+                min-height: clamp(320px, 50vh, 540px);
+                padding: 3rem 1rem 5rem;
                 background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.5)),
                     url('<%= request.getContextPath()%>/assets/img/lobby.jpg') center/cover no-repeat;
                 background-color: #2c3e50; /* Fallback color */
@@ -42,7 +42,7 @@
 
             .hero-content h1 {
                 font-family: 'Playfair Display', serif;
-                font-size: 3.5rem;
+                font-size: clamp(2rem, 4.5vw, 3.5rem);
                 font-weight: 700;
                 color: #ffffff;
                 text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
@@ -67,76 +67,8 @@
                 background: #ffffff;
                 border-radius: 12px;
                 box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
-                padding: 20px;
-            }
-
-            .search-field {
-                position: relative;
-            }
-
-            .search-field label {
-                font-size: 0.85rem;
-                font-weight: 600;
-                color: #6c757d;
-                text-transform: uppercase;
-                letter-spacing: 1px;
-                margin-bottom: 5px;
-                display: block;
-            }
-
-            .search-field .form-control {
-                border: 1px solid #e0e0e0;
-                border-radius: 8px;
-                padding: 12px 15px 12px 40px;
-                font-size: 1rem;
-                font-weight: 500;
-                color: #333;
-                background-color: #f8f9fa;
-                transition: all 0.3s ease;
-            }
-
-            .search-field .form-control:focus {
-                background-color: #fff;
-                border-color: #b29575;
-                box-shadow: 0 0 0 0.25rem rgba(178, 149, 117, 0.25);
-            }
-
-            .search-guest-counts {
-                display: grid;
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-                gap: 12px;
-            }
-
-            .search-guest-counts .form-control {
-                padding-inline: 15px;
-            }
-
-            .search-guest-counts label {
-                text-transform: none;
-                letter-spacing: normal;
-            }
-
-            .btn-search {
-                background-color: #b29575;
-                color: white;
-                border: none;
-                border-radius: 8px;
-                padding: 12px 14px;
-                font-size: 1.1rem;
-                font-weight: 600;
-                transition: all 0.3s ease;
-                height: 100%;
-                width: 100%;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                gap: 8px;
-            }
-
-            .btn-search:hover {
-                background-color: #9a7f60;
-                transform: translateY(-2px);
-                box-shadow: 0 5px 15px rgba(178, 149, 117, 0.4);
+                margin-inline: auto;
+                max-width: 1200px;
             }
 
             /* Extra Info Section */
@@ -157,7 +89,9 @@
             }
         </style>
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/search-calendar.css">
-        <script src="${pageContext.request.contextPath}/assets/js/search-calendar.js" defer></script>
+        <link rel="stylesheet" href="<c:url value='/assets/css/room-search-form.css?v=2'/>">
+        <script src="<c:url value='/assets/js/search-calendar.js?v=2'/>" defer></script>
+        <script src="<c:url value='/assets/js/room-guest-picker.js?v=1'/>" defer></script>
     </head>
 
     <body class="booking-search-page">
@@ -200,61 +134,33 @@
                             </div>
                         </c:if>
 
-                        <form method="post" action="${pageContext.request.contextPath}/room?action=search">
+                        <form class="room-search-form" method="post" action="${pageContext.request.contextPath}/room?action=search">
                             <input type="hidden" name="source" value="search">
-                            <div class="row g-3 align-items-end">
-
-                                <div class="col-lg-5">
-                                    <div class="search-field">
-                                        <label for="floatingBookingDate"><ui:text key="screen.c832b0d0d927dcff"/> <span class="text-danger">*</span></label>
-                                        <i class="bi bi-calendar3"></i>
-                                        <input type="text"
-                                               class="form-control ${param.error == 'missing-dates' || param.error == 'invalid-dates' ? 'is-invalid border-danger' : ''}"
-                                               id="floatingBookingDate"
-                                               placeholder="${requestScope.i18n['screen.d54be811186bb99f']}"
-                                               name="booking-dates"
-                                               value="<c:out value='${sessionScope.dates}'/>"
-                                               aria-describedby="search-calendar-status"
-                                               readonly required>
-                                        <small id="search-calendar-status" class="visually-hidden" aria-live="polite"
-                                           data-loading="${requestScope.i18n['room.calendar.loading']}"
-                                           data-error="${requestScope.i18n['room.calendar.error']}"
-                                           data-unavailable="${requestScope.i18n['room.calendar.unavailable']}"
-                                           data-changed="${requestScope.i18n['room.calendar.changed']}"></small>
-                                    </div>
-                                </div>
-
-                                <div class="col-lg-5">
-                                    <div class="search-guest-counts">
-                                        <div class="search-field">
-                                            <label for="search-adults"><ui:text key="room.search.party.adults"/></label>
-                                            <input type="number" id="search-adults" name="adults"
-                                                   class="form-control ${param.error == 'invalid-guests' ? 'is-invalid' : ''}"
-                                                   min="1" step="1" required
-                                                   value="${empty sessionScope.searchAdults ? 1 : sessionScope.searchAdults}">
-                                        </div>
-                                        <div class="search-field">
-                                            <label for="search-children"><ui:text key="room.search.party.children"/></label>
-                                            <input type="number" id="search-children" name="children"
-                                                   class="form-control ${param.error == 'invalid-guests' ? 'is-invalid' : ''}"
-                                                   min="0" step="1" required
-                                                   value="${empty sessionScope.searchChildren ? 0 : sessionScope.searchChildren}">
-                                        </div>
-                                        <div class="search-field">
-                                            <label for="search-infants"><ui:text key="room.search.party.infants"/></label>
-                                            <input type="number" id="search-infants" name="infants" class="form-control"
-                                                   min="0" max="1000" step="1" required
-                                                   value="${empty sessionScope.searchInfants ? 0 : sessionScope.searchInfants}">
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="col-lg-2">
-                                    <button class="btn btn-search" type="submit" id="find-rooms-button">
-                                        <i class="bi bi-search"></i> <ui:text key="screen.49c266baaaa70981"/>
-                                    </button>
+                            <div class="room-search-form__dates">
+                                <label for="floatingBookingDate"><ui:text key="screen.c832b0d0d927dcff"/> <span class="text-danger">*</span></label>
+                                <div class="room-search-form__date-control">
+                                    <i class="bi bi-calendar3" aria-hidden="true"></i>
+                                    <input type="text"
+                                           class="form-control ${param.error == 'missing-dates' || param.error == 'invalid-dates' ? 'is-invalid border-danger' : ''}"
+                                           id="floatingBookingDate"
+                                           placeholder="${requestScope.i18n['screen.d54be811186bb99f']}"
+                                           name="booking-dates"
+                                           value="<c:out value='${sessionScope.dates}'/>"
+                                           aria-describedby="search-calendar-status"
+                                           readonly required>
+                                    <small id="search-calendar-status" class="visually-hidden" aria-live="polite"
+                                       data-loading="${requestScope.i18n['room.calendar.loading']}"
+                                       data-error="${requestScope.i18n['room.calendar.error']}"
+                                       data-unavailable="${requestScope.i18n['room.calendar.unavailable']}"
+                                       data-changed="${requestScope.i18n['room.calendar.changed']}"></small>
                                 </div>
                             </div>
+
+                            <%@ include file="search-guests.jspf" %>
+
+                            <button class="btn room-search-form__submit" type="submit" id="find-rooms-button">
+                                <i class="bi bi-search me-1" aria-hidden="true"></i> <ui:text key="screen.49c266baaaa70981"/>
+                            </button>
                         </form>
                     </div>
                 </section>

@@ -174,13 +174,17 @@ public class RoomTypeServlet extends HttpServlet {
         RoomType type;
         try {
             BigDecimal price = new BigDecimal(values.get("pricePerNight"));
+            if (price.signum() <= 0) {
+                showError(request, response, existing, values, "room.type.price.positive");
+                return;
+            }
             int beds = Integer.parseInt(values.get("beds"));
             int adults = Integer.parseInt(values.get("capacity"));
             int children = Integer.parseInt(values.get("maxChildren"));
             int infants = Integer.parseInt(values.get("maxInfants"));
             int total = Integer.parseInt(values.get("maxTotalGuests"));
             BigDecimal surcharge = new BigDecimal(values.get("childSurchargePerNight"));
-            if (price.signum() < 0 || price.stripTrailingZeros().scale() > 0
+            if (price.stripTrailingZeros().scale() > 0
                     || surcharge.signum() < 0 || surcharge.stripTrailingZeros().scale() > 0
                     || price.add(surcharge.multiply(BigDecimal.valueOf(children))).compareTo(MAX_NIGHTLY_PRICE) > 0
                     || beds < 1 || adults < 1 || children < 0 || infants < 0
@@ -219,6 +223,11 @@ public class RoomTypeServlet extends HttpServlet {
         SaveResult result;
         try {
             result = saveWithImage(dao, type, image);
+        } catch (RoomTypeDAO.CapacityConflict ex) {
+            response.setStatus(HttpServletResponse.SC_CONFLICT);
+            request.setAttribute("capacityBookingIds", ex.getBookingIds());
+            showError(request, response, existing, values, "room.type.capacity.bookings");
+            return;
         } catch (IOException | SQLException ex) {
             LOGGER.log(Level.SEVERE, "Could not save room type", ex);
             result = SaveResult.FAILED;

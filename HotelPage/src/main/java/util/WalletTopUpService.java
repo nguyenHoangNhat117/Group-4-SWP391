@@ -20,6 +20,13 @@ public class WalletTopUpService {
         }
         String returnUrl = browserBaseUrl + "/wallet/top-up?topUpId=" + topUp.getTopUpId();
         String cancelUrl = returnUrl + "&walletReturn=cancel";
+        createLink(topUp, returnUrl, cancelUrl);
+    }
+
+    public JsonNode createLink(WalletTopUp topUp, String returnUrl, String cancelUrl) throws Exception {
+        if (!"pending".equals(topUp.getStatus()) || !topUp.getExpiredAt().isAfter(Instant.now())) {
+            throw new IllegalStateException("Top-up expired or closed");
+        }
         JsonNode data = OnlinePaymentGateway.createWalletPayOSLink(topUp.getTopUpId(),
                 topUp.getOrderCode(), topUp.getAmount(), returnUrl, cancelUrl,
                 topUp.getExpiredAt().getEpochSecond());
@@ -31,6 +38,7 @@ public class WalletTopUpService {
         String url = data.path("checkoutUrl").asText("");
         if (!validLinkId(linkId) || !safeCheckout(url)) throw new IllegalStateException("Invalid checkout response");
         dao.saveLink(topUp.getOrderCode(), url, linkId);
+        return data;
     }
 
     public boolean reconcile(long orderCode) throws Exception {

@@ -32,7 +32,7 @@
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css" />
     <c:if test="${ownHistory}">
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
-        <link rel="stylesheet" href="<c:url value='/assets/css/customer-bookings.css?v=5'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/customer-bookings.css?v=7'/>">
     </c:if>
 </head>
 
@@ -168,7 +168,7 @@
                             </thead>
                             <tbody role="rowgroup">
                                 <c:forEach var="booking" items="${requestScope.bookings}">
-                                    <tr class="customer-booking-row" role="row">
+                                    <tr id="paid-booking-${booking.id}" class="customer-booking-row" role="row">
                                         <td role="cell" class="fw-semibold">
                                             <c:if test="${ownHistory}"><span class="customer-booking-mobile-label" aria-hidden="true"><ui:text key="screen.948e03e7054b919e"/></span></c:if>
                                             <div class="customer-booking-cell">#${booking.id}</div>
@@ -454,6 +454,11 @@
     src="<%= request.getContextPath()%>/assets/js/bootstrap.bundle.min.js">
 </script>
 
+<c:if test="${not empty confirmedOnlineRequestKey}">
+    <span hidden id="confirmed-room-selection" data-request-key="<c:out value='${confirmedOnlineRequestKey}'/>"
+          data-room-url="<c:url value='/room'/>"></span>
+    <script src="<c:url value='/assets/js/confirmed-room-selection.js'/>" defer></script>
+</c:if>
 </body>
 
 </html>

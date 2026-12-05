@@ -118,8 +118,31 @@ public class WalletTopUpDAO extends DBContext {
 
     public boolean creditVerified(long orderCode, long amount, String linkId) throws SQLException {
         try (Connection c = getConnection()) {
+            // These immutable references are read before opening the transaction.
+            // Never join Payment while waiting for the booking update lock: that
+            // could hold a shared payment lock against a concurrent settlement.
+            Integer paymentId = null;
+            Integer bookingId = null;
+            try (PreparedStatement ps = sql(c, "SELECT PaymentID FROM WalletTopUp WHERE OrderCode=?", orderCode);
+                    ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) paymentId = (Integer) rs.getObject(1);
+            }
+            if (paymentId != null) {
+                try (PreparedStatement ps = sql(c, "SELECT BookingID FROM Payment WHERE PaymentID=?", paymentId);
+                        ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) throw new SQLException("Missing top-up payment");
+                    bookingId = rs.getInt(1);
+                }
+            }
             c.setAutoCommit(false);
             try {
+                // Match checkout/cancellation lock order before locking this top-up.
+                if (bookingId != null) {
+                    try (PreparedStatement ps = sql(c, "SELECT BookingID FROM Booking WITH(UPDLOCK,HOLDLOCK) WHERE BookingID=?", bookingId);
+                            ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) throw new SQLException("Missing top-up booking");
+                    }
+                }
                 WalletTopUp row = read(c, "SELECT * FROM dbo.WalletTopUp WITH(UPDLOCK,HOLDLOCK) WHERE OrderCode=?", orderCode);
                 if (row == null || row.getAmount() != amount || (row.getPaymentLinkId() != null
                         && !row.getPaymentLinkId().equals(linkId))) {
@@ -132,6 +155,7 @@ public class WalletTopUpDAO extends DBContext {
                         + "VALUES (?,NULL,?,?,'topup',N'PayOS wallet top-up',SYSDATETIME())", row.getWalletId(), row.getTopUpId(), amount);
                 update(c, "UPDATE dbo.WalletTopUp SET Status='paid',PaidAt=SYSUTCDATETIME(),FailureReason=NULL, "
                         + "PaymentLinkId=COALESCE(PaymentLinkId,?) WHERE TopUpID=?", linkId, row.getTopUpId());
+                if (paymentId != null) WalletBookingPaymentDAO.settle(c, paymentId);
                 c.commit();
                 return true;
             } catch (SQLException | RuntimeException ex) { c.rollback(); throw ex; }

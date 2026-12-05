@@ -36,10 +36,10 @@ public class HistoryServlet extends HttpServlet {
 
     private static final int PAGE_SIZE = 5;
     private static final Logger LOGGER = Logger.getLogger(HistoryServlet.class.getName());
-    private static final List<String> PAYMENT_METHODS = List.of("bank_transfer", "cash");
+    private static final List<String> PAYMENT_METHODS = List.of("bank_transfer", "cash", "e_wallet");
     private static final List<String> PAYMENT_STATUSES = List.of("paid", "partial", "pending", "failed", "refunded");
     private static final Map<String, String> PAYMENT_LABELS = Map.of(
-            "bank_transfer", "screen.ee82ae2801cf9097", "cash", "screen.e2da108f63008e44",
+            "bank_transfer", "screen.ee82ae2801cf9097", "cash", "screen.e2da108f63008e44", "e_wallet", "screen.f7bb9a1dcdb515df",
             "paid", "screen.fb81b961af456e5e", "partial", "screen.1390db305695537e",
             "pending", "screen.331551b0de4157c9", "failed", "screen.031a8f0f659df890",
             "refunded", "screen.117f6a7cf0372277");
@@ -143,6 +143,8 @@ public class HistoryServlet extends HttpServlet {
                 synchronized (session) {
                     request.setAttribute("onlinePaymentNotice", session.getAttribute("onlinePaymentNotice"));
                     session.removeAttribute("onlinePaymentNotice");
+                    request.setAttribute("confirmedOnlineRequestKey", session.getAttribute("confirmedOnlineRequestKey"));
+                    session.removeAttribute("confirmedOnlineRequestKey");
                 }
                 showBookingHistory(
                         request,
@@ -205,6 +207,16 @@ public class HistoryServlet extends HttpServlet {
                 = parsePage(
                         request.getParameter("page")
                 );
+
+        String paidBookingId = request.getParameter("paidBookingId");
+        if (Boolean.TRUE.equals(request.getAttribute("ownHistory")) && paidBookingId != null) {
+            try {
+                int bookingId = Integer.parseInt(paidBookingId);
+                if (bookingId > 0) currentPage = bookingDAO.findCustomerBookingPage(customerId, bookingId, PAGE_SIZE);
+            } catch (NumberFormatException ignored) {
+                // Keep the requested history page if the booking ID is invalid.
+            }
+        }
 
         int totalBookings
                 = bookingDAO.countBookingsByCustomerID(
