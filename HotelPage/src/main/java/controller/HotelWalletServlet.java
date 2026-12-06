@@ -34,7 +34,7 @@ public class HotelWalletServlet extends HttpServlet {
 
         String role = user.getRole();
 
-        if (!"manager".equalsIgnoreCase(role)) {
+        if (!"admin".equalsIgnoreCase(role)) {
             response.sendError(403, "Bạn không có quyền truy cập");
             return;
         }

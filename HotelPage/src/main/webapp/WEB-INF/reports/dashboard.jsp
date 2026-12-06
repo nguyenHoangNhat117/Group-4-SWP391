@@ -95,7 +95,7 @@
     <link rel="stylesheet" href="${ctx}/assets/css/luxe-modern.css">
     <link rel="stylesheet" href="${ctx}/assets/css/luxe-shared-shell.css">
     <link rel="stylesheet" href="${ctx}/assets/css/luxe-ui.css">
-    <link rel="stylesheet" href="${ctx}/assets/css/hotel-reports.css?v=manager-3">
+    <link rel="stylesheet" href="${ctx}/assets/css/hotel-reports.css?v=admin-1">
     <link rel="stylesheet" href="${ctx}/assets/css/management.css">
     <link rel="stylesheet" href="${ctx}/assets/css/hotel-revenue-chart.css?v=feature-1">
 
@@ -225,7 +225,7 @@
     <%@ include file="/WEB-INF/include/date-picker.jsp" %>
 </head>
 
-<body class="hotel-reports-body manager-reports ${cookie.animation.value == 'disable'
+<body class="hotel-reports-body admin-reports ${cookie.animation.value == 'disable'
                                   ? 'disable-animation' : ''}">
 
 <%@ include file="/WEB-INF/include/header.jsp" %>

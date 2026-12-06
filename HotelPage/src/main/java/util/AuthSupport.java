@@ -19,8 +19,14 @@ public final class AuthSupport {
         return input == null ? "" : input.trim();
     }
 
+    public static boolean isSupportedRole(String role) {
+        return "customer".equalsIgnoreCase(role)
+                || "staff".equalsIgnoreCase(role)
+                || "admin".equalsIgnoreCase(role);
+    }
+
     public static boolean canManagePromotionsAndReviews(String role) {
-        return "manager".equalsIgnoreCase(role);
+        return "admin".equalsIgnoreCase(role);
     }
 
     public static boolean validUsername(String username) {

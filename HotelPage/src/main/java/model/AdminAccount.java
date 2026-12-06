@@ -14,7 +14,7 @@ public class AdminAccount {
     public String firstName = "", lastName = "", email = "", phone = "", country = "", city = "", street = "", version = "";
     public boolean hasHistory;
     public LocalDateTime createdAt;
-    public static final List<String> ROLES = Collections.unmodifiableList(Arrays.asList("customer", "staff", "manager", "admin"));
+    public static final List<String> ROLES = Collections.unmodifiableList(Arrays.asList("customer", "staff", "admin"));
     public static final List<String> STATUSES = Collections.unmodifiableList(Arrays.asList("active", "locked", "inactive"));
 
     public Map<String, String> validate(boolean creating) {

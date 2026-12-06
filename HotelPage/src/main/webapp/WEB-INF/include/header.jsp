@@ -70,27 +70,6 @@
                     </li>
                     <li><a href="<c:url value='/equipment'/>"><span>Trang thiết bị</span></a></li>
 
-                </c:when>
-
-                <c:when test="${sessionScope.loggedUser.role == 'staff'}">
-                    <li>
-                        <a href="${pageContext.request.contextPath}/booking-management">
-                            <span>Đơn đặt phòng</span>
-                        </a>
-                    </li>
-
-                    <li>
-                        <a href="${pageContext.request.contextPath}/customers">
-                            <span>Khách hàng</span>
-                        </a>
-                    </li>
-                    <li><a href="<c:url value='/equipment'/>"><span>Trang thiết bị</span></a></li>
-
-
-
-                </c:when>
-
-                <c:when test="${sessionScope.loggedUser.role == 'manager'}">
                     <li>
                         <a href="${pageContext.request.contextPath}/dashboard">
                             <span>Tổng quan</span>
@@ -120,12 +99,23 @@
                             <span>Ví khách sạn</span>
                         </a>
                     </li>
+                </c:when>
 
+                <c:when test="${sessionScope.loggedUser.role == 'staff'}">
                     <li>
-                        <a href="${pageContext.request.contextPath}/withdrawal-management">
-                            <span>Quản lý rút tiền</span>
+                        <a href="${pageContext.request.contextPath}/booking-management">
+                            <span>Đơn đặt phòng</span>
                         </a>
                     </li>
+
+                    <li>
+                        <a href="${pageContext.request.contextPath}/customers">
+                            <span>Khách hàng</span>
+                        </a>
+                    </li>
+                    <li><a href="<c:url value='/equipment'/>"><span>Trang thiết bị</span></a></li>
+
+
 
                 </c:when>
 
@@ -199,11 +189,6 @@
                         <c:when test="${sessionScope.loggedUser.role == 'staff'}">
                             <c:set var="luxeRoleLabel"
                                    value="${'Nhân viên khách sạn'}"/>
-                        </c:when>
-
-                        <c:when test="${sessionScope.loggedUser.role == 'manager'}">
-                            <c:set var="luxeRoleLabel"
-                                   value="${'Quản lý khách sạn'}"/>
                         </c:when>
 
                         <c:when test="${sessionScope.loggedUser.role == 'customer'}">
@@ -364,7 +349,7 @@
                                     <span>Đổi mật khẩu</span>
                                 </a>
 
-                                <c:if test="${sessionScope.loggedUser.role == 'manager'}">
+                                <c:if test="${sessionScope.loggedUser.role == 'admin'}">
                                     <a class="luxe-account-item"
                                        href="${pageContext.request.contextPath}/wallet-management">
 

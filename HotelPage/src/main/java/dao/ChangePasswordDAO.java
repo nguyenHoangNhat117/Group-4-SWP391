@@ -27,7 +27,7 @@ public class ChangePasswordDAO extends DBContext {
                 + "AND [Role] = ? "
                 + "AND AccountStatus = 'active' "
                 + "AND [Role] IN "
-                + "('customer', 'staff', 'admin', 'manager')";
+                + "('customer', 'staff', 'admin')";
 
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
 
