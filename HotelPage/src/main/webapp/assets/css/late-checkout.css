@@ -1,0 +1,183 @@
+.late-checkout {
+    min-width: 0;
+    margin-block-end: 1rem;
+    padding: clamp(1rem, 2.4vw, 1.5rem);
+    scroll-margin-top: 5rem;
+    border: 1px solid #d6c4ad;
+    border-radius: 1rem;
+    background: #fffdf9;
+    color: #31251c;
+}
+
+.booking-counter-workspace > .late-checkout {
+    margin-block-end: 0;
+}
+
+.late-checkout [hidden] {
+    display: none !important;
+}
+
+.late-checkout-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-bottom: 1rem;
+}
+
+.late-checkout :is(h2, h3) {
+    margin: 0;
+    color: #31251c;
+    font: 700 1.125rem/1.35 var(--lx-sans, system-ui, sans-serif);
+}
+
+.late-checkout h3 {
+    font-size: 1rem;
+}
+
+.late-checkout-badge {
+    padding: .35rem .65rem;
+    border-radius: 999px;
+    font-size: .8125rem;
+    font-weight: 700;
+}
+
+.late-checkout-badge--warning {
+    background: #f9e1d6;
+    color: #842f20;
+}
+
+.late-checkout-badge--done {
+    background: #dcebe1;
+    color: #214d3b;
+}
+
+.late-checkout-totals,
+.late-checkout-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: .75rem;
+}
+
+.late-checkout-totals {
+    margin: 0 0 1rem;
+}
+
+.late-checkout-totals > div,
+.late-checkout-step {
+    padding: .85rem 1rem;
+    border: 1px solid #e4d5c2;
+    border-radius: .75rem;
+}
+
+.late-checkout-totals > div {
+    background: #f1e6d7;
+}
+
+.late-checkout-totals > div:last-child {
+    background: #e9d4b6;
+}
+
+.late-checkout-totals dt,
+.late-checkout-help {
+    color: #584537;
+    font-size: .875rem;
+}
+
+.late-checkout-totals dd {
+    margin: .2rem 0 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.late-checkout-feedback,
+.late-checkout-warning {
+    margin: 0 0 .9rem;
+    padding: .75rem .9rem;
+    border: 1px solid #ddc6a4;
+    border-radius: .65rem;
+    background: #fbefda;
+    color: #593b18;
+}
+
+.late-checkout-warning ul {
+    margin: .35rem 0;
+    padding-inline-start: 1.25rem;
+}
+
+.late-checkout-warning p {
+    margin: 0;
+}
+
+.late-checkout-help {
+    margin: .4rem 0 .65rem;
+}
+
+.late-checkout-help:empty {
+    display: none;
+}
+
+.late-checkout-form,
+.late-checkout-quote {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: .6rem;
+}
+
+.late-checkout-form label {
+    display: block;
+    margin-bottom: .25rem;
+    font-size: .875rem;
+    font-weight: 700;
+}
+
+.late-checkout-quote {
+    align-items: center;
+    justify-content: space-between;
+    margin-top: .65rem;
+    padding-top: .65rem;
+    border-top: 1px solid #e4d5c2;
+}
+
+.late-checkout-quote p {
+    margin: 0;
+}
+
+.late-checkout .late-checkout-primary,
+.late-checkout .late-checkout-secondary {
+    border: 1px solid #604426;
+    font-weight: 700;
+}
+
+.late-checkout .late-checkout-primary {
+    background: #604426;
+    color: #fff;
+}
+
+.late-checkout .late-checkout-primary:hover {
+    background: #493118;
+    color: #fff;
+}
+
+.late-checkout .late-checkout-secondary {
+    background: #fffdf9;
+    color: #604426;
+}
+
+.late-checkout .late-checkout-secondary:hover {
+    background: #f0e3d3;
+    color: #493118;
+}
+
+.late-checkout .btn:focus-visible {
+    outline: 2px solid #604426;
+    outline-offset: 2px;
+}
+
+.late-checkout form[aria-busy="true"] .btn {
+    cursor: wait;
+    opacity: .62;
+}

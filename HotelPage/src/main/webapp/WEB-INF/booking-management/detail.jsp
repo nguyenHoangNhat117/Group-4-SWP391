@@ -23,6 +23,7 @@
               href="${pageContext.request.contextPath}/assets/css/luxe-ui.css">
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-management.css?v=counter-ui-3'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/online-arrivals.css?v=1'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/late-checkout.css?v=1'/>">
     </head>
 
     <body>
@@ -140,19 +141,10 @@
                             <c:when test="${booking.status eq 'confirmed'}">
                                 <a class="btn btn-primary mb-3" href="<c:out value='${counterBookingUrl}'/>#checkin-heading">Xếp phòng và nhận phòng</a>
                             </c:when>
-                            <c:when test="${booking.status eq 'checked_in'}">
-                                <c:choose>
-                                    <c:when test="${not empty offlineCreator}">
-                                        <c:set var="guestUpdateUrl" value="${counterBookingUrl}#booked-rooms-heading"/>
-                                    </c:when>
-                                    <c:when test="${booking.onlineDepositPolicy and not counterUnavailable and empty activeQr}">
-                                        <c:set var="guestUpdateUrl" value="#online-arrivals"/>
-                                    </c:when>
-                                    <c:otherwise>
-                                        <c:set var="guestUpdateUrl" value="${counterBookingUrl}#online-arrivals"/>
-                                    </c:otherwise>
-                                </c:choose>
-                                <a class="btn btn-outline-primary mb-3" href="<c:out value='${guestUpdateUrl}'/>">Cập nhật số khách thực tế</a>
+                            <c:when test="${booking.status eq 'checked_in' and (not empty offlineCreator
+                                            or not booking.onlineDepositPolicy or counterUnavailable or not empty activeQr)}">
+                                <c:set var="guestUpdateAnchor" value="${not empty offlineCreator ? 'booked-rooms-heading' : 'online-arrivals'}"/>
+                                <a class="btn btn-outline-primary mb-3" href="<c:out value='${counterBookingUrl}'/>#${guestUpdateAnchor}">Cập nhật số khách thực tế</a>
                             </c:when>
                         </c:choose>
                     </c:if>
@@ -629,6 +621,9 @@
         </c:if>
         <c:if test="${booking.onlineDepositPolicy}">
             <script defer src="<c:url value='/assets/js/offline-counter.js?v=online-actions-3'/>"></script>
+        </c:if>
+        <c:if test="${not empty lateCheckout}">
+            <script defer src="<c:url value='/assets/js/late-checkout.js?v=1'/>"></script>
         </c:if>
     </body>
 </html>

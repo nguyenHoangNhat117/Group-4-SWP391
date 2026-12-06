@@ -60,6 +60,7 @@
                             </span>
                         </div>
 
+                        <a class="btn btn-outline-primary" href="<c:url value='/departure-follow-up'/>">Quá hạn chưa bàn giao</a>
                     </div>
 
                     <c:if test="${param.message == 'invalid-data'}">

@@ -1,0 +1,132 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:if test="${not empty lateCheckout or not empty lateCheckoutMessage}">
+    <section id="late-checkout" class="late-checkout" aria-labelledby="late-checkout-title"
+             data-nightly-total="${lateCheckout.nightlyTotal}" data-deadline="${lateCheckout.deadlineMillis}">
+        <header class="late-checkout-header">
+            <h2 id="late-checkout-title">Trả phòng muộn</h2>
+            <c:if test="${not empty lateCheckout and not lateCheckout.unavailable}">
+                <c:choose>
+                    <c:when test="${lateCheckout.handedOver}">
+                        <span class="late-checkout-badge late-checkout-badge--done">Đã bàn giao</span>
+                    </c:when>
+                    <c:otherwise>
+                        <span class="late-checkout-badge late-checkout-badge--warning" data-late-checkout-overdue
+                              aria-live="polite" ${lateCheckout.overdue ? '' : 'hidden'}>Quá giờ trả phòng</span>
+                    </c:otherwise>
+                </c:choose>
+            </c:if>
+        </header>
+
+        <c:if test="${not empty lateCheckoutMessage}">
+            <p class="late-checkout-feedback" role="status"><c:out value="${lateCheckoutMessage}"/></p>
+        </c:if>
+
+        <c:choose>
+            <c:when test="${empty lateCheckout}"/>
+            <c:when test="${lateCheckout.unavailable}">
+                <p class="late-checkout-feedback" role="alert">Chưa tải được thông tin trả muộn. Kiểm tra migration UC-27 hoặc tải lại trang.</p>
+            </c:when>
+            <c:otherwise>
+                <dl class="late-checkout-totals">
+                    <div>
+                        <dt>${lateCheckout.approved ? 'Giờ trả đã duyệt' : 'Giờ trả chuẩn'}</dt>
+                        <dd><c:out value="${lateCheckout.deadline}"/></dd>
+                    </div>
+                    <div>
+                        <dt>Giờ bàn giao thực tế</dt>
+                        <dd><c:out value="${lateCheckout.handoverTime}" default="Chưa ghi nhận"/></dd>
+                    </div>
+                    <div>
+                        <dt>${lateCheckout.handedOver ? 'Phụ phí đã ghi nhận' : 'Phụ phí trả muộn'}</dt>
+                        <dd>
+                            <c:choose>
+                                <c:when test="${lateCheckout.waived}">0 VND · Đã duyệt bỏ phụ phí</c:when>
+                                <c:when test="${lateCheckout.pendingReview}">Chờ duyệt</c:when>
+                                <c:when test="${lateCheckout.handedOver}"><fmt:formatNumber value="${lateCheckout.fee}" maxFractionDigits="0"/> VND</c:when>
+                                <c:otherwise>Chờ bàn giao</c:otherwise>
+                            </c:choose>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Còn phải thu</dt>
+                        <dd><fmt:formatNumber value="${summary.remaining}" maxFractionDigits="0"/> VND</dd>
+                    </div>
+                </dl>
+
+                <c:if test="${not empty lateCheckout.warnings}">
+                    <div class="late-checkout-warning" role="status">
+                        <strong>Nguy cơ trễ bàn giao</strong>
+                        <ul>
+                            <c:forEach var="warning" items="${lateCheckout.warnings}">
+                                <li><c:out value="${warning}"/></li>
+                            </c:forEach>
+                        </ul>
+                        <p>Kiểm tra phòng cùng hạng có thể bố trí cho khách tiếp theo. Bạn vẫn có thể ghi nhận bàn giao khi khách trả phòng.</p>
+                    </div>
+                </c:if>
+
+                <c:choose>
+                    <c:when test="${not empty activeQr}">
+                        <p class="late-checkout-feedback">Đơn có giao dịch QR đang xử lý. Đối soát trước khi ghi nhận khoản phát sinh.</p>
+                    </c:when>
+                    <c:when test="${lateCheckout.handedOver}">
+                        <p class="late-checkout-help">${lateCheckout.waived ? 'Đã xác nhận bàn giao nhưng chưa đủ căn cứ tính phụ phí.' : 'Phụ phí đã chốt theo giờ bàn giao. Thời gian chờ quyết toán không làm thay đổi khoản phí.'}</p>
+                        <c:if test="${not empty lateCheckoutPaymentTarget and summary.remaining gt 0}">
+                            <a class="btn late-checkout-primary" href="${lateCheckoutPaymentTarget}">Đến phần thu tiền tại quầy</a>
+                        </c:if>
+                    </c:when>
+                    <c:when test="${lateCheckout.pendingReview or lateCheckout.pastDate}">
+                        <a class="btn late-checkout-secondary" href="<c:url value='/departure-follow-up'/>">Mở theo dõi bàn giao</a>
+                    </c:when>
+                    <c:otherwise>
+                        <div class="late-checkout-actions">
+                            <c:if test="${not lateCheckout.approved}">
+                                <div class="late-checkout-step">
+                                    <h3>Duyệt giờ trả muộn</h3>
+                                    <p class="late-checkout-help">Cần tối thiểu <c:out value="${lateCheckout.cleaningMinutes}"/> phút để dọn phòng trước lượt khách tiếp theo.</p>
+                                    <form class="oc-form late-checkout-form" method="post" action="<c:url value='/counter-payment'/>">
+                                        <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                                        <input type="hidden" name="paymentKey" value="${paymentKey}">
+                                        <input type="hidden" name="action" value="late_checkout_preview">
+                                        <div>
+                                            <label for="late-checkout-time">Giờ khách muốn trả</label>
+                                            <input class="form-control" type="time" id="late-checkout-time" name="late-checkout-time"
+                                                   value="${lateCheckoutPreview.label}" min="12:01" required>
+                                        </div>
+                                        <button class="btn late-checkout-secondary" type="submit">Kiểm tra lịch và phí</button>
+                                    </form>
+                                    <p class="late-checkout-help" aria-live="polite" data-late-checkout-estimate></p>
+
+                                    <c:if test="${not empty lateCheckoutPreview}">
+                                        <form class="oc-form late-checkout-quote" method="post" action="<c:url value='/counter-payment'/>" data-late-checkout-approval>
+                                            <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                                            <input type="hidden" name="paymentKey" value="${paymentKey}">
+                                            <input type="hidden" name="action" value="late_checkout_approve">
+                                            <input type="hidden" name="late-checkout-time" value="${lateCheckoutPreview.label}">
+                                            <p><strong><c:out value="${lateCheckoutPreview.label}"/></strong> · Phí dự kiến
+                                                <strong><fmt:formatNumber value="${lateCheckoutPreview.fee}" maxFractionDigits="0"/> VND</strong></p>
+                                            <button class="btn late-checkout-primary" type="submit">Duyệt giờ này</button>
+                                        </form>
+                                    </c:if>
+                                </div>
+                            </c:if>
+                            <div class="late-checkout-step">
+                                <h3>Ghi nhận bàn giao</h3>
+                                <p class="late-checkout-help">Bấm khi khách thực tế bàn giao phòng. Hệ thống ghi giờ hiện tại và chốt phụ phí ngay.</p>
+                                <form class="oc-form" method="post" action="<c:url value='/counter-payment'/>">
+                                    <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                                    <input type="hidden" name="paymentKey" value="${paymentKey}">
+                                    <input type="hidden" name="action" value="late_checkout_handover">
+                                    <button class="btn late-checkout-secondary" type="submit">Ghi nhận giờ bàn giao</button>
+                                </form>
+                            </div>
+                        </div>
+                        <c:if test="${lateCheckout.followUpAvailable and lateCheckout.overdue}">
+                            <a class="btn late-checkout-secondary mt-3" href="<c:url value='/departure-follow-up'/>">Theo dõi bàn giao</a>
+                        </c:if>
+                    </c:otherwise>
+                </c:choose>
+            </c:otherwise>
+        </c:choose>
+    </section>
+</c:if>

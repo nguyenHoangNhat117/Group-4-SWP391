@@ -48,6 +48,12 @@ HotelPage/
 
 ## 2. Database
 
+Trước khi triển khai UC-27, chạy [migration trả phòng muộn](HotelPage/src/main/resources/db/late_checkout.sql) trên HotelDB. Thời gian dự trù dọn phòng mặc định 45 phút, điều chỉnh bằng thuộc tính JVM `hotel.lateCheckout.cleaningMinutes`. Giờ nhận phòng lấy từ cấu hình `hotel.stay.checkIn` hiện có.
+
+Chạy tiếp [migration theo dõi bàn giao](HotelPage/src/main/resources/db/departure_follow_up.sql) để bật danh sách **Quá hạn chưa bàn giao** trong màn quản lý đặt phòng. Lễ tân ghi nhận tình trạng, nguồn xác minh và giờ bàn giao nếu biết. Giờ ghi chú chỉ phục vụ đối chiếu. Với phòng đã bàn giao nhưng thiếu căn cứ về giờ, tài khoản admin xử lý ngoại lệ tại **Duyệt phụ phí**. Lễ tân tiếp tục quyết toán các khoản đã ghi nhận, trả phòng và xác nhận dọn xong.
+
+Để kiểm tra trên Windows, chạy `mvn verify` từ thư mục `HotelPage`, rồi chạy `java -Dhotel.stay.checkIn=15:00 -cp "target/test-classes;target/classes;target/HotelPage-1.0-SNAPSHOT/WEB-INF/lib/*" dao.LateCheckoutIntegrationCheck`. Bài kiểm tra tạo và xóa một database riêng trên SQL Server theo cấu hình `DBContext`.
+
 Trước khi triển khai UC-26, chạy [migration giữ phòng khi gia hạn](HotelPage/src/main/resources/db/stay_extension.sql) sau khi nhập schema hoặc khi nâng cấp HotelDB. Lượt giữ có hiệu lực 10 phút trên cả luồng đặt online và tại quầy.
 
 Trước khi triển khai thanh toán online bằng ví, chạy [migration thanh toán ví](HotelPage/src/main/resources/db/wallet_booking_payment.sql) trên database đã có `WalletTopUp`. Luồng giữ lựa chọn cọc 50%/trả 100%, nạp phần thiếu tối thiểu 2.000đ và tự thanh toán booking sau khi xác minh nạp tiền. QR ban đầu hết hạn cùng thời gian giữ phòng 15 phút; tiền được xác minh khi booking hết hạn/hủy chỉ được cộng vào ví.
