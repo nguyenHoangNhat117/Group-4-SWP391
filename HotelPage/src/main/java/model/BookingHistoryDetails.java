@@ -23,6 +23,7 @@ public final class BookingHistoryDetails {
     private final BigDecimal orderTotal;
     private final BigDecimal paid;
     private final BigDecimal refunded;
+    private final BigDecimal cancellationRetained;
     private final BigDecimal discountAmount;
     private final String discountCode;
 
@@ -71,6 +72,7 @@ public final class BookingHistoryDetails {
 
         BigDecimal paidTotal = BigDecimal.ZERO;
         BigDecimal refunds = BigDecimal.ZERO;
+        BigDecimal retained = BigDecimal.ZERO;
         BigDecimal savedDiscount = BigDecimal.ZERO;
         BigDecimal pendingDiscount = BigDecimal.ZERO;
         String code = null;
@@ -84,6 +86,9 @@ public final class BookingHistoryDetails {
             }
             boolean paidAfterCancellation = booking.getCancellationDate() != null && payment.getPaymentDate() != null
                     && payment.getPaymentDate().isAfter(booking.getCancellationDate());
+            if (received && !paidAfterCancellation && "cancelled".equals(booking.getStatus())) {
+                retained = retained.add(payment.getAmount().subtract(payment.getRefundedAmount()).max(BigDecimal.ZERO));
+            }
             if ((received && !paidAfterCancellation) || reserved) {
                 BigDecimal amount = payment.getDiscountAmount();
                 if (payment.getDiscount() != null && code == null) {
@@ -99,6 +104,7 @@ public final class BookingHistoryDetails {
         }
         paid = paidTotal;
         refunded = refunds;
+        cancellationRetained = retained;
         discountAmount = savedDiscount;
         discountCode = code;
         // The reserved discount is only deducted from Booking.TotalPrice after payment is verified.
@@ -119,6 +125,7 @@ public final class BookingHistoryDetails {
     public BigDecimal getOrderTotal() { return orderTotal; }
     public BigDecimal getPaid() { return paid; }
     public BigDecimal getRefunded() { return refunded; }
+    public BigDecimal getCancellationRetained() { return cancellationRetained; }
     public BigDecimal getNetPaid() { return paid.subtract(refunded); }
     public BigDecimal getDiscountAmount() { return discountAmount; }
     public String getDiscountCode() { return discountCode; }

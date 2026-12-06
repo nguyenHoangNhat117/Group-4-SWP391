@@ -24,6 +24,8 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-management.css?v=counter-ui-3'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/online-arrivals.css?v=1'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/late-checkout.css?v=1'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-cancellation.css?v=1'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/departure-completion.css?v=1'/>">
     </head>
 
     <body>
@@ -43,6 +45,7 @@
                                                            : booking.status == 'checked_in' ? 'Đã nhận phòng'
                                                            : booking.status == 'checked_out' ? 'Đã trả phòng'
                                                            : booking.status == 'completed' ? 'Hoàn tất'
+                                                           : booking.noShow ? 'Khách không đến'
                                                            : booking.status == 'cancelled' ? 'Đã hủy' : ''}"/>
 
                     <div class="booking-detail-heading">
@@ -88,6 +91,12 @@
                             <span class="booking-success-icon" aria-hidden="true">✓</span>
                             <strong><span>Đã cập nhật trạng thái đặt phòng.</span></strong>
                         </div>
+                    </c:if>
+                    <c:if test="${param.message eq 'online-cancelled'}">
+                        <div class="alert alert-success" role="status">Đã hủy đặt phòng.</div>
+                    </c:if>
+                    <c:if test="${param.message eq 'cancellation-review'}">
+                        <div class="alert alert-warning" role="alert">Chưa thể hủy. Kiểm tra lại trạng thái đơn, giao dịch chờ và số tiền trước khi xác nhận.</div>
                     </c:if>
 
                     <c:if test="${param.message == 'invalid-transition'}">
@@ -151,6 +160,7 @@
                     <c:if test="${empty offlineCreator and booking.onlineDepositPolicy and booking.status ne 'cancelled'}">
                         <%@include file="online-actions.jspf"%>
                     </c:if>
+                    <%@include file="online-cancellation.jspf"%>
                     <c:if test="${not empty nextStatuses}">
                         <div class="card mb-4">
                             <div class="card-header">
@@ -588,7 +598,7 @@
 
                                 <c:if test="${booking.status == 'cancelled'}">
                                     <div class="col-md-6">
-                                        <strong><span>Ngày hủy:</span></strong>
+                                        <strong><span>${booking.noShow ? 'Thời điểm ghi nhận' : 'Ngày hủy'}:</span></strong>
                                         <br>
                                         <c:choose>
                                             <c:when test="${not empty booking.cancellationDate}">
@@ -601,8 +611,8 @@
                                     <div class="col-md-6">
                                         <strong><span>Lý do hủy:</span></strong>
                                         <br>
-                                        <c:out value="${empty booking.cancellationReason
-                                                        ? '-' : booking.cancellationReason}"/>
+                                        <c:out value="${booking.noShow ? 'Khách chưa nhận phòng khi đã qua ngày đến'
+                                                        : empty booking.cancellationReason ? '-' : booking.cancellationReason}"/>
                                     </div>
                                 </c:if>
                             </div>

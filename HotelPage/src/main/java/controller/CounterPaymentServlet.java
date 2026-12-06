@@ -206,12 +206,12 @@ public class CounterPaymentServlet extends HttpServlet {
                     }
                     Map<?, ?> preview = (Map<?, ?>) storedPreview;
                     r.getSession(false).removeAttribute(previewKey);
-                    ops.approveLateCheckout(id, actor.getId(), lateCheckoutKey(key, action),
+                    ops.approveLateCheckout(id, actor.getId(), actionKey(key, action),
                             (LocalDate) preview.get("date"), requested, (BigDecimal) preview.get("fee"));
                     successMessage = "Đã duyệt giờ trả phòng muộn.";
                     break;
                 case "late_checkout_handover":
-                    BigDecimal fee = ops.recordLateCheckoutHandover(id, actor.getId(), lateCheckoutKey(key, action));
+                    BigDecimal fee = ops.recordLateCheckoutHandover(id, actor.getId(), actionKey(key, action));
                     r.getSession(false).removeAttribute(previewKey);
                     successMessage = "Đã ghi nhận giờ bàn giao. Phụ phí: " + fee.toPlainString() + " VND.";
                     break;
@@ -219,10 +219,13 @@ public class CounterPaymentServlet extends HttpServlet {
                     ops.checkOut(id, actor.getId(), key, "yes".equals(r.getParameter("earlyCheckoutAccepted")));
                     break;
                 case "complete":
-                    ops.complete(id, actor.getId(), key);
+                    ops.complete(id, actor.getId(), actionKey(key, action));
+                    successMessage = "Đã hoàn tất hồ sơ lưu trú.";
                     break;
                 case "clean":
-                    ops.clean(id, actor.getId(), key);
+                    int room = positive(r.getParameter("roomNumber"));
+                    ops.clean(id, actor.getId(), actionKey(key, action + ":" + room), room);
+                    successMessage = "Đã xác nhận dọn và kiểm tra phòng #" + room + ".";
                     break;
                 case "charge":
                     ops.charge(id, actor.getId(), key, r.getParameter("description"), new BigDecimal(AuthSupport.text(r.getParameter("amount"))));
@@ -263,7 +266,7 @@ public class CounterPaymentServlet extends HttpServlet {
         }
     }
 
-    private static String lateCheckoutKey(String paymentKey, String action) {
+    private static String actionKey(String paymentKey, String action) {
         return UUID.nameUUIDFromBytes((paymentKey + ":" + action).getBytes(StandardCharsets.UTF_8)).toString();
     }
 
