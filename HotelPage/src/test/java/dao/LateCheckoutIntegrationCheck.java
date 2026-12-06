@@ -45,6 +45,7 @@ public final class LateCheckoutIntegrationCheck {
                 scenarios(c, name);
                 followUpScenarios(c, name);
                 availabilityAfterApproval(c, name);
+                completionAndCleaning(c, name);
             } finally {
                 server.execute("DROP DATABASE [" + name + "]");
             }
@@ -91,7 +92,8 @@ public final class LateCheckoutIntegrationCheck {
         afterPaymentDelay.checkOut(1, STAFF, key());
         expect(value(c, "SELECT COUNT(*) FROM Room WHERE RoomNumber IN (101,102) AND NeedsCleaning=1") == 2,
                 "All booked rooms need cleaning");
-        expect(value(c, "SELECT COUNT(*) FROM Booking WHERE BookingID=1 AND Status='completed'") == 1, "Online checkout");
+        expect(value(c, "SELECT COUNT(*) FROM Booking WHERE BookingID=1 AND Status='checked_out'") == 1,
+                "Online checkout awaits independent staff completion");
 
         expect(noon.recordLateCheckoutHandover(3, STAFF, key()).signum() == 0, "Offline handover at noon");
         expect(value(c, "SELECT COUNT(*) FROM OfflineCharge WHERE BookingID=3") == 0, "No charge for zero fee");
@@ -184,6 +186,54 @@ public final class LateCheckoutIntegrationCheck {
                 "A provisional arrival on a blocked room uses the one remaining alternate, so it cannot be sold twice");
     }
 
+    private static void completionAndCleaning(Connection c, String name) throws Exception {
+        OfflineOperationsDAO staffDesk = desk(name, LocalTime.NOON);
+        rejected(() -> staffDesk.clean(1, STAFF, key(), 201), "không thuộc");
+        String clean = key();
+        staffDesk.clean(1, STAFF, clean, 101);
+        staffDesk.clean(1, STAFF, clean, 101);
+        staffDesk.clean(1, STAFF, key(), 101);
+        expect(value(c, "SELECT COUNT(*) FROM Room WHERE RoomNumber=101 AND NeedsCleaning=0 AND Status='available'") == 1
+                && value(c, "SELECT COUNT(*) FROM Room WHERE RoomNumber=102 AND NeedsCleaning=1") == 1,
+                "Separate room confirmations work before completion");
+        expect(value(c, "SELECT COUNT(*) FROM RoomServiceEvent WHERE RoomNumber=101") == 1,
+                "Cleaning a room twice produces one audit record");
+
+        execute(c, "INSERT Payment VALUES(1,10000,0,'pending')");
+        rejected(() -> staffDesk.complete(1, STAFF, key()), "giao dịch chờ");
+        execute(c, "UPDATE Payment SET PaymentStatus='paid' WHERE BookingID=1 AND Amount=10000");
+        rejected(() -> staffDesk.complete(1, STAFF, key()), "Còn tiền cần hoàn");
+        execute(c, "UPDATE Payment SET PaymentStatus='refunded' WHERE BookingID=1 AND Amount=10000;"
+                + "UPDATE Booking SET TotalPrice=910000 WHERE BookingID=1");
+        rejected(() -> staffDesk.complete(1, STAFF, key()), "Còn tiền phải thu");
+        execute(c, "UPDATE Booking SET TotalPrice=900000 WHERE BookingID=1;"
+                + "CREATE TABLE StayCharge(BookingID int,Kind varchar(20),Status varchar(20));"
+                + "INSERT StayCharge VALUES(1,'damage','pending')");
+        rejected(() -> staffDesk.complete(1, STAFF, key()), "chờ duyệt");
+        execute(c, "UPDATE StayCharge SET Status='rejected' WHERE BookingID=1");
+        String complete = key();
+        staffDesk.complete(1, STAFF, complete);
+        staffDesk.complete(1, STAFF, complete);
+        expect(value(c, "SELECT COUNT(*) FROM Booking WHERE BookingID=1 AND Status='completed'") == 1
+                && value(c, "SELECT COUNT(*) FROM OfflineBookingEvent WHERE BookingID=1 AND Action='complete' AND ActorUserID=4") == 1
+                && value(c, "SELECT COUNT(*) FROM Room WHERE RoomNumber=102 AND NeedsCleaning=1") == 1,
+                "Closing the folio records an audit event and leaves cleaning independent");
+        execute(c, "UPDATE Room SET Status='maintenance' WHERE RoomNumber=102");
+        staffDesk.clean(1, STAFF, key(), 102);
+        expect(value(c, "SELECT COUNT(*) FROM Room WHERE RoomNumber=102 AND NeedsCleaning=0 AND Status='maintenance'") == 1,
+                "Cleaning does not change the maintenance status");
+
+        execute(c, "UPDATE Booking SET Status='checked_in' WHERE BookingID=2;"
+                + "UPDATE BookingDetail SET IsProvisionalRoom=0 WHERE BookingID=2");
+        rejected(() -> staffDesk.clean(1, STAFF, key(), 101), "đang có khách");
+        execute(c, "UPDATE Booking SET Status='checked_out',ActualCheckOutAt=DATEADD(second,1,"
+                + "(SELECT ActualCheckOutAt FROM Booking WHERE BookingID=1)) WHERE BookingID=2;"
+                + "UPDATE Room SET NeedsCleaning=1 WHERE RoomNumber=101");
+        rejected(() -> staffDesk.clean(1, STAFF, key(), 101), "lượt trả phòng mới hơn");
+        expect(value(c, "SELECT CAST(NeedsCleaning AS int) FROM Room WHERE RoomNumber=101") == 1,
+                "Old booking cannot clear a later checkout");
+    }
+
     private static void createSchema(Connection c) throws Exception {
         execute(c, "CREATE TABLE [User](UserID int PRIMARY KEY, Role varchar(20), AccountStatus varchar(20));"
                 + "CREATE TABLE Booking(BookingID int PRIMARY KEY, Status varchar(20), TotalPrice decimal(18,2),"
@@ -192,6 +242,7 @@ public final class LateCheckoutIntegrationCheck {
                 + "StayExtensionExpiresAt datetime2, StayExtensionFrom date, StayExtensionTo date);"
                 + "CREATE TABLE RoomType(RoomTypeID int PRIMARY KEY);"
                 + "CREATE TABLE Room(RoomNumber int PRIMARY KEY, RoomTypeID int, Status varchar(20), NeedsCleaning bit DEFAULT 0);"
+                + "CREATE TABLE RoomServiceEvent(RoomNumber int,ActorUserID int,CreatedAt datetime2 DEFAULT SYSUTCDATETIME());"
                 + "CREATE TABLE BookingDetail(BookingDetailID int PRIMARY KEY, BookingID int, RoomNumber int, RoomTypeID int,"
                 + "CheckInDate date, CheckOutDate date, PricePerNight decimal(18,2), IsProvisionalRoom bit);"
                 + "CREATE TABLE Payment(BookingID int, Amount decimal(18,2), RefundedAmount decimal(18,2), PaymentStatus varchar(20));"

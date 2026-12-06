@@ -1,5 +1,6 @@
 <%@ page pageEncoding="UTF-8" %>
 <div class="booking-counter-workspace mb-4">
+<c:if test="${empty operations.departureSettlement or not empty activeQr}">
 <section id="booking-actions" class="card booking-counter" aria-labelledby="booking-counter-title">
     <div class="card-body">
         <div class="booking-counter-heading">
@@ -84,50 +85,25 @@
                     </details>
                 </c:if>
 
-                <c:if test="${booking.status eq 'confirmed' or booking.status eq 'pending'}">
+                <c:if test="${booking.status eq 'pending' and paid}">
                     <form class="booking-counter-status-actions" method="post" action="<c:url value='/booking-management'/>">
                         <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                         <input type="hidden" name="booking-id" value="${booking.id}">
                         <input type="hidden" name="action" value="update-status">
-                        <c:if test="${booking.status eq 'pending' and paid}">
-                            <button class="btn btn-outline-primary" name="status" value="confirmed">Xác nhận đặt phòng</button>
-                        </c:if>
-                        <button class="btn btn-outline-danger" name="status" value="cancelled"
-                                data-booking-confirm="Bạn có muốn hủy đơn đặt phòng này?">
-                            Hủy / ghi nhận khách không đến
-                        </button>
+                        <button class="btn btn-outline-primary" name="status" value="confirmed">Xác nhận đặt phòng</button>
                     </form>
                 </c:if>
 
             </c:otherwise>
         </c:choose>
 
-        <c:if test="${empty activeQr and (summary.status eq 'checked_out' or summary.status eq 'completed')}">
-            <c:if test="${summary.status eq 'checked_out' and summary.remaining le 0}">
-                <form class="oc-form mb-2" method="post" action="<c:url value='/counter-payment'/>">
-                    <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
-                    <input type="hidden" name="paymentKey" value="${paymentKey}">
-                    <input type="hidden" name="action" value="complete">
-                    <button class="btn btn-primary" type="submit"><span>Hoàn tất hồ sơ</span></button>
-                </form>
-            </c:if>
-            <c:set var="roomNeedsCleaning" value="${false}"/>
-            <c:forEach items="${operations.rooms}" var="assignedRoom">
-                <c:if test="${assignedRoom.NeedsCleaning}"><c:set var="roomNeedsCleaning" value="${true}"/></c:if>
-            </c:forEach>
-            <c:if test="${roomNeedsCleaning}">
-                <form class="oc-form mt-3" method="post" action="<c:url value='/counter-payment'/>">
-                    <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
-                    <input type="hidden" name="paymentKey" value="${paymentKey}">
-                    <input type="hidden" name="action" value="clean">
-                    <button class="btn btn-outline-primary" type="submit"><span>Xác nhận đã dọn và kiểm tra phòng</span></button>
-                </form>
-            </c:if>
-        </c:if>
     </div>
 </section>
+</c:if>
+<c:set var="departureOnBookingDetail" value="${true}"/>
+<%@include file="departure-completion.jspf"%>
 
-<c:if test="${operations.stayChargesAvailable and (summary.status eq 'checked_in' or summary.status eq 'completed' or summary.status eq 'checked_out')}">
+<c:if test="${operations.stayChargesAvailable and summary.status eq 'checked_in'}">
     <c:url var="stayChargeUrl" value="/stay-charges"><c:param name="bookingId" value="${booking.id}"/></c:url>
     <div><a class="btn btn-outline-primary" href="${stayChargeUrl}">Phụ phí lưu trú</a></div>
 </c:if>
