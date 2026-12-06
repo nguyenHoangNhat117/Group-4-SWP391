@@ -44,11 +44,12 @@ public final class LateCheckoutIntegrationCheck {
                 seed(c);
                 scenarios(c, name);
                 followUpScenarios(c, name);
+                availabilityAfterApproval(c, name);
             } finally {
                 server.execute("DROP DATABASE [" + name + "]");
             }
         }
-        System.out.println("PASS: late checkout fee boundaries, scheduling, replay, settlement, and room cleaning");
+        System.out.println("PASS: late checkout fees, both booking orders, replay, settlement, and room cleaning");
     }
 
     private static void scenarios(Connection c, String name) throws Exception {
@@ -144,6 +145,43 @@ public final class LateCheckoutIntegrationCheck {
         rejected(() -> nextDay.checkOut(8, STAFF, key()), "Còn công nợ");
         execute(c, "INSERT Payment VALUES(8,200000,0,'paid')");
         nextDay.checkOut(8, STAFF, key());
+    }
+
+    private static void availabilityAfterApproval(Connection c, String name) throws Exception {
+        execute(c, "INSERT Booking(BookingID,Status,TotalPrice,OnlineDepositPolicy)"
+                + " VALUES(9,'checked_in',400000,1),(10,'checked_in',400000,1);"
+                + "INSERT RoomType VALUES(5),(6);"
+                + "INSERT Room(RoomNumber,RoomTypeID,Status) VALUES(501,5,'available'),(601,6,'available');"
+                + "DECLARE @today date='" + TODAY + "';"
+                + "INSERT BookingDetail VALUES(12,9,501,5,DATEADD(day,-1,@today),@today,400000,0),"
+                + "(13,10,601,6,DATEADD(day,-1,@today),@today,400000,0);");
+        OfflineOperationsDAO noon = desk(name, LocalTime.NOON);
+        LocalDate tomorrow = TODAY.plusDays(1);
+        expect(RoomTypeInventory.load(c, 5, TODAY, null).available(TODAY, tomorrow) == 1,
+                "Scheduled noon departure leaves enough time for a same-day booking");
+        LocalTime late = LocalTime.of(14, 30);
+        Map<String, Object> quote = noon.quoteLateCheckout(9, STAFF, late);
+        noon.approveLateCheckout(9, STAFF, key(), TODAY, late, (BigDecimal) quote.get("fee"));
+        RoomTypeInventory inventory = RoomTypeInventory.load(c, 5, TODAY, null);
+        expect(inventory.available(TODAY, tomorrow) == 0, "Search excludes a room that will be ready after check-in");
+        expect(inventory.reserve(TODAY, tomorrow, 1).isEmpty(), "Booking cannot reserve the last blocked room");
+        expect(RoomTypeInventory.load(c, 5, tomorrow, null).reserve(tomorrow, tomorrow.plusDays(1), 1).contains(501),
+                "Same-day cleaning buffer does not block the next day's arrivals");
+
+        LocalTime exact = LocalTime.of(14, 15);
+        quote = noon.quoteLateCheckout(10, STAFF, exact);
+        noon.approveLateCheckout(10, STAFF, key(), TODAY, exact, (BigDecimal) quote.get("fee"));
+        expect(RoomTypeInventory.load(c, 6, TODAY, null).reserve(TODAY, tomorrow, 1).contains(601),
+                "A room ready exactly at check-in remains bookable");
+
+        execute(c, "INSERT Room(RoomNumber,RoomTypeID,Status) VALUES(502,5,'available')");
+        expect(RoomTypeInventory.load(c, 5, TODAY, null).reserve(TODAY, tomorrow, 1).equals(java.util.List.of(502)),
+                "The same room type can be booked when an alternate room is available");
+        execute(c, "INSERT Booking(BookingID,Status,TotalPrice,OnlineDepositPolicy) VALUES(11,'confirmed',400000,1);"
+                + "DECLARE @today date='" + TODAY + "';"
+                + "INSERT BookingDetail VALUES(14,11,501,5,@today,DATEADD(day,1,@today),400000,1)");
+        expect(RoomTypeInventory.load(c, 5, TODAY, null).reserve(TODAY, tomorrow, 1).isEmpty(),
+                "A provisional arrival on a blocked room uses the one remaining alternate, so it cannot be sold twice");
     }
 
     private static void createSchema(Connection c) throws Exception {
