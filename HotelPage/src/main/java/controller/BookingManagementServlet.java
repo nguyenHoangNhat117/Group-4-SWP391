@@ -18,9 +18,14 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Map;
 
 import model.Booking;
+import model.BookingHistoryDetails;
+import model.Payment;
 import model.User;
+import util.OnlineStayPolicy;
+import util.ReportPeriod;
 
 @WebServlet(
         name = "BookingManagementServlet",
@@ -369,6 +374,20 @@ public class BookingManagementServlet
             nextStatuses = new String[0];
         } else if (booking.isOnlineDepositPolicy()) {
             nextStatuses = new String[0];
+            LocalDate arrival = booking.getDetails().stream().map(model.BookingDetail::getCheckInDate)
+                    .min(LocalDate::compareTo).orElse(null);
+            LocalDate today = ReportPeriod.today();
+            if (arrival != null && !today.isAfter(arrival)
+                    && ("pending".equals(booking.getStatus()) || "confirmed".equals(booking.getStatus()))) {
+                BigDecimal collected = payments.stream().filter(p -> "paid".equals(p.getPaymentStatus()))
+                        .map(Payment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+                BigDecimal refund = OnlineStayPolicy.refund(booking.getTotalPrice(), collected, arrival, today);
+                request.setAttribute("cancellationQuote", Map.of(
+                        "paid", collected, "retained", collected.subtract(refund), "refund", refund));
+            }
+            if ("cancelled".equals(booking.getStatus())) {
+                request.setAttribute("cancellationResult", new BookingHistoryDetails(booking, payments));
+            }
             if (java.util.Arrays.asList("confirmed", "checked_in", "checked_out", "completed")
                     .contains(booking.getStatus())) {
                 try {
@@ -396,6 +415,27 @@ public class BookingManagementServlet
      * Update Booking Status.
      * =========================================================
      */
+    private void cancelOnline(HttpServletRequest request, HttpServletResponse response, User user) throws IOException {
+        if (OfflineBookingServlet.staff(request, response) == null) return;
+        Integer id = parseId(request.getParameter("booking-id"));
+        if (id == null) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            return;
+        }
+        String reason = request.getParameter("reason");
+        BigDecimal paid = cancellationAmount(request.getParameter("quotedPaid"));
+        BigDecimal refund = cancellationAmount(request.getParameter("quotedRefund"));
+        boolean cancelled = new BookingDAO().cancelOnlineBookingAsStaff(
+                id, user.getId(), reason == null ? null : reason.strip(), paid, refund);
+        response.sendRedirect(request.getContextPath() + "/booking-management?view=detail&id=" + id
+                + "&message=" + (cancelled ? "online-cancelled" : "cancellation-review"));
+    }
+
+    private static BigDecimal cancellationAmount(String amount) {
+        return amount != null && amount.matches("[0-9]{1,16}(\\.[0-9]{1,2})?")
+                ? new BigDecimal(amount) : null;
+    }
+
     @Override
     protected void doPost(
             HttpServletRequest request,
@@ -427,6 +467,11 @@ public class BookingManagementServlet
 
         if (action != null && action.startsWith("stay-extension-")) {
             handleStayExtension(request, response, user.getId(), action);
+            return;
+        }
+
+        if ("cancel-online".equals(action)) {
+            cancelOnline(request, response, user);
             return;
         }
 
@@ -481,6 +526,12 @@ public class BookingManagementServlet
                     + "/booking-management"
                     + "?message=booking-not-found"
             );
+            return;
+        }
+
+        if (booking.isOnlineDepositPolicy() && "cancelled".equals(newStatus)) {
+            response.sendRedirect(request.getContextPath() + "/booking-management?view=detail&id=" + bookingId
+                    + "&message=cancellation-review");
             return;
         }
 

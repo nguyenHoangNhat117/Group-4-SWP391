@@ -35,6 +35,7 @@ public final class WalletBookingPaymentIntegrationCheck {
                 exec(voucherMigration);
                 exec(voucherMigration);
                 scenarios();
+                cancellationScenarios();
                 System.out.println("PASS: " + checks + " wallet booking integration assertions");
             } finally {
                 if (previous == null) System.clearProperty("DB_URL"); else System.setProperty("DB_URL", previous);
@@ -249,6 +250,65 @@ public final class WalletBookingPaymentIntegrationCheck {
     }
 
     private interface Work { void run() throws Exception; }
+
+    private static void cancellationScenarios() throws Exception {
+        exec("ALTER TABLE Booking ADD CancellationDate DATETIME2, CancellationReason NVARCHAR(255);"
+                + "IF COL_LENGTH('Payment','RefundedAmount') IS NULL "
+                + "ALTER TABLE Payment ADD RefundedAmount DECIMAL(18,2) NOT NULL DEFAULT 0;"
+                + "CREATE TABLE BookingDetail(BookingID INT, CheckInDate DATE);"
+                + "CREATE TABLE CounterQrCheckout(BookingID INT, Active BIT, State VARCHAR(20));"
+                + "CREATE TABLE OfflineBookingEvent(BookingID INT, ActorUserID INT, RequestKey UNIQUEIDENTIFIER,"
+                + " Action NVARCHAR(30), Note NVARCHAR(500), Amount DECIMAL(18,2));");
+        BookingDAO bookings = new BookingDAO();
+        seedCancellation(20, 7, 1000000);
+        check(!bookings.cancelOnlineBookingAsStaff(20, 4, "Invalid old quote", money(1000000), money(500000)),
+                "Staff cannot apply a stale refund quote");
+        exec("INSERT CounterQrCheckout VALUES(20,1,'open')");
+        check(!bookings.cancelOnlineBookingAsStaff(20, 4, "Guest request", money(1000000), money(1000000)),
+                "Staff waits for counter QR reconciliation");
+        exec("UPDATE CounterQrCheckout SET Active=0,State='closed' WHERE BookingID=20");
+        check(bookings.cancelOnlineBookingAsStaff(20, 4, "Guest request", money(1000000), money(1000000)),
+                "Seven-day cutoff refunds in full");
+        check(!bookings.cancelOnlineBookingAsStaff(20, 4, "Guest request", money(1000000), money(1000000))
+                && balance(20) == 1000000
+                && scalar("SELECT COUNT(*) FROM OfflineBookingEvent WHERE BookingID=20 AND ActorUserID=4") == 1,
+                "Repeated staff cancellation credits and logs only once");
+        check(scalar("SELECT COUNT(*) FROM Booking b WHERE BookingID=20 AND " + util.RoomOccupancySql.active("b")) == 0,
+                "Cancelled booking leaves shared inventory rule");
+
+        seedCancellation(21, 0, 700000);
+        check(bookings.cancelOnlineBookingAsStaff(21, 4, "Same-day cancellation", money(700000), money(200000))
+                && balance(21) == 200000
+                && scalar("SELECT SUM(RefundedAmount) FROM Payment WHERE BookingID=21") == 200000,
+                "Late cancellation keeps half of the order total");
+
+        seedCancellation(22, -1, 1000000);
+        seedCancellation(23, -1, 500000);
+        check(!bookings.cancelOnlineBookingAsStaff(22, 4, "Past arrival", money(1000000), money(500000)),
+                "Past-arrival booking is handled by no-show instead of manual cancellation");
+        bookings.expireOnlineNoShows();
+        bookings.expireOnlineNoShows();
+        check(scalar("SELECT COUNT(*) FROM Booking WHERE BookingID IN(22,23) AND Status='cancelled'"
+                + " AND CancellationReason='" + model.Booking.NO_SHOW_REASON + "'") == 2
+                && balance(22) == 500000 && balance(23) == 0,
+                "No-show retains deposit and refunds excess only once");
+
+        exec("UPDATE Booking SET CancellationDate=DATEADD(SECOND,-10,SYSDATETIME()) WHERE BookingID=20;"
+                + "INSERT Payment(BookingID,Amount,PaymentStatus,PaymentMethod,PaymentDate,RefundedAmount)"
+                + " VALUES(20,200000,'paid','bank_transfer',SYSDATETIME(),0)");
+        bookings.refundLateOnlinePayments();
+        bookings.refundLateOnlinePayments();
+        check(balance(20) == 1200000, "Late bank transfer after cancellation is refunded only once");
+    }
+
+    private static void seedCancellation(int booking, int daysUntilArrival, int paid) throws Exception {
+        seed(booking, 1000000, 0);
+        String arrival = util.ReportPeriod.today().plusDays(daysUntilArrival).toString();
+        exec("UPDATE Booking SET Status='confirmed' WHERE BookingID=" + booking
+                + "; INSERT BookingDetail VALUES(" + booking + ",'" + arrival + "');"
+                + "INSERT Payment(BookingID,Amount,PaymentStatus,PaymentMethod,PaymentDate,RefundedAmount) VALUES("
+                + booking + "," + paid + ",'paid','e_wallet',SYSDATETIME(),0)");
+    }
     private static void race(Work first, Work second) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(2);
         CountDownLatch go = new CountDownLatch(1);

@@ -1,0 +1,4 @@
+<%@ page pageEncoding="UTF-8" %>
+<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+<input type="hidden" name="bookingId" value="${bookingId}">
+<input type="hidden" name="requestKey" value="${requestKey}">

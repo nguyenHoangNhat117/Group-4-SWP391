@@ -3,6 +3,7 @@ package controller;
 import dao.BookingDAO;
 import dao.PaymentDAO;
 import dao.ReviewDAO;
+import dao.StayChargeDAO;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -255,7 +256,9 @@ public class HistoryServlet extends HttpServlet {
 
         Map<Integer, Boolean> cancellableMap = new HashMap<>();
         Map<Integer, BookingHistoryDetails> bookingDetailsMap = new HashMap<>();
+        Map<Integer, Map<String, Object>> stayStatements = new HashMap<>();
         boolean ownHistory = Boolean.TRUE.equals(request.getAttribute("ownHistory"));
+        StayChargeDAO stayChargeDAO = new StayChargeDAO();
 
         for (Booking booking : bookings) {
             boolean refunded = bookingDAO.hasRefundedPayment(booking.getId(), customerId);
@@ -269,6 +272,14 @@ public class HistoryServlet extends HttpServlet {
                 bookingDetailsMap.put(booking.getId(), details);
                 paidAmountMap.put(booking.getId(), details.getNetPaid());
                 remainingAmountMap.put(booking.getId(), details.getRemaining());
+                if ("checked_in".equals(booking.getStatus()) || "checked_out".equals(booking.getStatus())
+                        || "completed".equals(booking.getStatus())) {
+                    try {
+                        stayStatements.put(booking.getId(), stayChargeDAO.customerStatement(booking.getId(), customerId));
+                    } catch (SQLException ex) {
+                        LOGGER.log(Level.WARNING, "Could not load stay charges for booking " + booking.getId(), ex);
+                    }
+                }
             } else {
                 BigDecimal paidAmount = paymentDAO.getTotalPaidAmount(booking.getId());
                 paidAmountMap.put(booking.getId(), paidAmount);
@@ -295,6 +306,7 @@ public class HistoryServlet extends HttpServlet {
 
         request.setAttribute("paidAmountMap", paidAmountMap);
         request.setAttribute("bookingDetailsMap", bookingDetailsMap);
+        request.setAttribute("stayStatements", stayStatements);
         request.setAttribute("historyDayFormat", DateTimeFormatter.ofPattern("dd/MM/yyyy"));
         request.setAttribute("refundedMap", refundedMap);
         request.setAttribute("lateRefundPendingMap", lateRefundPendingMap);

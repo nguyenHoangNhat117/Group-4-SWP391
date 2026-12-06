@@ -1,0 +1,138 @@
+.departure-workspace {
+    display: grid;
+    gap: 1rem;
+    margin: 1rem 0;
+    color: #242721;
+}
+
+.departure-card {
+    min-width: 0;
+    padding: clamp(1rem, 2vw, 1.55rem);
+    border: 1px solid #e0d8cb;
+    border-radius: 1rem;
+    background: #fffdf9;
+}
+
+.departure-heading,
+.departure-actions,
+.departure-room-actions,
+.departure-rooms li {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .65rem 1rem;
+}
+
+.departure-heading,
+.departure-rooms li {
+    justify-content: space-between;
+}
+
+.departure-heading h2 {
+    margin: 0;
+    font-size: clamp(1.15rem, 2vw, 1.4rem);
+    font-weight: 750;
+}
+
+.departure-amounts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: .65rem;
+    margin: 1rem 0 0;
+}
+
+.departure-amounts > div {
+    min-width: 0;
+    padding: .75rem .9rem;
+    border-radius: .75rem;
+    background: #f4eee5;
+}
+
+.departure-amounts dt {
+    font-size: .95rem;
+}
+
+.departure-amounts dd {
+    margin: .18rem 0 0;
+    font-size: clamp(1.15rem, 2vw, 1.4rem);
+    font-weight: 740;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.departure-tag {
+    padding: .32rem .7rem;
+    border-radius: 1.25rem;
+    color: #49463e;
+    background: #f0ece5;
+    font-size: .88rem;
+    font-weight: 650;
+}
+
+.departure-tag--waiting,
+.departure-amounts .departure-balance--due {
+    color: #724912;
+    background: #f8ebd3;
+}
+
+.departure-tag--ready,
+.departure-amounts .departure-balance--settled {
+    color: #205344;
+    background: #e4efe7;
+}
+
+.departure-alerts {
+    margin: .85rem 0 0;
+    padding-inline-start: 1.25rem;
+    color: #724912;
+}
+
+.departure-actions {
+    justify-content: flex-end;
+    margin-top: 1rem;
+}
+
+.departure-actions .departure-meta {
+    margin-inline-end: auto;
+}
+
+.departure-meta {
+    color: #5d5c51;
+    font-size: .9rem;
+}
+
+.departure-room-label strong {
+    font-size: 1.05rem;
+}
+
+.departure-room-label .departure-meta {
+    display: block;
+    margin-top: .16rem;
+}
+
+.departure-rooms {
+    list-style: none;
+    padding: 0;
+    margin: .7rem 0 0;
+}
+
+.departure-rooms li {
+    padding: .8rem 0;
+    border-top: 1px solid #e8e0d4;
+}
+
+.departure-rooms li:last-child {
+    padding-bottom: 0;
+}
+
+.departure-workspace .departure-primary {
+    color: #fff;
+    background: #245b49;
+    border-color: #245b49;
+}
+
+.departure-workspace .departure-primary:hover:not(:disabled) {
+    color: #fff;
+    background: #184334;
+    border-color: #184334;
+}

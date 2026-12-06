@@ -2,7 +2,7 @@
 <c:choose>
     <c:when test="${booking.status == 'pending'}"><span class="badge bg-warning text-dark"><span>Chờ xử lý</span></span></c:when>
     <c:when test="${booking.status == 'confirmed'}"><span class="badge bg-primary"><span>Đã xác nhận</span></span></c:when>
-    <c:when test="${booking.status == 'cancelled'}"><span class="badge bg-danger"><span>Đã hủy</span></span></c:when>
+    <c:when test="${booking.status == 'cancelled'}"><span class="badge bg-danger"><span>${booking.noShow ? 'Khách không đến' : 'Đã hủy'}</span></span></c:when>
     <c:when test="${booking.status == 'checked_in'}"><span class="badge bg-info text-dark"><span>Đã nhận phòng</span></span></c:when>
     <c:when test="${booking.status == 'checked_out'}"><span class="badge bg-secondary"><span>Đã trả phòng</span></span></c:when>
     <c:when test="${booking.status == 'completed'}"><span class="badge bg-success"><span>Hoàn tất</span></span></c:when>

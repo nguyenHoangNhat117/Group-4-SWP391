@@ -8,6 +8,7 @@
 <%@taglib prefix="c" uri="jakarta.tags.core"%>
 <%@taglib prefix="fmt" uri="jakarta.tags.fmt"%>
 <%@taglib prefix="fn" uri="jakarta.tags.functions"%>
+<%@taglib prefix="ui" tagdir="/WEB-INF/tags"%>
 <!DOCTYPE html>
 <html lang="vi" class="uc09-page"><head>
         <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -43,6 +44,7 @@
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/offline-counter.css?v=check-in-5">
         <link rel="stylesheet" href="<c:url value='/assets/css/online-arrivals.css?v=1'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/late-checkout.css?v=1'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/departure-completion.css?v=1'/>">
     </head><body class="offline-booking-page management-page counter-payment-page"><div class="body-wrapper">
             <%@include file="/WEB-INF/include/header.jsp"%>
             <main class="ob-page">
@@ -383,12 +385,26 @@
                                 </c:choose>
                             </section>
                         </c:if>
-                        <c:if test="${summary.offline and summary.status eq 'checked_in'}"><section class="ob-panel"><h2><span>Thêm khoản phát sinh</span></h2><form method="post" action="${pageContext.request.contextPath}/counter-payment" class="oc-form">
+                        <c:if test="${operations.stayChargesAvailable and not summary.legacyOnline and summary.status eq 'checked_in'}">
+                            <c:url var="stayChargeUrl" value="/stay-charges"><c:param name="bookingId" value="${summary.bookingId}"/></c:url>
+                            <section class="ob-panel">
+                                <h2>Phụ phí lưu trú</h2>
+                                <a class="ob-button ob-secondary" href="${stayChargeUrl}">Mở bảng kê phụ phí</a>
+                            </section>
+                        </c:if>
+                        <c:if test="${not operations.stayChargesAvailable and summary.offline and summary.status eq 'checked_in'}">
+                            <section class="ob-panel">
+                                <h2>Thêm khoản phát sinh</h2>
+                                <form method="post" action="${pageContext.request.contextPath}/counter-payment" class="oc-form">
                                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                                     <input type="hidden" name="paymentKey" value="${paymentKey}">
                                     <input type="hidden" name="action" value="charge">
                                     <label><span>Nội dung</span><input class="ob-input" name="description" maxlength="500" required></label>
-                                    <label><span>Số tiền (VND)</span><input class="ob-input" name="amount" type="number" min="1" max="1000000000" step="1" required></label><button type="submit" class="ob-button ob-primary"><span>Thêm khoản phát sinh</span></button></form></section></c:if>
+                                    <label><span>Số tiền (VND)</span><input class="ob-input" name="amount" type="number" min="1" max="1000000000" step="1" required></label>
+                                    <button type="submit" class="ob-button ob-primary">Thêm khoản phát sinh</button>
+                                </form>
+                            </section>
+                        </c:if>
                         <c:if test="${summary.offline and (summary.status eq 'pending' or summary.status eq 'confirmed')}"><section class="ob-panel"><h2><span>Hủy / ghi nhận khách không đến</span></h2><p class="ob-note"><span>Trước ngày nhận: hoàn toàn bộ. Từ ngày nhận: giữ lại tối đa tỷ lệ cọc</span> ${summary.depositPercent}%.</p><form method="post" action="${pageContext.request.contextPath}/counter-payment" class="oc-form">
                                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                                     <input type="hidden" name="paymentKey" value="${paymentKey}">
@@ -422,21 +438,8 @@
                                         </c:when>
                                         <c:otherwise><button type="submit" class="ob-button ob-primary">Trả phòng</button></c:otherwise>
                                     </c:choose></form></section></c:if>
-                        <c:if test="${not summary.legacyOnline and summary.status eq 'checked_out'}"><section class="ob-panel"><h2><span>Hoàn tất và bàn giao phòng</span></h2><form method="post" action="${pageContext.request.contextPath}/counter-payment" class="oc-form">
-                                    <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
-                                    <input type="hidden" name="paymentKey" value="${paymentKey}">
-                                    <input type="hidden" name="action" value="complete">
-                                    <button type="submit" class="ob-button ob-primary"><span>Hoàn tất hồ sơ</span></button></form><form method="post" action="${pageContext.request.contextPath}/counter-payment" class="oc-form">
-                                    <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
-                                    <input type="hidden" name="paymentKey" value="${paymentKey}">
-                                    <input type="hidden" name="action" value="clean">
-                                    <button type="submit" class="ob-button ob-secondary"><span>Xác nhận đã dọn và kiểm tra phòng</span></button></form></section></c:if>
-                        <c:if test="${not summary.legacyOnline and summary.status eq 'completed'}"><section class="ob-panel"><h2><span>Xác nhận đã dọn và kiểm tra phòng</span></h2><form method="post" action="${pageContext.request.contextPath}/counter-payment" class="oc-form">
-                                    <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
-                                    <input type="hidden" name="paymentKey" value="${paymentKey}">
-                                    <input type="hidden" name="action" value="clean">
-                                    <button type="submit" class="ob-button ob-primary"><span>Xác nhận đã dọn và kiểm tra phòng</span></button></form></section></c:if>
                     </div></c:if>
+                <%@include file="departure-completion.jspf"%>
                 <details class="ob-panel oc-history"><summary><span>Lịch sử thao tác</span></summary>
                     <div class="oc-table"><table><thead><tr><th><span>Thao tác</span></th><th><span>Nội dung</span></th><th><span>Số tiền (VND)</span></th><th><span>Nhân viên</span></th><th>Giờ Việt Nam (UTC+7)</th></tr></thead><tbody>
                                 <c:forEach items="${operations.events}" var="event"><tr><td><c:choose>

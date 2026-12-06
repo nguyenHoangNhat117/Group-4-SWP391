@@ -139,6 +139,12 @@ public class Booking {
         return cancellationReason;
     }
 
+    public static final String NO_SHOW_REASON = "No-show after check-in day";
+
+    public boolean isNoShow() {
+        return onlineDepositPolicy && "cancelled".equals(status) && NO_SHOW_REASON.equals(cancellationReason);
+    }
+
     public void setCancellationReason(String cancellationReason) {
         this.cancellationReason = cancellationReason;
     }

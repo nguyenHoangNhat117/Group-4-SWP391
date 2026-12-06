@@ -1001,18 +1001,21 @@ public class BookingDAO extends DBContext {
     }
 
     private boolean cancelBookingInternal(int bookingId, Integer customerId, String reason, boolean noShow) {
-        try (Connection c = getConnection(); PreparedStatement ps = c.prepareStatement("SELECT CreatedByUserID FROM Booking WHERE BookingID=?")) {
-            ps.setInt(1, bookingId);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next() && rs.getObject(1) != null) {
-                    return false;
-                }
-            }
-        } catch (SQLException ex) {
-            return false;
-        }
+        return cancelBookingInternal(bookingId, customerId, reason, noShow, null, null, null);
+    }
+
+    public boolean cancelOnlineBookingAsStaff(int bookingId, int staffId, String reason,
+            BigDecimal expectedPaid, BigDecimal expectedRefund) {
+        if (reason == null || reason.isBlank() || reason.length() > 255
+                || expectedPaid == null || expectedRefund == null) return false;
+        return cancelBookingInternal(bookingId, null, reason, false, staffId, expectedPaid, expectedRefund);
+    }
+
+    private boolean cancelBookingInternal(int bookingId, Integer customerId, String reason, boolean noShow,
+            Integer staffId, BigDecimal expectedPaid, BigDecimal expectedRefund) {
+        if (!noShow && Booking.NO_SHOW_REASON.equals(reason)) return false;
         String lockSql = "SELECT Status, OnlineDepositPolicy, TotalPrice, CustomerID FROM Booking WITH (UPDLOCK, HOLDLOCK) "
-                + "WHERE BookingID = ?" + (customerId == null ? "" : " AND CustomerID = ?");
+                + "WHERE BookingID = ? AND CreatedByUserID IS NULL" + (customerId == null ? "" : " AND CustomerID = ?");
         String checkSql = "SELECT MIN(CheckInDate) AS FirstCheckIn FROM BookingDetail WHERE BookingID = ?";
         String updateSql = "UPDATE Booking SET Status = 'cancelled', "
                 + "CancellationDate = SYSDATETIME(), CancellationReason = ? "
@@ -1063,6 +1066,19 @@ public class BookingDAO extends DBContext {
                 conn.rollback();
                 return false;
             }
+            BigDecimal paid = paidForCancellation(conn, bookingId);
+            BigDecimal refund = onlinePolicy ? util.OnlineStayPolicy.refund(total, paid, checkIn, today) : paid;
+            if (staffId != null) {
+                boolean activeCounterQr = OfflineOperationsDAO.money(conn, "SELECT COUNT_BIG(*) FROM CounterQrCheckout"
+                        + " WITH (UPDLOCK,HOLDLOCK) WHERE BookingID=? AND (Active=1 OR State='review')", bookingId).signum() > 0;
+                if (!onlinePolicy || activeCounterQr || paid.compareTo(expectedPaid) != 0
+                        || refund.compareTo(expectedRefund) != 0) {
+                    conn.rollback();
+                    return false;
+                }
+                OfflineOperationsDAO.event(conn, bookingId, staffId, java.util.UUID.randomUUID().toString(),
+                        "online_cancel", reason + " | Giữ lại " + paid.subtract(refund).toPlainString(), refund);
+            }
             try (PreparedStatement ps = conn.prepareStatement(updateSql)) {
                 ps.setString(1, reason);
                 ps.setInt(2, bookingId);
@@ -1071,8 +1087,6 @@ public class BookingDAO extends DBContext {
                     return false;
                 }
             }
-            BigDecimal paid = paidForCancellation(conn, bookingId);
-            BigDecimal refund = onlinePolicy ? util.OnlineStayPolicy.refund(total, paid, checkIn, today) : paid;
             if (refund.signum() > 0) {
                 creditRefund(conn, bookingId, ownerId, refund);
                 if (refund.compareTo(paid) == 0) {
@@ -1130,6 +1144,39 @@ public class BookingDAO extends DBContext {
     }
 
     static void creditRefund(Connection conn, int bookingId, int customerId, BigDecimal amount) throws SQLException {
+        int walletId = refundWalletId(conn, customerId);
+        try (PreparedStatement ps = conn.prepareStatement(
+                "UPDATE WalletTransaction SET Amount=Amount+? "
+                + "WHERE WalletID=? AND BookingID=? AND TransactionType='refund' "
+                + "AND (Description IS NULL OR Description<>N'Hoàn phụ phí lưu trú'); "
+                + "IF @@ROWCOUNT=0 INSERT INTO WalletTransaction(WalletID,BookingID,Amount,TransactionType,Description) "
+                + "VALUES (?,?,?,'refund',N'Booking cancellation refund')")) {
+            ps.setBigDecimal(1, amount);
+            ps.setInt(2, walletId);
+            ps.setInt(3, bookingId);
+            ps.setInt(4, walletId);
+            ps.setInt(5, bookingId);
+            ps.setBigDecimal(6, amount);
+            ps.executeUpdate();
+        }
+        increaseRefundWallet(conn, walletId, amount);
+    }
+
+    static void creditStayChargeRefund(Connection conn, int bookingId, int customerId, BigDecimal amount)
+            throws SQLException {
+        int walletId = refundWalletId(conn, customerId);
+        try (PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO WalletTransaction(WalletID,BookingID,Amount,TransactionType,Description) "
+                + "VALUES (?,?,?,'refund',N'Hoàn phụ phí lưu trú')")) {
+            ps.setInt(1, walletId);
+            ps.setInt(2, bookingId);
+            ps.setBigDecimal(3, amount);
+            ps.executeUpdate();
+        }
+        increaseRefundWallet(conn, walletId, amount);
+    }
+
+    private static int refundWalletId(Connection conn, int customerId) throws SQLException {
         // Legacy installations still require Wallet.UserID (NOT NULL).
         // CustomerID and UserID are different keys: resolve UserID from Customer.
         boolean legacyUserIdColumn;
@@ -1158,7 +1205,6 @@ public class BookingDAO extends DBContext {
                 ps.executeUpdate();
             }
         }
-        int walletId;
         try (PreparedStatement ps = conn.prepareStatement(
                 "SELECT WalletID FROM Wallet WITH (UPDLOCK, HOLDLOCK) WHERE CustomerID = ?")) {
             ps.setInt(1, customerId);
@@ -1166,22 +1212,12 @@ public class BookingDAO extends DBContext {
                 if (!rs.next()) {
                     throw new SQLException("Refund wallet not found");
                 }
-                walletId = rs.getInt(1);
+                return rs.getInt(1);
             }
         }
-        try (PreparedStatement ps = conn.prepareStatement(
-                "UPDATE WalletTransaction SET Amount=Amount+? "
-                + "WHERE WalletID=? AND BookingID=? AND TransactionType='refund'; "
-                + "IF @@ROWCOUNT=0 INSERT INTO WalletTransaction(WalletID,BookingID,Amount,TransactionType,Description) "
-                + "VALUES (?,?,?,'refund',N'Booking cancellation refund')")) {
-            ps.setBigDecimal(1, amount);
-            ps.setInt(2, walletId);
-            ps.setInt(3, bookingId);
-            ps.setInt(4, walletId);
-            ps.setInt(5, bookingId);
-            ps.setBigDecimal(6, amount);
-            ps.executeUpdate();
-        }
+    }
+
+    private static void increaseRefundWallet(Connection conn, int walletId, BigDecimal amount) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(
                 "UPDATE Wallet SET Balance = Balance + ? WHERE WalletID = ?")) {
             ps.setBigDecimal(1, amount);
@@ -1203,7 +1239,7 @@ public class BookingDAO extends DBContext {
             }
         }
         for (int id : ids) {
-            cancelBookingInternal(id, null, "No-show after check-in day", true);
+            cancelBookingInternal(id, null, Booking.NO_SHOW_REASON, true);
         }
     }
 

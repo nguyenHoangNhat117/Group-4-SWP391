@@ -1,0 +1,9 @@
+<%@ page pageEncoding="UTF-8" %>
+<label class="sc-field">Phòng
+    <select class="form-select" name="room" ${roomRequired ? 'required' : ''}>
+        <option value="">${roomRequired ? 'Chọn phòng' : 'Toàn đơn'}</option>
+        <c:forEach var="room" items="${stay.rooms}">
+            <option value="${room.BookingDetailID}" data-checkout="${room.CheckOutDate}">#${room.RoomNumber}</option>
+        </c:forEach>
+    </select>
+</label>
