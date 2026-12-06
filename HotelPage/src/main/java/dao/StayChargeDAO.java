@@ -1,0 +1,368 @@
+package dao;
+
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import model.Equipment;
+import model.EquipmentRental;
+import util.ReportPeriod;
+
+/** Charges added by reception during a stay and the associated accounting. */
+public class StayChargeDAO extends OfflineOperationsDAO {
+    private static final BigDecimal ZERO = BigDecimal.ZERO;
+    private static final BigDecimal MAX = new BigDecimal("1000000000");
+    private static final String IN_HOUSE = "checked_in";
+    private static final String HOTEL_TIME = "CONVERT(varchar(10),DATEADD(MINUTE,420,%s),103)"
+            + "+' '+CONVERT(varchar(5),DATEADD(MINUTE,420,%s),108)";
+
+    static boolean installed(Connection c) throws SQLException {
+        return money(c, "SELECT CASE WHEN OBJECT_ID(N'dbo.StayCharge',N'U') IS NULL THEN 0 ELSE 1 END").signum() == 1;
+    }
+
+    public Map<String, Object> view(int id) throws SQLException {
+        try (Connection c = getConnection()) {
+            if (!installed(c)) return Map.of("unavailable", true);
+            List<Map<String, Object>> bookings = rows(c, "SELECT Status,TotalPrice,CreatedByUserID AS Offline,"
+                    + "COALESCE((SELECT SUM(p.Amount-p.RefundedAmount) FROM Payment p "
+                    + "WHERE p.BookingID=b.BookingID AND p.PaymentStatus='paid'),0) AS Paid "
+                    + "FROM Booking b WHERE BookingID=? AND (OnlineDepositPolicy=1 OR CreatedByUserID IS NOT NULL)", id);
+            require(!bookings.isEmpty(), "Không tìm thấy hồ sơ lưu trú.");
+            Map<String, Object> view = bookings.get(0);
+            BigDecimal total = (BigDecimal) view.get("TotalPrice");
+            BigDecimal received = (BigDecimal) view.get("Paid");
+            view.put("inHouse", IN_HOUSE.equals(view.get("Status")));
+            view.put("remaining", total.subtract(received).max(ZERO));
+            view.put("refund", refundable(c, id, received, total));
+            view.put("canRefundToWallet", walletCustomer(c, id) != null);
+            view.put("canCollectAfterDeparture", departed((String) view.get("Status"))
+                    && total.compareTo(received) > 0 && postStayCharges(c, id).compareTo(total.subtract(received)) >= 0);
+            view.put("rooms", rows(c, "SELECT BookingDetailID,RoomNumber,CheckOutDate FROM BookingDetail"
+                    + " WHERE BookingID=? AND RoomNumber IS NOT NULL AND IsProvisionalRoom=0 ORDER BY RoomNumber", id));
+            view.put("items", rows(c, "SELECT s.ChargeID,s.Title,s.Kind,s.Status,s.Note,s.ReviewNote,s.Quantity,s.UnitPrice,"
+                    + "s.Amount,s.StockReleased,s.OriginalChargeID,d.RoomNumber,u.DisplayName AS RecordedBy,"
+                    + "reviewer.DisplayName AS ReviewedBy," + localTime("s.ReviewedAt") + " AS ReviewedAt,"
+                    + localTime("s.CreatedAt") + " AS RecordedAt,"
+                    + "s.Amount+COALESCE((SELECT SUM(a.Amount) FROM StayCharge a WHERE a.OriginalChargeID=s.ChargeID),0) AS Balance,"
+                    + "CONVERT(varchar(10),s.RentalStart,103) AS RentalFrom,CONVERT(varchar(10),s.RentalEnd,103) AS RentalTo "
+                    + "FROM StayCharge s LEFT JOIN BookingDetail d ON d.BookingDetailID=s.BookingDetailID"
+                    + " JOIN [User] u ON u.UserID=s.CreatedBy LEFT JOIN [User] reviewer ON reviewer.UserID=s.ReviewedBy"
+                    + " WHERE s.BookingID=? ORDER BY s.ChargeID DESC", id));
+            view.put("refunds", rows(c, "SELECT Amount,Method,Reference," + localTime("CreatedAt")
+                    + " AS RecordedAt FROM StayChargeRefund WHERE BookingID=? ORDER BY RefundID DESC", id));
+            view.put("rentals", rows(c, "SELECT e.EquipmentID,e.BookingDetailID,d.RoomNumber,e.EquipmentName AS Title,"
+                    + "e.Quantity,e.DailyRentalPrice*e.Quantity*DATEDIFF(DAY,e.RentalStartDate,e.RentalEndDate) AS Amount,1 AS Prebooked "
+                    + "FROM BookingEquipment e JOIN BookingDetail d ON d.BookingDetailID=e.BookingDetailID WHERE d.BookingID=?"
+                    + " UNION ALL SELECT EquipmentID,s.BookingDetailID,d.RoomNumber,s.Title,s.Quantity,s.Amount,0"
+                    + " FROM StayCharge s JOIN BookingDetail d ON d.BookingDetailID=s.BookingDetailID"
+                    + " WHERE s.BookingID=? AND s.Kind='rental' AND s.StockReleased=0", id, id));
+            view.put("otherCharges", rows(c, "SELECT c.Description AS Title,c.Amount FROM OfflineCharge c WHERE c.BookingID=?"
+                    + " AND NOT EXISTS (SELECT 1 FROM StayCharge s WHERE s.RequestKey=c.RequestKey)"
+                    + " UNION ALL SELECT Note,Amount FROM OfflineBookingEvent WHERE BookingID=? AND Action='stay_extension'", id, id));
+            return view;
+        }
+    }
+
+    public Map<String, Object> reviewQueue() throws SQLException {
+        try (Connection c = getConnection()) {
+            if (!installed(c)) return Map.of("unavailable", true);
+            return Map.of("cases", rows(c, "SELECT DISTINCT s.BookingID,b.Status FROM StayCharge s"
+                    + " JOIN Booking b ON b.BookingID=s.BookingID WHERE s.Kind='damage' AND s.Status='pending'"
+                    + " ORDER BY s.BookingID DESC"));
+        }
+    }
+
+    public void service(int id, int staff, String key, Integer detailId, String title, int quantity, BigDecimal price)
+            throws SQLException {
+        String label = title(title);
+        BigDecimal amount = amount(quantity, price);
+        write(id, staff, key, "stay_service", "staff", null, (c, b, token) -> {
+            requireInHouse(b);
+            if (detailId != null) room(c, id, detailId);
+            post(c, id, b, amount, () -> add(c, id, detailId, null, null, "service", "posted",
+                    label, null, quantity, price, amount, null, null, staff, token, ZERO, offset(c, id, b, amount)));
+            return new Entry(label, amount);
+        });
+    }
+
+    public void rent(int id, int staff, String key, int detailId, int equipmentId, int quantity,
+            LocalDate start, LocalDate end, BigDecimal quotedPrice) throws SQLException {
+        require(start != null && end != null && !start.isBefore(ReportPeriod.today()) && end.isAfter(start),
+                "Chọn kỳ thuê từ hôm nay, với ngày trả sau ngày thuê.");
+        write(id, staff, key, "stay_rental", "staff", equipmentId, (c, b, token) -> {
+            requireInHouse(b);
+            LocalDate checkout = room(c, id, detailId);
+            require(!end.isAfter(checkout), "Kỳ thuê phải kết thúc chậm nhất vào ngày trả phòng.");
+            Equipment item = EquipmentDAO.find(c, equipmentId, true);
+            require(item != null && item.isActive() && item.getDailyPrice().compareTo(quotedPrice) == 0,
+                    "Thiết bị hoặc đơn giá đã thay đổi. Tải lại bảng kê.");
+            require(quantity > 0 && quantity <= 1000, "Số lượng phải từ 1 đến 1.000.");
+            EquipmentRental rental = new EquipmentRental(equipmentId, item.getName(), quantity, item.getDailyPrice(), start, end);
+            String shortage = EquipmentDAO.checkAndLock(c, start, end, List.of(rental));
+            require(shortage == null, "Thiết bị không còn đủ số lượng trong kỳ thuê đã chọn.");
+            BigDecimal amount = rental.getTotal();
+            require(moneyValue(amount) && amount.signum() >= 0, "Tổng tiền thuê vượt giới hạn hoặc có phần lẻ.");
+            post(c, id, b, amount, () -> add(c, id, detailId, equipmentId, null, "rental", "posted",
+                    title(item.getName()), null, quantity, item.getDailyPrice(), amount, start, end, staff, token,
+                    ZERO, offset(c, id, b, amount)));
+            return new Entry(item.getName(), amount);
+        });
+    }
+
+    public void damage(int id, int staff, String key, int detailId, Integer equipmentId, String description, String evidence)
+            throws SQLException {
+        String basis = note(evidence);
+        write(id, staff, key, "stay_damage", "staff", equipmentId, (c, b, token) -> {
+            requireInHouse(b);
+            room(c, id, detailId);
+            String label = description;
+            if (equipmentId != null) {
+                List<Map<String, Object>> rentals = rows(c, "SELECT EquipmentName AS Name FROM BookingEquipment"
+                        + " WHERE BookingDetailID=? AND EquipmentID=? UNION ALL SELECT Title FROM StayCharge"
+                        + " WHERE BookingDetailID=? AND EquipmentID=? AND Kind='rental' AND StockReleased=0",
+                        detailId, equipmentId, detailId, equipmentId);
+                require(!rentals.isEmpty(), "Thiết bị này chưa được thuê cho phòng đã chọn.");
+                label = (String) rentals.get(0).get("Name");
+            }
+            String item = title(label);
+            add(c, id, detailId, equipmentId, null, "damage", "pending", item, basis, 1, ZERO, ZERO,
+                    null, null, staff, token, ZERO, ZERO);
+            return new Entry(basis, ZERO);
+        });
+    }
+
+    public void review(int id, int reviewer, String key, int chargeId, boolean approve, BigDecimal value,
+            String reason, boolean notified) throws SQLException {
+        String basis = note(reason);
+        BigDecimal amount = approve ? amount(1, value) : ZERO;
+        require(!approve || notified, "Xác nhận đã thông báo căn cứ và số tiền cho khách.");
+        write(id, reviewer, key, "stay_damage_review", "admin", null, (c, b, token) -> {
+            require(IN_HOUSE.equals(b.status) || departed(b.status), "Hồ sơ không còn đủ điều kiện xử lý.");
+            int changed = execute(c, "UPDATE StayCharge SET Status=?,UnitPrice=?,Amount=?,ReviewedBy=?,"
+                    + "ReviewedAt=SYSUTCDATETIME(),ReviewNote=?,PostedAfterCheckout=?,CreditUsed=?"
+                    + " WHERE BookingID=? AND ChargeID=? AND Kind='damage' AND Status='pending'",
+                    approve ? "posted" : "rejected", amount, amount, reviewer, basis, approve && departed(b.status),
+                    approve ? offset(c, id, b, amount) : ZERO, id, chargeId);
+            require(changed == 1, "Sự cố đã được xử lý hoặc không thuộc đơn này.");
+            if (approve) post(c, id, b, amount, () -> {});
+            return new Entry(basis, amount);
+        });
+    }
+
+    public void adjust(int id, int user, String key, int chargeId, BigDecimal reduction, String reason,
+            boolean releaseEquipment) throws SQLException {
+        String basis = note(reason);
+        BigDecimal decrease = releaseEquipment && ZERO.compareTo(reduction) == 0 ? ZERO : amount(1, reduction);
+        Integer equipmentId = releaseEquipment ? rentalEquipment(id, chargeId) : null;
+        write(id, user, key, "stay_charge_adjustment", null, equipmentId, (c, b, token) -> {
+            boolean admin = userHasRole(c, user, "admin");
+            require(IN_HOUSE.equals(b.status) || (admin && departed(b.status)), "Đơn đã trả phòng cần quản trị viên điều chỉnh.");
+            requireSettledPayments(c, id);
+            List<Map<String, Object>> records = rows(c, "SELECT s.BookingDetailID,s.Title,s.Kind,s.StockReleased,s.EquipmentID,"
+                    + "s.Amount+COALESCE((SELECT SUM(a.Amount) FROM StayCharge a WHERE a.OriginalChargeID=s.ChargeID),0) AS Balance"
+                    + " FROM StayCharge s WHERE s.BookingID=? AND s.ChargeID=? AND s.Status='posted' AND s.Kind<>'adjustment'",
+                    id, chargeId);
+            require(!records.isEmpty(), "Chọn khoản đã ghi nhận trên đơn.");
+            Map<String, Object> original = records.get(0);
+            BigDecimal balance = (BigDecimal) original.get("Balance");
+            require(decrease.compareTo(balance) <= 0, "Mức giảm vượt số tiền còn lại của khoản gốc.");
+            BigDecimal received = paid(c, id);
+            BigDecimal next = b.total.subtract(decrease);
+            require(admin || decrease.signum() == 0 || next.compareTo(received) >= 0,
+                    "Khoản đã thu cần quản trị viên duyệt điều chỉnh.");
+            BigDecimal credit = received.subtract(next).max(ZERO).subtract(received.subtract(b.total).max(ZERO));
+            if (releaseEquipment) {
+                require(equipmentId != null && equipmentId.equals(original.get("EquipmentID"))
+                        && !Boolean.TRUE.equals(original.get("StockReleased")) && decrease.compareTo(balance) == 0,
+                        "Chỉ trả tồn kho khi hủy toàn bộ tiền thuê còn lại của thiết bị chưa giao.");
+                execute(c, "UPDATE StayCharge SET StockReleased=1 WHERE ChargeID=?", chargeId);
+            }
+            if (decrease.signum() == 0) return new Entry(basis, ZERO);
+            add(c, id, (Integer) original.get("BookingDetailID"), null, chargeId, "adjustment", "posted",
+                    (String) original.get("Title"), basis, 1, decrease, decrease.negate(), null, null, user, token, credit, ZERO);
+            execute(c, "UPDATE Booking SET TotalPrice=? WHERE BookingID=?", next, id);
+            return new Entry(basis, decrease.negate());
+        });
+    }
+
+    public void confirmRefund(int id, int staff, String key, String method, String referenceText, BigDecimal expected)
+            throws SQLException {
+        boolean wallet = "e_wallet".equals(method);
+        String bankRef = wallet ? null : reference(method, referenceText);
+        write(id, staff, key, "stay_charge_refund", "staff", null, (c, b, token) -> {
+            require(IN_HOUSE.equals(b.status) || departed(b.status), "Hồ sơ không còn khoản được hoàn theo UC-28.");
+            requireSettledPayments(c, id);
+            BigDecimal amount = refundable(c, id, paid(c, id), b.total);
+            require(amount.signum() > 0 && amount.compareTo(expected) == 0, "Khoản hoàn đã thay đổi. Tải lại bảng kê.");
+            if (wallet) {
+                Integer customer = walletCustomer(c, id);
+                require(customer != null, "Đơn chưa liên kết tài khoản khách hàng đang hoạt động.");
+                require(amount.stripTrailingZeros().scale() <= 0, "Số tiền hoàn vào ví phải là số nguyên VND.");
+                BookingDAO.creditStayChargeRefund(c, id, customer, amount);
+            }
+            allocateCounterRefund(c, id, amount);
+            execute(c, "INSERT StayChargeRefund(BookingID,Amount,Method,Reference,CreatedBy,RequestKey) VALUES(?,?,?,?,?,?)",
+                    id, amount, method, bankRef, staff, token);
+            return new Entry(bankRef == null ? method : bankRef, amount);
+        });
+    }
+
+    private static Integer walletCustomer(Connection c, int id) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(
+                "SELECT customer.CustomerID FROM Booking b JOIN Customer customer ON customer.CustomerID=b.CustomerID"
+                + " JOIN [User] u ON u.UserID=customer.UserID AND u.Role='customer' AND u.AccountStatus='active'"
+                + " WHERE b.BookingID=?")) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : null;
+            }
+        }
+    }
+
+    public void collectAfterCheckout(int id, int staff, String key, String method, String referenceText, BigDecimal expected)
+            throws SQLException {
+        String bankRef = reference(method, referenceText);
+        write(id, staff, key, "stay_charge_collection", "staff", null, (c, b, token) -> {
+            require(departed(b.status), "Đơn đang lưu trú dùng màn thanh toán tại quầy.");
+            requireSettledPayments(c, id);
+            BigDecimal amount = b.total.subtract(paid(c, id));
+            require(amount.signum() > 0 && amount.compareTo(expected) == 0 && postStayCharges(c, id).compareTo(amount) >= 0,
+                    "Khoản bồi thường cần thu đã thay đổi. Tải lại bảng kê.");
+            execute(c, "INSERT Payment(BookingID,PaymentDate,Amount,PaymentMethod,PaymentStatus,TransactionCode,"
+                    + "CollectedByUserID,CounterRequestKey,CounterReference) VALUES(?,SYSDATETIME(),?,?,'paid',?,?,?,?)",
+                    id, amount, method, "COUNTER-" + token, staff, token, bankRef);
+            return new Entry(bankRef == null ? method : bankRef, amount);
+        });
+    }
+
+    private void write(int id, int user, String key, String action, String role, Integer equipmentId, Change work)
+            throws SQLException {
+        String token = requestKey(key);
+        transaction(c -> {
+            require(installed(c), "Cần chạy migration stay_charges.sql.");
+            require(role == null ? userHasRole(c, user, "staff") || userHasRole(c, user, "admin")
+                    : userHasRole(c, user, role), "Tài khoản không có quyền thực hiện thao tác này.");
+            if (equipmentId != null) EquipmentDAO.find(c, equipmentId, true);
+            BookingRow b = booking(c, id, true);
+            if (!already(c, id, user, token, action)) {
+                Entry entry = work.apply(c, b, token);
+                event(c, id, user, token, action, entry.note, entry.amount);
+            }
+            return null;
+        });
+    }
+
+    private static void add(Connection c, int booking, Integer detail, Integer equipment, Integer original,
+            String kind, String status, String label, String note, int quantity, BigDecimal price, BigDecimal amount,
+            LocalDate start, LocalDate end, int actor, String token, BigDecimal credit, BigDecimal offset) throws SQLException {
+        execute(c, "INSERT StayCharge(BookingID,BookingDetailID,EquipmentID,OriginalChargeID,Kind,Status,Title,Note,"
+                + "Quantity,UnitPrice,Amount,RentalStart,RentalEnd,CreatedBy,RequestKey,RefundCredit,CreditUsed)"
+                + " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                booking, detail, equipment, original, kind, status, label, note, quantity, price, amount, start, end,
+                actor, token, credit, offset);
+    }
+
+    private static void post(Connection c, int id, BookingRow b, BigDecimal amount, WriteCharge save) throws SQLException {
+        requireSettledPayments(c, id);
+        save.run();
+        if (amount.signum() != 0) {
+            execute(c, "UPDATE Booking SET TotalPrice=? WHERE BookingID=?", b.total.add(amount), id);
+        }
+    }
+
+    private static BigDecimal offset(Connection c, int id, BookingRow b, BigDecimal amount) throws SQLException {
+        BigDecimal received = paid(c, id);
+        return refundable(c, id, received, b.total).min(amount);
+    }
+
+    private static BigDecimal refundable(Connection c, int id, BigDecimal received, BigDecimal total) throws SQLException {
+        BigDecimal credit = money(c, "SELECT COALESCE(SUM(RefundCredit-CreditUsed),0) FROM StayCharge WHERE BookingID=?", id);
+        BigDecimal refunded = money(c, "SELECT COALESCE(SUM(Amount),0) FROM StayChargeRefund WHERE BookingID=?", id);
+        return credit.subtract(refunded).max(ZERO).min(received.subtract(total).max(ZERO));
+    }
+
+    private static BigDecimal postStayCharges(Connection c, int id) throws SQLException {
+        return money(c, "SELECT COALESCE(SUM(Amount),0) FROM StayCharge WHERE BookingID=? AND PostedAfterCheckout=1", id);
+    }
+
+    private Integer rentalEquipment(int id, int charge) throws SQLException {
+        try (Connection c = getConnection()) {
+            require(installed(c), "Cần chạy migration stay_charges.sql.");
+            List<Map<String, Object>> found = rows(c, "SELECT EquipmentID FROM StayCharge"
+                    + " WHERE BookingID=? AND ChargeID=? AND Kind='rental'", id, charge);
+            require(!found.isEmpty(), "Chọn khoản thuê thiết bị để trả tồn kho.");
+            return (Integer) found.get(0).get("EquipmentID");
+        }
+    }
+
+    private static LocalDate room(Connection c, int booking, int detail) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("SELECT CheckOutDate FROM BookingDetail WHERE BookingID=?"
+                + " AND BookingDetailID=? AND RoomNumber IS NOT NULL AND IsProvisionalRoom=0")) {
+            bind(ps, booking, detail);
+            try (ResultSet rs = ps.executeQuery()) {
+                require(rs.next(), "Chọn phòng đã xếp thuộc đơn này.");
+                return rs.getObject(1, LocalDate.class);
+            }
+        }
+    }
+
+    private static boolean userHasRole(Connection c, int id, String role) throws SQLException {
+        return money(c, "SELECT COUNT_BIG(*) FROM [User] WITH(HOLDLOCK) WHERE UserID=? AND Role=?"
+                + " AND AccountStatus='active'", id, role).signum() == 1;
+    }
+
+    private static boolean departed(String status) {
+        return "checked_out".equals(status) || "completed".equals(status);
+    }
+
+    private static void requireInHouse(BookingRow b) {
+        require(IN_HOUSE.equals(b.status), "Chỉ ghi thêm khi khách đang lưu trú.");
+    }
+
+    private static BigDecimal amount(int quantity, BigDecimal price) {
+        require(quantity > 0 && quantity <= 1000 && moneyValue(price) && price.signum() > 0,
+                "Nhập số lượng từ 1 đến 1.000 và đơn giá nguyên VND hợp lệ.");
+        BigDecimal amount = price.multiply(BigDecimal.valueOf(quantity));
+        require(moneyValue(amount), "Số tiền tối đa là 1 tỷ VND.");
+        return amount;
+    }
+
+    private static boolean moneyValue(BigDecimal value) {
+        return value != null && value.compareTo(MAX) <= 0 && value.stripTrailingZeros().scale() <= 0;
+    }
+
+    private static String title(String value) {
+        String text = note(value);
+        require(text.length() <= 250, "Nội dung tối đa 250 ký tự.");
+        return text;
+    }
+
+    private static String localTime(String column) {
+        return String.format(HOTEL_TIME, column, column);
+    }
+
+    @FunctionalInterface
+    private interface Change {
+        Entry apply(Connection c, BookingRow booking, String key) throws SQLException;
+    }
+
+    @FunctionalInterface
+    private interface WriteCharge {
+        void run() throws SQLException;
+    }
+
+    private static final class Entry {
+        final String note;
+        final BigDecimal amount;
+
+        Entry(String note, BigDecimal amount) {
+            this.note = note;
+            this.amount = amount;
+        }
+    }
+}

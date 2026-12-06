@@ -1,0 +1,157 @@
+package controller;
+
+import dao.EquipmentDAO;
+import dao.StayChargeDAO;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.Map;
+import java.util.UUID;
+import model.User;
+import util.AuthSupport;
+import util.ReportPeriod;
+
+@WebServlet("/stay-charges")
+public class StayChargeServlet extends HttpServlet {
+    private static final String URL = "/stay-charges";
+    private static final String MESSAGE = "stayChargeMessage";
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        HttpSession session = request.getSession(false);
+        AuthSupport.token(session);
+        boolean admin = "admin".equals(user(session).getRole());
+        String rawId = text(request, "bookingId");
+        try {
+            StayChargeDAO dao = new StayChargeDAO();
+            request.setAttribute("reviewer", admin);
+            if (admin && rawId.isEmpty()) {
+                request.setAttribute("queue", dao.reviewQueue());
+            } else {
+                int id = Integer.parseInt(rawId);
+                Map<String, Object> booking = dao.view(id);
+                request.setAttribute("bookingId", id);
+                request.setAttribute("stay", booking);
+                request.setAttribute("today", ReportPeriod.today());
+                if (!admin && Boolean.TRUE.equals(booking.get("inHouse"))) {
+                    request.setAttribute("equipment", new EquipmentDAO().search("", null, true));
+                }
+            }
+            request.setAttribute("requestKey", UUID.randomUUID().toString());
+            synchronized (session) {
+                request.setAttribute("message", session.getAttribute(MESSAGE));
+                session.removeAttribute(MESSAGE);
+            }
+            request.getRequestDispatcher("/WEB-INF/booking-management/stay-charges.jsp").forward(request, response);
+        } catch (NumberFormatException ex) {
+            response.sendError(400, "Mã đơn không hợp lệ.");
+        } catch (IllegalArgumentException ex) {
+            response.sendError(404, ex.getMessage());
+        } catch (SQLException ex) {
+            log("Unable to load stay charges", ex);
+            response.sendError(503, "Chưa tải được phụ phí. Kiểm tra migration stay_charges.sql.");
+        }
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        request.setCharacterEncoding("UTF-8");
+        if (!AuthSupport.checkCsrf(request, response)) return;
+        HttpSession session = request.getSession(false);
+        int id = 0;
+        String message;
+        try {
+            id = Integer.parseInt(request.getParameter("bookingId"));
+            int actor = user(session).getId();
+            String key = request.getParameter("requestKey");
+            StayChargeDAO dao = new StayChargeDAO();
+            switch (text(request, "action")) {
+                case "service":
+                    dao.service(id, actor, key, optionalInt(request, "room"), text(request, "title"),
+                            Integer.parseInt(text(request, "quantity")), decimal(request, "price"));
+                    message = "Đã ghi khoản dịch vụ.";
+                    break;
+                case "rental":
+                    String[] selected = text(request, "equipment").split(":", -1);
+                    if (selected.length != 2) throw new IllegalArgumentException("Chọn thiết bị cần thuê.");
+                    dao.rent(id, actor, key, Integer.parseInt(text(request, "room")), Integer.parseInt(selected[0]),
+                            Integer.parseInt(text(request, "quantity")), LocalDate.parse(text(request, "start")),
+                            LocalDate.parse(text(request, "end")), new BigDecimal(selected[1]));
+                    message = "Đã ghi lần thuê bổ sung.";
+                    break;
+                case "damage":
+                    dao.damage(id, actor, key, Integer.parseInt(text(request, "room")),
+                            optionalInt(request, "rentedEquipment"), text(request, "title"), text(request, "note"));
+                    message = "Đã ghi sự cố chờ xác minh.";
+                    break;
+                case "review":
+                    String decision = text(request, "decision");
+                    if (!"approve".equals(decision) && !"reject".equals(decision)) {
+                        throw new IllegalArgumentException("Chọn cách xử lý sự cố.");
+                    }
+                    boolean approve = "approve".equals(decision);
+                    dao.review(id, actor, key, Integer.parseInt(text(request, "chargeId")), approve,
+                            approve ? decimal(request, "price") : BigDecimal.ZERO,
+                            text(request, "note"), "yes".equals(text(request, "notified")));
+                    message = approve ? "Đã duyệt khoản bồi thường." : "Đã đóng sự cố, không thu phí.";
+                    break;
+                case "adjust":
+                    dao.adjust(id, actor, key, Integer.parseInt(text(request, "chargeId")), decimal(request, "price"),
+                            text(request, "note"), "yes".equals(text(request, "release")));
+                    message = "Đã cập nhật điều chỉnh.";
+                    break;
+                case "refund":
+                    dao.confirmRefund(id, actor, key, text(request, "method"), text(request, "reference"), decimal(request, "expected"));
+                    message = "e_wallet".equals(text(request, "method"))
+                            ? "Đã hoàn tiền vào ví khách hàng." : "Đã ghi nhận chi tiền hoàn.";
+                    break;
+                case "collect":
+                    dao.collectAfterCheckout(id, actor, key, text(request, "method"), text(request, "reference"), decimal(request, "expected"));
+                    message = "Đã ghi nhận tiền bồi thường đã thu.";
+                    break;
+                default:
+                    throw new IllegalArgumentException("Thao tác không hợp lệ.");
+            }
+        } catch (NumberFormatException | DateTimeParseException ex) {
+            message = "Kiểm tra số lượng, số tiền và ngày thuê.";
+        } catch (IllegalArgumentException ex) {
+            message = ex.getMessage();
+        } catch (SQLException ex) {
+            log("Unable to save stay charge for booking " + id, ex);
+            message = "Chưa ghi nhận được thao tác. Tải lại bảng kê để kiểm tra trước khi thử lại.";
+        }
+        if (id <= 0) {
+            response.sendError(400, "Mã đơn không hợp lệ.");
+            return;
+        }
+        session.setAttribute(MESSAGE, message);
+        response.setStatus(HttpServletResponse.SC_SEE_OTHER);
+        response.setHeader("Location", request.getContextPath() + URL + "?bookingId=" + id);
+    }
+
+    private static User user(HttpSession session) {
+        return (User) session.getAttribute("loggedUser");
+    }
+
+    private static String text(HttpServletRequest request, String name) {
+        return AuthSupport.text(request.getParameter(name));
+    }
+
+    private static BigDecimal decimal(HttpServletRequest request, String name) {
+        return new BigDecimal(text(request, name));
+    }
+
+    private static Integer optionalInt(HttpServletRequest request, String name) {
+        String input = text(request, name);
+        return input.isEmpty() ? null : Integer.valueOf(input);
+    }
+}
