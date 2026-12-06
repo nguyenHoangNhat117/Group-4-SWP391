@@ -215,7 +215,7 @@
                                                 <span>Số tiền cần nạp tối thiểu</span>
                                                 <strong><ui:money amount="${confirmationMinimumTopUp}"/></strong>
                                             </p>
-                                            <p><span>Mã QR sẽ hiển thị sau khi bạn xác nhận.</span></p>
+                                            <p><span>Xác nhận đặt phòng bên dưới để tạo mã QR nạp số tiền còn thiếu.</span></p>
                                         </div>
                                     </div>
                                 </div>
@@ -235,8 +235,16 @@
                         <div class="confirmation-consent">
                             <%@ include file="booking-consent.jspf" %>
                         </div>
+                        <c:if test="${equipmentReviewRequired}">
+                            <p class="alert alert-warning" role="alert">Tiền thuê thiết bị đã được cập nhật. Vui lòng kiểm tra tổng tiền và xác nhận lại.</p>
+                        </c:if>
                         <button class="btn confirmation-submit w-100" id="confirm-booking" type="submit" ${not empty selectionConflict ? 'disabled' : ''}>
-                            <span>Xác nhận &amp; Thanh toán</span><i class="bi bi-arrow-right" aria-hidden="true"></i>
+                            <span data-confirm-label>
+                                <c:choose>
+                                    <c:when test="${confirmationWalletShortfall > 0}">Xác nhận &amp; tạo mã QR</c:when>
+                                    <c:otherwise>Xác nhận &amp; Thanh toán</c:otherwise>
+                                </c:choose>
+                            </span><i class="bi bi-arrow-right" aria-hidden="true"></i>
                         </button>
                         <button class="btn confirmation-back" type="submit" name="back-to-rooms" value="yes" formnovalidate>
                             <i class="bi bi-arrow-left" aria-hidden="true"></i><span>Quay lại chọn phòng</span>
@@ -247,6 +255,6 @@
         </main>
         <%@ include file="../include/footer.jsp" %>
         <script src="<c:url value='/assets/js/bootstrap.bundle.min.js'/>"></script>
-        <script type="module" src="<c:url value='/assets/js/booking-confirmation.js?v=10'/>"></script>
+        <script type="module" src="<c:url value='/assets/js/booking-confirmation.js?v=11'/>"></script>
     </body>
 </html>

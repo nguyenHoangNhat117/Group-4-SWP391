@@ -47,8 +47,6 @@ import java.util.Objects;
             "/stay-charges",
             "/hotel-wallet",
             "/wallet-management",
-            "/withdrawal-management",
-            "/withdrawal-action",
             "/change-password",
             "/notifications"
         }
@@ -134,6 +132,7 @@ public class AuthenticationFilter implements Filter {
 
         // Old sessions lose access after password or account-status changes.
         if (current == null
+                || !AuthSupport.isSupportedRole(current.getRole())
                 || !"active".equalsIgnoreCase(
                         current.getAccountStatus()
                 )
@@ -171,19 +170,7 @@ public class AuthenticationFilter implements Filter {
             return;
         }
 
-        // Change Password is available to all four supported roles.
         if ("/change-password".equals(servletPath) || "/profile".equals(servletPath)) {
-            if (!isAnyRole(
-                    role,
-                    "customer",
-                    "staff",
-                    "admin",
-                    "manager"
-            )) {
-                deny(res);
-                return;
-            }
-
             chain.doFilter(request, response);
             return;
         }
@@ -247,11 +234,9 @@ public class AuthenticationFilter implements Filter {
         if ("/reports".equals(servletPath)
                 || "/dashboard".equals(servletPath)
                 || "/hotel-wallet".equals(servletPath)
-                || "/wallet-management".equals(servletPath)
-                || "/withdrawal-management".equals(servletPath)
-                || "/withdrawal-action".equals(servletPath)) {
+                || "/wallet-management".equals(servletPath)) {
 
-            if (!isRole(role, "manager")) {
+            if (!isRole(role, "admin")) {
                 deny(res);
                 return;
             }

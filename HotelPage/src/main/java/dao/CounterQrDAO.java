@@ -136,7 +136,7 @@ public class CounterQrDAO extends DBContext {
             BigDecimal received = paid(c, booking);
             String promotion = (String) b.get("OfflinePromotionCode");
             boolean first = received.signum() == 0 && "pending".equals(status);
-            BigDecimal payable = first ? OfflineBookingDAO.discounted(c, promotion, total) : total;
+            BigDecimal payable = first ? OfflineBookingDAO.discounted(c, booking, promotion, total) : total;
             require(quotedPaid != null && quotedTotal != null && quotedPayable != null
                     && received.compareTo(quotedPaid) == 0 && total.compareTo(quotedTotal) == 0
                     && payable.compareTo(quotedPayable) == 0,

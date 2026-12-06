@@ -49,7 +49,7 @@ public class DashboardServlet extends HttpServlet {
             return;
         }
 
-        if (!"manager".equalsIgnoreCase(user.getRole())) {
+        if (!"admin".equalsIgnoreCase(user.getRole())) {
             response.sendError(403);
             return;
         }

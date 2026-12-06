@@ -1012,7 +1012,7 @@ html.hotel-reports-page {
         padding: 20px;
     }
 }
-/* Manager report filters: retain existing palette and readable control sizes. */
+/* Admin report filters: retain existing palette and readable control sizes. */
 .hotel-reports .report-date-filter {
     grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
 }
@@ -1307,19 +1307,19 @@ html.hotel-reports-page {
     color: #4a392b;
 }
 
-.manager-reports {
+.admin-reports {
     background: #f5f7f5;
 }
 
-.manager-reports .report-heading.management-hero {
+.admin-reports .report-heading.management-hero {
     align-items: center;
 }
 
-.manager-reports .report-heading.management-hero .eyebrow {
+.admin-reports .report-heading.management-hero .eyebrow {
     color: #c5d8ca;
 }
 
-.manager-reports .report-tabs {
+.admin-reports .report-tabs {
     gap: 8px;
     padding: 6px;
     border: 1px solid #e3e9e4;
@@ -1327,46 +1327,46 @@ html.hotel-reports-page {
     background: #fff;
 }
 
-.manager-reports .report-tabs a {
+.admin-reports .report-tabs a {
     border-radius: 9px;
 }
 
-.manager-reports .report-tabs a[aria-current="page"],
-.manager-reports .report-pagination > [aria-current="page"] {
+.admin-reports .report-tabs a[aria-current="page"],
+.admin-reports .report-pagination > [aria-current="page"] {
     background: #245940;
     border-color: #245940;
     color: #fff;
 }
 
-.manager-reports .report-date-filter,
-.manager-reports .uc23-period,
-.manager-reports .report-panel,
-.manager-reports .uc23-cards > div {
+.admin-reports .report-date-filter,
+.admin-reports .uc23-period,
+.admin-reports .report-panel,
+.admin-reports .uc23-cards > div {
     border-color: #e3e9e4;
     background: #fff;
     box-shadow: 0 10px 24px #18392f0d;
 }
 
-.manager-reports .uc23-money > div:last-child {
+.admin-reports .uc23-money > div:last-child {
     background: #edf3ef;
     border-color: #d9e5de;
 }
 
-.manager-reports .uc23-cards strong {
+.admin-reports .uc23-cards strong {
     color: #18392f;
 }
 
-.manager-reports .report-panel-heading,
-.manager-reports .report-table thead th {
+.admin-reports .report-panel-heading,
+.admin-reports .report-table thead th {
     background: #edf3ef;
     color: #345749;
 }
 
-.manager-reports .report-table tbody tr:hover {
+.admin-reports .report-table tbody tr:hover {
     background: #f2f7f3;
 }
 
-.manager-reports .report-pagination > :where(a, span) {
+.admin-reports .report-pagination > :where(a, span) {
     min-width: 44px;
     text-align: center;
 }

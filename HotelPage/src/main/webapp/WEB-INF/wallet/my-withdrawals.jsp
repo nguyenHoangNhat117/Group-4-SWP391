@@ -88,15 +88,10 @@
         </h1>
 
         <p class="text-muted">
-            Theo dõi yêu cầu rút tiền và trạng thái xử lý.
+            Xem lịch sử yêu cầu rút tiền. Hệ thống đã ngừng nhận yêu cầu mới.
         </p>
 
         <div class="mb-4">
-            <a href="${pageContext.request.contextPath}/withdrawal"
-               class="wallet-btn">
-                Tạo yêu cầu rút tiền
-            </a>
-
             <a href="${pageContext.request.contextPath}/wallet"
                class="btn btn-outline-secondary ms-2">
                 Về ví

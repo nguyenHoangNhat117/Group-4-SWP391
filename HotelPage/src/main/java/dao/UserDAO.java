@@ -77,7 +77,7 @@ public class UserDAO extends DBContext {
             }
 
             if (!"active".equalsIgnoreCase(user.getAccountStatus())
-                    || !supportedRole(user.getRole())) {
+                    || !AuthSupport.isSupportedRole(user.getRole())) {
                 return failedLogin(rateKey, LOGIN_INVALID);
             }
 
@@ -94,13 +94,6 @@ public class UserDAO extends DBContext {
         }
 
         return new AuthenticationResult(status, null);
-    }
-
-    private boolean supportedRole(String role) {
-        return "customer".equalsIgnoreCase(role)
-                || "staff".equalsIgnoreCase(role)
-                || "admin".equalsIgnoreCase(role)
-                || "manager".equalsIgnoreCase(role);
     }
 
     private User findUserForLogin(String identifier) throws SQLException {

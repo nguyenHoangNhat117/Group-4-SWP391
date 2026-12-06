@@ -167,13 +167,6 @@ public class User {
         );
     }
 
-    public boolean isManager() {
-
-        return "manager".equalsIgnoreCase(
-                role
-        );
-    }
-
     public boolean isITSupport() {
 
         return "it_support".equalsIgnoreCase(

@@ -77,6 +77,8 @@
                         <span id="wallet-topup-note" class="visually-hidden">Chức năng nạp tiền chưa được kích hoạt.</span>
                     </c:otherwise>
                 </c:choose>
+                <c:url var="withdrawalHistoryUrl" value="/my-withdrawals"/>
+                <a href="${withdrawalHistoryUrl}" class="btn btn-outline-secondary">Lịch sử rút tiền</a>
             </div>
 
             <section class="wallet-panel" id="transactions">

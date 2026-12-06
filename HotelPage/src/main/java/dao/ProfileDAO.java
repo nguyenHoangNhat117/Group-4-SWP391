@@ -127,7 +127,7 @@ public class ProfileDAO extends DBContext {
             conn.setAutoCommit(false);
             try {
                 try (PreparedStatement ps = conn.prepareStatement(
-                        "UPDATE [User] SET DisplayName=? WHERE UserID=? AND Role IN ('admin','staff','manager')")) {
+                        "UPDATE [User] SET DisplayName=? WHERE UserID=? AND Role IN ('admin','staff')")) {
                     ps.setString(1, displayName);
                     ps.setInt(2, userId);
                     if (ps.executeUpdate() != 1) { conn.rollback(); return false; }

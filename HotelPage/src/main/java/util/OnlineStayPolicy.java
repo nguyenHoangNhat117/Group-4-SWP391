@@ -45,11 +45,6 @@ public final class OnlineStayPolicy {
                 : total.multiply(BigDecimal.valueOf(percentage)).movePointLeft(2).setScale(2, RoundingMode.HALF_UP);
     }
 
-    public static BigDecimal voucherDiscount(BigDecimal total, BigDecimal rate, BigDecimal maximum) {
-        BigDecimal discount = total.multiply(rate).movePointLeft(2).setScale(0, RoundingMode.HALF_UP);
-        return maximum == null ? discount : discount.min(maximum.setScale(0, RoundingMode.DOWN));
-    }
-
     public static boolean freeCancellation(LocalDate checkIn, LocalDate today) {
         return !today.isAfter(checkIn.minusDays(7));
     }

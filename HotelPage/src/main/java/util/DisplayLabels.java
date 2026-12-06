@@ -18,8 +18,6 @@ public final class DisplayLabels {
                 return "Khách hàng";
             case "staff":
                 return "Nhân viên khách sạn";
-            case "manager":
-                return "Quản lý khách sạn";
             case "admin":
                 return "Quản trị viên";
             case "active":
