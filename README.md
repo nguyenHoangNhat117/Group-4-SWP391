@@ -54,6 +54,8 @@ Chạy tiếp [migration theo dõi bàn giao](HotelPage/src/main/resources/db/de
 
 Để kiểm tra trên Windows, chạy `mvn verify` từ thư mục `HotelPage`, rồi chạy `java -Dhotel.stay.checkIn=15:00 -cp "target/test-classes;target/classes;target/HotelPage-1.0-SNAPSHOT/WEB-INF/lib/*" dao.LateCheckoutIntegrationCheck`. Bài kiểm tra tạo và xóa một database riêng trên SQL Server theo cấu hình `DBContext`.
 
+Chạy [migration UC-28](HotelPage/src/main/resources/db/stay_charges.sql) sau các migration thiết bị và thanh toán tại quầy. Nếu đã cài UC-28 trước khi có phương thức hoàn vào ví, chạy lại script này. Staff mở **Phụ phí lưu trú** từ chi tiết đơn. Admin mở mục cùng tên để xác minh và duyệt bồi thường. Khi phòng đã trả, Staff vẫn có thể ghi nhận khoản bồi thường vừa được duyệt. Mục **Thu / hoàn tại quầy** mặc định hoàn vào ví cho đơn liên kết tài khoản khách hàng đang hoạt động. Tiền mặt và chuyển khoản ghi nhận sau khi đã thực tế thu hoặc chi. Chạy `dao.StayChargeIntegrationCheck` với cùng classpath để kiểm tra UC-28 trên database riêng.
+
 Trước khi triển khai UC-26, chạy [migration giữ phòng khi gia hạn](HotelPage/src/main/resources/db/stay_extension.sql) sau khi nhập schema hoặc khi nâng cấp HotelDB. Lượt giữ có hiệu lực 10 phút trên cả luồng đặt online và tại quầy.
 
 Trước khi triển khai thanh toán online bằng ví, chạy [migration thanh toán ví](HotelPage/src/main/resources/db/wallet_booking_payment.sql) trên database đã có `WalletTopUp`. Luồng giữ lựa chọn cọc 50%/trả 100%, nạp phần thiếu tối thiểu 2.000đ và tự thanh toán booking sau khi xác minh nạp tiền. QR ban đầu hết hạn cùng thời gian giữ phòng 15 phút; tiền được xác minh khi booking hết hạn/hủy chỉ được cộng vào ví.

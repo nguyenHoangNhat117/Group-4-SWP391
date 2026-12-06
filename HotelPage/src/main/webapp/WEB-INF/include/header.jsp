@@ -69,6 +69,7 @@
                         </a>
                     </li>
                     <li><a href="<c:url value='/equipment'/>"><span>Trang thiết bị</span></a></li>
+                    <li><a href="<c:url value='/stay-charges'/>"><span>Phụ phí lưu trú</span></a></li>
 
                 </c:when>
 

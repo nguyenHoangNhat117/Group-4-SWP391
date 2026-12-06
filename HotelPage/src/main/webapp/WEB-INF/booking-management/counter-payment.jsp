@@ -383,12 +383,26 @@
                                 </c:choose>
                             </section>
                         </c:if>
-                        <c:if test="${summary.offline and summary.status eq 'checked_in'}"><section class="ob-panel"><h2><span>Thêm khoản phát sinh</span></h2><form method="post" action="${pageContext.request.contextPath}/counter-payment" class="oc-form">
+                        <c:if test="${operations.stayChargesAvailable and not summary.legacyOnline and (summary.status eq 'checked_in' or summary.status eq 'checked_out' or summary.status eq 'completed')}">
+                            <c:url var="stayChargeUrl" value="/stay-charges"><c:param name="bookingId" value="${summary.bookingId}"/></c:url>
+                            <section class="ob-panel">
+                                <h2>Phụ phí lưu trú</h2>
+                                <a class="ob-button ob-secondary" href="${stayChargeUrl}">Mở bảng kê phụ phí</a>
+                            </section>
+                        </c:if>
+                        <c:if test="${not operations.stayChargesAvailable and summary.offline and summary.status eq 'checked_in'}">
+                            <section class="ob-panel">
+                                <h2>Thêm khoản phát sinh</h2>
+                                <form method="post" action="${pageContext.request.contextPath}/counter-payment" class="oc-form">
                                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                                     <input type="hidden" name="paymentKey" value="${paymentKey}">
                                     <input type="hidden" name="action" value="charge">
                                     <label><span>Nội dung</span><input class="ob-input" name="description" maxlength="500" required></label>
-                                    <label><span>Số tiền (VND)</span><input class="ob-input" name="amount" type="number" min="1" max="1000000000" step="1" required></label><button type="submit" class="ob-button ob-primary"><span>Thêm khoản phát sinh</span></button></form></section></c:if>
+                                    <label><span>Số tiền (VND)</span><input class="ob-input" name="amount" type="number" min="1" max="1000000000" step="1" required></label>
+                                    <button type="submit" class="ob-button ob-primary">Thêm khoản phát sinh</button>
+                                </form>
+                            </section>
+                        </c:if>
                         <c:if test="${summary.offline and (summary.status eq 'pending' or summary.status eq 'confirmed')}"><section class="ob-panel"><h2><span>Hủy / ghi nhận khách không đến</span></h2><p class="ob-note"><span>Trước ngày nhận: hoàn toàn bộ. Từ ngày nhận: giữ lại tối đa tỷ lệ cọc</span> ${summary.depositPercent}%.</p><form method="post" action="${pageContext.request.contextPath}/counter-payment" class="oc-form">
                                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                                     <input type="hidden" name="paymentKey" value="${paymentKey}">
