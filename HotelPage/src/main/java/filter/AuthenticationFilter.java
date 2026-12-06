@@ -43,6 +43,7 @@ import java.util.Objects;
             "/toggle-animation",
             "/offline-booking",
             "/counter-payment",
+            "/departure-follow-up",
             "/hotel-wallet",
             "/wallet-management",
             "/withdrawal-management",
@@ -160,6 +161,14 @@ public class AuthenticationFilter implements Filter {
         }
 
         String role = current.getRole();
+        if ("/departure-follow-up".equals(servletPath)) {
+            if (!isAnyRole(role, "staff", "admin")) {
+                deny(res);
+                return;
+            }
+            chain.doFilter(request, response);
+            return;
+        }
 
         // Change Password is available to all four supported roles.
         if ("/change-password".equals(servletPath) || "/profile".equals(servletPath)) {

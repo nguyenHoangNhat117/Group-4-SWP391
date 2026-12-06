@@ -96,6 +96,7 @@
                             <span>Tổng quan</span>
                         </a>
                     </li>
+                    <li><a href="<c:url value='/departure-follow-up'/>"><span>Duyệt phụ phí</span></a></li>
 
                     <li>
                         <a href="${pageContext.request.contextPath}/reports?view=bookings&amp;page-index=1">

@@ -4,12 +4,16 @@ import db.DBContext;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.*;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import util.LateCheckoutPolicy;
 import util.ReportPeriod;
 import util.RoomOccupancySql;
 
@@ -18,6 +22,15 @@ import util.RoomOccupancySql;
  * records.
  */
 public class OfflineOperationsDAO extends DBContext {
+    private final Clock lateCheckoutClock;
+
+    public OfflineOperationsDAO() {
+        this(Clock.system(ReportPeriod.HOTEL_ZONE));
+    }
+
+    OfflineOperationsDAO(Clock lateCheckoutClock) {
+        this.lateCheckoutClock = lateCheckoutClock;
+    }
 
     @FunctionalInterface
     private interface Work<T> {
@@ -609,6 +622,368 @@ public class OfflineOperationsDAO extends DBContext {
         }
     }
 
+    public Map<String, Object> lateCheckoutView(int id) throws SQLException {
+        try (Connection c = getConnection()) {
+            ZonedDateTime now = lateCheckoutNow();
+            LateCheckoutSchedule stay = LateCheckoutSchedule.load(c, id);
+            if (stay == null || stay.date.isAfter(now.toLocalDate())
+                    || (stay.date.isBefore(now.toLocalDate()) && !departureFollowUpInstalled(c))) {
+                return Map.of();
+            }
+            if (!LateCheckoutSchedule.installed(c)) {
+                return Map.of("unavailable", true);
+            }
+            LateCheckoutSchedule.State state = stay.state(c, id);
+            Map<String, Object> followUp = departureFollowUp(c, id, stay.date);
+            ZonedDateTime due = stay.date.atTime(state.deadline()).atZone(ReportPeriod.HOTEL_ZONE);
+            boolean waived = followUp.get("ReviewedAt") != null;
+            boolean handedOver = state.handoverUtc != null || waived;
+            boolean pastDate = stay.date.isBefore(now.toLocalDate());
+            LocalDateTime release = state.handoverUtc != null ? state.handoverLocal()
+                    : now.isAfter(due) ? now.toLocalDateTime() : due.toLocalDateTime();
+            Map<String, Object> view = new LinkedHashMap<>();
+            view.put("deadline", state.deadline().format(LateCheckoutSchedule.TIME));
+            view.put("deadlineMillis", due.toInstant().toEpochMilli());
+            view.put("overdue", !handedOver && now.isAfter(due));
+            view.put("approved", state.approved != null);
+            view.put("handedOver", handedOver);
+            view.put("waived", waived);
+            view.put("pendingReview", !handedOver && "vacant_unknown".equals(followUp.get("Finding")));
+            view.put("pastDate", pastDate);
+            view.put("followUpAvailable", departureFollowUpInstalled(c));
+            view.put("nightlyTotal", stay.nightlyTotal);
+            view.put("cleaningMinutes", LateCheckoutPolicy.cleaningMinutes());
+            view.put("warnings", pastDate || waived ? List.of() : stay.conflicts(c, id, release, now.toLocalDateTime()));
+            if (state.handoverUtc != null) {
+                view.put("handoverTime", state.handoverLocal().format(DateTimeFormatter.ofPattern("HH:mm:ss")));
+                view.put("fee", state.fee);
+            }
+            if (waived) {
+                view.put("fee", BigDecimal.ZERO);
+            }
+            return view;
+        }
+    }
+
+    public Map<String, Object> quoteLateCheckout(int id, int staff, LocalTime requested) throws SQLException {
+        return transaction(c -> {
+            LocalDateTime now = lateCheckoutNow().toLocalDateTime();
+            LateCheckoutSchedule stay = lateCheckoutStay(c, id, staff, now);
+            BigDecimal fee = validateLateCheckoutApproval(c, id, stay, requested, now);
+            return Map.of("date", stay.date, "time", requested, "label", requested.format(LateCheckoutSchedule.TIME),
+                    "fee", fee);
+        });
+    }
+
+    public void approveLateCheckout(int id, int staff, String key, LocalDate quotedDate, LocalTime requested,
+            BigDecimal quotedFee) throws SQLException {
+        String token = requestKey(key);
+        transaction(c -> {
+            OnlineCheckInDAO.lockRoomTypes(c, id);
+            LocalDateTime now = lateCheckoutNow().toLocalDateTime();
+            LateCheckoutSchedule stay = lateCheckoutStay(c, id, staff, now);
+            if (already(c, id, staff, token, "late_checkout_approval")) {
+                return null;
+            }
+            require(stay.date.equals(quotedDate), "Ngày trả phòng đã thay đổi. Vui lòng xem lại phí dự kiến.");
+            BigDecimal fee = validateLateCheckoutApproval(c, id, stay, requested, now);
+            require(fee.compareTo(quotedFee) == 0, "Phí dự kiến đã thay đổi. Vui lòng xem lại trước khi duyệt.");
+            execute(c, "INSERT BookingLateCheckout(BookingID,CheckoutDate,ApprovedTime) VALUES(?,?,?)",
+                    id, stay.date, requested);
+            event(c, id, staff, token, "late_checkout_approval", "Duyệt trả phòng lúc "
+                    + requested.format(LateCheckoutSchedule.TIME) + " ngày " + stay.date.format(LateCheckoutSchedule.DATE)
+                    + ". Phí dự kiến.", fee);
+            return null;
+        });
+    }
+
+    public BigDecimal recordLateCheckoutHandover(int id, int staff, String key) throws SQLException {
+        String token = requestKey(key);
+        return transaction(c -> {
+            ZonedDateTime now = lateCheckoutNow();
+            LateCheckoutSchedule stay = lateCheckoutStay(c, id, staff, now.toLocalDateTime());
+            LateCheckoutSchedule.State state = stay.state(c, id);
+            if (state.handoverUtc != null) {
+                return state.fee;
+            }
+            require(!"vacant_unknown".equals(departureFinding(c, id, stay.date)),
+                    "Phòng đã được xác nhận trống. Xử lý tại mục theo dõi bàn giao.");
+            BigDecimal fee = saveDepartureHandover(c, id, staff, token, stay, state, now.toLocalDateTime());
+            event(c, id, staff, token, "late_checkout_handover", "Ghi nhận bàn giao lúc "
+                    + now.format(DateTimeFormatter.ofPattern("HH:mm:ss dd/MM/yyyy")) + ".", fee);
+            return fee;
+        });
+    }
+
+    private static BigDecimal saveDepartureHandover(Connection c, int id, int actor, String token,
+            LateCheckoutSchedule stay, LateCheckoutSchedule.State state, LocalDateTime handover) throws SQLException {
+        requireSettledPayments(c, id);
+        BigDecimal fee = handover.toLocalDate().isAfter(stay.date)
+                ? LateCheckoutPolicy.fee(stay.nightlyTotal, LocalTime.MAX)
+                : LateCheckoutPolicy.fee(stay.nightlyTotal, handover.toLocalTime());
+        LocalDateTime utc = handover.atZone(ReportPeriod.HOTEL_ZONE).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+        if (state.approved == null) {
+            execute(c, "INSERT BookingLateCheckout(BookingID,CheckoutDate,HandedOverAt,Fee) VALUES(?,?,?,?)",
+                    id, stay.date, utc, fee);
+        } else {
+            execute(c, "UPDATE BookingLateCheckout SET HandedOverAt=?,Fee=? WHERE BookingID=? AND CheckoutDate=?",
+                    utc, fee, id, stay.date);
+        }
+        if (fee.signum() > 0) {
+            execute(c, "INSERT OfflineCharge(BookingID,Description,Amount,CreatedByUserID,RequestKey) VALUES(?,?,?,?,?)",
+                    id, "Phụ phí trả phòng muộn", fee, actor, token);
+            execute(c, "UPDATE Booking SET TotalPrice=TotalPrice+? WHERE BookingID=?", fee, id);
+        }
+        return fee;
+    }
+
+    private static LateCheckoutSchedule lateCheckoutStay(Connection c, int id, int staff, LocalDateTime now)
+            throws SQLException {
+        require(money(c, "SELECT COUNT_BIG(*) FROM [User] WITH(HOLDLOCK) WHERE UserID=? "
+                + "AND Role='staff' AND AccountStatus='active'", staff).signum() == 1,
+                "Chỉ nhân viên đang hoạt động được xử lý trả phòng muộn.");
+        require("checked_in".equals(booking(c, id, true).status), "Đơn chưa nhận phòng hoặc đã trả phòng.");
+        require(!hasExtensionHold(c, id), "Hãy hoàn tất hoặc hủy lượt giữ gia hạn trước khi xử lý trả phòng.");
+        require(LateCheckoutSchedule.installed(c), "Cần chạy migration trả phòng muộn trước khi sử dụng.");
+        LateCheckoutSchedule stay = LateCheckoutSchedule.load(c, id);
+        require(stay != null && stay.date.equals(now.toLocalDate()),
+                "Chỉ xử lý trong ngày trả phòng khi tất cả phòng trong đơn đã được xếp và có cùng ngày trả.");
+        return stay;
+    }
+
+    public Map<String, Object> departureFollowUpQueue(boolean reviewOnly) throws SQLException {
+        try (Connection c = getConnection()) {
+            if (!departureFollowUpInstalled(c) || !LateCheckoutSchedule.installed(c)) {
+                return Map.of("unavailable", true);
+            }
+            LocalDateTime now = lateCheckoutNow().toLocalDateTime();
+            String sql = "WITH Due AS ( "
+                    + "SELECT b.BookingID, b.CreatedByUserID, MAX(d.CheckOutDate) AS CheckoutDate, "
+                    + "STRING_AGG(CONVERT(varchar(max), d.RoomNumber), ', ') "
+                    + "WITHIN GROUP (ORDER BY d.RoomNumber) AS RoomNumbers "
+                    + "FROM Booking b JOIN BookingDetail d ON d.BookingID=b.BookingID "
+                    + "WHERE b.Status='checked_in' AND (b.CreatedByUserID IS NOT NULL OR b.OnlineDepositPolicy=1) "
+                    + "GROUP BY b.BookingID, b.CreatedByUserID "
+                    + "HAVING MAX(d.CheckOutDate)<=? AND MIN(d.CheckOutDate)=MAX(d.CheckOutDate) "
+                    + "AND COUNT(*)=COUNT(d.RoomNumber) "
+                    + ") "
+                    + "SELECT d.BookingID, d.CreatedByUserID, d.CheckoutDate, d.RoomNumbers, "
+                    + "COALESCE(l.ApprovedTime, CAST('12:00' AS time)) AS Deadline, "
+                    + "l.HandedOverAt, f.Finding, f.Note, f.ObservedAt, f.CheckedAt, f.RequestKey, "
+                    + "f.ReviewedAt, f.ReviewNote, n.NextArrival "
+                    + "FROM Due d "
+                    + "LEFT JOIN BookingLateCheckout l ON l.BookingID=d.BookingID AND l.CheckoutDate=d.CheckoutDate "
+                    + "LEFT JOIN BookingDepartureFollowUp f ON f.BookingID=d.BookingID AND f.CheckoutDate=d.CheckoutDate "
+                    + "OUTER APPLY ( "
+                    + "SELECT MIN(nextDetail.CheckInDate) AS NextArrival "
+                    + "FROM BookingDetail currentDetail "
+                    + "JOIN Room currentRoom ON currentRoom.RoomNumber=currentDetail.RoomNumber "
+                    + "JOIN BookingDetail nextDetail ON nextDetail.BookingID<>d.BookingID "
+                    + "JOIN Booking nextBooking ON nextBooking.BookingID=nextDetail.BookingID "
+                    + "WHERE currentDetail.BookingID=d.BookingID "
+                    + "AND nextBooking.Status IN ('pending','confirmed') "
+                    + "AND (nextBooking.Status='confirmed' OR nextBooking.CreatedByUserID IS NOT NULL "
+                    + "OR nextBooking.HoldExpiresAt>SYSUTCDATETIME() "
+                    + "OR (nextBooking.HoldExpiresAt IS NULL "
+                    + "AND nextBooking.BookingDate>DATEADD(MINUTE,-30,SYSDATETIME()))) "
+                    + "AND nextDetail.CheckInDate>=d.CheckoutDate "
+                    + "AND (nextDetail.RoomNumber=currentRoom.RoomNumber "
+                    + "OR ((nextDetail.RoomNumber IS NULL OR nextDetail.IsProvisionalRoom=1) "
+                    + "AND nextDetail.RoomTypeID=currentRoom.RoomTypeID)) "
+                    + ") n "
+                    + "WHERE (d.CheckoutDate<? OR COALESCE(l.ApprovedTime, CAST('12:00' AS time))<CAST(? AS time)) "
+                    + "AND (?=0 OR (f.Finding='vacant_unknown' AND f.ReviewedAt IS NULL AND l.HandedOverAt IS NULL)) "
+                    + "ORDER BY d.CheckoutDate, Deadline, d.BookingID ";
+            List<Map<String, Object>> queue = new ArrayList<>();
+            try (PreparedStatement ps = c.prepareStatement(sql)) {
+                bind(ps, now.toLocalDate(), now.toLocalDate(), now.toLocalTime().toString(), reviewOnly ? 1 : 0);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        LocalDate date = rs.getObject("CheckoutDate", LocalDate.class);
+                        LocalTime deadline = rs.getObject("Deadline", LocalTime.class);
+                        LocalDate arrival = rs.getObject("NextArrival", LocalDate.class);
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("id", rs.getInt("BookingID"));
+                        row.put("offline", rs.getObject("CreatedByUserID") != null);
+                        row.put("rooms", rs.getString("RoomNumbers"));
+                        row.put("deadline", followUpTime(date.atTime(deadline)));
+                        row.put("overdueMinutes", ChronoUnit.MINUTES.between(date.atTime(deadline), now));
+                        row.put("nextArrival", arrival == null ? "" : followUpTime(arrival.atTime(util.HotelStayHours.CHECK_IN)));
+                        row.put("finding", rs.getString("Finding"));
+                        row.put("note", rs.getString("Note"));
+                        row.put("version", rs.getString("RequestKey"));
+                        row.put("requestKey", UUID.randomUUID().toString());
+                        row.put("observed", followUpUtc(rs.getObject("ObservedAt", LocalDateTime.class)));
+                        row.put("checked", followUpUtc(rs.getObject("CheckedAt", LocalDateTime.class)));
+                        row.put("handover", followUpUtc(rs.getObject("HandedOverAt", LocalDateTime.class)));
+                        row.put("reviewed", rs.getObject("ReviewedAt") != null);
+                        row.put("reviewNote", rs.getString("ReviewNote"));
+                        queue.add(row);
+                    }
+                }
+            }
+            return Map.of("cases", queue);
+        }
+    }
+
+    private static String followUpTime(LocalDateTime local) {
+        return local.format(DateTimeFormatter.ofPattern("HH:mm:ss dd/MM/yyyy"));
+    }
+
+    private static String followUpUtc(LocalDateTime utc) {
+        return utc == null ? "" : followUpTime(utc.atOffset(ZoneOffset.UTC)
+                .atZoneSameInstant(ReportPeriod.HOTEL_ZONE).toLocalDateTime());
+    }
+
+    public void recordDepartureFollowUp(int id, int staff, String key, String version, String finding,
+            String details, LocalDateTime verifiedHandover, LocalDateTime inspectedAt) throws SQLException {
+        String token = requestKey(key);
+        String message = note(details);
+        require(Set.of("unreachable", "still_in", "vacant_unknown", "vacant_verified").contains(finding),
+                "Chọn kết quả xác minh.");
+        transaction(c -> {
+            String action = "departure_follow_up";
+            LocalDateTime now = lateCheckoutNow().toLocalDateTime();
+            LateCheckoutSchedule stay = followUpStay(c, id, staff, "staff", now);
+            if (already(c, id, staff, token, action)) {
+                return null;
+            }
+            LateCheckoutSchedule.State late = stay.state(c, id);
+            Map<String, Object> previous = departureFollowUp(c, id, stay.date);
+            require(late.handoverUtc == null && previous.get("ReviewedAt") == null,
+                    "Ca bàn giao đã được chốt.");
+            require(Objects.equals(previous.get("RequestKey"), version),
+                    "Ca bàn giao vừa thay đổi. Tải lại để xem ghi nhận mới nhất.");
+            require(!"vacant_unknown".equals(previous.get("Finding")) || finding.startsWith("vacant_"),
+                    "Phòng đã được xác nhận trống. Hãy bổ sung giờ bàn giao đã xác minh hoặc chờ duyệt.");
+            BigDecimal fee = BigDecimal.ZERO;
+            LocalDateTime inspectedUtc = null;
+            if ("vacant_unknown".equals(finding)) {
+                require(inspectedAt != null && !inspectedAt.toLocalDate().isBefore(stay.date)
+                        && !inspectedAt.isAfter(now), "Nhập giờ kiểm tra phòng, từ ngày trả đến hiện tại.");
+                inspectedUtc = inspectedAt.atZone(ReportPeriod.HOTEL_ZONE)
+                        .withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+            }
+            if ("vacant_verified".equals(finding)) {
+                require(verifiedHandover != null && !verifiedHandover.toLocalDate().isBefore(stay.date)
+                        && !verifiedHandover.isAfter(now), "Nhập giờ bàn giao đã xác minh, từ ngày trả đến hiện tại.");
+                fee = saveDepartureHandover(c, id, staff, token, stay, late, verifiedHandover);
+            }
+            int updated = execute(c, "UPDATE BookingDepartureFollowUp SET Finding=?,Note=?,ObservedAt=SYSUTCDATETIME(),"
+                    + "ObservedBy=?,RequestKey=?,CheckedAt=COALESCE(?,CheckedAt) WHERE BookingID=? AND CheckoutDate=?",
+                    finding, message, staff, token, inspectedUtc, id, stay.date);
+            if (updated == 0) {
+                execute(c, "INSERT BookingDepartureFollowUp(BookingID,CheckoutDate,Finding,Note,ObservedAt,ObservedBy,RequestKey,CheckedAt)"
+                        + " VALUES(?,?,?,?,SYSUTCDATETIME(),?,?,?)", id, stay.date, finding, message, staff, token, inspectedUtc);
+            }
+            event(c, id, staff, token, action, message, fee);
+            return null;
+        });
+    }
+
+    public void reviewUnverifiedDeparture(int id, int reviewer, String key, String version, String reason)
+            throws SQLException {
+        String token = requestKey(key);
+        String message = note(reason);
+        transaction(c -> {
+            String action = "departure_fee_waived";
+            LateCheckoutSchedule stay = followUpStay(c, id, reviewer, "admin", lateCheckoutNow().toLocalDateTime());
+            if (already(c, id, reviewer, token, action)) {
+                return null;
+            }
+            require(stay.state(c, id).handoverUtc == null, "Đã xác minh được giờ bàn giao. Kiểm tra phụ phí mới.");
+            int updated = execute(c, "UPDATE BookingDepartureFollowUp SET ReviewedAt=SYSUTCDATETIME(),ReviewedBy=?,ReviewNote=?"
+                    + " WHERE BookingID=? AND CheckoutDate=? AND RequestKey=? AND Finding='vacant_unknown' AND ReviewedAt IS NULL",
+                    reviewer, message, id, stay.date, version);
+            require(updated == 1, "Ghi nhận đã thay đổi hoặc ca này đã được duyệt.");
+            event(c, id, reviewer, token, action, message, BigDecimal.ZERO);
+            return null;
+        });
+    }
+
+    private static LateCheckoutSchedule followUpStay(Connection c, int id, int userId, String role, LocalDateTime now)
+            throws SQLException {
+        require(money(c, "SELECT COUNT_BIG(*) FROM [User] WITH(HOLDLOCK) WHERE UserID=? AND Role=?"
+                + " AND AccountStatus='active'", userId, role).signum() == 1, "Tài khoản không có quyền xử lý ca này.");
+        require("checked_in".equals(booking(c, id, true).status), "Đơn đã rời danh sách lưu trú.");
+        require(!hasExtensionHold(c, id), "Hãy xử lý lượt giữ gia hạn trước.");
+        require(departureFollowUpInstalled(c) && LateCheckoutSchedule.installed(c),
+                "Cần chạy migration theo dõi bàn giao.");
+        LateCheckoutSchedule stay = LateCheckoutSchedule.load(c, id);
+        require(stay != null && now.isAfter(stay.date.atTime(stay.state(c, id).deadline())),
+                "Đơn chưa quá hạn hoặc thông tin phòng chưa đầy đủ.");
+        return stay;
+    }
+
+    private static boolean departureFollowUpInstalled(Connection c) throws SQLException {
+        return money(c, "SELECT CASE WHEN OBJECT_ID(N'dbo.BookingDepartureFollowUp', N'U') IS NULL THEN 0 ELSE 1 END")
+                .signum() == 1;
+    }
+
+    private static Map<String, Object> departureFollowUp(Connection c, int id, LocalDate checkout) throws SQLException {
+        if (!departureFollowUpInstalled(c)) {
+            return Map.of();
+        }
+        try (PreparedStatement ps = c.prepareStatement("SELECT Finding,RequestKey,ReviewedAt,ReviewNote"
+                + " FROM BookingDepartureFollowUp WHERE BookingID=? AND CheckoutDate=?")) {
+            bind(ps, id, checkout);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return Map.of();
+                }
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("Finding", rs.getString(1));
+                row.put("RequestKey", rs.getString(2));
+                row.put("ReviewedAt", rs.getObject(3));
+                row.put("ReviewNote", rs.getString(4));
+                return row;
+            }
+        }
+    }
+
+    private static Object departureFinding(Connection c, int id, LocalDate checkout) throws SQLException {
+        return departureFollowUp(c, id, checkout).get("Finding");
+    }
+
+    private static BigDecimal validateLateCheckoutApproval(Connection c, int id, LateCheckoutSchedule stay,
+            LocalTime requested, LocalDateTime now) throws SQLException {
+        LateCheckoutSchedule.State state = stay.state(c, id);
+        require(state.handoverUtc == null, "Đã ghi nhận bàn giao phòng.");
+        require(!"vacant_unknown".equals(departureFinding(c, id, stay.date)), "Phòng đã được xác nhận trống.");
+        require(state.approved == null, "Đơn đã có giờ trả muộn được duyệt.");
+        require(requested != null && requested.isAfter(LateCheckoutPolicy.STANDARD)
+                && requested.getSecond() == 0 && requested.getNano() == 0
+                && stay.date.atTime(requested).isAfter(now),
+                "Chọn giờ trong ngày trả phòng, sau 12:00 và sau thời điểm hiện tại.");
+        List<String> conflicts = stay.conflicts(c, id, stay.date.atTime(requested), now);
+        require(conflicts.isEmpty(), "Không đủ " + LateCheckoutPolicy.cleaningMinutes()
+                + " phút để dọn phòng. " + String.join(" ", conflicts));
+        return LateCheckoutPolicy.fee(stay.nightlyTotal, requested);
+    }
+
+    private ZonedDateTime lateCheckoutNow() {
+        return ZonedDateTime.now(lateCheckoutClock).withZoneSameInstant(ReportPeriod.HOTEL_ZONE)
+                .truncatedTo(ChronoUnit.SECONDS);
+    }
+
+    private void requireLateCheckoutHandover(Connection c, int id, LocalDate today) throws SQLException {
+        LateCheckoutSchedule stay = LateCheckoutSchedule.load(c, id);
+        if (stay == null || stay.date.isAfter(today)
+                || (stay.date.isBefore(today) && !departureFollowUpInstalled(c))) {
+            return;
+        }
+        boolean past = stay.date.isBefore(today);
+        boolean late = past || lateCheckoutNow().toLocalTime().isAfter(LateCheckoutPolicy.STANDARD);
+        if (!LateCheckoutSchedule.installed(c)) {
+            require(!late, "Cần chạy migration trả phòng muộn để ghi nhận bàn giao và quyết toán.");
+            return;
+        }
+        LateCheckoutSchedule.State state = stay.state(c, id);
+        Map<String, Object> followUp = departureFollowUp(c, id, stay.date);
+        require(state.handoverUtc != null || followUp.get("ReviewedAt") != null || (!late && state.approved == null),
+                "Ghi nhận giờ bàn giao ở mục Trả phòng muộn trước khi xác nhận trả phòng.");
+    }
+
     public void checkOut(int id, int staff, String key) throws SQLException {
         checkOut(id, staff, key, false);
     }
@@ -627,7 +1002,7 @@ public class OfflineOperationsDAO extends DBContext {
             BigDecimal remaining = b.total.subtract(paid(c, id));
             require(remaining.signum() <= 0, "Còn công nợ " + remaining.stripTrailingZeros().toPlainString()
                     + " VND. Thu đủ tiền trước khi trả phòng.");
-            LocalDate today = ReportPeriod.today();
+            LocalDate today = lateCheckoutNow().toLocalDate();
             boolean early = false;
             int roomCount = 0;
             try (PreparedStatement ps = c.prepareStatement("SELECT d.CheckInDate,d.CheckOutDate FROM BookingDetail d "
@@ -647,6 +1022,9 @@ public class OfflineOperationsDAO extends DBContext {
             require(roomCount > 0, "Booking không có phòng để trả.");
             require(!early || earlyCheckoutAccepted,
                     "Khách trả sớm. Cần xác nhận đã thông báo chính sách giữ nguyên tiền phòng trước khi trả.");
+            if (!early) {
+                requireLateCheckoutHandover(c, id, today);
+            }
             execute(c, "UPDATE r SET NeedsCleaning=1 FROM Room r JOIN BookingDetail d ON d.RoomNumber=r.RoomNumber WHERE d.BookingID=?", id);
             String finalStatus = b.offline ? "checked_out" : "completed";
             execute(c, "UPDATE Booking SET Status=?,ActualCheckOutAt=SYSUTCDATETIME() WHERE BookingID=?", finalStatus, id);

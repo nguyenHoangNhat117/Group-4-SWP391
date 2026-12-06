@@ -20,6 +20,16 @@ final class RoomTypeInventory {
 
     static RoomTypeInventory load(Connection conn, int typeId, LocalDate from, Integer removedRoom)
             throws SQLException {
+        return load(conn, typeId, from, removedRoom, Set.of());
+    }
+
+    static RoomTypeInventory loadForLateCheckout(Connection conn, int typeId, LocalDate arrival, Set<Integer> blockedRooms)
+            throws SQLException {
+        return load(conn, typeId, arrival, null, blockedRooms);
+    }
+
+    private static RoomTypeInventory load(Connection conn, int typeId, LocalDate from, Integer removedRoom,
+            Set<Integer> blockedRooms) throws SQLException {
         RoomTypeInventory inventory = new RoomTypeInventory();
         String sql = "SELECT RoomNumber FROM Room WHERE RoomTypeID=? AND Status='available' ORDER BY RoomNumber";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -49,7 +59,10 @@ final class RoomTypeInventory {
                     boolean moving = room != null && room.equals(removedRoom) && rows.getBoolean(5);
                     Stay stay = new Stay(rows.getObject(3, LocalDate.class), rows.getObject(4, LocalDate.class),
                             rows.getInt(1), moving);
-                    if (room == null || moving) {
+                    // UC-27 only projects alternate rooms; no provisional booking is rewritten.
+                    boolean flexibleArrival = room != null && blockedRooms.contains(room)
+                            && rows.getBoolean(5) && !stay.from.isAfter(from) && stay.to.isAfter(from);
+                    if (room == null || moving || flexibleArrival) {
                         inventory.unassigned.add(stay);
                     } else if (inventory.rooms.containsKey(room)) {
                         inventory.rooms.get(room).add(stay);
