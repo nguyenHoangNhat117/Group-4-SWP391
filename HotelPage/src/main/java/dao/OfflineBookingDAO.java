@@ -8,7 +8,6 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import util.AuthSupport;
-import util.ReportPeriod;
 
 public class OfflineBookingDAO extends DBContext {
 
@@ -59,16 +58,9 @@ public class OfflineBookingDAO extends DBContext {
         }
     }
 
-    private static final String ELIGIBLE_PROMOTION
-            = "IsActive=1 AND Quantity>0 AND SaleOff BETWEEN 0 AND 100 "
-            + "AND (StartDate IS NULL OR StartDate<=?) "
-            + "AND (EndDate IS NULL OR EndDate>=?) "
-            + "AND (StartDate IS NULL OR EndDate IS NULL OR StartDate<=EndDate) "
-            + "AND (MinimumAmount IS NULL OR MinimumAmount>=0) "
-            + "AND (MaximumDiscount IS NULL OR MaximumDiscount>=0)";
-
     static BigDecimal discounted(
             Connection c,
+            int bookingId,
             String code,
             BigDecimal gross
     ) throws SQLException {
@@ -77,43 +69,13 @@ public class OfflineBookingDAO extends DBContext {
             return gross;
         }
 
-        String sql
-                = "SELECT SaleOff,MaximumDiscount "
-                + "FROM Discount WITH(HOLDLOCK) "
-                + "WHERE Code=? AND " + ELIGIBLE_PROMOTION
-                + " AND (MinimumAmount IS NULL OR MinimumAmount<=?)";
-
-        try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setNString(1, code);
-            ps.setObject(2, ReportPeriod.today());
-            ps.setObject(3, ReportPeriod.today());
-            ps.setBigDecimal(4, gross);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) {
-                    throw new IllegalArgumentException(
-                            "Mã khuyến mãi không hợp lệ, hết hạn, "
-                            + "hết lượt hoặc chưa đủ giá trị tối thiểu."
-                    );
-                }
-
-                BigDecimal amount = gross
-                        .multiply(rs.getBigDecimal(1))
-                        .divide(
-                                BigDecimal.valueOf(100),
-                                2,
-                                RoundingMode.HALF_UP
-                        );
-
-                BigDecimal cap = rs.getBigDecimal(2);
-
-                if (cap != null) {
-                    amount = amount.min(cap);
-                }
-
-                return gross.subtract(amount).max(BigDecimal.ZERO);
-            }
+        DiscountDAO.DiscountQuote quote = DiscountDAO.quoteForBooking(c, bookingId, code, gross);
+        if (quote == null) {
+            throw new IllegalArgumentException(
+                    "Mã khuyến mãi không hợp lệ, hết hạn, hết lượt hoặc tiền phòng chưa đủ điều kiện."
+            );
         }
+        return gross.subtract(quote.amount);
     }
 
     public Map<String, Object> counterSummary(int bookingId)
@@ -218,6 +180,7 @@ public class OfflineBookingDAO extends DBContext {
                     try {
                         payable = discounted(
                                 c,
+                                bookingId,
                                 (String) data.get("promotionCode"),
                                 total
                         );
@@ -332,7 +295,7 @@ public class OfflineBookingDAO extends DBContext {
                 }
 
                 if (!cancel) {
-                    discounted(c, code, total);
+                    discounted(c, bookingId, code, total);
                 }
 
                 String updateSql = cancel

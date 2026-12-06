@@ -5,9 +5,13 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.*;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.*;
 import model.WalletTopUp;
+import model.VoucherCampaign;
+import util.ReportPeriod;
 
 /** Standalone SQL Server integration checks. Uses and removes its own isolated database. */
 public final class WalletBookingPaymentIntegrationCheck {
@@ -27,6 +31,9 @@ public final class WalletBookingPaymentIntegrationCheck {
                 schema();
                 String migration = Files.readString(Path.of("src/main/resources/db/wallet_booking_payment.sql"));
                 for (int i = 0; i < 2; i++) for (String batch : migration.split("(?im)^GO\\s*$")) exec(batch);
+                String voucherMigration = Files.readString(Path.of("src/main/resources/db/voucher_campaign.sql"));
+                exec(voucherMigration);
+                exec(voucherMigration);
                 scenarios();
                 System.out.println("PASS: " + checks + " wallet booking integration assertions");
             } finally {
@@ -44,7 +51,9 @@ public final class WalletBookingPaymentIntegrationCheck {
                 + "CREATE TABLE Booking(BookingID INT PRIMARY KEY,CustomerID INT,TotalPrice DECIMAL(18,2),"
                 + "Status VARCHAR(20),CreatedByUserID INT NULL,OnlineDepositPolicy BIT DEFAULT 1,"
                 + "HoldExpiresAt DATETIME2,BookingDate DATETIME2 DEFAULT SYSDATETIME(),OnlinePaymentPercent INT);"
-                + "CREATE TABLE Discount(DiscountID INT PRIMARY KEY,Code NVARCHAR(50),SaleOff DECIMAL(18,2),"
+                + "CREATE TABLE BookingDetail(BookingID INT,RoomTypeID INT,CheckInDate DATE,CheckOutDate DATE,"
+                + "PricePerNight DECIMAL(18,2));"
+                + "CREATE TABLE Discount(DiscountID INT IDENTITY PRIMARY KEY,Code NVARCHAR(50) UNIQUE,SaleOff DECIMAL(18,2),"
                 + "MaximumDiscount DECIMAL(18,2),IsActive BIT,Quantity INT,StartDate DATE,EndDate DATE,MinimumAmount DECIMAL(18,2));"
                 + "CREATE TABLE Payment(PaymentID INT IDENTITY PRIMARY KEY,BookingID INT,PaymentDate DATETIME2 NULL,"
                 + "Amount DECIMAL(18,2),PaymentMethod VARCHAR(20),PaymentStatus VARCHAR(20),TransactionCode VARCHAR(100),"
@@ -114,7 +123,8 @@ public final class WalletBookingPaymentIntegrationCheck {
                 "History payment pays remaining balance");
 
         seed(7, 10000, 0);
-        exec("INSERT Discount(DiscountID,Code,SaleOff,MaximumDiscount,IsActive,Quantity) VALUES(1,'TEST',10,NULL,1,10)");
+        exec("INSERT Discount(Code,SaleOff,MaximumDiscount,IsActive,Quantity) VALUES('TEST',10,NULL,1,10)");
+        exec("INSERT BookingDetail VALUES(7,1,'20260101','20260102',10000)");
         WalletBookingPaymentDAO.Checkout discounted = dao.start(7, 7, 50, "TEST", money(0));
         check(discounted.amount.intValueExact() == 4500 && scalar("SELECT Quantity FROM Discount WHERE DiscountID=1") == 9,
                 "Discount applied before calculating deposit");
@@ -172,6 +182,7 @@ public final class WalletBookingPaymentIntegrationCheck {
                 "Concurrent initial confirmations cannot charge the remainder");
 
         seed(14, 10000, 0);
+        exec("INSERT BookingDetail VALUES(14,1,'20260101','20260102',10000)");
         WalletBookingPaymentDAO.Checkout expiredVoucher = dao.start(14, 14, 50, "TEST", money(0));
         exec("UPDATE Booking SET HoldExpiresAt=DATEADD(SECOND,-1,SYSUTCDATETIME()) WHERE BookingID=14");
         credit(topUps.findForCustomer(expiredVoucher.topUpId, 14));
@@ -189,6 +200,52 @@ public final class WalletBookingPaymentIntegrationCheck {
                 "Explicit retry can top up the new shortage");
         credit(topUps.findForCustomer(furtherTopUp.topUpId, 15));
         check(balance(15) == 0 && dao.find(15, 15, spent.paymentId).isPaid(), "New shortage settles original payment once");
+
+        voucherConditions();
+    }
+
+    private static void voucherConditions() throws Exception {
+        DiscountDAO discounts = new DiscountDAO();
+        LocalDate today = ReportPeriod.today();
+        List<BigDecimal> roomAmounts = List.of(money(4000), money(6000));
+        discounts.createDiscount("HOLIDAY", 1, money(20), today, today, money(10000), money(1800),
+                true, VoucherCampaign.HOLIDAY);
+        check(discounts.getActivePromotions().stream().anyMatch(voucher -> "HOLIDAY".equals(voucher.getCode())
+                && voucher.getCampaign() == VoucherCampaign.HOLIDAY), "Voucher campaign and same-day validity persist");
+        try {
+            discounts.createDiscount("HOLIDAY", 1, money(20), today, today, null, null, true, VoucherCampaign.HOLIDAY);
+            throw new AssertionError("Duplicate voucher was inserted");
+        } catch (SQLException ex) {
+            check(ex.getErrorCode() == 2601 || ex.getErrorCode() == 2627, "Database rejects duplicate voucher codes");
+        }
+        check(!discounts.getOnlineVoucherTotals(List.of(money(9000)), money(13000)).containsKey("HOLIDAY"),
+                "Equipment fees cannot meet the minimum room amount");
+        check(money(11200).equals(discounts.getOnlineVoucherTotals(roomAmounts, money(13000)).get("HOLIDAY")),
+                "Voucher cap applies to room charges in the online quote");
+
+        seed(16, 13000, 13000);
+        exec("INSERT BookingDetail VALUES(16,1,'20260101','20260102',4000),(16,2,'20260101','20260102',6000)");
+        WalletBookingPaymentDAO.Checkout paid = dao.start(16, 16, 100, "HOLIDAY", money(0));
+        check(paid.amount.intValueExact() == 11200 && balance(16) == 1800
+                && scalar("SELECT Quantity FROM Discount WHERE Code='HOLIDAY'") == 0,
+                "Wallet charges the same room-only price and consumes one use");
+
+        exec("INSERT Discount(Code,SaleOff,IsActive,Quantity) VALUES('LEGACY',100,1,1)");
+        check(money(11000).equals(discounts.getOnlineVoucherTotals(roomAmounts, money(13000)).get("LEGACY")),
+                "A legacy 100% code is capped at 20% of room charges");
+
+        discounts.createDiscount("WALLET-QR", 1, money(20), today, today, null, money(18000),
+                true, VoucherCampaign.GENERAL);
+        seed(17, 200000, 3000);
+        exec("INSERT BookingDetail VALUES(17,1,'20260101','20260102',120000)");
+        WalletBookingPaymentDAO.Checkout pending = dao.start(17, 17, 100, "WALLET-QR", money(0));
+        WalletTopUp qr = topUps.findForCustomer(pending.topUpId, 17);
+        check(pending.isOpen() && pending.amount.intValueExact() == 182000
+                && qr.getAmount() == 179000 && balance(17) == 3000,
+                "Voucher and equipment checkout requests the exact wallet shortfall");
+        credit(qr);
+        check(dao.find(17, 17, pending.paymentId).isPaid() && balance(17) == 0,
+                "Verified shortfall top-up automatically pays the discounted booking");
     }
 
     private interface Work { void run() throws Exception; }

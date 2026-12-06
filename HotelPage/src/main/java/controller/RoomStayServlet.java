@@ -148,7 +148,7 @@ public class RoomStayServlet extends HttpServlet {
         String voucher = request.getParameter("discount-code");
         Integer percentage = OnlineStayPolicy.percentage(request.getParameter("payment-plan"));
         BigDecimal payable = voucher == null || voucher.isBlank()
-                ? draft.total() : new DiscountDAO().getOnlineVoucherTotals(draft.total()).get(voucher);
+                ? draft.total() : new DiscountDAO().getOnlineVoucherTotals(java.util.List.of(draft.total()), draft.total()).get(voucher);
         if (percentage == null || payable == null || payable.signum() <= 0
                 || payable.stripTrailingZeros().scale() > 0
                 || (percentage == OnlineStayPolicy.DEPOSIT_PERCENT && !OnlineStayPolicy.canDeposit(payable))) {
@@ -256,7 +256,7 @@ public class RoomStayServlet extends HttpServlet {
         request.setAttribute("canDeposit", canDeposit);
         request.setAttribute("initialDue", initialDue);
         request.setAttribute("initialBalance", total.subtract(initialDue));
-        request.setAttribute("voucherTotals", new DiscountDAO().getOnlineVoucherTotals(total));
+        request.setAttribute("voucherTotals", new DiscountDAO().getOnlineVoucherTotals(java.util.List.of(total), total));
         request.getRequestDispatcher("/WEB-INF/booking/checkout.jsp").forward(request, response);
     }
 

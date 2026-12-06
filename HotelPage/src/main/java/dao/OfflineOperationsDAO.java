@@ -204,7 +204,7 @@ public class OfflineOperationsDAO extends DBContext {
             require(!"pending".equals(b.status) || !b.expired, "Đã hết hạn giữ phòng; không được thu tiền cho đơn này.");
             BigDecimal received = paid(c, id);
             BigDecimal payable = received.signum() == 0 && "pending".equals(b.status)
-                    ? OfflineBookingDAO.discounted(c, b.promotion, b.total) : b.total;
+                    ? OfflineBookingDAO.discounted(c, id, b.promotion, b.total) : b.total;
             require(quotedPaid != null && quotedTotal != null && quotedPayable != null
                     && received.compareTo(quotedPaid) == 0 && b.total.compareTo(quotedTotal) == 0
                     && payable.compareTo(quotedPayable) == 0, "Số tiền hoặc khuyến mãi đã thay đổi. Tải lại màn thu tiền.");

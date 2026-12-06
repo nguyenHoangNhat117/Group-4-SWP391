@@ -387,7 +387,7 @@
                                 </strong>
 
                                 -
-                                ${promotion.saleOff}% giảm giá
+                                Giảm ${promotion.applicableSaleOff}% tiền phòng
 
 
                                 <c:if test="${promotion.minimumAmount != null}">

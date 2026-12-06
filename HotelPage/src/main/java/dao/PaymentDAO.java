@@ -177,49 +177,21 @@ public class PaymentDAO extends DBContext {
              * single discounted total consistently.
              */
             Integer discountId = null;
+            BigDecimal discountAmount = BigDecimal.ZERO;
             if (discountCode != null && !discountCode.trim().isEmpty()) {
                 if (!firstPayment) {
                     conn.rollback();
                     return INVALID_DISCOUNT;
                 }
 
-                String discountSql
-                        = "SELECT DiscountID, SaleOff, MaximumDiscount "
-                        + "FROM Discount WITH (UPDLOCK, HOLDLOCK) "
-                        + "WHERE Code = ? AND IsActive = 1 AND Quantity > 0 "
-                        + "AND (StartDate IS NULL OR StartDate <= CAST(GETDATE() AS DATE)) "
-                        + "AND (EndDate IS NULL OR EndDate >= CAST(GETDATE() AS DATE)) "
-                        + "AND (MinimumAmount IS NULL OR ? >= MinimumAmount)";
-
-                try (PreparedStatement ps = conn.prepareStatement(discountSql)) {
-                    ps.setString(1, discountCode.trim());
-                    ps.setBigDecimal(2, bookingTotal);
-
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (!rs.next()) {
-                            conn.rollback();
-                            return INVALID_DISCOUNT;
-                        }
-
-                        discountId = rs.getInt("DiscountID");
-                        BigDecimal saleOff = rs.getBigDecimal("SaleOff");
-                        BigDecimal maximumDiscount = rs.getBigDecimal("MaximumDiscount");
-
-                        BigDecimal discountAmount = bookingTotal
-                                .multiply(saleOff)
-                                .divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
-
-                        if (maximumDiscount != null
-                                && discountAmount.compareTo(maximumDiscount) > 0) {
-                            discountAmount = maximumDiscount;
-                        }
-
-                        bookingTotal = bookingTotal.subtract(discountAmount);
-                        if (bookingTotal.compareTo(BigDecimal.ZERO) < 0) {
-                            bookingTotal = BigDecimal.ZERO;
-                        }
-                    }
+                DiscountDAO.DiscountQuote quote = DiscountDAO.quoteForBooking(conn, bookingId, discountCode, bookingTotal);
+                if (quote == null) {
+                    conn.rollback();
+                    return INVALID_DISCOUNT;
                 }
+                discountId = quote.id;
+                discountAmount = quote.amount;
+                bookingTotal = bookingTotal.subtract(discountAmount);
 
                 String updateTotalSql
                         = "UPDATE Booking SET TotalPrice = ? WHERE BookingID = ?";
@@ -270,8 +242,8 @@ public class PaymentDAO extends DBContext {
             String insertPaymentSql
                     = "INSERT INTO Payment "
                     + "(BookingID, PaymentDate, Amount, PaymentMethod, "
-                    + "PaymentStatus, TransactionCode, DiscountID) "
-                    + "VALUES (?, SYSDATETIME(), ?, ?, 'paid', ?, ?)";
+                    + "PaymentStatus, TransactionCode, DiscountID, DiscountAmount) "
+                    + "VALUES (?, SYSDATETIME(), ?, ?, 'paid', ?, ?, ?)";
 
             try (PreparedStatement ps = conn.prepareStatement(insertPaymentSql)) {
                 ps.setInt(1, bookingId);
@@ -284,6 +256,7 @@ public class PaymentDAO extends DBContext {
                 } else {
                     ps.setNull(5, java.sql.Types.INTEGER);
                 }
+                ps.setBigDecimal(6, discountAmount);
 
                 if (ps.executeUpdate() != 1) {
                     conn.rollback();
@@ -422,18 +395,12 @@ public class PaymentDAO extends DBContext {
             if (!first) {
                 throw new SQLException("Discount only applies to first payment");
             }
-            String sql = "SELECT DiscountID,SaleOff,MaximumDiscount FROM Discount WITH (UPDLOCK,HOLDLOCK) WHERE Code=? AND IsActive=1 AND Quantity>0 AND (StartDate IS NULL OR StartDate<=CAST(GETDATE() AS DATE)) AND (EndDate IS NULL OR EndDate>=CAST(GETDATE() AS DATE)) AND (MinimumAmount IS NULL OR ? >= MinimumAmount)";
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setString(1, discountCode.trim());
-                ps.setBigDecimal(2, total);
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (!rs.next()) {
-                        throw new VoucherUnavailableException();
-                    }
-                    discountId = rs.getInt(1);
-                    discountAmount = util.OnlineStayPolicy.voucherDiscount(total, rs.getBigDecimal(2), rs.getBigDecimal(3));
-                }
+            DiscountDAO.DiscountQuote quote = DiscountDAO.quoteForBooking(conn, bookingId, discountCode, total);
+            if (quote == null) {
+                throw new VoucherUnavailableException();
             }
+            discountId = quote.id;
+            discountAmount = quote.amount;
         }
         BigDecimal discounted = total.subtract(discountAmount).max(BigDecimal.ZERO);
         if (expectedPayable != null && discounted.compareTo(expectedPayable) != 0) {

@@ -16,6 +16,7 @@
 <%@ include file="../include/header.jsp" %>
 <fmt:setLocale value="vi_VN" scope="page"/>
 <c:set var="activeQr" value="${checkoutStarted && not empty topUp && paymentState == 'pending'}"/>
+<c:set var="checkoutLinkReady" value="${activeQr && paymentConfigured && (not empty walletQrPayload || not empty topUp.checkoutUrl)}"/>
 <c:url var="historyUrl" value="/history">
     <c:param name="view" value="bookings"/>
     <c:param name="paidBookingId" value="${checkout.bookingId}"/>
@@ -24,7 +25,7 @@
 <c:set var="balanceAfterDisplay" value="${checkout.balance + topUp.amount - walletDue}"/>
 <main class="wc-shell" id="wallet-booking-checkout"
       data-page-url="<c:out value='${walletPageUrl}'/>"
-      data-poll="${activeQr}" data-expires="${expiresEpochMs}">
+      data-poll="${checkoutLinkReady}" data-expires="${expiresEpochMs}">
     <nav class="wc-topbar" aria-label="Điều hướng thanh toán">
         <a class="wc-back" href="<c:url value='/history?view=bookings'/>"><span aria-hidden="true">←</span> Lịch sử đặt phòng</a>
         <span class="wc-booking-tag">Đặt phòng <strong>#${checkout.bookingId}</strong></span>
@@ -36,7 +37,7 @@
         <h1>Hoàn tất thanh toán</h1>
         <p>${activeQr ? 'Nạp thêm vào ví. Đặt phòng sẽ được thanh toán tự động khi tiền về.' : 'Kiểm tra số dư ví và xác nhận khoản thanh toán của bạn.'}</p>
         </div>
-        <c:if test="${activeQr}">
+        <c:if test="${checkoutLinkReady}">
             <ol class="wc-progress" aria-label="Quy trình thanh toán tự động">
                 <li class="wc-progress-current" aria-current="step"><span class="wc-progress-marker" aria-hidden="true">1</span><span>Quét mã nạp tiền</span></li>
                 <li><span class="wc-progress-marker" aria-hidden="true">2</span><span>Hệ thống xác nhận</span></li>
@@ -51,22 +52,28 @@
                     <div class="wc-scan">
                         <div class="wc-scan-heading"><svg class="wc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg><span>Quét mã bằng ứng dụng ngân hàng</span></div>
                         <h2>Nạp tiền vào ví</h2>
-                        <p class="wc-scan-description">Mở ứng dụng ngân hàng và quét mã bên dưới.</p>
+                        <c:if test="${not empty walletQrPayload}">
+                            <p class="wc-scan-description">Mở ứng dụng ngân hàng và quét mã bên dưới.</p>
+                        </c:if>
                         <c:choose><c:when test="${paymentConfigured}">
                             <div class="wc-qr-frame">
                                             <c:choose><c:when test="${not empty walletQrPayload}">
                                                 <div id="wallet-booking-qr" data-payload="<c:out value='${walletQrPayload}'/>" role="img" aria-label="Mã QR nạp tiền thanh toán đặt phòng"></div>
                                                 <p id="wallet-qr-fallback" hidden>Không hiển thị được QR. Vui lòng mở trang payOS bên dưới.</p>
-                                            </c:when><c:otherwise><p>QR đang được cập nhật.<br>Bạn có thể mở trang payOS bên dưới.</p></c:otherwise></c:choose>
+                                            </c:when>
+                                            <c:when test="${not empty topUp.checkoutUrl}"><p>Mở trang payOS bên dưới để xem mã QR.</p></c:when>
+                                            <c:otherwise><p>Chưa tạo được mã QR. Vui lòng thử tạo lại bên dưới.</p></c:otherwise></c:choose>
                                         </div>
                                         <div class="wc-qr-caption"><span class="wc-qr-mark" aria-hidden="true">▦</span> VietQR <span>Chuyển khoản nhanh 24/7</span></div>
                                         <c:if test="${not empty topUp.checkoutUrl}"><a class="wc-button wc-button-secondary wc-hosted" href="<c:out value='${topUp.checkoutUrl}'/>">Mở trang thanh toán payOS <span aria-hidden="true">↗</span></a></c:if>
-</c:when><c:otherwise><p class="wc-notice" role="status">Chưa thể tạo QR nạp tiền. Vui lòng thử lại sau.</p></c:otherwise></c:choose>
+                        </c:when><c:otherwise><p class="wc-notice" role="status">Nạp qua QR hiện chưa khả dụng. Vui lòng thử lại sau.</p></c:otherwise></c:choose>
+                        <c:if test="${checkoutLinkReady}">
                         <div class="wc-timer-box"><svg class="wc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="wc-timer-label">Mã QR còn hiệu lực</span>
                             <strong id="wallet-booking-clock" role="timer" aria-label="Thời gian thanh toán còn lại">--:--</strong>
                         </div>
                         <span class="wc-expiry">Hết hạn lúc <c:out value="${walletExpiryText}"/></span>
                         <div class="wc-waiting" data-connection="waiting"><span class="wc-status-spinner" aria-hidden="true"></span><span id="wallet-booking-status" role="status">Đang chờ xác minh tiền nạp…</span></div>
+                        </c:if>
                     </div>
                     <div class="wc-amount-panel">
                         <div class="wc-amount-label"><span>Số tiền cần nạp</span><span class="wc-provider">VietQR <span> / payOS</span></span></div>
@@ -93,7 +100,7 @@
                                             </dl>
                                             <p class="wc-transfer-hint"><svg class="wc-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.3 3.7a2 2 0 0 1 3.4 0l8 14A2 2 0 0 1 20 21H4a2 2 0 0 1-1.7-3.3Z"/><path d="M12 8v5m0 3v1" fill="none" stroke="#fff7ed" stroke-width="2" stroke-linecap="round"/></svg><span>Chuyển đúng số tiền và giữ nguyên nội dung để giao dịch được xác minh tự động.</span></p>
                                             <span id="wc-copy-feedback" class="wc-copy-feedback" role="status" aria-live="polite"></span>
-                                        </c:when><c:otherwise><p class="wc-notice">Thông tin chuyển khoản chưa hiển thị được. Vui lòng mở trang payOS để xem thông tin chính xác.</p></c:otherwise></c:choose>
+                                        </c:when><c:when test="${not empty topUp.checkoutUrl}"><p class="wc-notice">Mở trang payOS để xem thông tin chuyển khoản.</p></c:when></c:choose>
 
                         <c:if test="${empty topUp.checkoutUrl && paymentConfigured}">
                             <form class="wc-retry" method="post" action="<c:url value='/wallet/booking-payment'/>">
