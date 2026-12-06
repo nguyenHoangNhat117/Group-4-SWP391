@@ -116,7 +116,7 @@
                 <c:if test="${assignedRoom.NeedsCleaning}"><c:set var="roomNeedsCleaning" value="${true}"/></c:if>
             </c:forEach>
             <c:if test="${roomNeedsCleaning}">
-                <form class="oc-form" method="post" action="<c:url value='/counter-payment'/>">
+                <form class="oc-form mt-3" method="post" action="<c:url value='/counter-payment'/>">
                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                     <input type="hidden" name="paymentKey" value="${paymentKey}">
                     <input type="hidden" name="action" value="clean">
@@ -126,6 +126,8 @@
         </c:if>
     </div>
 </section>
+
+<%@include file="late-checkout.jspf"%>
 
 <c:if test="${empty activeQr}">
     <%@include file="online-arrivals.jspf"%>
@@ -146,7 +148,13 @@
                             <span>Đã thông báo cho khách về việc trả sớm và xác nhận giữ nguyên tiền phòng.</span>
                         </label>
                     </c:if>
-                    <button class="btn btn-primary" type="submit">Trả phòng</button>
+                    <c:choose>
+                        <c:when test="${not lateCheckout.handedOver and (lateCheckout.overdue or lateCheckout.approved)}">
+                            <p class="mb-0"><a href="#late-checkout">Ghi nhận bàn giao</a> trước khi trả phòng.</p>
+                            <button class="btn btn-primary" type="button" disabled>Trả phòng</button>
+                        </c:when>
+                        <c:otherwise><button class="btn btn-primary" type="submit">Trả phòng</button></c:otherwise>
+                    </c:choose>
                 </form>
             </div>
         </section>

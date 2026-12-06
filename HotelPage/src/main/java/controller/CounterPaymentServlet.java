@@ -8,7 +8,11 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import model.User;
 import util.AuthSupport;
@@ -75,11 +79,23 @@ public class CounterPaymentServlet extends HttpServlet {
             quotes.put(token, saved);
         }
         r.setAttribute("summary", summary);
-        r.setAttribute("operations", new OfflineOperationsDAO().operations(id));
+        OfflineOperationsDAO operations = new OfflineOperationsDAO();
+        r.setAttribute("operations", operations.operations(id));
+        if ("checked_in".equals(summary.get("status")) && !Boolean.TRUE.equals(summary.get("legacyOnline"))) {
+            try {
+                r.setAttribute("lateCheckout", operations.lateCheckoutView(id));
+            } catch (SQLException ex) {
+                r.getServletContext().log("Unable to load late checkout for booking " + id, ex);
+                r.setAttribute("lateCheckout", Map.of("unavailable", true));
+            }
+        }
         r.setAttribute("paymentKey", token);
         synchronized (r.getSession(false)) {
             r.setAttribute("operationMessage", r.getSession(false).getAttribute("offlineMessage:" + id));
             r.getSession(false).removeAttribute("offlineMessage:" + id);
+            r.setAttribute("lateCheckoutPreview", r.getSession(false).getAttribute("lateCheckoutPreview:" + id));
+            r.setAttribute("lateCheckoutMessage", r.getSession(false).getAttribute("lateCheckoutMessage:" + id));
+            r.getSession(false).removeAttribute("lateCheckoutMessage:" + id);
         }
     }
 
@@ -105,6 +121,9 @@ public class CounterPaymentServlet extends HttpServlet {
         }
         int id = (Integer) quote.get("bookingId");
         String action = AuthSupport.text(r.getParameter("action"));
+        boolean lateCheckout = action.startsWith("late_checkout_");
+        String messageKey = (lateCheckout ? "lateCheckoutMessage:" : "offlineMessage:") + id;
+        String previewKey = "lateCheckoutPreview:" + id;
         try {
             if (!"qr".equals(action) && new CounterQrDAO().active(id) != null) {
                 throw new IllegalArgumentException("QR đang chờ đối soát. Mở lại QR để kiểm tra trước khi thao tác.");
@@ -173,6 +192,29 @@ public class CounterPaymentServlet extends HttpServlet {
                     ops.updateArrivedGuests(id, actor.getId(), key,
                             "yes".equals(r.getParameter("identityVerified")), r.getParameterMap());
                     break;
+                case "late_checkout_preview":
+                    r.getSession(false).removeAttribute(previewKey);
+                    r.getSession(false).setAttribute(previewKey, ops.quoteLateCheckout(id, actor.getId(),
+                            lateCheckoutTime(r)));
+                    successMessage = null;
+                    break;
+                case "late_checkout_approve":
+                    Object storedPreview = r.getSession(false).getAttribute(previewKey);
+                    LocalTime requested = lateCheckoutTime(r);
+                    if (!(storedPreview instanceof Map) || !requested.equals(((Map<?, ?>) storedPreview).get("time"))) {
+                        throw new IllegalArgumentException("Vui lòng xem phí dự kiến trước khi duyệt giờ trả muộn.");
+                    }
+                    Map<?, ?> preview = (Map<?, ?>) storedPreview;
+                    r.getSession(false).removeAttribute(previewKey);
+                    ops.approveLateCheckout(id, actor.getId(), lateCheckoutKey(key, action),
+                            (LocalDate) preview.get("date"), requested, (BigDecimal) preview.get("fee"));
+                    successMessage = "Đã duyệt giờ trả phòng muộn.";
+                    break;
+                case "late_checkout_handover":
+                    BigDecimal fee = ops.recordLateCheckoutHandover(id, actor.getId(), lateCheckoutKey(key, action));
+                    r.getSession(false).removeAttribute(previewKey);
+                    successMessage = "Đã ghi nhận giờ bàn giao. Phụ phí: " + fee.toPlainString() + " VND.";
+                    break;
                 case "check_out":
                     ops.checkOut(id, actor.getId(), key, "yes".equals(r.getParameter("earlyCheckoutAccepted")));
                     break;
@@ -191,21 +233,38 @@ public class CounterPaymentServlet extends HttpServlet {
                 default:
                     throw new IllegalArgumentException("Thao tác không hợp lệ.");
             }
-            r.getSession(false).setAttribute("offlineMessage:" + id, successMessage);
+            if (successMessage != null) {
+                r.getSession(false).setAttribute(messageKey, successMessage);
+            }
         } catch (IllegalArgumentException ex) {
-            r.getSession(false).setAttribute("offlineMessage:" + id, ex.getMessage());
+            r.getSession(false).setAttribute(messageKey, ex.getMessage());
         } catch (SQLException ex) {
             log("Counter write failed; bookingId=" + id, ex);
             String message = ex.getErrorCode() == 2601 || ex.getErrorCode() == 2627
                     ? "Mã giao dịch đã được ghi nhận. Kiểm tra lịch sử trước khi thu/hoàn lại."
                     : "Không xác nhận được kết quả. Database có thể đang bận; tải lại và kiểm tra lịch sử trước khi thử lại.";
-            r.getSession(false).setAttribute("offlineMessage:" + id, message);
+            r.getSession(false).setAttribute(messageKey, message);
         }
         s.setStatus(303);
         boolean legacyArrivals = Boolean.TRUE.equals(quote.get("legacyOnline")) && "update_arrived_guests".equals(action);
         String destination = Boolean.TRUE.equals(quote.get("offline")) || legacyArrivals
                 ? "/counter-payment?bookingId=" + id : bookingDetail(id);
+        if (lateCheckout) {
+            destination = destination.replace("#booking-actions", "") + "#late-checkout";
+        }
         s.setHeader("Location", r.getContextPath() + destination);
+    }
+
+    private static LocalTime lateCheckoutTime(HttpServletRequest request) {
+        try {
+            return LocalTime.parse(AuthSupport.text(request.getParameter("late-checkout-time")));
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException("Chọn giờ trả muộn hợp lệ.");
+        }
+    }
+
+    private static String lateCheckoutKey(String paymentKey, String action) {
+        return UUID.nameUUIDFromBytes((paymentKey + ":" + action).getBytes(StandardCharsets.UTF_8)).toString();
     }
 
     private void showQr(HttpServletRequest r, HttpServletResponse s, int booking, CounterQrDAO dao)

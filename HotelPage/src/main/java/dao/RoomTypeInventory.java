@@ -5,12 +5,16 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import util.HotelStayHours;
+import util.LateCheckoutPolicy;
 import util.RoomOccupancySql;
 
 /** Kỳ lưu trú dùng khoảng [ngày nhận, ngày trả). */
@@ -20,6 +24,16 @@ final class RoomTypeInventory {
 
     static RoomTypeInventory load(Connection conn, int typeId, LocalDate from, Integer removedRoom)
             throws SQLException {
+        return load(conn, typeId, from, removedRoom, Set.of());
+    }
+
+    static RoomTypeInventory loadForLateCheckout(Connection conn, int typeId, LocalDate arrival, Set<Integer> blockedRooms)
+            throws SQLException {
+        return load(conn, typeId, arrival, null, blockedRooms);
+    }
+
+    private static RoomTypeInventory load(Connection conn, int typeId, LocalDate from, Integer removedRoom,
+            Set<Integer> blockedRooms) throws SQLException {
         RoomTypeInventory inventory = new RoomTypeInventory();
         String sql = "SELECT RoomNumber FROM Room WHERE RoomTypeID=? AND Status='available' ORDER BY RoomNumber";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -33,6 +47,13 @@ final class RoomTypeInventory {
                 }
             }
         }
+        Map<Integer, List<Stay>> lateBlocks = approvedLateCheckoutBlocks(conn, typeId, from);
+        lateBlocks.forEach((room, blocks) -> {
+            List<Stay> schedule = inventory.rooms.get(room);
+            if (schedule != null) {
+                schedule.addAll(blocks);
+            }
+        });
         String end = RoomOccupancySql.endDate("b", "d");
         sql = "SELECT d.BookingDetailID,d.RoomNumber,d.CheckInDate," + end + " AS EndDate,"
                 + "CASE WHEN d.IsProvisionalRoom=1 AND b.Status IN ('pending','confirmed') THEN 1 ELSE 0 END "
@@ -49,7 +70,11 @@ final class RoomTypeInventory {
                     boolean moving = room != null && room.equals(removedRoom) && rows.getBoolean(5);
                     Stay stay = new Stay(rows.getObject(3, LocalDate.class), rows.getObject(4, LocalDate.class),
                             rows.getInt(1), moving);
-                    if (room == null || moving) {
+                    // A provisional assignment can use another room of the same type.
+                    boolean flexibleArrival = room != null && rows.getBoolean(5)
+                            && ((blockedRooms.contains(room) && !stay.from.isAfter(from) && stay.to.isAfter(from))
+                            || !isFree(lateBlocks.getOrDefault(room, List.of()), stay));
+                    if (room == null || moving || flexibleArrival) {
                         inventory.unassigned.add(stay);
                     } else if (inventory.rooms.containsKey(room)) {
                         inventory.rooms.get(room).add(stay);
@@ -58,6 +83,38 @@ final class RoomTypeInventory {
             }
         }
         return inventory;
+    }
+
+    private static Map<Integer, List<Stay>> approvedLateCheckoutBlocks(Connection conn, int typeId, LocalDate from)
+            throws SQLException {
+        Map<Integer, List<Stay>> blocks = new LinkedHashMap<>();
+        if (!LateCheckoutSchedule.installed(conn)) {
+            return blocks;
+        }
+        String sql = "SELECT d.RoomNumber,l.CheckoutDate,l.ApprovedTime "
+                + "FROM BookingLateCheckout l JOIN Booking b ON b.BookingID=l.BookingID AND b.Status='checked_in' "
+                + "JOIN BookingDetail d ON d.BookingID=b.BookingID AND d.CheckOutDate=l.CheckoutDate "
+                + "JOIN Room r ON r.RoomNumber=d.RoomNumber "
+                + "WHERE r.RoomTypeID=? AND d.IsProvisionalRoom=0 AND l.ApprovedTime IS NOT NULL";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, typeId);
+            try (ResultSet rows = ps.executeQuery()) {
+                while (rows.next()) {
+                    LocalDate checkout = rows.getObject(2, LocalDate.class);
+                    LocalTime approved = rows.getObject(3, LocalTime.class);
+                    LocalDateTime readyAt = checkout.atTime(approved).plusMinutes(LateCheckoutPolicy.cleaningMinutes());
+                    LocalDate until = readyAt.toLocalDate();
+                    if (readyAt.toLocalTime().isAfter(HotelStayHours.CHECK_IN)) {
+                        until = until.plusDays(1);
+                    }
+                    if (checkout.isBefore(until) && from.isBefore(until)) {
+                        blocks.computeIfAbsent(rows.getInt(1), room -> new ArrayList<>())
+                                .add(new Stay(checkout, until, 0, false));
+                    }
+                }
+            }
+        }
+        return blocks;
     }
 
     int available(LocalDate from, LocalDate to) {
