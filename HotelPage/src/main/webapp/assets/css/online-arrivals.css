@@ -70,76 +70,133 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/CascadeStyleSheet.css
     color: var(--arrivals-green);
 }
 
-.online-arrivals-table-wrap {
+.arrival-room-list {
+    display: grid;
     margin-inline: 1.25rem;
-    overflow-x: auto;
+    margin-bottom: 1.125rem;
     border: 1px solid var(--arrivals-line);
     border-radius: .75rem;
+    background: #fff;
 }
 
-.online-arrivals-table {
-    width: 100%;
-    border-collapse: collapse;
-    color: var(--arrivals-ink);
-    font-size: .875rem;
-    font-variant-numeric: tabular-nums;
+.arrival-room {
+    min-width: 0;
+    padding: .9rem 1rem;
 }
 
-.online-arrivals-table th,
-.online-arrivals-table td {
-    padding: .625rem .875rem;
-    text-align: center;
-    vertical-align: middle;
-}
-
-.online-arrivals-table th:first-child {
-    text-align: start;
-    white-space: nowrap;
-}
-
-.online-arrivals-table thead {
-    background: #f6f1e9;
-    color: var(--arrivals-muted);
-}
-
-.online-arrivals-table tbody tr {
+.arrival-room + .arrival-room {
     border-top: 1px solid var(--arrivals-line);
 }
 
-.online-arrivals-table thead th {
-    white-space: nowrap;
+.online-arrivals .arrival-room-header h3 {
+    margin: 0;
+    color: var(--arrivals-ink);
+    font: inherit;
+    font-size: 1.1rem;
+    font-weight: 750;
 }
 
-.online-arrivals-table thead th:last-child {
-    white-space: normal;
-    text-wrap: balance;
+.arrival-room-header,
+.arrival-party-control {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem .65rem;
 }
 
-.online-arrivals-count {
-    display: inline-block;
-    min-width: 2rem;
-    padding: .125rem .375rem;
-    border-radius: .375rem;
-    background: #eaf3ed;
+.arrival-room-header {
+    justify-content: space-between;
+}
+
+.arrival-room-count {
+    padding: .25rem .65rem;
+    border-radius: 999px;
+    background: #f4efe7;
+    color: var(--arrivals-muted);
+    font-size: .925rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.arrival-room-count--complete {
+    background: #e6f1e9;
     color: var(--arrivals-green);
 }
 
-.online-arrivals-input {
-    width: 4.5rem;
+.arrival-room-note {
+    margin: .35rem 0 0;
+    color: var(--arrivals-muted);
+    font-size: .9375rem;
+}
+
+.arrival-room-list:has(+ .online-arrivals-footer) {
+    margin-bottom: 0;
+}
+
+.arrival-checkin-party {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding: 0;
+}
+
+.arrival-checkin-party legend {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.arrival-party-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    gap: .5rem;
+    margin-top: .5rem;
+}
+
+.arrival-party-field {
+    min-width: 0;
+    padding: .55rem .65rem;
+    border-radius: .6rem;
+    background: #f4efe7;
+}
+
+.arrival-party-field > :first-child {
+    display: block;
+    margin-bottom: .25rem;
+    font-size: .95rem;
+    font-weight: 650;
+}
+
+.arrival-party-field strong {
+    color: #245745;
+    font-size: 1.1rem;
+}
+
+.arrival-party-control span {
+    font-size: .88rem;
+}
+
+.arrival-party-input {
+    width: 4rem;
     max-width: 100%;
-    min-height: 2.25rem;
+    min-height: 2.55rem;
     padding: .25rem .5rem;
     border: 1px solid #b9aa9a;
     border-radius: .5rem;
     background: #fff;
-    color: var(--arrivals-ink);
+    color: #30251d;
     font: inherit;
+    font-weight: 650;
 }
 
-.online-arrivals-input:focus-visible,
-.online-arrivals-table-wrap:focus-visible,
+.arrival-legacy-input {
+    display: inline-flex;
+    align-items: center;
+    gap: .75rem;
+    margin-top: .45rem;
+}
+
+.arrival-party-input:focus-visible,
 .online-arrivals-save:focus-visible {
-    outline: 2px solid var(--arrivals-green);
+    outline: 2px solid #245745;
     outline-offset: -2px;
 }
 
@@ -206,18 +263,13 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/CascadeStyleSheet.css
     }
 
     .online-arrivals-totals,
-    .online-arrivals-table-wrap {
+    .arrival-room-list {
         margin-inline: .75rem;
     }
 
-    .online-arrivals-totals > div,
-    .online-arrivals-table th,
-    .online-arrivals-table td {
+    .online-arrivals-totals > div {
         padding-inline: .4rem;
     }
 
-    .online-arrivals-input {
-        width: 3.25rem;
-    }
 }
 

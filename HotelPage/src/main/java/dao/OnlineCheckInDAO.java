@@ -123,6 +123,10 @@ public final class OnlineCheckInDAO {
             return bookedInfants;
         }
 
+        private OnlineArrivalParty bookedGroups() {
+            return bookedInfants == null ? null : new OnlineArrivalParty(bookedAdults, bookedChildren, bookedInfants);
+        }
+
         private boolean fitsParty(int maxAdults, int maxChildren, int maxInfants, int maxTotal) {
             if (bookedInfants != null) {
                 return util.OnlineStayPolicy.fitsParty(bookedAdults, bookedChildren, bookedInfants,
@@ -162,28 +166,40 @@ public final class OnlineCheckInDAO {
         BookedParty party = bookedParty(c, bookingId);
         int adultCapacity = slots.stream().mapToInt(slot -> slot.capacity).sum();
         int childCapacity = slots.stream().mapToInt(slot -> slot.childCapacity).sum();
-        return Map.of("slots", slots, "suggested", suggested,
+        return Map.of("slots", slots, "suggested", suggested, "groupedArrivals", OnlineArrivalParty.installed(c),
                 "guests", party == null ? slots.stream().mapToInt(slot -> slot.guests).sum() : party.guests,
                 "capacity", slots.stream().anyMatch(slot -> slot.bookedInfants != null)
                         ? slots.stream().mapToInt(Slot::getArrivalLimit).sum()
                         : checkInCapacity(party, adultCapacity, childCapacity));
     }
 
-    static Map<Integer, Integer> assignRooms(Connection c, int bookingId, Map<String, String[]> form,
+    static OnlineStayArrivals.Update assignRooms(Connection c, int bookingId, Map<String, String[]> form,
             Integer offlineGuests) throws SQLException {
         LocalDate today = ReportPeriod.today();
         List<Slot> slots = loadSlots(c, bookingId, today);
-        Map<Integer, Integer> onlineCounts = new LinkedHashMap<>();
+        OnlineStayArrivals.Update arrivals = new OnlineStayArrivals.Update();
         if (offlineGuests == null) {
+            boolean grouped = OnlineArrivalParty.installed(c);
+            Set<String> accepted = new HashSet<>();
+            int legacyFields = 0;
             for (Slot slot : slots) {
-                onlineCounts.put(slot.id, OnlineStayArrivals.guestCount(form.get(OnlineStayArrivals.ARRIVED_PREFIX + slot.id)));
+                OnlineArrivalParty booked = grouped ? slot.bookedGroups() : null;
+                if (booked == null) {
+                    legacyFields++;
+                    arrivals.counts.put(slot.id, OnlineStayArrivals.guestCount(form.get(OnlineStayArrivals.ARRIVED_PREFIX + slot.id)));
+                } else {
+                    OnlineArrivalParty party = OnlineArrivalParty.parse(form, slot.id, booked, accepted);
+                    arrivals.parties.put(slot.id, party);
+                    arrivals.counts.put(slot.id, party.total());
+                }
             }
-            if (form.keySet().stream().filter(name -> name.startsWith(OnlineStayArrivals.ARRIVED_PREFIX)).count() != slots.size()) {
+            OnlineArrivalParty.rejectUnexpectedFields(form, accepted);
+            if (form.keySet().stream().filter(name -> name.startsWith(OnlineStayArrivals.ARRIVED_PREFIX)).count() != legacyFields) {
                 throw new IllegalArgumentException("Nhập số khách cho đúng các phòng trong đơn.");
             }
         }
         int actualGuests = offlineGuests == null
-                ? onlineCounts.values().stream().mapToInt(Integer::intValue).sum() : offlineGuests;
+                ? arrivals.counts.values().stream().mapToInt(Integer::intValue).sum() : offlineGuests;
         if (actualGuests < 1 || actualGuests > 1000) {
             throw new IllegalArgumentException("Số khách thực tế không hợp lệ hoặc vượt sức chứa.");
         }
@@ -234,7 +250,11 @@ public final class OnlineCheckInDAO {
                     int children = rows.getInt(2);
                     if (offlineGuests == null) {
                         int limit = slot.arrivalLimit(adults, children, rows.getInt(4));
-                        if (onlineCounts.get(slot.id) > limit) {
+                        OnlineArrivalParty party = arrivals.parties.get(slot.id);
+                        if (party != null) {
+                            party.verify(slot.bookedGroups(), adults, children, rows.getInt(3), rows.getInt(4),
+                                    assignments.get(slot.id));
+                        } else if (arrivals.counts.get(slot.id) > limit) {
                             throw new IllegalArgumentException("Phòng #" + assignments.get(slot.id)
                                     + " chỉ được ghi nhận tối đa " + limit + " khách.");
                         }
@@ -269,8 +289,8 @@ public final class OnlineCheckInDAO {
                 throw new IllegalArgumentException("Phòng đã chọn cần giữ cho đơn khác. Vui lòng chọn phòng khác.");
             }
         }
-        onlineCounts.values().removeIf(count -> count == 0);
-        return onlineCounts;
+        arrivals.counts.entrySet().removeIf(entry -> entry.getValue() == 0 && !arrivals.parties.containsKey(entry.getKey()));
+        return arrivals;
     }
 
     private static int checkInCapacity(BookedParty party, int adultCapacity, int childCapacity) {

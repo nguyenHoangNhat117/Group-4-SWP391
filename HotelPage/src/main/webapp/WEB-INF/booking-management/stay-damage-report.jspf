@@ -1,0 +1,63 @@
+<%@ page pageEncoding="UTF-8" %>
+<section class="sc-panel sc-damage" aria-labelledby="sc-damage-title">
+    <h2 id="sc-damage-title">Hư hỏng / mất đồ</h2>
+    <div class="sc-actions sc-damage-options">
+        <c:set var="roomRequired" value="${true}"/>
+        <c:if test="${not empty stay.damageRates}">
+            <details class="sc-damage-standard">
+                <summary><strong>Ghi bồi thường</strong><span>Khách đồng ý mức giá niêm yết</span></summary>
+                <form class="sc-form" method="post" action="${chargeUrl}" data-stay-price>
+                    <%@ include file="stay-charge-token.jspf" %>
+                    <input type="hidden" name="action" value="damage_tariff">
+                    <%@ include file="stay-charge-room.jspf" %>
+                    <label class="sc-field">Số lượng
+                        <input class="form-control" name="quantity" type="number" min="1" max="1000" value="1" required>
+                    </label>
+                    <label class="sc-field sc-wide">Vật dụng
+                        <select class="form-select" name="rate" required>
+                            <option value="">Chọn vật dụng</option>
+                            <c:forEach var="rate" items="${stay.damageRates}">
+                                <option value="${rate.RateID}:${rate.UnitPrice}"><c:out value="${rate.ItemName}"/> · <ui:money amount="${rate.UnitPrice}"/></option>
+                            </c:forEach>
+                        </select>
+                    </label>
+                    <label class="sc-field sc-wide">Tình trạng và căn cứ
+                        <textarea class="form-control" name="note" rows="2" maxlength="500" placeholder="Mô tả sự cố hoặc mã biên bản" required></textarea>
+                    </label>
+                    <label class="sc-damage-check sc-wide"><input class="form-check-input" type="checkbox" name="agreed" value="yes" required>
+                        Khách đã đồng ý khoản bồi thường
+                    </label>
+                    <div class="sc-submit sc-wide"><output aria-label="Tổng bồi thường" aria-live="polite" data-stay-total>0 đ</output><button class="btn btn-primary">Ghi bồi thường</button></div>
+                </form>
+            </details>
+        </c:if>
+        <details>
+            <summary><strong>Gửi xác minh</strong><span>Chưa rõ trách nhiệm, chưa có giá hoặc khách chưa đồng ý</span></summary>
+            <form class="sc-form" method="post" action="${chargeUrl}" data-stay-damage>
+                <%@ include file="stay-charge-token.jspf" %>
+                <input type="hidden" name="action" value="damage">
+                <%@ include file="stay-charge-room.jspf" %>
+                <label class="sc-field">Số lượng
+                    <input class="form-control" name="quantity" type="number" min="1" max="1000" value="1" required>
+                </label>
+                <c:if test="${not empty stay.rentals}">
+                    <label class="sc-field sc-wide">Thiết bị đã thuê
+                        <select class="form-select" name="rentedEquipment">
+                            <option value="">Vật dụng khác</option>
+                            <c:forEach var="rental" items="${stay.rentals}">
+                                <option value="${rental.EquipmentID}" data-room="${rental.BookingDetailID}"><c:out value="${rental.Title}"/> · #${rental.RoomNumber}</option>
+                            </c:forEach>
+                        </select>
+                    </label>
+                </c:if>
+                <label class="sc-field sc-wide" data-stay-item>Tên vật dụng
+                    <input class="form-control" name="title" maxlength="250" ${empty stay.rentals ? 'required' : ''}>
+                </label>
+                <label class="sc-field sc-wide">Tình trạng và căn cứ
+                    <textarea class="form-control" name="note" rows="2" maxlength="500" placeholder="Mô tả sự cố hoặc mã biên bản" required></textarea>
+                </label>
+                <div class="sc-submit sc-wide"><button class="btn btn-primary">Gửi xác minh</button></div>
+            </form>
+        </details>
+    </div>
+</section>

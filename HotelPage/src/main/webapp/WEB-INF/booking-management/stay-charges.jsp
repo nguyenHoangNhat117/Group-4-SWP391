@@ -11,8 +11,8 @@
     <link rel="stylesheet" href="<c:url value='/assets/css/general.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/stay-charges.css?v=4'/>">
-    <script defer src="<c:url value='/assets/js/stay-charges.js?v=3'/>"></script>
+    <link rel="stylesheet" href="<c:url value='/assets/css/stay-charges.css?v=5'/>">
+    <script defer src="<c:url value='/assets/js/stay-charges.js?v=4'/>"></script>
 </head>
 <body>
 <div class="body-wrapper">
@@ -56,6 +56,7 @@
                         </c:forEach>
                     </ul>
                 </section>
+                <%@ include file="stay-damage-rates.jspf" %>
             </c:when>
             <c:otherwise>
                 <dl class="sc-totals">
@@ -103,27 +104,11 @@
                                     <div class="sc-submit sc-wide"><output aria-live="polite" data-stay-total>0 đ</output><button class="btn btn-primary">Xác nhận thuê</button></div>
                                 </form>
                             </details>
-                            <details>
-                                <summary>Hư hỏng / mất</summary>
-                                <form class="sc-form" method="post" action="${chargeUrl}" data-stay-damage>
-                                    <%@ include file="stay-charge-token.jspf" %>
-                                    <input type="hidden" name="action" value="damage">
-                                    <%@ include file="stay-charge-room.jspf" %>
-                                    <label class="sc-field">Thiết bị đã thuê
-                                        <select class="form-select" name="rentedEquipment">
-                                            <option value="">Vật dụng khác</option>
-                                            <c:forEach var="rental" items="${stay.rentals}">
-                                                <option value="${rental.EquipmentID}" data-room="${rental.BookingDetailID}"><c:out value="${rental.Title}"/> · #${rental.RoomNumber}</option>
-                                            </c:forEach>
-                                        </select>
-                                    </label>
-                                    <label class="sc-field sc-wide" data-stay-item>Tên vật dụng<input class="form-control" name="title" maxlength="250"></label>
-                                    <label class="sc-field sc-wide">Tình trạng và căn cứ xác minh<input class="form-control" name="note" maxlength="500" placeholder="Mô tả hoặc mã biên bản" required></label>
-                                    <div class="sc-submit sc-wide"><button class="btn btn-primary">Gửi xác minh</button></div>
-                                </form>
-                            </details>
                         </div>
                     </section>
+                </c:if>
+                <c:if test="${not reviewer and stay.canReportDamage and not empty stay.rooms}">
+                    <%@ include file="stay-damage-report.jspf" %>
                 </c:if>
                 <section class="sc-panel sc-ledger" aria-labelledby="sc-ledger-title">
                     <h2 id="sc-ledger-title">Bảng kê phụ phí</h2>
@@ -171,15 +156,18 @@
                                                     <c:if test="${not empty line.Note}"><span class="sc-ledger-caption"><c:out value="${line.Note}"/></span></c:if>
                                                     <c:if test="${not empty line.ReviewNote}">
                                                         <span class="sc-ledger-caption"><c:out value="${line.ReviewNote}"/></span>
-                                                        <span class="sc-ledger-caption"><c:out value="${line.ReviewedBy}"/> · <c:out value="${line.ReviewedAt}"/></span>
+                                                        <c:if test="${not empty line.ReviewedAt}">
+                                                            <span class="sc-ledger-caption"><c:out value="${line.ReviewedBy}"/> · <c:out value="${line.ReviewedAt}"/></span>
+                                                        </c:if>
                                                     </c:if>
                                                 </th>
                                                 <td class="sc-ledger-room">${empty line.RoomNumber ? 'Toàn đơn' : '#'}${line.RoomNumber}</td>
                                                 <td class="sc-ledger-price">
                                                     <c:choose>
-                                                        <c:when test="${line.Kind eq 'service' or line.Kind eq 'rental'}">
+                                                        <c:when test="${line.Kind eq 'service' or line.Kind eq 'rental' or (line.Kind eq 'damage' and line.Status eq 'posted')}">
                                                             ${line.Quantity} × <ui:money amount="${line.UnitPrice}"/>${line.Kind eq 'rental' ? '/ngày' : ''}
                                                         </c:when>
+                                                        <c:when test="${line.Kind eq 'damage'}">${line.Quantity}</c:when>
                                                         <c:otherwise>—</c:otherwise>
                                                     </c:choose>
                                                 </td>
@@ -190,7 +178,7 @@
                                                 <td class="sc-ledger-amount">
                                                     <c:choose>
                                                         <c:when test="${line.Status eq 'pending'}"><span class="sc-status">Chờ xác minh</span></c:when>
-                                                        <c:when test="${line.Status eq 'rejected'}"><span class="sc-ledger-type">Đã đóng</span></c:when>
+                                                        <c:when test="${line.Status eq 'rejected'}"><span class="sc-ledger-type">Không thu phí</span></c:when>
                                                         <c:otherwise>
                                                             <strong class="${line.Kind eq 'adjustment' ? 'sc-ledger-credit' : ''}"><ui:money amount="${line.Amount}"/></strong>
                                                         </c:otherwise>
@@ -255,18 +243,22 @@
                                         <option value="">Chọn sự cố</option>
                                         <c:forEach var="line" items="${stay.items}">
                                             <c:if test="${line.Status eq 'pending'}">
-                                                <option value="${line.ChargeID}"><c:out value="${line.Title}"/> · #${line.RoomNumber} · <c:out value="${line.RecordedAt}"/></option>
+                                                <option value="${line.ChargeID}" data-quantity="${line.Quantity}"><c:out value="${line.Title}"/> × ${line.Quantity} · #${line.RoomNumber} · <c:out value="${line.RecordedAt}"/></option>
                                             </c:if>
                                         </c:forEach>
                                     </select>
                                 </label>
                                 <label class="sc-field">Quyết định<select class="form-select" name="decision" required>
+                                    <option value="">Chọn cách xử lý</option>
                                     <option value="reject">Đóng, không thu</option><option value="approve">Duyệt bồi thường</option>
                                 </select></label>
-                                <label class="sc-field" data-review-approve>Số tiền (đ)<input class="form-control" name="price" type="number" min="1" max="1000000000" step="1"></label>
+                                <label class="sc-field" data-review-approve>Đơn giá bồi thường (đ)<input class="form-control" name="price" type="number" min="1" max="1000000000" step="1"></label>
                                 <label class="sc-field sc-wide">Lý do<input class="form-control" name="note" maxlength="500" required></label>
                                 <label class="sc-wide" data-review-approve><input type="checkbox" class="form-check-input" name="notified" value="yes"> Đã thông báo căn cứ và số tiền cho khách</label>
-                                <div class="sc-submit sc-wide"><button class="btn btn-primary">Lưu quyết định</button></div>
+                                <div class="sc-submit sc-wide">
+                                    <output aria-label="Tổng bồi thường" aria-live="polite" data-review-total hidden>0 đ</output>
+                                    <button class="btn btn-primary">Lưu quyết định</button>
+                                </div>
                             </form>
                         </div>
                     </c:if>

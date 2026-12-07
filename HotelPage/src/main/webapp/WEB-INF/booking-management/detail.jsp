@@ -22,7 +22,7 @@
         <link rel="stylesheet"
               href="${pageContext.request.contextPath}/assets/css/luxe-ui.css">
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-management.css?v=counter-ui-3'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/online-arrivals.css?v=1'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/online-arrivals.css?v=3'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/late-checkout.css?v=1'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-cancellation.css?v=1'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/departure-completion.css?v=1'/>">
@@ -276,7 +276,6 @@
                                                 <th scope="col"><span>Trả phòng</span></th>
                                                 <th scope="col" class="text-center"><span>Số khách</span></th>
                                                 <th scope="col" class="text-end"><span>Giá mỗi đêm</span></th>
-                                                <th scope="col"><span>Yêu cầu đặc biệt</span></th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -327,9 +326,6 @@
                                                             <fmt:formatNumber value="${detail.pricePerNight}" maxFractionDigits="0"/>
                                                             <small>VND</small>
                                                         </span>
-                                                    </td>
-                                                    <td class="booking-table-note">
-                                                        <c:out value="${empty detail.specialRequest ? '—' : detail.specialRequest}"/>
                                                     </td>
                                                 </tr>
                                             </c:forEach>
@@ -562,41 +558,11 @@
                         </div>
                     </div>
 
-                    <div class="card shadow-sm mb-4">
-                        <div class="card-header">
-                            <strong><span>Thông tin đặt phòng</span></strong>
-                        </div>
-
-                        <div class="card-body">
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <strong><span>Tổng tiền:</span></strong>
-                                    <br>
-                                    <span class="booking-money booking-total">
-                                        <fmt:formatNumber value="${booking.totalPrice}" maxFractionDigits="0"/>
-                                        <small>VND</small>
-                                    </span>
-                                </div>
-
-                                <div class="col-md-6">
-                                    <strong><span>Ngày đặt phòng:</span></strong>
-                                    <br>
-                                    <c:choose>
-                                        <c:when test="${not empty booking.bookingDate}">
-                                            <time datetime="${booking.bookingDate}">${booking.bookingDate.format(dateTimeFormat)}</time>
-                                            </c:when>
-                                            <c:otherwise>—</c:otherwise>
-                                    </c:choose>
-                                </div>
-
-                                <div class="col-12">
-                                    <strong><span>Yêu cầu đặc biệt:</span></strong>
-                                    <br>
-                                    <c:out value="${empty booking.specialRequest
-                                                    ? '-' : booking.specialRequest}"/>
-                                </div>
-
-                                <c:if test="${booking.status == 'cancelled'}">
+                    <c:if test="${booking.status eq 'cancelled'}">
+                        <section class="card booking-data-card mb-4" aria-labelledby="cancel-record-heading">
+                            <h2 class="card-header" id="cancel-record-heading">${booking.noShow ? 'Thông tin vắng mặt' : 'Thông tin hủy đặt phòng'}</h2>
+                            <div class="card-body">
+                                <div class="row g-3">
                                     <div class="col-md-6">
                                         <strong><span>${booking.noShow ? 'Thời điểm ghi nhận' : 'Ngày hủy'}:</span></strong>
                                         <br>
@@ -609,15 +575,15 @@
                                     </div>
 
                                     <div class="col-md-6">
-                                        <strong><span>Lý do hủy:</span></strong>
+                                        <strong><span>${booking.noShow ? 'Lý do vắng mặt' : 'Lý do hủy'}:</span></strong>
                                         <br>
                                         <c:out value="${booking.noShow ? 'Khách chưa nhận phòng khi đã qua ngày đến'
                                                         : empty booking.cancellationReason ? '-' : booking.cancellationReason}"/>
                                     </div>
-                                </c:if>
+                                </div>
                             </div>
-                        </div>
-                    </div>
+                        </section>
+                    </c:if>
 
                 </div>
             </main>

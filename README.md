@@ -58,6 +58,8 @@ Chạy tiếp [migration theo dõi bàn giao](HotelPage/src/main/resources/db/de
 
 Chạy [migration UC-28](HotelPage/src/main/resources/db/stay_charges.sql) sau các migration thiết bị và thanh toán tại quầy. Nếu đã cài UC-28 trước khi có phương thức hoàn vào ví, chạy lại script này. Staff mở **Phụ phí lưu trú** từ chi tiết đơn. Admin mở mục cùng tên để xác minh và duyệt bồi thường. Khi phòng đã trả, Staff vẫn có thể ghi nhận khoản bồi thường vừa được duyệt. Mục **Thu / hoàn tại quầy** mặc định hoàn vào ví cho đơn liên kết tài khoản khách hàng đang hoạt động. Tiền mặt và chuyển khoản ghi nhận sau khi đã thực tế thu hoặc chi. Chạy `dao.StayChargeIntegrationCheck` với cùng classpath để kiểm tra UC-28 trên database riêng.
 
+Chạy [migration bảng giá bồi thường](HotelPage/src/main/resources/db/stay_damage_rates.sql) sau UC-28. Admin mở **Phụ phí lưu trú → Bảng giá bồi thường** để cấu hình giá. Staff dùng giá đang áp dụng khi khách đã đồng ý, hoặc gửi sự cố sang Admin xác minh. Cả hai thao tác có thể thực hiện trong kỳ lưu trú và sau khi trả phòng.
+
 Trước khi triển khai UC-26, chạy [migration giữ phòng khi gia hạn](HotelPage/src/main/resources/db/stay_extension.sql) sau khi nhập schema hoặc khi nâng cấp HotelDB. Lượt giữ có hiệu lực 10 phút trên cả luồng đặt online và tại quầy.
 
 Trước khi triển khai thanh toán online bằng ví, chạy [migration thanh toán ví](HotelPage/src/main/resources/db/wallet_booking_payment.sql) trên database đã có `WalletTopUp`. Luồng giữ lựa chọn cọc 50%/trả 100%, nạp phần thiếu tối thiểu 2.000đ và tự thanh toán booking sau khi xác minh nạp tiền. QR ban đầu hết hạn cùng thời gian giữ phòng 15 phút; tiền được xác minh khi booking hết hạn/hủy chỉ được cộng vào ví.
@@ -83,6 +85,8 @@ Trước khi triển khai chức năng quản lý phòng, chạy [migration qu�
 Với HotelDB đang dùng, chạy [migration giữ phòng online](HotelPage/src/main/resources/db/online_room_reservations.sql) trước khi triển khai bản có giữ phòng theo số phòng và lưu người lớn, trẻ em theo từng phòng.
 
 Trước khi triển khai luồng tìm phòng và tính phụ thu trẻ em, chạy [migration sức chứa và phụ thu](HotelPage/src/main/resources/db/online_room_party_pricing.sql) sau `online_room_reservations.sql`. Có thể chạy lại migration này nếu đã dùng bản tính bé dưới 2 tuổi vào tổng sức chứa. Tổng sức chứa áp dụng cho khách từ 2 tuổi trở lên. Bé dưới 2 tuổi có giới hạn riêng theo hạng phòng. Với lần chạy đầu, các hạng phòng hiện có giữ tổng số suất, có phụ thu 0đ và nhận bé dưới 2 tuổi sau khi admin cấu hình.
+
+Để ghi nhận khách thực tế theo từng nhóm trong đơn online, chạy [migration khách đến theo nhóm](HotelPage/src/main/resources/db/online_arrival_party.sql) sau `offline_room_actual_guest_count.sql` và `online_room_party_pricing.sql`. Tổng số khách đã ghi trước đây vẫn được giữ nguyên để lễ tân đối chiếu.
 
 Với HotelDB đã cài, chọn database đó trong SSMS rồi chạy [migration xóa bảng thông số phòng](HotelPage/src/main/resources/db/drop_room_type_specifications.sql). Bản cài mới từ `NewDB.sql` đã bỏ bảng này.
 
