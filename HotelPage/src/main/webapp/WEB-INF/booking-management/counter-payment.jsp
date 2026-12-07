@@ -25,6 +25,8 @@
             'payment': 'Thu tiền',
             'check_in': 'Nhận phòng',
             'check_out': 'Trả phòng',
+            'late_checkout_approval': 'Duyệt trả phòng muộn',
+            'late_checkout_handover': 'Ghi nhận bàn giao',
             'complete': 'Hoàn tất',
             'clean': 'Dọn phòng',
             'charge': 'Thêm phát sinh',
@@ -40,6 +42,7 @@
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/offline-counter.css?v=check-in-5">
         <link rel="stylesheet" href="<c:url value='/assets/css/online-arrivals.css?v=1'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/late-checkout.css?v=1'/>">
     </head><body class="offline-booking-page management-page counter-payment-page"><div class="body-wrapper">
             <%@include file="/WEB-INF/include/header.jsp"%>
             <main class="ob-page">
@@ -207,6 +210,8 @@
                         <p>Tiền phòng theo lịch đã chốt được giữ nguyên, không tự giảm hoặc hoàn tiền cho những đêm chưa ở. Nhân viên cần thông báo cho khách trước khi thu tiền.</p>
                     </details>
                 </section>
+                <c:set var="lateCheckoutPaymentTarget" value="#counter-balance"/>
+                <%@include file="late-checkout.jspf"%>
                 <c:if test="${empty activeQr}">
                     <%@include file="online-arrivals.jspf"%>
                 </c:if>
@@ -218,7 +223,7 @@
                     </section>
                 </c:if>
                 <c:if test="${empty activeQr}"><div class="oc-grid">
-                        <c:if test="${summary.canPay}"><section class="ob-panel"><h2><span>Ghi nhận thu tiền</span></h2><form method="post" action="${pageContext.request.contextPath}/counter-payment" class="oc-form" ${summary.offline ? '' : 'data-manual-transfer'}>
+                        <c:if test="${summary.canPay}"><section class="ob-panel" id="counter-balance"><h2><span>Ghi nhận thu tiền</span></h2><form method="post" action="${pageContext.request.contextPath}/counter-payment" class="oc-form" ${summary.offline ? '' : 'data-manual-transfer'}>
                                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                                     <input type="hidden" name="paymentKey" value="${paymentKey}">
                                     <input type="hidden" name="action" value="pay">
@@ -406,7 +411,17 @@
                                         <div class="oc-message">Khách trả phòng trước ngày đã đặt. Tổng tiền phòng giữ nguyên theo chính sách; cần thu đủ các khoản phát sinh trước khi trả.</div>
                                         <label class="oc-check"><input type="checkbox" name="earlyCheckoutAccepted" value="yes" required> Đã thông báo và khách đồng ý chính sách trả sớm không tự giảm hoặc hoàn tiền phòng.</label>
                                         </c:if>
-                                    <button type="submit" class="ob-button ob-primary"><span>Trả phòng</span></button></form></section></c:if>
+                                    <c:choose>
+                                        <c:when test="${not lateCheckout.handedOver and (lateCheckout.overdue or lateCheckout.approved)}">
+                                            <p class="ob-note"><a href="#late-checkout">Ghi nhận bàn giao</a> trước khi trả phòng.</p>
+                                            <button type="button" class="ob-button ob-primary" disabled>Trả phòng</button>
+                                        </c:when>
+                                        <c:when test="${lateCheckout.handedOver and summary.remaining gt 0}">
+                                            <p class="ob-note"><a href="#counter-balance">Thu đủ công nợ</a> trước khi trả phòng.</p>
+                                            <button type="button" class="ob-button ob-primary" disabled>Trả phòng</button>
+                                        </c:when>
+                                        <c:otherwise><button type="submit" class="ob-button ob-primary">Trả phòng</button></c:otherwise>
+                                    </c:choose></form></section></c:if>
                         <c:if test="${not summary.legacyOnline and summary.status eq 'checked_out'}"><section class="ob-panel"><h2><span>Hoàn tất và bàn giao phòng</span></h2><form method="post" action="${pageContext.request.contextPath}/counter-payment" class="oc-form">
                                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                                     <input type="hidden" name="paymentKey" value="${paymentKey}">
@@ -434,4 +449,7 @@
                                 </tbody></table></div></details>
             </main><%@include file="/WEB-INF/include/footer.jsp"%></div>
         <script defer src="${pageContext.request.contextPath}/assets/js/offline-counter.js?v=check-in-3"></script>
+        <c:if test="${not empty lateCheckout}">
+            <script defer src="<c:url value='/assets/js/late-checkout.js?v=1'/>"></script>
+        </c:if>
     </body></html>
