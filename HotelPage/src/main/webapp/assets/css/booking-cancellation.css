@@ -1,0 +1,78 @@
+.booking-cancellation {
+    min-width: 0;
+    border: 1px solid #dfd4c4;
+    border-radius: 1rem;
+    background: #fffdf9;
+    color: #2f271f;
+}
+
+.booking-cancellation > summary,
+.booking-cancellation-body {
+    padding: 1.15rem clamp(1rem, 2vw, 1.55rem);
+}
+
+.booking-cancellation > summary {
+    cursor: pointer;
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+.booking-cancellation[open] > summary {
+    border-bottom: 1px solid #dfd4c4;
+}
+
+.booking-cancellation h2 {
+    margin: 0 0 .9rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+.booking-cancellation-amounts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: .65rem;
+    margin: 0;
+}
+
+.booking-cancellation-amounts > div {
+    min-width: 0;
+    padding: .75rem .9rem;
+    border-radius: .75rem;
+    background: #f3ece1;
+}
+
+.booking-cancellation-amounts .booking-cancellation-refund {
+    color: #1d4e3e;
+    background: #e6f0e9;
+}
+
+.booking-cancellation-amounts dt {
+    font-size: .95rem;
+}
+
+.booking-cancellation-amounts dd {
+    margin: .2rem 0 0;
+    font-size: 1.3rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.booking-cancellation-form {
+    display: grid;
+    gap: .55rem;
+    margin-top: 1rem;
+}
+
+.booking-cancellation-form label {
+    font-weight: 650;
+}
+
+.booking-cancellation-form button {
+    justify-self: end;
+    margin-top: .25rem;
+}
+
+.booking-cancellation-note {
+    margin: .8rem 0 0;
+}

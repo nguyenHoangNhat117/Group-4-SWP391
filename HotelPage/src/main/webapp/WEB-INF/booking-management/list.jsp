@@ -331,7 +331,7 @@
 
                                                 <c:when test="${booking.status == 'cancelled'}">
                                                     <span class="badge bg-danger">
-                                                        <span>Đã hủy</span>
+                                                        <span>${booking.noShow ? 'Khách không đến' : 'Đã hủy'}</span>
                                                     </span>
                                                 </c:when>
 

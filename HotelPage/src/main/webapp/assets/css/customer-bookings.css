@@ -387,6 +387,69 @@ html:has(.customer-bookings-page) {
     font-weight: 500;
 }
 
+.booking-detail-totals .booking-detail-breakdown {
+    margin-top: .35rem;
+    border-top: 1px solid var(--lx-line);
+}
+
+.booking-detail-totals .booking-detail-breakdown dt {
+    font-weight: 700;
+}
+
+.booking-detail-totals .booking-detail-breakdown-items {
+    flex: 0 0 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: .35rem 0 0;
+    white-space: normal;
+}
+
+.booking-detail-breakdown-items ul {
+    margin: 0;
+    padding: .15rem .85rem;
+    list-style: none;
+    border-radius: .75rem;
+    background: #f7f4ee;
+}
+
+.booking-detail-breakdown-items li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: .75rem;
+    padding: .7rem 0;
+    font-size: 1rem;
+    line-height: 1.35;
+}
+
+.booking-detail-breakdown-items li + li {
+    border-top: 1px solid var(--lx-line);
+}
+
+.booking-detail-line-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.booking-detail-breakdown-items small {
+    display: block;
+    margin-top: .18rem;
+    color: var(--lx-text);
+    font-size: .875rem;
+    font-weight: 500;
+}
+
+.booking-detail-line-amount {
+    text-align: right;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.booking-detail-totals .booking-detail-credit {
+    color: #28574a;
+}
+
 .booking-detail-totals .booking-detail-voucher {
     flex-basis: 100%;
     color: var(--lx-text);

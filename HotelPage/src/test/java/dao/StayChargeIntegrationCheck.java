@@ -9,6 +9,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import util.ReportPeriod;
 
@@ -84,6 +86,10 @@ public final class StayChargeIntegrationCheck {
         dao.damage(1, STAFF, key(), 101, equipment, "", "Đã lập biên bản thiết bị đã thuê");
         dao.damage(2, STAFF, key(), 102, null, "Gương phòng", "Tình trạng hỏng sẵn");
         expect(number(c, "SELECT TotalPrice FROM Booking WHERE BookingID=1") == 155000, "Pending damage is not charged");
+        expect(vnd(55000).compareTo((BigDecimal) dao.customerStatement(1, 1).get("chargeTotal")) == 0,
+                "Customer subtotal excludes damage pending approval");
+        expect(List.of().equals(dao.customerStatement(1, 2).get("charges")),
+                "Customer cannot read charges from another booking");
         int damage = number(c, "SELECT ChargeID FROM StayCharge WHERE BookingID=1 AND Kind='damage'");
         rejected(() -> dao.review(1, STAFF, key(), damage, true, vnd(200000), "Staff thử duyệt", true));
         rejected(() -> dao.review(1, ADMIN, key(), damage, true, vnd(200000), "Chưa báo khách", false));
@@ -112,6 +118,14 @@ public final class StayChargeIntegrationCheck {
         expect(number(c, "SELECT COUNT(*) FROM StayChargeRefund WHERE BookingID=1 AND Method='e_wallet'") == 1,
                 "Ledger records the wallet refund once");
         expect(dao.view(1).get("refund").equals(BigDecimal.ZERO.setScale(2)), "No outstanding refund after credit");
+        Map<String, Object> statement = dao.customerStatement(1, 1);
+        expect(vnd(245000).compareTo((BigDecimal) statement.get("chargeTotal")) == 0,
+                "Customer subtotal includes approved damage and all negative adjustments");
+        expect(List.of(Map.of("Method", "bank_transfer", "Amount", vnd(15000).setScale(2)),
+                Map.of("Method", "e_wallet", "Amount", vnd(10000).setScale(2))).equals(statement.get("refunds")),
+                "Customer sees recorded refund amounts by method without desk references");
+        expect(List.of().equals(dao.customerStatement(1, 2).get("refunds")),
+                "Customer cannot read refunds from another booking");
 
         expect(Boolean.FALSE.equals(dao.view(2).get("canRefundToWallet")), "Walk-in without linked account has no wallet option");
         int walkinService = number(c, "SELECT ChargeID FROM StayCharge WHERE BookingID=2 AND Title=N'Giặt ủi'");

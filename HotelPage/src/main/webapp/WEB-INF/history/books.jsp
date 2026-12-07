@@ -32,7 +32,7 @@
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css" />
     <c:if test="${ownHistory}">
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
-        <link rel="stylesheet" href="<c:url value='/assets/css/customer-bookings.css?v=9'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/customer-bookings.css?v=10'/>">
     </c:if>
 </head>
 

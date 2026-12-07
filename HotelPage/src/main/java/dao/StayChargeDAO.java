@@ -68,6 +68,24 @@ public class StayChargeDAO extends OfflineOperationsDAO {
         }
     }
 
+    public Map<String, Object> customerStatement(int bookingId, int customerId) throws SQLException {
+        try (Connection c = getConnection()) {
+            if (!installed(c)) return Map.of();
+            List<Map<String, Object>> charges = rows(c, "SELECT s.Title,s.Kind,s.Amount,d.RoomNumber"
+                    + " FROM StayCharge s JOIN Booking b ON b.BookingID=s.BookingID"
+                    + " LEFT JOIN BookingDetail d ON d.BookingDetailID=s.BookingDetailID"
+                    + " WHERE b.BookingID=? AND b.CustomerID=? AND s.Status='posted' ORDER BY s.ChargeID",
+                    bookingId, customerId);
+            List<Map<String, Object>> refunds = rows(c, "SELECT r.Method,SUM(r.Amount) AS Amount"
+                    + " FROM StayChargeRefund r JOIN Booking b ON b.BookingID=r.BookingID"
+                    + " WHERE b.BookingID=? AND b.CustomerID=? GROUP BY r.Method ORDER BY r.Method",
+                    bookingId, customerId);
+            BigDecimal chargeTotal = charges.stream().map(row -> (BigDecimal) row.get("Amount"))
+                    .reduce(ZERO, BigDecimal::add);
+            return Map.of("charges", charges, "chargeTotal", chargeTotal, "refunds", refunds);
+        }
+    }
+
     public Map<String, Object> reviewQueue() throws SQLException {
         try (Connection c = getConnection()) {
             if (!installed(c)) return Map.of("unavailable", true);

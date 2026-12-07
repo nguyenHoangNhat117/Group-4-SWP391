@@ -1,0 +1,36 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:if test="${not empty cancellationQuote and empty activeQr and not counterUnavailable}">
+    <details class="booking-cancellation mb-4" ${param.message eq 'cancellation-review' ? 'open' : ''}>
+        <summary>Hủy đặt phòng</summary>
+        <div class="booking-cancellation-body">
+            <dl class="booking-cancellation-amounts">
+                <div><dt>Đã thu</dt><dd><ui:money amount="${cancellationQuote.paid}"/></dd></div>
+                <div><dt>Giữ lại</dt><dd><ui:money amount="${cancellationQuote.retained}"/></dd></div>
+                <div class="booking-cancellation-refund"><dt>Sẽ hoàn vào ví</dt><dd><ui:money amount="${cancellationQuote.refund}"/></dd></div>
+            </dl>
+            <form class="booking-cancellation-form" method="post" action="<c:url value='/booking-management'/>">
+                <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                <input type="hidden" name="action" value="cancel-online">
+                <input type="hidden" name="booking-id" value="${booking.id}">
+                <input type="hidden" name="quotedPaid" value="${cancellationQuote.paid.toPlainString()}">
+                <input type="hidden" name="quotedRefund" value="${cancellationQuote.refund.toPlainString()}">
+                <label for="online-cancellation-reason">Lý do hủy</label>
+                <textarea id="online-cancellation-reason" name="reason" class="form-control" rows="2" maxlength="255" required></textarea>
+                <button class="btn btn-danger" type="submit">Xác nhận hủy</button>
+            </form>
+        </div>
+    </details>
+</c:if>
+<c:if test="${not empty cancellationResult}">
+    <section class="booking-cancellation booking-cancellation-body mb-4" aria-labelledby="cancellation-result-title">
+        <h2 id="cancellation-result-title">Quyết toán hủy phòng</h2>
+        <dl class="booking-cancellation-amounts">
+            <div><dt>Đã thu</dt><dd><ui:money amount="${cancellationResult.paid}"/></dd></div>
+            <div><dt>Giữ lại</dt><dd><ui:money amount="${cancellationResult.cancellationRetained}"/></dd></div>
+            <div class="booking-cancellation-refund"><dt>Đã hoàn vào ví</dt><dd><ui:money amount="${cancellationResult.refunded}"/></dd></div>
+        </dl>
+        <c:if test="${cancellationResult.paid gt cancellationResult.cancellationRetained + cancellationResult.refunded}">
+            <p class="booking-cancellation-note">Khoản thu đến sau khi hủy đang chờ đối soát.</p>
+        </c:if>
+    </section>
+</c:if>
