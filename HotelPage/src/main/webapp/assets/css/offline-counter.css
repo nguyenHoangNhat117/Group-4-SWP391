@@ -512,3 +512,194 @@ html.uc09-page {
         width: 100%;
     }
 }
+
+.oc-checkin-form--online .oc-checkin-layout {
+    align-items: start;
+    gap: 1rem;
+}
+
+.oc-checkin-form--online .oc-checkin-section {
+    gap: 1rem;
+    padding: clamp(1rem, 2vw, 1.55rem);
+    border-color: #dbe5dd;
+    border-radius: 1rem;
+}
+
+.oc-checkin-form--online .oc-checkin-section-header {
+    padding-bottom: .9rem;
+}
+
+.oc-checkin-form--online .oc-checkin-section h3 {
+    font-size: clamp(1.15rem, 1.7vw, 1.4rem);
+    line-height: 1.25;
+}
+
+.oc-checkin-form--online .oc-checkin-section-header p {
+    font-size: .95rem;
+}
+
+.oc-checkin-form--online .oc-checkin-contacts:has(> :nth-child(2)) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+
+.oc-checkin-form--online .oc-checkin-contact {
+    padding: .75rem .85rem;
+    border-color: #e6ede7;
+    background: #f6f8f5;
+}
+
+.oc-checkin-form--online .oc-checkin-contact h4,
+.oc-checkin-form--online .oc-checkin-contact dl {
+    font-size: .95rem;
+}
+
+.oc-checkin-form--online .oc-checkin-contact dl {
+    gap: .35rem .65rem;
+}
+
+.oc-checkin-form--online .oc-checkin-email {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.oc-checkin-form--online .oc-checkin-document {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .7rem;
+    padding: 0;
+    background: transparent;
+}
+
+.oc-checkin-form--online label,
+.oc-checkin-form--online .oc-checkin-exception {
+    font-size: .95rem;
+}
+
+.oc-checkin-form--online .oc-checkin-verify {
+    justify-self: start;
+    min-height: 2rem;
+}
+
+.oc-checkin-form--online .oc-checkin-rooms-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.oc-checkin-room-count {
+    padding: .25rem .65rem;
+    border-radius: 999px;
+    background: #e8f1eb;
+    color: #245642;
+    font-size: .87rem;
+    font-weight: 700;
+}
+
+.oc-checkin-form--online .oc-checkin-room {
+    gap: .85rem;
+    align-items: center;
+    padding: .9rem;
+    background: #f6f8f5;
+}
+
+.oc-checkin-form--online .oc-checkin-room-header h4 {
+    font-size: 1.1rem;
+}
+
+.oc-checkin-form--online .oc-checkin-room-arrived {
+    grid-column: 1 / -1;
+}
+
+.oc-checkin-form--online .arrival-checkin-party {
+    margin: 0;
+    border: 0;
+    border-top: 1px solid #dbe5dd;
+    padding-top: .8rem;
+}
+
+.oc-checkin-form--online .arrival-checkin-party legend {
+    float: left;
+    width: 100%;
+    margin-bottom: .5rem;
+    color: #203e31;
+}
+
+.oc-checkin-form--online .arrival-party-grid {
+    clear: both;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.6rem), 1fr));
+    margin-top: 0;
+}
+
+.oc-checkin-form--online .arrival-party-field {
+    max-width: 11rem;
+    padding: .55rem .65rem;
+    border: 1px solid #e2eae2;
+    background: #fff;
+}
+
+.oc-checkin-form--online .arrival-party-field label {
+    line-height: 1.2;
+    color: #203e31;
+}
+
+.oc-checkin-form--online .arrival-party-control {
+    flex-wrap: nowrap;
+}
+
+.oc-checkin-form--online .arrival-party-input {
+    width: 3.4rem;
+    min-width: 2.25rem;
+    min-height: 2.65rem;
+    color: #203e31;
+    text-align: center;
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.oc-checkin-form--online .arrival-party-control > span {
+    flex: none;
+    color: #52635a;
+    font-size: .95rem;
+}
+
+.oc-checkin-form--online .oc-checkin-auto {
+    justify-self: start;
+    min-height: 2.5rem;
+    padding: .4rem .75rem;
+    color: #245642;
+    background: #fff;
+    border-color: #cbdacf;
+    font-size: .9rem;
+}
+
+.oc-checkin-form--online .oc-checkin-footer {
+    padding: .85rem 1rem;
+    background: #eaf3ec;
+}
+
+.oc-checkin-form--online .oc-checkin-total {
+    font-size: 1rem;
+}
+
+.oc-checkin-form--online .oc-checkin-total strong {
+    margin-inline-end: .3rem;
+    font-size: 1.4rem;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 550px) {
+    .oc-checkin-form--online .oc-checkin-room {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .oc-checkin-form--online .oc-checkin-room-header {
+        grid-column: auto;
+    }
+}
+
+@media (min-width: 1080px) {
+    .oc-checkin-form--online .oc-checkin-layout {
+        grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+    }
+}

@@ -6,9 +6,11 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 final class OnlineStayArrivals {
 
@@ -27,8 +29,10 @@ final class OnlineStayArrivals {
     }
 
     static OnlineStayArrivals load(Connection c, int bookingId, Integer previousTotal) throws SQLException {
+        boolean grouped = OnlineArrivalParty.installed(c);
         String sql = "SELECT d.BookingDetailID,r.RoomNumber,d.ActualGuestCount,t.Capacity,"
-                + "d.BookedChildren,t.MaxChildren,d.GuestCount,d.BookedInfants,t.MaxTotalGuests FROM BookingDetail d "
+                + "d.BookedAdults,d.BookedChildren,t.MaxChildren,d.GuestCount,d.BookedInfants,t.MaxInfants,t.MaxTotalGuests"
+                + (grouped ? ",d.ActualAdults,d.ActualChildren,d.ActualInfants" : "") + " FROM BookingDetail d "
                 + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber AND d.IsProvisionalRoom=0 "
                 + "LEFT JOIN RoomType t ON t.RoomTypeID=r.RoomTypeID "
                 + "WHERE d.BookingID=? ORDER BY d.BookingDetailID";
@@ -42,7 +46,10 @@ final class OnlineStayArrivals {
                             ? roomLimit(booked, rs.getInt("Capacity"), rs.getInt("MaxChildren"), rs.getInt("BookedChildren"))
                             : roomLimitWithInfants(booked, rs.getInt("MaxTotalGuests"), rs.getInt("BookedInfants"));
                     rooms.add(new Room(rs.getInt("BookingDetailID"), rs.getObject("RoomNumber", Integer.class), limit,
-                            booked, rs.getObject("ActualGuestCount", Integer.class)));
+                            booked, rs.getObject("ActualGuestCount", Integer.class),
+                            grouped ? OnlineArrivalParty.read(rs, "Booked") : null,
+                            grouped ? OnlineArrivalParty.read(rs, "Actual") : null,
+                            rs.getInt("Capacity"), rs.getInt("MaxChildren"), rs.getInt("MaxInfants"), rs.getInt("MaxTotalGuests")));
                 }
             }
         }
@@ -97,7 +104,7 @@ final class OnlineStayArrivals {
     boolean canUpdate() {
         return !rooms.isEmpty() && rooms.stream().allMatch(room -> room.number != null && room.limit > 0)
                 && !hasRecordedOverLimit()
-                && (needsBaseline || rooms.stream().anyMatch(room -> currentCount(room) < room.limit));
+                && (needsBaseline || rooms.stream().anyMatch(this::roomEditable));
     }
 
     Map<Integer, Map<String, Object>> roomViews() {
@@ -109,6 +116,9 @@ final class OnlineStayArrivals {
             view.put("limit", room.limit);
             view.put("booked", room.booked);
             view.put("arrived", needsBaseline ? null : currentCount(room));
+            view.put("bookedParty", room.bookedParty);
+            view.put("displayParty", displayParty(room));
+            view.put("editable", needsBaseline || roomEditable(room));
             views.put(room.id, view);
         }
         return views;
@@ -122,7 +132,7 @@ final class OnlineStayArrivals {
         return numbers;
     }
 
-    Map<Integer, Integer> changes(Map<String, String[]> form) {
+    Update changes(Map<String, String[]> form) {
         boolean baselineSubmitted = Arrays.equals(form.get("arrivals-baseline"), new String[]{"yes"});
         if (baselineSubmitted != needsBaseline) {
             throw new IllegalArgumentException("Số khách vừa thay đổi. Tải lại đơn trước khi cập nhật.");
@@ -130,9 +140,24 @@ final class OnlineStayArrivals {
         if (!canUpdate()) {
             throw new IllegalArgumentException("Không thể cập nhật khách. Kiểm tra phòng đã xếp và số khách đã đặt.");
         }
-        Map<Integer, Integer> changes = new LinkedHashMap<>();
-        int submitted = 0;
+        Update update = new Update();
+        Set<String> accepted = new HashSet<>();
+        int legacyFields = 0;
         for (Room room : rooms) {
+            if (room.bookedParty != null) {
+                if (!needsBaseline && !roomEditable(room)) continue;
+                OnlineArrivalParty party = OnlineArrivalParty.parse(form, room.id, room.bookedParty, accepted);
+                party.verify(room.bookedParty, room.maxAdults, room.maxChildren, room.maxInfants, room.maxTotal, room.number);
+                if (party.total() < currentCount(room) || (room.savedParty != null && !party.includes(room.savedParty))) {
+                    throw new IllegalArgumentException("Số khách phòng #" + room.number
+                            + " thấp hơn số đã ghi nhận. Tải lại đơn để kiểm tra.");
+                }
+                if (room.savedParty == null || party.total() != currentCount(room)) {
+                    update.parties.put(room.id, party);
+                    update.counts.put(room.id, party.total());
+                }
+                continue;
+            }
             String[] values = form.get(ARRIVED_PREFIX + room.id);
             if (values == null) {
                 if (needsBaseline) {
@@ -140,7 +165,7 @@ final class OnlineStayArrivals {
                 }
                 continue;
             }
-            submitted++;
+            legacyFields++;
             int count = guestCount(values);
             int current = currentCount(room);
             if (count < current) {
@@ -151,20 +176,22 @@ final class OnlineStayArrivals {
                     throw new IllegalArgumentException("Phòng #" + room.number + " chỉ được ghi nhận tối đa " + room.limit + " khách.");
                 }
                 // Phòng có 0 khách giữ NULL, vì ràng buộc hiện tại chỉ cho lưu số dương.
-                changes.put(room.id, count);
+                update.counts.put(room.id, count);
             }
         }
-        if (submitted == 0 || form.keySet().stream().filter(name -> name.startsWith(ARRIVED_PREFIX)).count() != submitted) {
+        OnlineArrivalParty.rejectUnexpectedFields(form, accepted);
+        if ((legacyFields == 0 && accepted.isEmpty())
+                || form.keySet().stream().filter(name -> name.startsWith(ARRIVED_PREFIX)).count() != legacyFields) {
             throw new IllegalArgumentException("Thông tin khách chưa khớp với các phòng trong đơn. Vui lòng mở lại đơn.");
         }
-        int total = totalAfter(changes);
+        int total = totalAfter(update.counts);
         if (total < 1 || total > MAX_GUESTS) {
             throw new IllegalArgumentException("Tổng khách thực tế phải từ 1 đến 1000.");
         }
         if (previousTotal != null && total < previousTotal) {
             throw new IllegalArgumentException("Tổng số khách hiện tại phải ít nhất bằng số đã ghi nhận: " + previousTotal + ".");
         }
-        return changes;
+        return update;
     }
 
     int totalAfter(Map<Integer, Integer> changes) {
@@ -172,11 +199,42 @@ final class OnlineStayArrivals {
     }
 
     private int currentCount(Room room) {
+        if (room.savedParty != null) return room.savedParty.total();
         if (room.savedCount != null) {
             return room.savedCount;
         }
         // Đơn một phòng có thể lấy số khách từ lần nhận phòng, không cần nhập lại.
         return rooms.size() == 1 && previousTotal != null ? previousTotal : 0;
+    }
+
+    private boolean roomEditable(Room room) {
+        return currentCount(room) < room.limit || (room.bookedParty != null && displayParty(room) == null);
+    }
+
+    private OnlineArrivalParty displayParty(Room room) {
+        if (room.savedParty != null || needsBaseline || room.number == null || room.bookedParty == null) {
+            return room.savedParty;
+        }
+        int arrived = currentCount(room);
+        if (arrived == 0 || (room.bookedParty.getChildren() == 0 && room.bookedParty.getInfants() == 0
+                && arrived <= room.bookedParty.getAdults())) {
+            return new OnlineArrivalParty(arrived, 0, 0);
+        }
+        return null;
+    }
+
+    static final class Update {
+        final Map<Integer, Integer> counts = new LinkedHashMap<>();
+        final Map<Integer, OnlineArrivalParty> parties = new LinkedHashMap<>();
+
+        void save(Connection c, int bookingId) throws SQLException {
+            Map<Integer, Integer> totalsOnly = new LinkedHashMap<>(counts);
+            for (Map.Entry<Integer, OnlineArrivalParty> entry : parties.entrySet()) {
+                OnlineArrivalParty.save(c, bookingId, entry.getKey(), entry.getValue());
+                totalsOnly.remove(entry.getKey());
+            }
+            OfflineChildStayDAO.saveArrivalGuests(c, bookingId, totalsOnly);
+        }
     }
 
     static final class Room {
@@ -186,13 +244,23 @@ final class OnlineStayArrivals {
         private final int limit;
         private final int booked;
         private final Integer savedCount;
+        private final OnlineArrivalParty bookedParty, savedParty;
+        private final int maxAdults, maxChildren, maxInfants, maxTotal;
 
-        Room(int id, Integer number, int limit, int booked, Integer savedCount) {
+        Room(int id, Integer number, int limit, int booked, Integer savedCount,
+                OnlineArrivalParty bookedParty, OnlineArrivalParty savedParty,
+                int maxAdults, int maxChildren, int maxInfants, int maxTotal) {
             this.id = id;
             this.number = number;
             this.limit = limit;
             this.booked = booked;
             this.savedCount = savedCount;
+            this.bookedParty = bookedParty;
+            this.savedParty = savedParty;
+            this.maxAdults = maxAdults;
+            this.maxChildren = maxChildren;
+            this.maxInfants = maxInfants;
+            this.maxTotal = maxTotal;
         }
     }
 }

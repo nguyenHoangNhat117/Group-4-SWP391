@@ -28,8 +28,10 @@ public final class StayChargeIntegrationCheck {
                 schema(c);
                 seed(c);
                 String migration = Files.readString(Path.of("src/main/resources/db/stay_charges.sql"));
+                String ratesMigration = Files.readString(Path.of("src/main/resources/db/stay_damage_rates.sql"));
                 for (int i = 0; i < 2; i++) {
                     for (String batch : migration.split("(?im)^GO\\s*$")) executeSql(c, batch);
+                    executeSql(c, ratesMigration);
                 }
                 run(c, database);
             } finally {
@@ -83,8 +85,8 @@ public final class StayChargeIntegrationCheck {
         expect(number(c, "SELECT COUNT(*) FROM StayCharge WHERE Kind='rental' AND StockReleased=0") == 1,
                 "Cancellation releases stock without erasing the rental");
 
-        dao.damage(1, STAFF, key(), 101, equipment, "", "Đã lập biên bản thiết bị đã thuê");
-        dao.damage(2, STAFF, key(), 102, null, "Gương phòng", "Tình trạng hỏng sẵn");
+        dao.damage(1, STAFF, key(), 101, equipment, 1, "", "Đã lập biên bản thiết bị đã thuê");
+        dao.damage(2, STAFF, key(), 102, null, 1, "Gương phòng", "Tình trạng hỏng sẵn");
         expect(number(c, "SELECT TotalPrice FROM Booking WHERE BookingID=1") == 155000, "Pending damage is not charged");
         expect(vnd(55000).compareTo((BigDecimal) dao.customerStatement(1, 1).get("chargeTotal")) == 0,
                 "Customer subtotal excludes damage pending approval");
@@ -135,6 +137,45 @@ public final class StayChargeIntegrationCheck {
         dao.confirmRefund(2, STAFF, key(), "cash", null, vnd(1000));
         expect(number(c, "SELECT COUNT(*) FROM StayChargeRefund WHERE BookingID=2 AND Method='cash'") == 1,
                 "Walk-in can still receive a cash refund");
+        checkDamageRates(c, dao);
+    }
+
+    private static void checkDamageRates(Connection c, StayChargeDAO dao) throws Exception {
+        rejected(() -> dao.saveDamageRate(STAFF, null, "Cốc", vnd(75000), true));
+        dao.saveDamageRate(ADMIN, null, "Cốc", vnd(75000), true);
+        rejected(() -> dao.saveDamageRate(ADMIN, null, "Cốc", vnd(75000), true));
+        int rate = number(c, "SELECT RateID FROM StayDamageRate");
+        dao.postRatedDamage(2, STAFF, key(), 102, rate, 1, vnd(75000), "Khách xác nhận khi còn ở", true);
+        expect(number(c, "SELECT COUNT(*) FROM StayCharge WHERE BookingID=2 AND DamageRateID=" + rate
+                + " AND PostedAfterCheckout=0 AND Amount=75000") == 1, "Rated damage also posts during the stay");
+        rejected(() -> dao.postRatedDamage(1, STAFF, key(), 102, rate, 2, vnd(75000), "Sai phòng", true));
+        rejected(() -> dao.postRatedDamage(1, STAFF, key(), 101, rate, 2, vnd(75000), "Chưa đồng ý", false));
+        rejected(() -> dao.postRatedDamage(1, STAFF, key(), 101, rate, 2, vnd(50000), "Giá cũ", true));
+        rejected(() -> dao.damage(3, STAFF, key(), 103, null, 1, "Vật dụng", "Chưa nhận phòng"));
+        String reportKey = key();
+        dao.damage(1, STAFF, reportKey, 101, null, 2, "Khăn", "Biên bản sau trả phòng");
+        expect(number(c, "SELECT TotalPrice FROM Booking WHERE BookingID=1") == 345000,
+                "Recording another incident after completion does not change the balance");
+        int incident = number(c, "SELECT ChargeID FROM StayCharge WHERE RequestKey='" + reportKey + "'");
+        dao.review(1, ADMIN, key(), incident, true, vnd(12000), "Xác minh hai vật dụng", true);
+        expect(number(c, "SELECT Amount FROM StayCharge WHERE ChargeID=" + incident) == 24000,
+                "Exceptional damage is priced per item");
+        String directKey = key();
+        dao.postRatedDamage(1, STAFF, directKey, 101, rate, 2, vnd(75000), "Khách xác nhận biên bản", true);
+        dao.postRatedDamage(1, STAFF, directKey, 101, rate, 2, vnd(75000), "Khách xác nhận biên bản", true);
+        expect(number(c, "SELECT TotalPrice FROM Booking WHERE BookingID=1") == 519000,
+                "Rated damage after completion posts once");
+        expect(number(c, "SELECT COUNT(*) FROM StayCharge WHERE DamageRateID=" + rate
+                + " AND PostedAfterCheckout=1 AND Status='posted' AND Quantity=2") == 1,
+                "The ledger links the rate and marks the damage as posted after checkout");
+        dao.saveDamageRate(ADMIN, rate, "Cốc", vnd(80000), false);
+        rejected(() -> dao.postRatedDamage(1, STAFF, key(), 101, rate, 1, vnd(80000), "Giá ngừng áp dụng", true));
+        expect(number(c, "SELECT MIN(UnitPrice) FROM StayCharge WHERE DamageRateID=" + rate) == 75000,
+                "Changing the rate does not rewrite the billed price");
+        expect(Boolean.TRUE.equals(dao.view(1).get("canCollectAfterDeparture")), "The existing collection flow handles damage");
+        dao.collectAfterCheckout(1, STAFF, key(), "cash", null, vnd(174000));
+        expect(number(c, "SELECT Balance FROM Wallet WHERE CustomerID=1") == 10000,
+                "Damage is collected without debiting the customer's wallet");
     }
 
     private static void schema(Connection c) throws SQLException {

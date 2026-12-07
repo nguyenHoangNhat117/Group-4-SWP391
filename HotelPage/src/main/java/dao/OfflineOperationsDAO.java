@@ -287,16 +287,17 @@ public class OfflineOperationsDAO extends DBContext {
                     "Đang đối soát QR. Kiểm tra kết quả trước khi nhận phòng.");
             require(OfflineChildStayDAO.hasActualRoomGuestCount(c),
                     "Cơ sở dữ liệu chưa có cột lưu số khách từng phòng. Báo quản trị viên cập nhật trước khi nhận phòng.");
-            Map<Integer, Integer> guestsByRoom;
+            int guests;
             if (offline) {
-                guestsByRoom = OfflineChildStayDAO.arrivalGuestsByRoom(c, id, requestedRooms);
-                OnlineCheckInDAO.assignRooms(c, id, requestedRooms,
-                        guestsByRoom.values().stream().mapToInt(Integer::intValue).sum());
+                Map<Integer, Integer> guestsByRoom = OfflineChildStayDAO.arrivalGuestsByRoom(c, id, requestedRooms);
+                guests = guestsByRoom.values().stream().mapToInt(Integer::intValue).sum();
+                OnlineCheckInDAO.assignRooms(c, id, requestedRooms, guests);
+                OfflineChildStayDAO.saveArrivalGuests(c, id, guestsByRoom);
             } else {
-                guestsByRoom = OnlineCheckInDAO.assignRooms(c, id, requestedRooms, null);
+                OnlineStayArrivals.Update arrivals = OnlineCheckInDAO.assignRooms(c, id, requestedRooms, null);
+                arrivals.save(c, id);
+                guests = arrivals.counts.values().stream().mapToInt(Integer::intValue).sum();
             }
-            int guests = guestsByRoom.values().stream().mapToInt(Integer::intValue).sum();
-            OfflineChildStayDAO.saveArrivalGuests(c, id, guestsByRoom);
             require(execute(c, "UPDATE Booking SET Status='checked_in',ActualCheckInAt=SYSUTCDATETIME(),"
                     + "IdentityVerifiedBy=?,ActualGuestCount=? WHERE BookingID=? AND Status='confirmed'",
                     staff, guests, id) == 1, "Trạng thái đơn vừa thay đổi. Vui lòng mở lại đơn.");
@@ -342,9 +343,11 @@ public class OfflineOperationsDAO extends DBContext {
                         + "AND (Active=1 OR State='review')", id).signum() == 0,
                         "QR đang chờ hoặc cần đối soát.");
                 OnlineStayArrivals arrivals = OnlineStayArrivals.load(c, id, (Integer) booking.get("ActualGuestCount"));
-                Map<Integer, Integer> changes = arrivals.changes(form);
-                if (!changes.isEmpty()) {
-                    saveArrivedGuests(c, id, staff, token, arrivals.totalAfter(changes), changes, arrivals.roomNumbers());
+                OnlineStayArrivals.Update changes = arrivals.changes(form);
+                if (!changes.counts.isEmpty()) {
+                    changes.save(c, id);
+                    recordArrivalUpdate(c, id, staff, token, arrivals.totalAfter(changes.counts),
+                            changes.counts, arrivals.roomNumbers(), changes.parties);
                 }
                 return null;
             }
@@ -387,20 +390,22 @@ public class OfflineOperationsDAO extends DBContext {
 
             Map<Integer, Object> roomNumbers = new LinkedHashMap<>();
             rooms.forEach((detailId, room) -> roomNumbers.put(detailId, room.get("roomNumber")));
-            saveArrivedGuests(c, id, staff, token, total, changes, roomNumbers);
+            OfflineChildStayDAO.saveArrivalGuests(c, id, changes);
+            recordArrivalUpdate(c, id, staff, token, total, changes, roomNumbers, Map.of());
             return null;
         });
     }
 
-    private static void saveArrivedGuests(Connection c, int id, int staff, String token,
-            int total, Map<Integer, Integer> changes, Map<Integer, ?> roomNumbers) throws SQLException {
-        OfflineChildStayDAO.saveArrivalGuests(c, id, changes);
+    private static void recordArrivalUpdate(Connection c, int id, int staff, String token, int total,
+            Map<Integer, Integer> changes, Map<Integer, ?> roomNumbers, Map<Integer, OnlineArrivalParty> parties)
+            throws SQLException {
         require(execute(c, "UPDATE Booking SET ActualGuestCount=? WHERE BookingID=? AND Status='checked_in'",
                 total, id) == 1, "Trạng thái đơn vừa thay đổi. Vui lòng mở lại đơn.");
         StringBuilder note = new StringBuilder("Tổng số khách đã đến: ").append(total).append(".");
         for (Map.Entry<Integer, Integer> change : changes.entrySet()) {
+            OnlineArrivalParty party = parties.get(change.getKey());
             String roomNote = " Phòng #" + roomNumbers.get(change.getKey())
-                    + ": " + change.getValue() + " khách.";
+                    + ": " + (party == null ? change.getValue() + " khách" : party.description()) + ".";
             if (note.length() + roomNote.length() > 496) {
                 note.append(" …");
                 break;

@@ -334,6 +334,64 @@ html.stay-charges-page {
     margin: .65rem 0 0;
 }
 
+.sc-damage h2 {
+    font-size: 1.3rem;
+    margin-bottom: 1rem;
+}
+
+.sc-damage-options {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    align-items: start;
+    gap: .8rem;
+}
+
+.sc-damage summary {
+    padding: .9rem 1rem;
+    font-size: 1.08rem;
+    overflow-wrap: anywhere;
+}
+
+.sc-damage summary span {
+    display: block;
+    margin: .2rem 0 0 1rem;
+    color: var(--sc-muted);
+    font-size: .92rem;
+    font-weight: 500;
+}
+
+.sc-damage .sc-damage-standard {
+    border-color: #c5d8ce;
+}
+
+.sc-damage .sc-damage-standard summary {
+    background: #e6f0ea;
+    color: var(--sc-accent);
+}
+
+.sc-damage .sc-damage-standard summary:hover {
+    background: #dcebe2;
+}
+
+.sc-damage .sc-form {
+    gap: .85rem;
+    padding: 1rem;
+}
+
+.sc-damage .sc-field {
+    font-size: .96rem;
+}
+
+.sc-damage-check {
+    display: flex;
+    align-items: baseline;
+    gap: .55rem;
+    cursor: pointer;
+}
+
+.sc-damage-check .form-check-input {
+    flex: 0 0 auto;
+}
+
 @media (max-width: 575.98px) {
     .sc-totals, .sc-form {
         grid-template-columns: minmax(0, 1fr);

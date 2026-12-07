@@ -25,6 +25,11 @@ public class StayChargeDAO extends OfflineOperationsDAO {
         return money(c, "SELECT CASE WHEN OBJECT_ID(N'dbo.StayCharge',N'U') IS NULL THEN 0 ELSE 1 END").signum() == 1;
     }
 
+    private static boolean damageRatesInstalled(Connection c) throws SQLException {
+        return money(c, "SELECT CASE WHEN OBJECT_ID(N'dbo.StayDamageRate',N'U') IS NOT NULL"
+                + " AND COL_LENGTH(N'dbo.StayCharge',N'DamageRateID') IS NOT NULL THEN 1 ELSE 0 END").signum() == 1;
+    }
+
     public Map<String, Object> view(int id) throws SQLException {
         try (Connection c = getConnection()) {
             if (!installed(c)) return Map.of("unavailable", true);
@@ -37,6 +42,12 @@ public class StayChargeDAO extends OfflineOperationsDAO {
             BigDecimal total = (BigDecimal) view.get("TotalPrice");
             BigDecimal received = (BigDecimal) view.get("Paid");
             view.put("inHouse", IN_HOUSE.equals(view.get("Status")));
+            boolean canReportDamage = damageEligible((String) view.get("Status"));
+            view.put("canReportDamage", canReportDamage);
+            if (canReportDamage && damageRatesInstalled(c)) {
+                view.put("damageRates", rows(c, "SELECT RateID,ItemName,UnitPrice FROM StayDamageRate"
+                        + " WHERE Active=1 ORDER BY ItemName"));
+            }
             view.put("remaining", total.subtract(received).max(ZERO));
             view.put("refund", refundable(c, id, received, total));
             view.put("canRefundToWallet", walletCustomer(c, id) != null);
@@ -89,10 +100,37 @@ public class StayChargeDAO extends OfflineOperationsDAO {
     public Map<String, Object> reviewQueue() throws SQLException {
         try (Connection c = getConnection()) {
             if (!installed(c)) return Map.of("unavailable", true);
+            boolean ratesInstalled = damageRatesInstalled(c);
             return Map.of("cases", rows(c, "SELECT DISTINCT s.BookingID,b.Status FROM StayCharge s"
                     + " JOIN Booking b ON b.BookingID=s.BookingID WHERE s.Kind='damage' AND s.Status='pending'"
-                    + " ORDER BY s.BookingID DESC"));
+                    + " ORDER BY s.BookingID DESC"), "ratesInstalled", ratesInstalled, "damageRates",
+                    ratesInstalled ? rows(c, "SELECT RateID,ItemName,UnitPrice,Active FROM StayDamageRate"
+                            + " ORDER BY Active DESC,ItemName") : List.of());
         }
+    }
+
+    public void saveDamageRate(int admin, Integer rateId, String label, BigDecimal price, boolean active)
+            throws SQLException {
+        String name = title(label);
+        amount(1, price);
+        transaction(c -> {
+            require(userHasRole(c, admin, "admin"), "Tài khoản không có quyền sửa giá bồi thường.");
+            require(damageRatesInstalled(c), "Cần chạy migration stay_damage_rates.sql.");
+            try {
+                if (rateId == null) {
+                    execute(c, "INSERT StayDamageRate(ItemName,UnitPrice) VALUES(?,?)", name, price);
+                } else {
+                    require(execute(c, "UPDATE StayDamageRate SET ItemName=?,UnitPrice=?,Active=? WHERE RateID=?",
+                            name, price, active, rateId) == 1, "Không tìm thấy mục giá bồi thường.");
+                }
+            } catch (SQLException ex) {
+                if (ex.getErrorCode() == 2601 || ex.getErrorCode() == 2627) {
+                    throw new IllegalArgumentException("Tên vật dụng đã có trong bảng giá.", ex);
+                }
+                throw ex;
+            }
+            return null;
+        });
     }
 
     public void service(int id, int staff, String key, Integer detailId, String title, int quantity, BigDecimal price)
@@ -132,11 +170,12 @@ public class StayChargeDAO extends OfflineOperationsDAO {
         });
     }
 
-    public void damage(int id, int staff, String key, int detailId, Integer equipmentId, String description, String evidence)
-            throws SQLException {
+    public void damage(int id, int staff, String key, int detailId, Integer equipmentId, int quantity,
+            String description, String evidence) throws SQLException {
         String basis = note(evidence);
+        require(quantity > 0 && quantity <= 1000, "Số lượng phải từ 1 đến 1.000.");
         write(id, staff, key, "stay_damage", "staff", equipmentId, (c, b, token) -> {
-            requireInHouse(b);
+            require(damageEligible(b.status), "Chỉ ghi sự cố cho đơn đã nhận phòng.");
             room(c, id, detailId);
             String label = description;
             if (equipmentId != null) {
@@ -148,23 +187,51 @@ public class StayChargeDAO extends OfflineOperationsDAO {
                 label = (String) rentals.get(0).get("Name");
             }
             String item = title(label);
-            add(c, id, detailId, equipmentId, null, "damage", "pending", item, basis, 1, ZERO, ZERO,
+            add(c, id, detailId, equipmentId, null, "damage", "pending", item, basis, quantity, ZERO, ZERO,
                     null, null, staff, token, ZERO, ZERO);
             return new Entry(basis, ZERO);
+        });
+    }
+
+    public void postRatedDamage(int id, int staff, String key, int detailId, int rateId, int quantity,
+            BigDecimal quotedPrice, String evidence, boolean agreed) throws SQLException {
+        String basis = note(evidence);
+        require(agreed, "Xác nhận khách đã đồng ý khoản bồi thường.");
+        write(id, staff, key, "stay_damage_tariff", "staff", null, (c, b, token) -> {
+            require(damageEligible(b.status), "Chỉ ghi sự cố cho đơn đã nhận phòng.");
+            room(c, id, detailId);
+            require(damageRatesInstalled(c), "Cần chạy migration stay_damage_rates.sql.");
+            List<Map<String, Object>> rates = rows(c, "SELECT ItemName,UnitPrice FROM StayDamageRate WITH(HOLDLOCK)"
+                    + " WHERE RateID=? AND Active=1", rateId);
+            require(!rates.isEmpty(), "Mục giá bồi thường đã ngừng áp dụng. Tải lại bảng kê.");
+            String item = (String) rates.get(0).get("ItemName");
+            BigDecimal price = (BigDecimal) rates.get(0).get("UnitPrice");
+            require(price.compareTo(quotedPrice) == 0, "Đơn giá đã thay đổi. Tải lại bảng kê và xác nhận với khách.");
+            BigDecimal charge = amount(quantity, price);
+            post(c, id, b, charge, () -> {
+                add(c, id, detailId, null, null, "damage", "posted", item, basis, quantity, price, charge,
+                        null, null, staff, token, ZERO, offset(c, id, b, charge));
+                execute(c, "UPDATE StayCharge SET DamageRateID=?,PostedAfterCheckout=?,ReviewNote=? WHERE RequestKey=?",
+                        rateId, departed(b.status), "Khách đã đồng ý mức bồi thường theo bảng giá.", token);
+            });
+            return new Entry(basis, charge);
         });
     }
 
     public void review(int id, int reviewer, String key, int chargeId, boolean approve, BigDecimal value,
             String reason, boolean notified) throws SQLException {
         String basis = note(reason);
-        BigDecimal amount = approve ? amount(1, value) : ZERO;
         require(!approve || notified, "Xác nhận đã thông báo căn cứ và số tiền cho khách.");
         write(id, reviewer, key, "stay_damage_review", "admin", null, (c, b, token) -> {
-            require(IN_HOUSE.equals(b.status) || departed(b.status), "Hồ sơ không còn đủ điều kiện xử lý.");
+            require(damageEligible(b.status), "Hồ sơ không còn đủ điều kiện xử lý.");
+            List<Map<String, Object>> incident = rows(c, "SELECT Quantity FROM StayCharge"
+                    + " WHERE BookingID=? AND ChargeID=? AND Kind='damage' AND Status='pending'", id, chargeId);
+            require(!incident.isEmpty(), "Sự cố đã được xử lý hoặc không thuộc đơn này.");
+            BigDecimal amount = approve ? amount((Integer) incident.get(0).get("Quantity"), value) : ZERO;
             int changed = execute(c, "UPDATE StayCharge SET Status=?,UnitPrice=?,Amount=?,ReviewedBy=?,"
                     + "ReviewedAt=SYSUTCDATETIME(),ReviewNote=?,PostedAfterCheckout=?,CreditUsed=?"
                     + " WHERE BookingID=? AND ChargeID=? AND Kind='damage' AND Status='pending'",
-                    approve ? "posted" : "rejected", amount, amount, reviewer, basis, approve && departed(b.status),
+                    approve ? "posted" : "rejected", approve ? value : ZERO, amount, reviewer, basis, approve && departed(b.status),
                     approve ? offset(c, id, b, amount) : ZERO, id, chargeId);
             require(changed == 1, "Sự cố đã được xử lý hoặc không thuộc đơn này.");
             if (approve) post(c, id, b, amount, () -> {});
@@ -336,6 +403,10 @@ public class StayChargeDAO extends OfflineOperationsDAO {
 
     private static boolean departed(String status) {
         return "checked_out".equals(status) || "completed".equals(status);
+    }
+
+    private static boolean damageEligible(String status) {
+        return IN_HOUSE.equals(status) || departed(status);
     }
 
     private static void requireInHouse(BookingRow b) {

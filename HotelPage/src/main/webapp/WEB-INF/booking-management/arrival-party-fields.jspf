@@ -1,0 +1,33 @@
+<%@ page pageEncoding="UTF-8" %>
+<div class="arrival-party-grid">
+    <c:forEach var="partyGroup" items="${['adults','children','infants']}">
+        <c:set var="partyLimit" value="${partyBooked[partyGroup]}"/>
+        <c:if test="${partyLimit gt 0}">
+            <c:set var="partyLabel" value="${partyGroup eq 'adults' ? 'Người lớn' : (partyGroup eq 'children' ? 'Trẻ em' : 'Bé dưới 2 tuổi')}"/>
+            <div class="arrival-party-field">
+                <c:choose>
+                    <c:when test="${partyEditable}">
+                        <label for="${partyPrefix}-${partyId}-${partyGroup}">${partyLabel}</label>
+                        <div class="arrival-party-control">
+                            <input class="arrival-party-input" type="number" inputmode="numeric" step="1" required
+                                   id="${partyPrefix}-${partyId}-${partyGroup}" name="party-${partyId}-${partyGroup}"
+                                   min="${empty partyMinimum ? 0 : partyMinimum[partyGroup]}" max="${partyLimit}"
+                                   value="${partyActual[partyGroup]}" aria-describedby="${partyPrefix}-limit-${partyId}-${partyGroup}"
+                                   ${partyCheckIn ? 'data-check-in-guests' : ''}>
+                            <span id="${partyPrefix}-limit-${partyId}-${partyGroup}">
+                                <c:choose>
+                                    <c:when test="${partyCheckIn}"><span aria-hidden="true">/ ${partyLimit}</span><span class="visually-hidden">Đã đặt ${partyLimit}</span></c:when>
+                                    <c:otherwise>/ ${partyLimit} đã đặt</c:otherwise>
+                                </c:choose>
+                            </span>
+                        </div>
+                    </c:when>
+                    <c:otherwise>
+                        <span>${partyLabel}</span>
+                        <strong><c:out value="${partyActual[partyGroup]}" default="—"/> / ${partyLimit}</strong>
+                    </c:otherwise>
+                </c:choose>
+            </div>
+        </c:if>
+    </c:forEach>
+</div>

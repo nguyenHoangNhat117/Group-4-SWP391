@@ -67,6 +67,11 @@ public class StayChargeServlet extends HttpServlet {
         request.setCharacterEncoding("UTF-8");
         if (!AuthSupport.checkCsrf(request, response)) return;
         HttpSession session = request.getSession(false);
+        String action = text(request, "action");
+        if ("damage_rate".equals(action)) {
+            saveDamageRate(request, response, session);
+            return;
+        }
         int id = 0;
         String message;
         try {
@@ -74,7 +79,7 @@ public class StayChargeServlet extends HttpServlet {
             int actor = user(session).getId();
             String key = request.getParameter("requestKey");
             StayChargeDAO dao = new StayChargeDAO();
-            switch (text(request, "action")) {
+            switch (action) {
                 case "service":
                     dao.service(id, actor, key, optionalInt(request, "room"), text(request, "title"),
                             Integer.parseInt(text(request, "quantity")), decimal(request, "price"));
@@ -90,8 +95,17 @@ public class StayChargeServlet extends HttpServlet {
                     break;
                 case "damage":
                     dao.damage(id, actor, key, Integer.parseInt(text(request, "room")),
-                            optionalInt(request, "rentedEquipment"), text(request, "title"), text(request, "note"));
-                    message = "Đã ghi sự cố chờ xác minh.";
+                            optionalInt(request, "rentedEquipment"), Integer.parseInt(text(request, "quantity")),
+                            text(request, "title"), text(request, "note"));
+                    message = "Đã gửi sự cố cho quản trị viên xác minh.";
+                    break;
+                case "damage_tariff":
+                    String[] rate = text(request, "rate").split(":", -1);
+                    if (rate.length != 2) throw new IllegalArgumentException("Chọn vật dụng theo bảng giá.");
+                    dao.postRatedDamage(id, actor, key, Integer.parseInt(text(request, "room")),
+                            Integer.parseInt(rate[0]), Integer.parseInt(text(request, "quantity")),
+                            new BigDecimal(rate[1]), text(request, "note"), "yes".equals(text(request, "agreed")));
+                    message = "Đã ghi khoản bồi thường vào bảng kê.";
                     break;
                 case "review":
                     String decision = text(request, "decision");
@@ -136,6 +150,31 @@ public class StayChargeServlet extends HttpServlet {
         session.setAttribute(MESSAGE, message);
         response.setStatus(HttpServletResponse.SC_SEE_OTHER);
         response.setHeader("Location", request.getContextPath() + URL + "?bookingId=" + id);
+    }
+
+    private void saveDamageRate(HttpServletRequest request, HttpServletResponse response, HttpSession session)
+            throws IOException {
+        User actor = user(session);
+        if (!"admin".equals(actor.getRole())) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+        String message;
+        try {
+            new StayChargeDAO().saveDamageRate(actor.getId(), optionalInt(request, "rateId"),
+                    text(request, "title"), decimal(request, "price"), "yes".equals(text(request, "active")));
+            message = "Đã lưu bảng giá bồi thường.";
+        } catch (NumberFormatException ex) {
+            message = "Kiểm tra mã vật dụng và đơn giá.";
+        } catch (IllegalArgumentException ex) {
+            message = ex.getMessage();
+        } catch (SQLException ex) {
+            log("Unable to save damage rate", ex);
+            message = "Chưa lưu được giá bồi thường. Tải lại trang và thử lại.";
+        }
+        session.setAttribute(MESSAGE, message);
+        response.setStatus(HttpServletResponse.SC_SEE_OTHER);
+        response.setHeader("Location", request.getContextPath() + URL + "#damage-rates");
     }
 
     private static User user(HttpSession session) {
