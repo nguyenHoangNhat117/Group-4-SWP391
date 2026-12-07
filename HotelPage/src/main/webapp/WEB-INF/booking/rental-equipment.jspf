@@ -71,7 +71,7 @@
                         <div><span>Tiền thuê thiết bị</span> <strong id="rental-preview" aria-live="polite"><ui:money amount="${confirmationDraft.equipmentTotal}"/></strong></div>
                         <button class="btn equipment-primary" type="submit" name="update-equipment" value="yes" formnovalidate><span>Cập nhật thiết bị</span></button>
                     </div>
-                    <p class="rental-dirty" id="rental-dirty" role="status" hidden><span>Cập nhật thiết bị để áp dụng số lượng mới vào tổng tiền.</span></p>
+                    <p class="rental-dirty" id="rental-dirty" role="status" hidden><span>Số lượng thiết bị đã thay đổi. Hệ thống sẽ cập nhật tổng tiền để bạn kiểm tra trước khi thanh toán.</span></p>
                 </c:otherwise>
             </c:choose>
         </div>

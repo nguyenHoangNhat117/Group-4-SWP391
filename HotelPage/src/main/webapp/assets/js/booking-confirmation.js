@@ -2,14 +2,14 @@ import {enhanceBookingSelect} from './booking-select.js';
 
 (() => {
     const form = document.getElementById('booking-confirmation-form');
-    const consent = form.elements.namedItem('booking-consent');
     const plan = form.elements.namedItem('payment-plan');
     const voucher = form.elements.namedItem('discount-code');
     const deposit = plan.querySelector('[value="deposit"]');
     const button = document.getElementById('confirm-booking');
+    const buttonLabel = button.querySelector('[data-confirm-label]');
     const due = document.getElementById('confirmation-due');
     const wallet = document.getElementById('confirmation-wallet');
-    const walletBalance = wallet ? BigInt(wallet.dataset.balance) : null;
+    const walletBalance = wallet ? BigInt(wallet.dataset.balance.split('.')[0]) : null;
     const minimumTopUp = wallet ? BigInt(wallet.dataset.minimumTopUp) : null;
     const walletReady = wallet?.querySelector('[data-wallet-ready]');
     const walletWarning = wallet?.querySelector('[data-wallet-warning]');
@@ -34,7 +34,6 @@ import {enhanceBookingSelect} from './booking-select.js';
 
     function updateRentals() {
         let changed = false;
-        let invalid = false;
         let estimate = 0n;
         for (const rental of rentals) {
             const inputs = Array.from(rental.querySelectorAll('[data-rental-quantity]'));
@@ -44,7 +43,6 @@ import {enhanceBookingSelect} from './booking-select.js';
             const warning = rental.querySelector('[data-rental-stock-warning]');
             if (warning) {
                 warning.hidden = used <= stock;
-                invalid ||= !warning.hidden;
             }
             inputs.forEach((input, index) => {
                 const remaining = Math.max(0, stock - used + counts[index]);
@@ -60,7 +58,11 @@ import {enhanceBookingSelect} from './booking-select.js';
             preview.textContent = money.format(estimate);
             dirtyNote.hidden = !changed;
         }
-        return changed || invalid;
+    }
+
+    function revealRental(input) {
+        input.closest('[data-rental-item]').hidden = false;
+        input.closest('details').open = true;
     }
 
     function update() {
@@ -78,8 +80,10 @@ import {enhanceBookingSelect} from './booking-select.js';
         const isDeposit = plan.value === 'deposit';
         const paymentDue = isDeposit ? (net + 1n) / 2n : net;
         due.textContent = money.format(paymentDue);
+        let needsTopUp = false;
         if (wallet) {
             const shortfall = paymentDue - walletBalance;
+            needsTopUp = shortfall > 0n;
             walletReady.hidden = shortfall > 0n;
             walletWarning.hidden = shortfall <= 0n;
             walletMinimum.hidden = shortfall >= minimumTopUp;
@@ -89,10 +93,17 @@ import {enhanceBookingSelect} from './booking-select.js';
             }
         }
         depositRounding.hidden = !isDeposit || net % 2n === 0n;
-        button.disabled = updateRentals() || submitting || !consent.checked || form.dataset.conflict === 'true';
+        updateRentals();
+        // Native validation guides the customer to required fields. If rentals changed,
+        // the server returns a new quote for review before creating a payment.
+        button.disabled = submitting || form.dataset.conflict === 'true';
+        buttonLabel.textContent = submitting ? 'Đang xác nhận…'
+                : needsTopUp ? 'Xác nhận & tạo mã QR' : 'Xác nhận & Thanh toán';
     }
 
-    consent.addEventListener('change', update);
+    form.addEventListener('invalid', event => {
+        if (event.target.matches('[data-rental-quantity]')) revealRental(event.target);
+    }, true);
     plan.addEventListener('change', update);
     voucher.addEventListener('change', update);
     form.querySelectorAll('[data-rental-quantity]').forEach(input => input.addEventListener('input', update));
@@ -121,7 +132,7 @@ import {enhanceBookingSelect} from './booking-select.js';
             if (event.submitter.name === 'update-equipment') {
                 const invalid = form.querySelector('[data-rental-quantity]:invalid');
                 if (invalid) {
-                    invalid.closest('[data-rental-item]').hidden = false;
+                    revealRental(invalid);
                     invalid.reportValidity();
                     event.preventDefault();
                     return;

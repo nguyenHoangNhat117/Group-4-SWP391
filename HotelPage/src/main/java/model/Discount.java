@@ -4,6 +4,19 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class Discount {
+    private VoucherCampaign campaign = VoucherCampaign.GENERAL;
+
+    public VoucherCampaign getCampaign() {
+        return campaign;
+    }
+
+    public void setCampaign(VoucherCampaign campaign) {
+        this.campaign = campaign;
+    }
+
+    public BigDecimal getApplicableSaleOff() {
+        return saleOff == null ? BigDecimal.ZERO : saleOff.min(util.VoucherPolicy.MAX_RATE);
+    }
 
     private int id;
     private String code;

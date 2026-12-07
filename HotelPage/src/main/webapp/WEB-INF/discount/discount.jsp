@@ -32,8 +32,9 @@
             <table class="table table-hover table-bordered align-middle">
                 <thead class="table-dark">
                 <tr>
+                    <th><span>ID</span></th>
                     <th><span>Mã</span></th>
-                    <th><span>Mã</span></th>
+                    <th><span>Nhóm khuyến mãi</span></th>
                     <th><span>Số lượng</span></th>
                     <th><span>Giảm giá</span></th>
                     <th><span>Bắt đầu</span></th>
@@ -49,8 +50,9 @@
                     <tr>
                         <td>${discount.id}</td>
                         <td><c:out value="${discount.code}"/></td>
+                        <td>${discount.campaign.label}</td>
                         <td>${discount.quantity}</td>
-                        <td>${discount.saleOff}%</td>
+                        <td>${discount.applicableSaleOff}%</td>
                         <td>${discount.startDate}</td>
                         <td>${discount.endDate}</td>
                         <td>${discount.minimumAmount}</td>

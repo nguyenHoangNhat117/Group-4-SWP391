@@ -8,10 +8,15 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Locale;
 import model.Discount;
+import model.VoucherCampaign;
 import util.AuthSupport;
+import util.ReportPeriod;
+import util.VoucherPolicy;
 
 @WebServlet(name = "DiscountServlet", urlPatterns = {"/discounts"})
 public class DiscountServlet extends HttpServlet {
@@ -34,8 +39,7 @@ public class DiscountServlet extends HttpServlet {
         try {
             switch (view.trim()) {
                 case "create":
-                    request.getRequestDispatcher("/WEB-INF/discount/create.jsp")
-                            .forward(request, response);
+                    showCreate(request, response);
                     return;
 
                 case "update": {
@@ -123,45 +127,88 @@ public class DiscountServlet extends HttpServlet {
     }
 
     private void handleCreate(HttpServletRequest request, HttpServletResponse response,
-                              DiscountDAO dao) throws IOException {
+                              DiscountDAO dao) throws IOException, ServletException {
 
         DiscountInput input = readAndValidateInput(request);
+        LocalDate today = ReportPeriod.today();
+        VoucherCampaign campaign = null;
+        if (input.error == null) {
+            input.code = input.code.toUpperCase(Locale.ROOT);
+            if (!input.code.matches("[A-Z0-9_-]{1,50}")) {
+                input.error = "invalid-code";
+            } else if (input.quantity < 1
+                    || input.saleOff.compareTo(VoucherPolicy.MIN_RATE) < 0
+                    || input.saleOff.compareTo(VoucherPolicy.MAX_RATE) > 0
+                    || input.saleOff.stripTrailingZeros().scale() > 2
+                    || !validVoucherMoney(input.minimumAmount, BigDecimal.ZERO)
+                    || !validVoucherMoney(input.maximumDiscount, BigDecimal.ONE)) {
+                input.error = "invalid-number";
+            } else if (input.startDate == null || input.endDate == null
+                    || input.startDate.isBefore(today) || input.endDate.getYear() > 9999) {
+                input.error = "invalid-date-range";
+            } else {
+                try {
+                    campaign = VoucherCampaign.valueOf(AuthSupport.text(request.getParameter("campaign")));
+                } catch (IllegalArgumentException ex) {
+                    input.error = "invalid-campaign";
+                }
+            }
+        }
+
         if (input.error != null) {
-            response.sendRedirect(request.getContextPath()
-                    + "/discounts?view=create&error=" + input.error);
-            return;
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        } else {
+            try {
+                dao.createDiscount(input.code, input.quantity, input.saleOff, input.startDate, input.endDate,
+                        input.minimumAmount, input.maximumDiscount, input.active, campaign);
+                response.sendRedirect(request.getContextPath() + "/discounts");
+                return;
+            } catch (SQLException ex) {
+                if (ex.getErrorCode() == 2601 || ex.getErrorCode() == 2627) {
+                    input.error = "duplicate-code";
+                    response.setStatus(HttpServletResponse.SC_CONFLICT);
+                } else {
+                    getServletContext().log("Unable to create voucher", ex);
+                    input.error = "create-failed";
+                    response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                }
+            }
         }
+        request.setAttribute("voucherError", input.error);
+        showCreate(request, response);
+    }
 
-        boolean created = dao.createDiscount(
-                input.code,
-                input.quantity,
-                input.saleOff,
-                input.startDate,
-                input.endDate,
-                input.minimumAmount,
-                input.maximumDiscount,
-                input.active
-        );
+    private void showCreate(HttpServletRequest request, HttpServletResponse response)
+            throws IOException, ServletException {
+        request.setAttribute("today", ReportPeriod.today());
+        request.setAttribute("campaigns", VoucherCampaign.values());
+        request.setAttribute("maxVoucherRate", VoucherPolicy.MAX_RATE);
+        request.getRequestDispatcher("/WEB-INF/discount/create.jsp").forward(request, response);
+    }
 
-        if (!created) {
-            response.sendRedirect(request.getContextPath()
-                    + "/discounts?view=create&error=create-failed");
-            return;
-        }
-
-        response.sendRedirect(request.getContextPath() + "/discounts");
+    private boolean validVoucherMoney(BigDecimal value, BigDecimal minimum) {
+        return value == null || (value.compareTo(minimum) >= 0
+                && value.compareTo(new BigDecimal("9999999999999999")) <= 0
+                && value.stripTrailingZeros().scale() <= 0);
     }
 
     private void handleUpdate(HttpServletRequest request, HttpServletResponse response,
                               DiscountDAO dao) throws IOException {
 
         Integer id = parsePositiveInt(request.getParameter("id"));
-        if (id == null || dao.getDiscountById(id) == null) {
+        Discount current = id == null ? null : dao.getDiscountById(id);
+        if (current == null) {
             response.sendRedirect(request.getContextPath() + "/discounts");
             return;
         }
 
         DiscountInput input = readAndValidateInput(request);
+        if (input.error == null && input.saleOff.compareTo(current.getSaleOff()) != 0
+                && (input.saleOff.compareTo(VoucherPolicy.MIN_RATE) < 0
+                || input.saleOff.compareTo(VoucherPolicy.MAX_RATE) > 0
+                || input.saleOff.stripTrailingZeros().scale() > 2)) {
+            input.error = "invalid-number";
+        }
         if (input.error != null) {
             response.sendRedirect(request.getContextPath()
                     + "/discounts?view=update&id=" + id + "&error=" + input.error);
@@ -207,18 +254,18 @@ public class DiscountServlet extends HttpServlet {
 
         try {
             input.quantity = Integer.parseInt(request.getParameter("quantity"));
-            input.saleOff = new BigDecimal(request.getParameter("sale-off"));
+            input.saleOff = parseNullableBigDecimal(request.getParameter("sale-off"));
             input.startDate = parseNullableDate(request.getParameter("start-date"));
             input.endDate = parseNullableDate(request.getParameter("end-date"));
             input.minimumAmount = parseNullableBigDecimal(request.getParameter("minimum-amount"));
             input.maximumDiscount = parseNullableBigDecimal(request.getParameter("maximum-discount"));
             input.active = request.getParameter("active") != null;
-        } catch (RuntimeException ex) {
+        } catch (NumberFormatException | DateTimeParseException ex) {
             input.error = "invalid-format";
             return input;
         }
 
-        if (input.quantity < 0
+        if (input.quantity < 0 || input.saleOff == null
                 || input.saleOff.compareTo(BigDecimal.ZERO) < 0
                 || input.saleOff.compareTo(new BigDecimal("100")) > 0
                 || (input.minimumAmount != null
@@ -261,7 +308,13 @@ public class DiscountServlet extends HttpServlet {
 
     private BigDecimal parseNullableBigDecimal(String value) {
         String trimmed = trimToNull(value);
-        return trimmed == null ? null : new BigDecimal(trimmed);
+        if (trimmed == null) {
+            return null;
+        }
+        if (!trimmed.matches("[0-9]{1,16}(\\.[0-9]{1,2})?")) {
+            throw new NumberFormatException("Invalid voucher decimal");
+        }
+        return new BigDecimal(trimmed);
     }
 
     private static class DiscountInput {

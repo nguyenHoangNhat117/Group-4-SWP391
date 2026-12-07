@@ -37,7 +37,7 @@
                 <div class="promo-hero__panel-number">
                     <c:choose>
                         <c:when test="${not empty promotions}">
-                            <span>lên đến</span> <strong>${promotions[0].saleOff}%</strong>
+                            <span>lên đến</span> <strong>${promotions[0].applicableSaleOff}%</strong>
                         </c:when>
                         <c:otherwise>
                             <span>theo mùa</span>
@@ -77,8 +77,7 @@
                                     <span class="promo-code-pill"><c:out value="${promotion.code}"/></span>
                                     <span class="promo-tag">
                                         <c:choose>
-                                            <c:when test="${promotion.saleOff >= 40}"><span>Ưu đãi tốt nhất</span></c:when>
-                                            <c:when test="${promotion.saleOff >= 20}"><span>Ưu đãi phổ biến</span></c:when>
+                                            <c:when test="${promotion.applicableSaleOff >= 20}"><span>Ưu đãi phổ biến</span></c:when>
                                             <c:otherwise><span>Ưu đãi đặc biệt</span></c:otherwise>
                                         </c:choose>
                                     </span>
@@ -86,7 +85,7 @@
 
                                 <div class="promo-card__discount-row">
                                     <div>
-                                        <div class="promo-card__discount-value">${promotion.saleOff}%</div>
+                                        <div class="promo-card__discount-value">${promotion.applicableSaleOff}%</div>
                                         <div class="promo-card__discount-label"><span>GIẢM GIÁ ĐẶT PHÒNG</span></div>
                                     </div>
                                     <div class="promo-card__badge">

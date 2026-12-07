@@ -11,6 +11,7 @@
         const minDate = () => {
             const earliest = input.getAttribute('min') || '';
             if (!isoDate.test(start?.value || '')) return earliest;
+            if (input.hasAttribute('data-allow-same-date')) return [earliest, start.value].sort().pop();
             const next = new Date(start.value + 'T00:00:00Z');
             if (Number.isNaN(next.getTime())) return earliest;
             next.setUTCDate(next.getUTCDate() + 1);

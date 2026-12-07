@@ -4,6 +4,7 @@ import db.DBContext;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -16,22 +17,67 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import model.Discount;
-import util.OnlineStayPolicy;
+import model.VoucherCampaign;
+import util.ReportPeriod;
+import util.VoucherPolicy;
 
 public class DiscountDAO extends DBContext {
-    public Map<String, BigDecimal> getOnlineVoucherTotals(BigDecimal total) {
+    public Map<String, BigDecimal> getOnlineVoucherTotals(List<BigDecimal> roomAmounts, BigDecimal total) {
         Map<String, BigDecimal> totals = new LinkedHashMap<>();
         for (Discount voucher : getActivePromotions()) {
-            if (voucher.getMinimumAmount() != null && total.compareTo(voucher.getMinimumAmount()) < 0) {
-                continue;
-            }
-            BigDecimal payable = total.subtract(OnlineStayPolicy.voucherDiscount(
-                    total, voucher.getSaleOff(), voucher.getMaximumDiscount()));
-            if (payable.signum() > 0 && payable.compareTo(total) < 0 && payable.stripTrailingZeros().scale() <= 0) {
+            BigDecimal discount = VoucherPolicy.discount(roomAmounts, total, voucher.getSaleOff(),
+                    voucher.getMinimumAmount(), voucher.getMaximumDiscount());
+            BigDecimal payable = total.subtract(discount);
+            if (discount.signum() > 0 && payable.stripTrailingZeros().scale() <= 0) {
                 totals.put(voucher.getCode(), payable.setScale(0));
             }
         }
         return totals;
+    }
+
+    static DiscountQuote quoteForBooking(Connection conn, int bookingId, String code, BigDecimal total)
+            throws SQLException {
+        List<BigDecimal> roomAmounts = new ArrayList<>();
+        String rooms = "SELECT SUM(PricePerNight * DATEDIFF(DAY, CheckInDate, CheckOutDate)) "
+                + "FROM BookingDetail WITH (HOLDLOCK) WHERE BookingID=? GROUP BY RoomTypeID";
+        try (PreparedStatement ps = conn.prepareStatement(rooms)) {
+            ps.setInt(1, bookingId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    roomAmounts.add(rs.getBigDecimal(1));
+                }
+            }
+        }
+        String sql = "SELECT DiscountID,SaleOff,MinimumAmount,MaximumDiscount "
+                + "FROM Discount WITH (UPDLOCK,HOLDLOCK) "
+                + "WHERE Code=? AND IsActive=1 AND Quantity>0 AND "
+                + "(StartDate IS NULL OR StartDate<=?) AND (EndDate IS NULL OR EndDate>=?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            Date today = Date.valueOf(ReportPeriod.today());
+            ps.setNString(1, code.trim());
+            ps.setDate(2, today);
+            ps.setDate(3, today);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    BigDecimal amount = VoucherPolicy.discount(roomAmounts, total, rs.getBigDecimal(2),
+                            rs.getBigDecimal(3), rs.getBigDecimal(4));
+                    if (amount.signum() > 0) {
+                        return new DiscountQuote(rs.getInt(1), amount);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    static final class DiscountQuote {
+        final int id;
+        final BigDecimal amount;
+
+        DiscountQuote(int id, BigDecimal amount) {
+            this.id = id;
+            this.amount = amount;
+        }
     }
 
     /*
@@ -54,7 +100,7 @@ public class DiscountDAO extends DBContext {
                 + "EndDate, "
                 + "MinimumAmount, "
                 + "MaximumDiscount, "
-                + "IsActive "
+                + "IsActive, Campaign "
                 + "FROM Discount "
                 + "ORDER BY DiscountID DESC";
 
@@ -78,34 +124,7 @@ public class DiscountDAO extends DBContext {
         return discounts;
     }
 
-    /*
-     * =========================================================
-     * CREATE
-     *
-     * Old signature preserved.
-     * =========================================================
-     */
     public void createDiscount(
-            String code,
-            int quantity,
-            BigDecimal saleOff) {
-
-        createDiscount(
-                code,
-                quantity,
-                saleOff,
-                null,
-                null,
-                null,
-                null,
-                true
-        );
-    }
-
-    /*
-     * Full version matching new HotelDB.
-     */
-    public boolean createDiscount(
             String code,
             int quantity,
             BigDecimal saleOff,
@@ -113,15 +132,16 @@ public class DiscountDAO extends DBContext {
             LocalDate endDate,
             BigDecimal minimumAmount,
             BigDecimal maximumDiscount,
-            boolean active) {
+            boolean active,
+            VoucherCampaign campaign) throws SQLException {
 
         String sql =
                 "INSERT INTO Discount "
                 + "(Code, Quantity, SaleOff, "
                 + "StartDate, EndDate, "
                 + "MinimumAmount, MaximumDiscount, "
-                + "IsActive) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+                + "IsActive, Campaign) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = getConnection();
              PreparedStatement ps =
@@ -130,18 +150,15 @@ public class DiscountDAO extends DBContext {
             ps.setString(1, code);
             ps.setInt(2, quantity);
             ps.setBigDecimal(3, saleOff);
-            ps.setObject(4, startDate);
-            ps.setObject(5, endDate);
+            ps.setDate(4, Date.valueOf(startDate));
+            ps.setDate(5, Date.valueOf(endDate));
             ps.setBigDecimal(6, minimumAmount);
             ps.setBigDecimal(7, maximumDiscount);
             ps.setBoolean(8, active);
-
-            return ps.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-
-            e.printStackTrace();
-            return false;
+            ps.setString(9, campaign.name());
+            if (ps.executeUpdate() != 1) {
+                throw new SQLException("Expected one voucher row to be inserted");
+            }
         }
     }
 
@@ -297,7 +314,7 @@ public class DiscountDAO extends DBContext {
                 + "EndDate, "
                 + "MinimumAmount, "
                 + "MaximumDiscount, "
-                + "IsActive "
+                + "IsActive, Campaign "
                 + "FROM Discount "
                 + "WHERE DiscountID = ?";
 
@@ -400,17 +417,15 @@ public class DiscountDAO extends DBContext {
                 + "EndDate, "
                 + "MinimumAmount, "
                 + "MaximumDiscount, "
-                + "IsActive "
+                + "IsActive, Campaign "
                 + "FROM Discount "
                 + "WHERE Code = ? "
                 + "AND IsActive = 1 "
                 + "AND Quantity > 0 "
                 + "AND (StartDate IS NULL "
-                + "     OR StartDate <= "
-                + "        CAST(GETDATE() AS DATE)) "
+                + "     OR StartDate <= ?) "
                 + "AND (EndDate IS NULL "
-                + "     OR EndDate >= "
-                + "        CAST(GETDATE() AS DATE)) "
+                + "     OR EndDate >= ?) "
                 + "AND (MinimumAmount IS NULL "
                 + "     OR ? >= MinimumAmount)";
 
@@ -423,10 +438,10 @@ public class DiscountDAO extends DBContext {
                     code.trim()
             );
 
-            ps.setBigDecimal(
-                    2,
-                    bookingAmount
-            );
+            Date today = Date.valueOf(ReportPeriod.today());
+            ps.setDate(2, today);
+            ps.setDate(3, today);
+            ps.setBigDecimal(4, bookingAmount);
 
             try (ResultSet rs =
                     ps.executeQuery()) {
@@ -464,29 +479,27 @@ public class DiscountDAO extends DBContext {
                 + "EndDate, "
                 + "MinimumAmount, "
                 + "MaximumDiscount, "
-                + "IsActive "
+                + "IsActive, Campaign "
                 + "FROM Discount "
                 + "WHERE IsActive = 1 "
                 + "AND Quantity > 0 "
-                + "AND (StartDate IS NULL "
-                + "     OR StartDate <= "
-                + "        CAST(GETDATE() AS DATE)) "
-                + "AND (EndDate IS NULL "
-                + "     OR EndDate >= "
-                + "        CAST(GETDATE() AS DATE)) "
-                + "ORDER BY SaleOff DESC";
+                + "AND SaleOff > 0 "
+                + "AND (MaximumDiscount IS NULL OR MaximumDiscount >= 1) "
+                + "AND (StartDate IS NULL OR StartDate <= ?) "
+                + "AND (EndDate IS NULL OR EndDate >= ?) "
+                + "ORDER BY CASE WHEN SaleOff > ? THEN ? ELSE SaleOff END DESC, DiscountID DESC";
 
         try (Connection conn = getConnection();
-             PreparedStatement ps =
-                     conn.prepareStatement(sql);
-             ResultSet rs =
-                     ps.executeQuery()) {
-
-            while (rs.next()) {
-
-                list.add(
-                        mapDiscount(rs)
-                );
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            Date today = Date.valueOf(ReportPeriod.today());
+            ps.setDate(1, today);
+            ps.setDate(2, today);
+            ps.setBigDecimal(3, VoucherPolicy.MAX_RATE);
+            ps.setBigDecimal(4, VoucherPolicy.MAX_RATE);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapDiscount(rs));
+                }
             }
 
         } catch (SQLException e) {
@@ -543,6 +556,7 @@ public class DiscountDAO extends DBContext {
 
         Discount d =
                 new Discount();
+        d.setCampaign(VoucherCampaign.valueOf(rs.getString("Campaign")));
 
         d.setId(
                 rs.getInt("DiscountID")
@@ -560,19 +574,10 @@ public class DiscountDAO extends DBContext {
                 rs.getBigDecimal("SaleOff")
         );
 
-        d.setStartDate(
-                rs.getObject(
-                        "StartDate",
-                        LocalDate.class
-                )
-        );
-
-        d.setEndDate(
-                rs.getObject(
-                        "EndDate",
-                        LocalDate.class
-                )
-        );
+        Date startDate = rs.getDate("StartDate");
+        Date endDate = rs.getDate("EndDate");
+        d.setStartDate(startDate == null ? null : startDate.toLocalDate());
+        d.setEndDate(endDate == null ? null : endDate.toLocalDate());
 
         d.setMinimumAmount(
                 rs.getBigDecimal(
