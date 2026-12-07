@@ -48,7 +48,7 @@ public class EquipmentDAO extends DBContext {
         }
     }
 
-    private static Equipment find(Connection conn, int id, boolean lock) throws SQLException {
+    static Equipment find(Connection conn, int id, boolean lock) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(String.format(CATALOG, lock ? " WITH (UPDLOCK,HOLDLOCK)" : "")
                 + "WHERE e.EquipmentID=?")) {
             ps.setInt(1, id);
@@ -193,10 +193,14 @@ public class EquipmentDAO extends DBContext {
                     conn.rollback();
                     return Result.MISSING;
                 }
-                String referenced = "EXISTS (SELECT 1 FROM dbo.BookingEquipment WHERE EquipmentID=?)";
-                try (PreparedStatement delete = conn.prepareStatement("DELETE FROM dbo.Equipment WHERE EquipmentID=? AND NOT " + referenced)) {
+                boolean stayCharges = StayChargeDAO.installed(conn);
+                String sql = "DELETE FROM dbo.Equipment WHERE EquipmentID=?"
+                        + " AND NOT EXISTS (SELECT 1 FROM dbo.BookingEquipment WHERE EquipmentID=?)"
+                        + (stayCharges ? " AND NOT EXISTS (SELECT 1 FROM dbo.StayCharge WHERE EquipmentID=?)" : "");
+                try (PreparedStatement delete = conn.prepareStatement(sql)) {
                     delete.setInt(1, id);
                     delete.setInt(2, id);
+                    if (stayCharges) delete.setInt(3, id);
                     if (delete.executeUpdate() == 1) {
                         conn.commit();
                         return Result.SAVED;
@@ -258,9 +262,14 @@ public class EquipmentDAO extends DBContext {
     // Use the peak simultaneous reservations. Disjoint rentals do not compete for the same unit.
     private static Map<Integer, Long> reserved(Connection conn, LocalDate from, LocalDate to, Integer equipmentId)
             throws SQLException {
+        String rentals = "SELECT e.EquipmentID,e.RentalStartDate,e.RentalEndDate,e.Quantity,d.BookingID "
+                + "FROM dbo.BookingEquipment e JOIN dbo.BookingDetail d ON d.BookingDetailID=e.BookingDetailID";
+        if (StayChargeDAO.installed(conn)) {
+            rentals += " UNION ALL SELECT EquipmentID,RentalStart,RentalEnd,Quantity,BookingID FROM dbo.StayCharge"
+                    + " WHERE Kind='rental' AND Status='posted' AND StockReleased=0";
+        }
         String sql = "SELECT e.EquipmentID,e.RentalStartDate,e.RentalEndDate,e.Quantity "
-                + "FROM dbo.BookingEquipment e JOIN dbo.BookingDetail d ON d.BookingDetailID=e.BookingDetailID "
-                + "JOIN dbo.Booking b ON b.BookingID=d.BookingID "
+                + "FROM (" + rentals + ") e JOIN dbo.Booking b ON b.BookingID=e.BookingID "
                 + "WHERE e.RentalStartDate<? AND e.RentalEndDate>? "
                 + "AND (b.Status IN ('confirmed','checked_in') OR (b.Status='pending' AND b.HoldExpiresAt>SYSUTCDATETIME()))"
                 + (equipmentId == null ? "" : " AND e.EquipmentID=?");

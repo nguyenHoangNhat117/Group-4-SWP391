@@ -44,6 +44,7 @@ import java.util.Objects;
             "/offline-booking",
             "/counter-payment",
             "/departure-follow-up",
+            "/stay-charges",
             "/hotel-wallet",
             "/wallet-management",
             "/change-password",
@@ -160,7 +161,7 @@ public class AuthenticationFilter implements Filter {
         }
 
         String role = current.getRole();
-        if ("/departure-follow-up".equals(servletPath)) {
+        if ("/departure-follow-up".equals(servletPath) || "/stay-charges".equals(servletPath)) {
             if (!isAnyRole(role, "staff", "admin")) {
                 deny(res);
                 return;

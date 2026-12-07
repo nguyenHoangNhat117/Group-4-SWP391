@@ -127,6 +127,11 @@
     </div>
 </section>
 
+<c:if test="${operations.stayChargesAvailable and (summary.status eq 'checked_in' or summary.status eq 'completed' or summary.status eq 'checked_out')}">
+    <c:url var="stayChargeUrl" value="/stay-charges"><c:param name="bookingId" value="${booking.id}"/></c:url>
+    <div><a class="btn btn-outline-primary" href="${stayChargeUrl}">Phụ phí lưu trú</a></div>
+</c:if>
+
 <%@include file="late-checkout.jspf"%>
 
 <c:if test="${empty activeQr}">

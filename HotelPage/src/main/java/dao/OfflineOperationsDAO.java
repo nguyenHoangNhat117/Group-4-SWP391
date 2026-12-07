@@ -33,12 +33,12 @@ public class OfflineOperationsDAO extends DBContext {
     }
 
     @FunctionalInterface
-    private interface Work<T> {
+    interface Work<T> {
 
         T run(Connection c) throws SQLException;
     }
 
-    private <T> T transaction(Work<T> work) throws SQLException {
+    final <T> T transaction(Work<T> work) throws SQLException {
         try (Connection c = getConnection()) {
             c.setAutoCommit(false);
             try {
@@ -52,26 +52,26 @@ public class OfflineOperationsDAO extends DBContext {
         }
     }
 
-    private static void require(boolean valid, String message) {
+    static void require(boolean valid, String message) {
         if (!valid) {
             throw new IllegalArgumentException(message);
         }
     }
 
-    private static void bind(PreparedStatement ps, Object... args) throws SQLException {
+    static void bind(PreparedStatement ps, Object... args) throws SQLException {
         for (int i = 0; i < args.length; i++) {
             ps.setObject(i + 1, args[i]);
         }
     }
 
-    private static int execute(Connection c, String sql, Object... args) throws SQLException {
+    static int execute(Connection c, String sql, Object... args) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             bind(ps, args);
             return ps.executeUpdate();
         }
     }
 
-    private static BigDecimal money(Connection c, String sql, Object... args) throws SQLException {
+    static BigDecimal money(Connection c, String sql, Object... args) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             bind(ps, args);
             try (ResultSet rs = ps.executeQuery()) {
@@ -81,11 +81,11 @@ public class OfflineOperationsDAO extends DBContext {
         }
     }
 
-    private static BigDecimal paid(Connection c, int id) throws SQLException {
+    static BigDecimal paid(Connection c, int id) throws SQLException {
         return money(c, "SELECT COALESCE(SUM(Amount-COALESCE(RefundedAmount,0)),0) FROM Payment WITH(UPDLOCK,HOLDLOCK) WHERE BookingID=? AND PaymentStatus='paid'", id);
     }
 
-    private static void requireSettledPayments(Connection c, int id) throws SQLException {
+    static void requireSettledPayments(Connection c, int id) throws SQLException {
         require(money(c, "SELECT COUNT_BIG(*) FROM Payment WITH(UPDLOCK,HOLDLOCK) WHERE BookingID=? AND PaymentStatus='pending'", id).signum() == 0,
                 "Đang có giao dịch chờ. Cần đối soát trước khi thao tác.");
         require(money(c, "SELECT COUNT_BIG(*) FROM CounterQrCheckout WITH(HOLDLOCK) WHERE BookingID=? AND (Active=1 OR State='review')", id).signum() == 0,
@@ -101,7 +101,7 @@ public class OfflineOperationsDAO extends DBContext {
         }
     }
 
-    private static final class BookingRow {
+    static final class BookingRow {
 
         String status, promotion;
         BigDecimal total;
@@ -114,7 +114,7 @@ public class OfflineOperationsDAO extends DBContext {
         return booking(c, id, false);
     }
 
-    private static BookingRow booking(Connection c, int id, boolean includeOnline) throws SQLException {
+    static BookingRow booking(Connection c, int id, boolean includeOnline) throws SQLException {
         String sql = "SELECT Status,TotalPrice,OfflineDepositPercent,OfflinePromotionCode,CreatedByUserID, "
                 + "CASE WHEN HoldExpiresAt IS NULL OR HoldExpiresAt<=SYSUTCDATETIME() THEN 1 ELSE 0 END Expired "
                 + "FROM Booking WITH(UPDLOCK,HOLDLOCK) WHERE BookingID=? AND "
@@ -136,7 +136,7 @@ public class OfflineOperationsDAO extends DBContext {
         }
     }
 
-    private static String requestKey(String key) {
+    static String requestKey(String key) {
         try {
             return UUID.fromString(key).toString();
         } catch (RuntimeException ex) {
@@ -144,7 +144,7 @@ public class OfflineOperationsDAO extends DBContext {
         }
     }
 
-    private static boolean already(Connection c, int id, int staff, String key, String action) throws SQLException {
+    static boolean already(Connection c, int id, int staff, String key, String action) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement("SELECT BookingID,ActorUserID,Action FROM OfflineBookingEvent WITH(UPDLOCK,HOLDLOCK) WHERE RequestKey=?")) {
             ps.setString(1, key);
             try (ResultSet rs = ps.executeQuery()) {
@@ -157,17 +157,17 @@ public class OfflineOperationsDAO extends DBContext {
         }
     }
 
-    private static void event(Connection c, int id, int staff, String key, String action, String note, BigDecimal amount) throws SQLException {
+    static void event(Connection c, int id, int staff, String key, String action, String note, BigDecimal amount) throws SQLException {
         execute(c, "INSERT OfflineBookingEvent(BookingID,ActorUserID,RequestKey,Action,Note,Amount) VALUES(?,?,?,?,?,?)", id, staff, key, action, note, amount);
     }
 
-    private static String note(String input) {
+    static String note(String input) {
         String s = input == null ? "" : input.trim();
         require(!s.isEmpty() && s.length() <= 500 && s.chars().noneMatch(Character::isISOControl), "Nhập lý do/nội dung từ 1 đến 500 ký tự.");
         return s;
     }
 
-    private static String reference(String method, String ref) {
+    static String reference(String method, String ref) {
         require("cash".equals(method) || "bank_transfer".equals(method), "Phương thức không hợp lệ.");
         String value = ref == null ? "" : ref.trim();
         require(value.length() <= 100 && value.chars().noneMatch(Character::isISOControl), "Mã giao dịch không hợp lệ.");
@@ -1119,22 +1119,29 @@ public class OfflineOperationsDAO extends DBContext {
                     amount = rs.getBigDecimal(1);
                 }
             }
-            BigDecimal remaining = amount;
-            try (PreparedStatement ps = c.prepareStatement("SELECT PaymentID,Amount,COALESCE(RefundedAmount,0) Refunded FROM Payment WITH(UPDLOCK,HOLDLOCK) WHERE BookingID=? AND PaymentStatus='paid' ORDER BY PaymentID")) {
-                ps.setInt(1, id);
-                try (ResultSet rs = ps.executeQuery()) {
-                    while (rs.next() && remaining.signum() > 0) {
-                        BigDecimal allocation = rs.getBigDecimal(2).subtract(rs.getBigDecimal(3)).min(remaining);
-                        execute(c, "UPDATE Payment SET RefundedAmount=COALESCE(RefundedAmount,0)+?,PaymentStatus=CASE WHEN COALESCE(RefundedAmount,0)+?>=Amount THEN 'refunded' ELSE 'paid' END WHERE PaymentID=?", allocation, allocation, rs.getInt(1));
-                        remaining = remaining.subtract(allocation);
-                    }
-                }
-            }
-            require(remaining.signum() == 0, "Số dư giao dịch không đủ để hoàn; cần đối soát.");
+            allocateCounterRefund(c, id, amount);
             execute(c, "UPDATE OfflineRefund SET Status='completed',Method=?,Reference=?,PaidByUserID=?,CompletedAt=SYSUTCDATETIME() WHERE BookingID=?", method, ref, staff, id);
             event(c, id, staff, token, "refund", method + (ref == null ? "" : " / " + ref), amount);
             return null;
         });
+    }
+
+    static void allocateCounterRefund(Connection c, int id, BigDecimal amount) throws SQLException {
+        BigDecimal remaining = amount;
+        try (PreparedStatement ps = c.prepareStatement("SELECT PaymentID,Amount,COALESCE(RefundedAmount,0) Refunded"
+                + " FROM Payment WITH(UPDLOCK,HOLDLOCK) WHERE BookingID=? AND PaymentStatus='paid' ORDER BY PaymentID")) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next() && remaining.signum() > 0) {
+                    BigDecimal allocation = rs.getBigDecimal(2).subtract(rs.getBigDecimal(3)).min(remaining);
+                    execute(c, "UPDATE Payment SET RefundedAmount=COALESCE(RefundedAmount,0)+?,"
+                            + "PaymentStatus=CASE WHEN COALESCE(RefundedAmount,0)+?>=Amount THEN 'refunded' ELSE 'paid' END"
+                            + " WHERE PaymentID=?", allocation, allocation, rs.getInt(1));
+                    remaining = remaining.subtract(allocation);
+                }
+            }
+        }
+        require(remaining.signum() == 0, "Số dư giao dịch không đủ để hoàn; cần đối soát.");
     }
 
     public void clean(int id, int staff, String key) throws SQLException {
@@ -1279,15 +1286,16 @@ public class OfflineOperationsDAO extends DBContext {
             data.put("actualCheckoutDate", actualStay.isEmpty() ? null : actualStay.get(0).get("ActualCheckoutDate"));
             data.put("refunds", rows(c, "SELECT Amount,Fee,Status,Method,Reference,CompletedAt FROM OfflineRefund WHERE BookingID=?", id));
             data.put("charges", rows(c, "SELECT Description,Amount,CreatedAt FROM OfflineCharge WHERE BookingID=? ORDER BY ChargeID", id));
+            data.put("stayChargesAvailable", StayChargeDAO.installed(c));
             data.put("hasAccount", money(c, "SELECT CASE WHEN UserID IS NULL THEN 0 ELSE 1 END FROM Customer WHERE CustomerID=(SELECT CustomerID FROM Booking WHERE BookingID=?)", id).signum() > 0);
         }
         return data;
     }
 
-    private static List<Map<String, Object>> rows(Connection c, String sql, int id) throws SQLException {
+    static List<Map<String, Object>> rows(Connection c, String sql, Object... parameters) throws SQLException {
         List<Map<String, Object>> rows = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setInt(1, id);
+            bind(ps, parameters);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Map<String, Object> row = new LinkedHashMap<>();
