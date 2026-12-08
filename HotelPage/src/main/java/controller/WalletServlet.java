@@ -1,7 +1,6 @@
 package controller;
 
 import dao.WalletDAO;
-import dao.WithdrawalDAO;
 import db.DBContext;
 import model.User;
 import model.WalletHistoryDTO;
@@ -21,7 +20,6 @@ import java.util.Locale;
 public class WalletServlet extends HttpServlet {
     private static final int PAGE_SIZE = 10;
     private final WalletDAO walletDAO = new WalletDAO();
-    private final WithdrawalDAO withdrawalDAO = new WithdrawalDAO();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
@@ -81,8 +79,6 @@ public class WalletServlet extends HttpServlet {
             }
 
             BigDecimal balance = walletDAO.getBalance(conn, customerId);
-            BigDecimal reservedAmount = withdrawalDAO.getReservedAmount(conn, customerId);
-            BigDecimal availableBalance = balance.subtract(reservedAmount).max(BigDecimal.ZERO);
 
             int totalTransactions = walletDAO.countHistory(conn, customerId,
                     status, fromDate, toDate);
@@ -93,8 +89,7 @@ public class WalletServlet extends HttpServlet {
                     customerId, status, fromDate, toDate, offset, PAGE_SIZE);
 
             req.setAttribute("balance", balance);
-            req.setAttribute("reservedAmount", reservedAmount);
-            req.setAttribute("availableBalance", availableBalance);
+            req.setAttribute("availableBalance", balance);
             req.setAttribute("transactions", transactions);
             req.setAttribute("currentPage", page);
             req.setAttribute("totalPages", totalPages);

@@ -104,6 +104,7 @@
                 </c:when>
 
                 <c:when test="${sessionScope.loggedUser.role == 'staff'}">
+                    <li><a href="<c:url value='/staff/notifications'/>"><span>Thông báo</span></a></li>
                     <li>
                         <a href="${pageContext.request.contextPath}/booking-management">
                             <span>Đơn đặt phòng</span>
