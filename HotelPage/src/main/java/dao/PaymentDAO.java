@@ -185,7 +185,7 @@ public class PaymentDAO extends DBContext {
                 }
 
                 DiscountDAO.DiscountQuote quote = DiscountDAO.quoteForBooking(conn, bookingId, discountCode, bookingTotal);
-                if (quote == null) {
+                if (quote == null || quote.amount.compareTo(bookingTotal) >= 0) {
                     conn.rollback();
                     return INVALID_DISCOUNT;
                 }
@@ -396,7 +396,7 @@ public class PaymentDAO extends DBContext {
                 throw new SQLException("Discount only applies to first payment");
             }
             DiscountDAO.DiscountQuote quote = DiscountDAO.quoteForBooking(conn, bookingId, discountCode, total);
-            if (quote == null) {
+            if (quote == null || quote.amount.compareTo(total) >= 0) {
                 throw new VoucherUnavailableException();
             }
             discountId = quote.id;
