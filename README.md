@@ -48,7 +48,7 @@ HotelPage/
 
 ## 2. Database
 
-Trước khi triển khai UC40, chạy [migration phân nhóm voucher](HotelPage/src/main/resources/db/voucher_campaign.sql) trên HotelDB. Migration xếp mã hiện có vào nhóm **Thông thường** và có thể chạy lại. Khi áp dụng voucher, hệ thống xét tiền phòng tối thiểu, giới hạn mức giảm ở 20% tiền phòng của mỗi hạng và giữ nguyên giá thuê thiết bị.
+Chạy [migration voucher](HotelPage/src/main/resources/db/voucher_campaign.sql) trên HotelDB trước khi triển khai UC40 và UC55. Migration có thể chạy lại, giữ liên kết thanh toán hiện có và áp dụng tính duy nhất của mã cho các voucher đang bật. Voucher cũ giữ trần 20% khi tính tiền. Voucher mới hỗ trợ mức giảm 1–100% trên giá phòng cơ bản. Tỷ lệ trên 20% cần mức giảm tối đa, tỷ lệ trên 30% cần xác nhận khi tạo. Hệ thống kiểm tra thời gian hiệu lực của mã, hạng phòng và giới hạn tài khoản khi tính giá thanh toán.
 
 Trước khi triển khai UC-27, chạy [migration trả phòng muộn](HotelPage/src/main/resources/db/late_checkout.sql) trên HotelDB. Thời gian dự trù dọn phòng mặc định 45 phút, điều chỉnh bằng thuộc tính JVM `hotel.lateCheckout.cleaningMinutes`. Giờ nhận phòng lấy từ cấu hình `hotel.stay.checkIn` hiện có.
 

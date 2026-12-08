@@ -203,8 +203,9 @@ public class OfflineOperationsDAO extends DBContext {
                     "Chỉ thu phần còn lại cho đơn online đã xác nhận.");
             require(!"pending".equals(b.status) || !b.expired, "Đã hết hạn giữ phòng; không được thu tiền cho đơn này.");
             BigDecimal received = paid(c, id);
-            BigDecimal payable = received.signum() == 0 && "pending".equals(b.status)
-                    ? OfflineBookingDAO.discounted(c, id, b.promotion, b.total) : b.total;
+            DiscountDAO.DiscountQuote quote = received.signum() == 0 && "pending".equals(b.status)
+                    ? OfflineBookingDAO.requiredDiscountQuote(c, id, b.promotion, b.total) : null;
+            BigDecimal payable = quote == null ? b.total : b.total.subtract(quote.amount);
             require(quotedPaid != null && quotedTotal != null && quotedPayable != null
                     && received.compareTo(quotedPaid) == 0 && b.total.compareTo(quotedTotal) == 0
                     && payable.compareTo(quotedPayable) == 0, "Số tiền hoặc khuyến mãi đã thay đổi. Tải lại màn thu tiền.");
@@ -215,15 +216,8 @@ public class OfflineOperationsDAO extends DBContext {
             require((amount.signum() > 0 || (amount.signum() == 0 && payable.signum() == 0 && "pending".equals(b.status)))
                     && amount.compareTo(payable.subtract(received)) <= 0, "Đơn đã thanh toán đủ hoặc số tiền không hợp lệ.");
             require(amount.stripTrailingZeros().scale() <= 0, "Số tiền thu phải là số nguyên VND.");
-            Integer discountId = null;
-            if (received.signum() == 0 && "pending".equals(b.status) && b.promotion != null && !b.promotion.isBlank()) {
-                try (PreparedStatement ps = c.prepareStatement("SELECT DiscountID FROM Discount WITH(UPDLOCK,HOLDLOCK) WHERE Code=? AND Quantity>0")) {
-                    ps.setString(1, b.promotion);
-                    try (ResultSet rs = ps.executeQuery()) {
-                        require(rs.next(), "Khuyến mãi đã hết lượt.");
-                        discountId = rs.getInt(1);
-                    }
-                }
+            Integer discountId = quote == null ? null : quote.id;
+            if (discountId != null) {
                 require(execute(c, "UPDATE Discount SET Quantity=Quantity-1 WHERE DiscountID=? AND Quantity>0", discountId) == 1, "Khuyến mãi đã hết lượt.");
             }
             execute(c, "INSERT Payment(BookingID,PaymentDate,Amount,PaymentMethod,PaymentStatus,TransactionCode,DiscountID,DiscountAmount,CollectedByUserID,CounterRequestKey,CounterReference) VALUES(?,SYSDATETIME(),?,?,'paid',?,?,?,?,?,?)",

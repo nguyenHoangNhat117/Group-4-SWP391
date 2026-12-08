@@ -141,7 +141,7 @@ public class BookingConfirmationServlet extends HttpServlet {
                     boolean consent = "yes".equals(request.getParameter("booking-consent"));
                     String voucherCode = voucherCode(request);
                     BigDecimal payable = voucherCode == null ? draft.getTotal()
-                            : new DiscountDAO().getOnlineVoucherTotals(draft.roomAmounts(), draft.getTotal()).get(voucherCode);
+                            : new DiscountDAO().getOnlineVoucherTotals(draft, customerId).get(voucherCode);
                     boolean validPayment = percent != null && (percent != OnlineStayPolicy.DEPOSIT_PERCENT
                             || payable == null || OnlineStayPolicy.canDeposit(payable));
                     request.setAttribute("voucherError", payable == null);
@@ -204,7 +204,7 @@ public class BookingConfirmationServlet extends HttpServlet {
 
     private void show(HttpServletRequest request, HttpServletResponse response, OnlineBookingDraft draft, Integer percent, int customerId,
             List<EquipmentDAO.Offer> offers) throws ServletException, IOException {
-        Map<String, BigDecimal> vouchers = new DiscountDAO().getOnlineVoucherTotals(draft.roomAmounts(), draft.getTotal());
+        Map<String, BigDecimal> vouchers = new DiscountDAO().getOnlineVoucherTotals(draft, customerId);
         String selectedVoucher = voucherCode(request);
         if (selectedVoucher != null && !vouchers.containsKey(selectedVoucher)) {
             request.setAttribute("voucherError", true);

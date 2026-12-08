@@ -64,6 +64,11 @@ public final class OnlineBookingDraft {
                 .collect(java.util.stream.Collectors.toList());
     }
 
+    public List<BigDecimal> baseRoomAmounts() {
+        return rooms.stream().map(room -> room.baseNightly.multiply(BigDecimal.valueOf(getNights() * room.getQuantity())))
+                .collect(java.util.stream.Collectors.toList());
+    }
+
     public Map<String, List<EquipmentRental>> getEquipmentByRoom() { return equipmentByRoom; }
 
     public void setEquipmentByRoom(Map<String, List<EquipmentRental>> value) {
