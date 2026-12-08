@@ -77,8 +77,6 @@
                         <span id="wallet-topup-note" class="visually-hidden">Chức năng nạp tiền chưa được kích hoạt.</span>
                     </c:otherwise>
                 </c:choose>
-                <c:url var="withdrawalHistoryUrl" value="/my-withdrawals"/>
-                <a href="${withdrawalHistoryUrl}" class="btn btn-outline-secondary">Lịch sử rút tiền</a>
             </div>
 
             <section class="wallet-panel" id="transactions">
@@ -167,7 +165,6 @@
                                             <c:choose>
                                                 <c:when test="${t.type == 'topup'}">Nạp tiền</c:when>
                                                 <c:when test="${t.type == 'refund'}">Hoàn tiền</c:when>
-                                                <c:when test="${t.type == 'withdrawal'}">Rút tiền</c:when>
                                                 <c:when test="${t.type == 'payment'}">Thanh toán bằng ví</c:when>
                                                 <c:otherwise><c:out value="${t.type}"/></c:otherwise>
                                             </c:choose>
@@ -176,7 +173,7 @@
                                     <td class="wallet-transaction-amount fw-semibold">
                                         <span class="wallet-amount-value"><c:choose>
                                             <c:when test="${transactionStatus == 'paid' and (t.type == 'refund' or t.type == 'topup')}">+<fmt:formatNumber value="${t.amount}" type="number" maxFractionDigits="0"/></c:when>
-                                            <c:when test="${transactionStatus == 'paid' and (t.type == 'withdrawal' or t.type == 'payment')}"><c:if test="${t.amount > 0}">-</c:if><fmt:formatNumber value="${t.amount}" type="number" maxFractionDigits="0"/></c:when>
+                                            <c:when test="${transactionStatus == 'paid' and t.type == 'payment'}"><c:if test="${t.amount > 0}">-</c:if><fmt:formatNumber value="${t.amount}" type="number" maxFractionDigits="0"/></c:when>
                                             <c:otherwise><fmt:formatNumber value="${t.amount}" type="number" maxFractionDigits="0"/></c:otherwise>
                                         </c:choose></span>
                                     </td>

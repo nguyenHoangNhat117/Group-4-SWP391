@@ -707,8 +707,8 @@
 
                 <p class="uc23-scope">
                     ${vi
-                      ? 'Tiền hoàn là số lũy kế hiện tại của các giao dịch có ngày thanh toán gốc thuộc bộ lọc; không phải tiền hoàn phát sinh trong kỳ. Không trừ thêm tiền rút ví. Giao dịch chờ/thất bại không tính vào tổng đã thu.'
-                      : 'Refunds are current cumulative refunds of payments whose original dates match the filter, not refunds issued during the period. Wallet withdrawals are not deducted again. Pending/failed transactions do not contribute to gross collected.'}
+                      ? 'Tiền hoàn là số lũy kế hiện tại của các giao dịch có ngày thanh toán gốc thuộc bộ lọc; không phải tiền hoàn phát sinh trong kỳ. Giao dịch chờ/thất bại không tính vào tổng đã thu.'
+                      : 'Refunds are current cumulative refunds of payments whose original dates match the filter, not refunds issued during the period. Pending/failed transactions do not contribute to gross collected.'}
                 </p>
             </c:if>
 

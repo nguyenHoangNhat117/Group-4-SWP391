@@ -48,7 +48,8 @@ import java.util.Objects;
             "/hotel-wallet",
             "/wallet-management",
             "/change-password",
-            "/notifications"
+            "/notifications",
+            "/staff/notifications"
         }
 )
 public class AuthenticationFilter implements Filter {
@@ -161,6 +162,14 @@ public class AuthenticationFilter implements Filter {
         }
 
         String role = current.getRole();
+        if ("/staff/notifications".equals(servletPath)) {
+            if (!isRole(role, "staff")) {
+                deny(res);
+                return;
+            }
+            chain.doFilter(request, response);
+            return;
+        }
         if ("/departure-follow-up".equals(servletPath) || "/stay-charges".equals(servletPath)) {
             if (!isAnyRole(role, "staff", "admin")) {
                 deny(res);
