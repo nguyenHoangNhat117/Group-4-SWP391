@@ -24,8 +24,8 @@
 
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h2><span>Quản lý khuyến mãi</span></h2>
-            <a href="${pageContext.request.contextPath}/discounts?view=create"
-               class="btn btn-primary"><span>Tạo khuyến mãi</span></a>
+            <c:if test="${sessionScope.loggedUser.role eq 'admin'}"><a href="${pageContext.request.contextPath}/discounts?view=create"
+               class="btn btn-primary"><span>Tạo khuyến mãi</span></a></c:if>
         </div>
 
         <div class="table-responsive">
@@ -68,10 +68,13 @@
                             </c:choose>
                         </td>
                         <td class="text-nowrap">
+                            <a href="${pageContext.request.contextPath}/discounts?view=detail&amp;id=${discount.id}" class="btn btn-outline-primary btn-sm">Chi tiết</a>
+                            <c:if test="${sessionScope.loggedUser.role eq 'admin'}">
                             <a href="${pageContext.request.contextPath}/discounts?view=update&id=${discount.id}"
                                class="btn btn-primary btn-sm"><span>Chỉnh sửa</span></a>
                             <a href="${pageContext.request.contextPath}/discounts?view=delete&id=${discount.id}"
                                class="btn btn-danger btn-sm"><span>Ngừng áp dụng</span></a>
+                            </c:if>
                         </td>
                     </tr>
                 </c:forEach>

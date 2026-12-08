@@ -10,7 +10,7 @@
 
 <c:choose>
     <c:when test="${requestScope.reviewManagement}">
-        <c:url var="reviewRetryUrl" value="/admin/reviews" />
+        <c:url var="reviewRetryUrl" value="/staff/reviews" />
     </c:when>
 
     <c:otherwise>
@@ -45,7 +45,7 @@
 
         <main class="hotel-reports"><c:if test="${requestScope.reviewManagement}"><div class="management-hero"><div><div class="eyebrow">LUXE ESCAPE</div><h1><span>Quản lý đánh giá</span></h1><p><span>Điểm, nhận xét và trạng thái duyệt đánh giá của khách hàng.</span></p></div><a class="btn btn-light" href="${ctx}/"><span>← Quay lại</span></a></div></c:if>
 
-            <c:if test="${requestScope.reviewManagement}"><form method="get" action="${ctx}/admin/reviews" class="management-filters"><div><label for="rating"><span>Điểm đánh giá</span></label><select id="rating" name="rating" class="form-select"><option value="">Tất cả</option><c:forEach var="i" begin="2" end="10"><option value="${i / 2}" ${param.rating == i / 2 ? 'selected' : ''}>${i / 2} ★</option></c:forEach></select></div><div><label for="roomStatus"><span>Trạng thái phòng</span></label><select id="roomStatus" name="roomStatus" class="form-select"><option value="">Tất cả</option><option value="available" ${param.roomStatus == 'available' ? 'selected' : ''}>Sẵn sàng</option><option value="maintenance" ${param.roomStatus == 'maintenance' ? 'selected' : ''}>Bảo trì</option><option value="out_of_service" ${param.roomStatus == 'out_of_service' ? 'selected' : ''}>Ngừng phục vụ</option></select></div><div><label for="reviewStatus"><span>Trạng thái đánh giá</span></label><select id="reviewStatus" name="reviewStatus" class="form-select"><option value="">Tất cả</option><option value="pending" ${param.reviewStatus == 'pending' ? 'selected' : ''}>Chờ duyệt</option><option value="approved" ${param.reviewStatus == 'approved' ? 'selected' : ''}>Đã duyệt</option><option value="rejected" ${param.reviewStatus == 'rejected' ? 'selected' : ''}>Đã từ chối</option></select></div><button type="submit" class="btn btn-primary"><span>Tìm kiếm</span></button><a class="btn btn-outline-secondary" href="${ctx}/admin/reviews"><span>Xóa bộ lọc</span></a></form></c:if>
+            <c:if test="${requestScope.reviewManagement}"><form method="get" action="${ctx}/staff/reviews" class="management-filters"><div><label for="rating"><span>Điểm đánh giá</span></label><select id="rating" name="rating" class="form-select"><option value="">Tất cả</option><c:forEach var="i" begin="2" end="10"><option value="${i / 2}" ${param.rating == i / 2 ? 'selected' : ''}>${i / 2} ★</option></c:forEach></select></div><div><label for="roomStatus"><span>Trạng thái phòng</span></label><select id="roomStatus" name="roomStatus" class="form-select"><option value="">Tất cả</option><option value="available" ${param.roomStatus == 'available' ? 'selected' : ''}>Sẵn sàng</option><option value="maintenance" ${param.roomStatus == 'maintenance' ? 'selected' : ''}>Bảo trì</option><option value="out_of_service" ${param.roomStatus == 'out_of_service' ? 'selected' : ''}>Ngừng phục vụ</option></select></div><div><label for="reviewStatus"><span>Trạng thái đánh giá</span></label><select id="reviewStatus" name="reviewStatus" class="form-select"><option value="">Tất cả</option><option value="pending" ${param.reviewStatus == 'pending' ? 'selected' : ''}>Chờ duyệt</option><option value="approved" ${param.reviewStatus == 'approved' ? 'selected' : ''}>Đã duyệt</option><option value="rejected" ${param.reviewStatus == 'rejected' ? 'selected' : ''}>Đã từ chối</option></select></div><button type="submit" class="btn btn-primary"><span>Tìm kiếm</span></button><a class="btn btn-outline-secondary" href="${ctx}/staff/reviews"><span>Xóa bộ lọc</span></a></form></c:if>
 <%-- Review summary for the currently loaded result set. The selected filters and page apply. --%>
             <c:set var="approvedCount" value="0" />
             <c:set var="pendingCount" value="0" />
@@ -372,7 +372,7 @@
 
                                                                 <c:if test="${r.reviewStatus == 'pending'}">
 
-                                                                    <form action="${ctx}/admin/reviews/moderate"
+                                                                    <form action="${ctx}/staff/reviews/moderate"
                                                                           method="post" data-confirm="Bạn có chắc muốn thực hiện thao tác duyệt đánh giá này?">
                                                                         <input type="hidden"
                                                                                name="csrfToken"
@@ -397,7 +397,7 @@
 
                                                                 <c:if test="${r.reviewStatus == 'pending'}">
 
-                                                                    <form action="${ctx}/admin/reviews/moderate"
+                                                                    <form action="${ctx}/staff/reviews/moderate"
                                                                           method="post" data-confirm="Bạn có chắc muốn thực hiện thao tác duyệt đánh giá này?"><input type="hidden" name="csrfToken" value="${sessionScope.reviewModerationCsrfToken}">
 
                                                                         <input type="hidden"

@@ -17,7 +17,7 @@ import java.io.IOException;
 
 @WebServlet(
         name = "AdminReviewServlet",
-        urlPatterns = {"/admin/reviews"}
+        urlPatterns = {"/staff/reviews", "/admin/reviews"}
 )
 public class AdminReviewServlet extends HttpServlet {
 
@@ -44,7 +44,7 @@ public class AdminReviewServlet extends HttpServlet {
             return;
         }
 
-        if (!AuthSupport.canManagePromotionsAndReviews(user.getRole())) {
+        if (!AuthSupport.canModerateReviews(user.getRole())) {
             response.sendError(
                     HttpServletResponse.SC_FORBIDDEN
             );
@@ -93,7 +93,7 @@ public class AdminReviewServlet extends HttpServlet {
         } catch (IllegalStateException ex) {
 
             getServletContext().log(
-                    "Unable to load Admin review management.",
+                    "Unable to load Staff review management.",
                     ex
             );
 
@@ -120,7 +120,7 @@ public class AdminReviewServlet extends HttpServlet {
             HttpServletResponse response)
             throws ServletException, IOException {
 
-        // Moderation remains handled by /admin/reviews/moderate.
+        // Moderation is handled by /staff/reviews/moderate.
         response.sendError(
                 HttpServletResponse.SC_METHOD_NOT_ALLOWED
         );
