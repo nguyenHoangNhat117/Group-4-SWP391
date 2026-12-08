@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Locale;
 import model.Discount;
+import model.User;
 import model.VoucherCampaign;
 import util.AuthSupport;
 import util.ReportPeriod;
@@ -25,11 +26,12 @@ public class DiscountServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
+        if (!authorize(request, response)) return;
         AuthSupport.token(request.getSession());
         DiscountDAO dao = new DiscountDAO();
         String view = request.getParameter("view");
 
-        if (view == null || view.trim().isEmpty()) {
+        if (view == null || view.trim().isEmpty() || "list".equals(view.trim())) {
             request.setAttribute("discounts", dao.getAll());
             request.getRequestDispatcher("/WEB-INF/discount/discount.jsp")
                     .forward(request, response);
@@ -38,6 +40,14 @@ public class DiscountServlet extends HttpServlet {
 
         try {
             switch (view.trim()) {
+                case "detail": {
+                    Integer id = parsePositiveInt(request.getParameter("id"));
+                    Discount discount = id == null ? null : dao.getDiscountById(id);
+                    if (discount == null) { response.sendError(404); return; }
+                    request.setAttribute("discount", discount);
+                    request.getRequestDispatcher("/WEB-INF/discount/detail.jsp").forward(request, response);
+                    return;
+                }
                 case "create":
                     showCreate(request, response);
                     return;
@@ -84,6 +94,7 @@ public class DiscountServlet extends HttpServlet {
             throws ServletException, IOException {
 
         request.setCharacterEncoding("UTF-8");
+        if (!authorize(request, response)) return;
         if (!AuthSupport.checkCsrf(request, response)) {
             return;
         }
@@ -124,6 +135,21 @@ public class DiscountServlet extends HttpServlet {
             response.sendRedirect(request.getContextPath()
                     + "/discounts?error=invalid-format");
         }
+    }
+
+    private boolean authorize(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        Object account = request.getSession(false) == null ? null : request.getSession(false).getAttribute("loggedUser");
+        if (!(account instanceof User)) {
+            response.sendRedirect(request.getContextPath() + "/login");
+            return false;
+        }
+        User user = (User) account;
+        if (!"active".equalsIgnoreCase(user.getAccountStatus())
+                || !AuthSupport.canAccessVouchers(user.getRole(), request.getMethod(), request.getParameter("view"))) {
+            response.sendError(403);
+            return false;
+        }
+        return true;
     }
 
     private void handleCreate(HttpServletRequest request, HttpServletResponse response,

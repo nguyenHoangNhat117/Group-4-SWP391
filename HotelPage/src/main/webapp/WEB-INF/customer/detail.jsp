@@ -421,47 +421,8 @@
                                             <p class="alert alert-danger" role="alert"><span>Không thể cập nhật trạng thái tài khoản.</span></p>
                                         </c:when>
                                     </c:choose>
-                                    <form id="status-form" action="<c:url value='/customers'/>" method="post"
-                                          class="row g-2 align-items-end" data-current="${currentStatus}">
-                                        <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
-                                        <input type="hidden" name="action" value="update-status">
-                                        <input type="hidden" name="customer-id" value="${customerDetail.customerID}">
-                                        <input type="hidden" name="account-version" value="${customerDetail.accountVersion}">
-                                        <div class="col-md-7">
-                                            <label for="status-selection" class="form-label"><span>Trạng thái mới</span></label>
-                                            <c:set var="accountStatusActions" value="${{
-                                                'active': 'Kích hoạt tài khoản',
-                                                'locked': 'Khóa tài khoản',
-                                                'inactive': 'Ngừng hoạt động tài khoản'
-                                            }}"/>
-                                            <c:set var="accountStatusHints" value="${{
-                                                'active': 'Khách hàng có thể đăng nhập lại vào tài khoản.',
-                                                'locked': 'Khách hàng sẽ không thể đăng nhập khi tài khoản bị khóa.',
-                                                'inactive': 'Khách hàng sẽ không thể đăng nhập khi tài khoản ngừng hoạt động.'
-                                            }}"/>
-                                            <select id="status-selection" name="account-status" class="form-select" required>
-                                                <c:forTokens var="status" items="active,locked,inactive" delims=",">
-                                                    <option value="${status}" ${status eq currentStatus ? 'selected' : ''}
-                                                            data-action="<c:out value="${accountStatusActions[status]}"/>"
-                                                            data-hint="<c:out value="${accountStatusHints[status]}"/>"><ui:displayLabel value="${status}"/></option>
-                                                </c:forTokens>
-                                            </select>
-                                        </div>
-                                        <div class="col-md-auto">
-                                            <button id="status-save" class="btn btn-primary" type="submit"><span>Lưu trạng thái</span></button>
-                                        </div>
-                                    </form>
-                                    <dialog id="status-confirm" aria-labelledby="status-confirm-title" class="m-auto border-0 rounded-3 shadow p-4">
-                                        <h5 id="status-confirm-title"><span>Xác nhận thay đổi trạng thái</span></h5>
-                                        <p><span>Tài khoản</span> <strong><c:out value="${customerDetail.user.username}"/></strong>
-                                            · <c:out value="${customerDetail.lastName} ${customerDetail.firstName}"/></p>
-                                        <p><span><ui:displayLabel value="${currentStatus}"/></span> → <strong id="status-target"></strong></p>
-                                        <p id="status-effect"></p>
-                                        <div class="d-flex justify-content-end gap-2">
-                                            <button type="button" autofocus class="btn btn-outline-secondary" id="status-cancel"><span>Quay lại</span></button>
-                                            <button type="submit" form="status-form" class="btn btn-primary" id="status-apply"></button>
-                                        </div>
-                                    </dialog>
+                                    <p class="text-muted">Trạng thái tài khoản do Admin quản lý.</p>
+
                                 </c:otherwise>
                             </c:choose>
                         </section>
@@ -525,9 +486,6 @@
         <script
             src="<%= request.getContextPath()%>/assets/js/bootstrap.bundle.min.js">
         </script>
-
-
-        <script src="<c:url value='/assets/js/customer-account-status.js'/>" defer></script>
     </body>
 
 </html>

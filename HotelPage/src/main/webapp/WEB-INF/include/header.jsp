@@ -91,12 +91,6 @@
                     </li>
 
                     <li>
-                        <a href="${pageContext.request.contextPath}/admin/reviews">
-                            <span>Đánh giá</span>
-                        </a>
-                    </li>
-
-                    <li>
                         <a href="${pageContext.request.contextPath}/hotel-wallet">
                             <span>Ví khách sạn</span>
                         </a>
@@ -104,6 +98,8 @@
                 </c:when>
 
                 <c:when test="${sessionScope.loggedUser.role == 'staff'}">
+                    <li><a href="<c:url value='/staff/reviews'/>"><span>Đánh giá</span></a></li>
+                    <li><a href="<c:url value='/discounts'/>"><span>Tra cứu voucher</span></a></li>
                     <li><a href="<c:url value='/staff/notifications'/>"><span>Thông báo</span></a></li>
                     <li>
                         <a href="${pageContext.request.contextPath}/booking-management">

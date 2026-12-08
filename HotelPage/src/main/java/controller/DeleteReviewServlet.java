@@ -18,7 +18,7 @@ import util.AuthSupport;
 
 @WebServlet(
         name = "DeleteReviewServlet",
-        urlPatterns = {"/admin/reviews/moderate"}
+        urlPatterns = {"/staff/reviews/moderate", "/admin/reviews/moderate"}
 )
 public class DeleteReviewServlet
         extends HttpServlet {
@@ -55,7 +55,7 @@ public class DeleteReviewServlet
                         "loggedUser"
                 );
 
-        if (!AuthSupport.canManagePromotionsAndReviews(user.getRole())) {
+        if (!AuthSupport.canModerateReviews(user.getRole())) {
 
             response.sendError(
                     HttpServletResponse.SC_FORBIDDEN
@@ -216,7 +216,7 @@ public class DeleteReviewServlet
 
         response.sendRedirect(
                 request.getContextPath()
-                + "/admin/reviews"
+                + "/staff/reviews"
         );
     }
 
@@ -254,7 +254,7 @@ public class DeleteReviewServlet
 
         response.sendRedirect(
                 request.getContextPath()
-                + "/admin/reviews"
+                + "/staff/reviews"
                 + "?message="
                 + message
         );
@@ -263,6 +263,6 @@ public class DeleteReviewServlet
     @Override
     public String getServletInfo() {
 
-        return "Admin review approval/rejection.";
+        return "Staff review approval/rejection.";
     }
 }

@@ -302,6 +302,11 @@ public class CustomerServlet
                         "action"
                 );
 
+        if ("update-status".equals(action)) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Chỉ Admin được thay đổi trạng thái tài khoản.");
+            return;
+        }
+
         if (!"update-status".equals(action)
                 && !"update-info".equals(action)) {
 
