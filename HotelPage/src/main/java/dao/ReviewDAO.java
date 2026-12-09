@@ -21,6 +21,22 @@ import model.Review;
 import model.User;
 
 public class ReviewDAO extends DBContext {
+    public static final int MAX_COMMENT_LENGTH = 100;
+    // Keep historical ratings in storage while using whole-star buckets in Staff views.
+    private static final String STAFF_RATING = "CAST(ROUND(r.Star, 0) AS int)";
+    private static final String ELIGIBLE_STAY = " AND b.Status IN ('checked_out', 'completed') "
+            + "AND b.TotalPrice <= COALESCE((SELECT SUM(p.Amount - COALESCE(p.RefundedAmount, 0))"
+            + " FROM Payment p WHERE p.BookingID = b.BookingID AND p.PaymentStatus IN ('paid', 'refunded')), 0) "
+            + "AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.BookingID = b.BookingID)";
+
+    public static boolean isReviewableStatus(String status) {
+        return "checked_out".equals(status) || "completed".equals(status);
+    }
+
+    public static boolean isValidRating(BigDecimal star) {
+        return star != null && star.compareTo(BigDecimal.ONE) >= 0
+                && star.compareTo(BigDecimal.valueOf(5)) <= 0 && star.stripTrailingZeros().scale() <= 0;
+    }
 
     /*
      * =========================================================
@@ -32,40 +48,16 @@ public class ReviewDAO extends DBContext {
     public boolean addReview(
             int bookingId,
             int customerId,
-            int roomNumber,
             String comment,
             BigDecimal star) {
 
-        // Validate input
-        if (bookingId <= 0
-                || customerId <= 0
-                || roomNumber <= 0
-                || comment == null
-                || comment.trim().isEmpty()
-                || comment.trim().length() > 1000
-                || star == null
-                || star.compareTo(BigDecimal.ONE) < 0
-                || star.compareTo(new BigDecimal("5")) > 0
-                || star.remainder(new BigDecimal("0.5"))
-                        .compareTo(BigDecimal.ZERO) != 0) {
+        if (bookingId <= 0 || customerId <= 0 || comment == null || comment.isBlank()
+                || comment.length() > MAX_COMMENT_LENGTH || !isValidRating(star)) {
             return false;
         }
 
-        String checkSql
-                = "SELECT TOP 1 b.BookingID "
-                + "FROM Booking b WITH (UPDLOCK, HOLDLOCK) "
-                + "WHERE b.BookingID = ? "
-                + "AND b.CustomerID = ? "
-                + "AND b.Status = 'completed' "
-                + "AND EXISTS ( "
-                + "    SELECT 1 FROM BookingDetail bd "
-                + "    WHERE bd.BookingID = b.BookingID "
-                + "    AND bd.RoomNumber = ? "
-                + ") "
-                + "AND NOT EXISTS ( "
-                + "    SELECT 1 FROM Review r "
-                + "    WHERE r.BookingID = b.BookingID "
-                + ")";
+        String checkSql = "SELECT b.BookingID FROM Booking b WITH (UPDLOCK, HOLDLOCK)"
+                + " WHERE b.BookingID = ? AND b.CustomerID = ?" + ELIGIBLE_STAY;
 
         String insertSql
                 = "INSERT INTO Review "
@@ -85,7 +77,6 @@ public class ReviewDAO extends DBContext {
 
                     ps.setInt(1, bookingId);
                     ps.setInt(2, customerId);
-                    ps.setInt(3, roomNumber);
 
                     try (ResultSet rs = ps.executeQuery()) {
                         eligible = rs.next();
@@ -170,16 +161,14 @@ public class ReviewDAO extends DBContext {
      * Fetch a customer's existing review for the specific booking and room,
      * including pending/rejected.
      */
-    public Review getCustomerReviewForBooking(int bookingId, int customerId, int roomNumber) {
+    public Review getCustomerReviewForBooking(int bookingId, int customerId) {
         String sql = "SELECT TOP 1 r.ReviewID, r.Comment, r.Star, r.ReviewDate, r.ReviewStatus "
                 + "FROM Review r JOIN Booking b ON b.BookingID = r.BookingID "
-                + "JOIN BookingDetail bd ON bd.BookingID = b.BookingID "
-                + "WHERE b.BookingID = ? AND b.CustomerID = ? AND bd.RoomNumber = ? "
+                + "WHERE b.BookingID = ? AND b.CustomerID = ? "
                 + "ORDER BY r.ReviewID DESC";
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, bookingId);
             ps.setInt(2, customerId);
-            ps.setInt(3, roomNumber);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     Review review = new Review();
@@ -427,19 +416,14 @@ public class ReviewDAO extends DBContext {
      * Returns an empty list only when the query succeeds without results.
      * Database failures are propagated to the calling servlet.
      */
-    public List<Review> getAllReviews() {
-        return getAllReviews(null, null, null);
-    }
-
-    public List<Review> getAllReviews(java.math.BigDecimal rating, String roomStatus, String reviewStatus) {
-
+    public List<Review> getReviewPage(Integer rating, String reviewStatus, int page, int pageSize) {
         List<Review> reviews = new ArrayList<>();
 
         String sql
                 = "SELECT "
                 + "r.ReviewID, "
                 + "r.Comment, "
-                + "r.Star, "
+                + STAFF_RATING + " AS Star, "
                 + "r.ReviewDate, "
                 + "r.ReviewStatus, "
                 + "b.BookingID, "
@@ -467,8 +451,7 @@ public class ReviewDAO extends DBContext {
                 + "JOIN Booking b ON b.BookingID = r.BookingID "
                 + "JOIN Customer c ON c.CustomerID = b.CustomerID "
                 + "LEFT JOIN [User] u ON u.UserID = c.UserID "
-                + "WHERE (? IS NULL OR r.Star=?) AND (? IS NULL OR r.ReviewStatus=?) "
-                + "AND (? IS NULL OR EXISTS (SELECT 1 FROM BookingDetail bd JOIN Room rm ON rm.RoomNumber=bd.RoomNumber WHERE bd.BookingID=b.BookingID AND rm.Status=?)) "
+                + "WHERE (? IS NULL OR " + STAFF_RATING + " = ?) AND (? IS NULL OR r.ReviewStatus = ?) "
                 + "ORDER BY "
                 + "CASE r.ReviewStatus "
                 + "    WHEN 'pending' THEN 1 "
@@ -477,16 +460,16 @@ public class ReviewDAO extends DBContext {
                 + "    ELSE 4 "
                 + "END, "
                 + "r.ReviewDate DESC, "
-                + "r.ReviewID DESC";
+                + "r.ReviewID DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
 
         try (Connection connection = getConnection(); PreparedStatement statement
                 = connection.prepareStatement(sql)) {
-            statement.setBigDecimal(1, rating);
-            statement.setBigDecimal(2, rating);
+            statement.setObject(1, rating, java.sql.Types.INTEGER);
+            statement.setObject(2, rating, java.sql.Types.INTEGER);
             statement.setString(3, reviewStatus);
             statement.setString(4, reviewStatus);
-            statement.setString(5, roomStatus);
-            statement.setString(6, roomStatus);
+            statement.setLong(5, (long) (page - 1) * pageSize);
+            statement.setInt(6, pageSize);
             try (ResultSet rs = statement.executeQuery()) {
 
                 while (rs.next()) {
@@ -504,39 +487,32 @@ public class ReviewDAO extends DBContext {
         }
     }
 
-    public int[] getApprovedRatingCounts() {
-
-        int[] counts = new int[11];
-
-        String sql
-                = "SELECT CAST(Star AS DECIMAL(3,1)) AS Rating, "
-                + "COUNT(*) AS Total "
-                + "FROM Review "
-                + "WHERE LOWER(LTRIM(RTRIM(ReviewStatus))) = 'approved' "
-                + "GROUP BY CAST(Star AS DECIMAL(3,1))";
-
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
-
+    public List<RatingCount> getRatingCounts() {
+        String sql = "SELECT r.ReviewStatus, " + STAFF_RATING + " AS Star, COUNT(*) AS Total"
+                + " FROM Review r GROUP BY r.ReviewStatus, " + STAFF_RATING;
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            List<RatingCount> counts = new ArrayList<>();
             while (rs.next()) {
-                BigDecimal rating = rs.getBigDecimal("Rating");
-                int total = rs.getInt("Total");
-
-                int index = rating.multiply(
-                        BigDecimal.valueOf(2)
-                ).intValue();
-
-                if (index >= 2 && index <= 10) {
-                    counts[index] += total;
-                }
+                counts.add(new RatingCount(rs.getString("ReviewStatus"), rs.getInt("Star"),
+                        rs.getInt("Total")));
             }
-
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Unable to load approved rating statistics.", e
-            );
+            return counts;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Unable to load review counts.", ex);
         }
+    }
 
-        return counts;
+    public static final class RatingCount {
+        public final String status;
+        public final int rating;
+        public final int total;
+
+        private RatingCount(String status, int rating, int total) {
+            this.status = status;
+            this.rating = rating;
+            this.total = total;
+        }
     }
 
     /*
@@ -616,59 +592,20 @@ public class ReviewDAO extends DBContext {
      *
      * Customer may review only:
      * - their own booking
-     * - completed booking
-     * - booking containing selected room
+     * - fully paid booking after checkout
      * - no existing review
      * =========================================================
      */
-    public boolean canCustomerReview(
-            int bookingId,
-            int customerId,
-            int roomNumber) {
-
-        String sql
-                = "SELECT 1 "
-                + "FROM Booking b "
-                + "JOIN BookingDetail bd "
-                + "ON bd.BookingID = b.BookingID "
-                + "WHERE b.BookingID = ? "
-                + "AND b.CustomerID = ? "
-                + "AND bd.RoomNumber = ? "
-                + "AND b.Status = 'completed' "
-                + "AND NOT EXISTS ( "
-                + "    SELECT 1 "
-                + "    FROM Review r "
-                + "    WHERE r.BookingID = b.BookingID "
-                + ")";
-
-        try (Connection conn = getConnection(); PreparedStatement ps
-                = conn.prepareStatement(sql)) {
-
-            ps.setInt(
-                    1,
-                    bookingId
-            );
-
-            ps.setInt(
-                    2,
-                    customerId
-            );
-
-            ps.setInt(
-                    3,
-                    roomNumber
-            );
-
-            try (ResultSet rs
-                    = ps.executeQuery()) {
-
+    public boolean canCustomerReview(int bookingId, int customerId) {
+        String sql = "SELECT 1 FROM Booking b WHERE b.BookingID = ? AND b.CustomerID = ?" + ELIGIBLE_STAY;
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, bookingId);
+            ps.setInt(2, customerId);
+            try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
             }
-
-        } catch (SQLException e) {
-
-            e.printStackTrace();
-            return false;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Unable to check review eligibility.", ex);
         }
     }
 
