@@ -250,7 +250,7 @@ public class HistoryServlet extends HttpServlet {
 
         Map<Integer, BigDecimal> paidAmountMap = new HashMap<>();
         Map<Integer, BigDecimal> remainingAmountMap = new HashMap<>();
-        Map<Integer, Boolean> reviewedMap = new HashMap<>();
+        Map<Integer, Boolean> reviewActions = new HashMap<>();
         Map<Integer, Boolean> refundedMap = new HashMap<>();
         Map<Integer, Boolean> lateRefundPendingMap = new HashMap<>();
 
@@ -272,6 +272,11 @@ public class HistoryServlet extends HttpServlet {
                 bookingDetailsMap.put(booking.getId(), details);
                 paidAmountMap.put(booking.getId(), details.getNetPaid());
                 remainingAmountMap.put(booking.getId(), details.getRemaining());
+                boolean reviewed = reviewDAO.isBookingReviewed(booking.getId());
+                if (reviewed || (ReviewDAO.isReviewableStatus(booking.getStatus())
+                        && details.getRemaining().signum() == 0)) {
+                    reviewActions.put(booking.getId(), reviewed);
+                }
                 if ("checked_in".equals(booking.getStatus()) || "checked_out".equals(booking.getStatus())
                         || "completed".equals(booking.getStatus())) {
                     try {
@@ -289,10 +294,6 @@ public class HistoryServlet extends HttpServlet {
             if (lateRefundPending != null) {
                 lateRefundPendingMap.put(booking.getId(), lateRefundPending);
             }
-            reviewedMap.put(
-                    booking.getId(),
-                    reviewDAO.isBookingReviewed(booking.getId())
-            );
             cancellableMap.put(
                     booking.getId(),
                     bookingDAO.canCustomerCancelBooking(booking.getId(), customerId)
@@ -312,10 +313,7 @@ public class HistoryServlet extends HttpServlet {
         request.setAttribute("lateRefundPendingMap", lateRefundPendingMap);
         request.setAttribute("remainingAmountMap", remainingAmountMap);
 
-        request.setAttribute(
-                "reviewedMap",
-                reviewedMap
-        );
+        request.setAttribute("reviewActions", reviewActions);
 
         request.setAttribute(
                 "cancellableMap",

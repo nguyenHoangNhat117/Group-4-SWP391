@@ -126,7 +126,7 @@
 
                 <c:if test="${param.error == 'review-pending'}">
                     <div class="alert alert-success alert-dismissible fade show" role="alert">
-                        <span>Đã gửi đánh giá và đang chờ quản trị viên duyệt.</span>
+                        <span>Đã gửi đánh giá và đang chờ nhân viên duyệt.</span>
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
                     </div>
                 </c:if>

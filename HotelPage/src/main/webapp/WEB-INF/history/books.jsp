@@ -235,7 +235,17 @@
                                         </td>
                                         <td role="cell" class="text-end text-nowrap">
                                             <c:if test="${ownHistory}"><span class="customer-booking-mobile-label" aria-hidden="true"><span>Thao tác</span></span></c:if>
-                                            <div class="customer-booking-cell customer-booking-actions"><button class="btn btn-outline-primary btn-sm ${ownHistory ? 'booking-details-toggle' : ''}"
+                                            <div class="customer-booking-cell customer-booking-actions">
+                                                <c:if test="${ownHistory and reviewActions[booking.id] != null}">
+                                                    <c:url var="reviewUrl" value="/review">
+                                                        <c:param name="booking-id" value="${booking.id}"/>
+                                                        <c:param name="page" value="${currentPage}"/>
+                                                    </c:url>
+                                                    <a class="btn btn-outline-primary btn-sm" href="<c:out value='${reviewUrl}'/>">
+                                                        <c:out value="${reviewActions[booking.id] ? 'Xem đánh giá' : 'Đánh giá'}"/>
+                                                    </a>
+                                                </c:if>
+                                                <button class="btn btn-outline-primary btn-sm ${ownHistory ? 'booking-details-toggle' : ''}"
                                                     type="button"
                                                     data-bs-toggle="collapse"
                                                     data-bs-target="#booking-details-${booking.id}"
