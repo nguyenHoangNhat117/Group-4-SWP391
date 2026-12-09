@@ -18,7 +18,7 @@ import util.AuthSupport;
 
 @WebServlet(
         name = "DeleteReviewServlet",
-        urlPatterns = {"/admin/reviews/moderate"}
+        urlPatterns = {"/staff/reviews/moderate", "/admin/reviews/moderate"}
 )
 public class DeleteReviewServlet
         extends HttpServlet {
@@ -55,7 +55,7 @@ public class DeleteReviewServlet
                         "loggedUser"
                 );
 
-        if (!AuthSupport.canManagePromotionsAndReviews(user.getRole())) {
+        if (!AuthSupport.canModerateReviews(user.getRole())) {
 
             response.sendError(
                     HttpServletResponse.SC_FORBIDDEN
@@ -216,7 +216,7 @@ public class DeleteReviewServlet
 
         response.sendRedirect(
                 request.getContextPath()
-                + "/admin/reviews"
+                + "/staff/reviews"
         );
     }
 
@@ -252,17 +252,26 @@ public class DeleteReviewServlet
             String message)
             throws IOException {
 
-        response.sendRedirect(
-                request.getContextPath()
-                + "/admin/reviews"
-                + "?message="
-                + message
-        );
+        StringBuilder target = new StringBuilder(request.getContextPath())
+                .append("/staff/reviews?message=").append(message);
+        Integer page = parsePositiveInt(request.getParameter("page"));
+        if (page != null) {
+            target.append("&page=").append(page);
+        }
+        String rating = request.getParameter("rating");
+        if (rating != null && rating.matches("[1-5]")) {
+            target.append("&rating=").append(rating);
+        }
+        String status = request.getParameter("reviewStatus");
+        if ("pending".equals(status) || "approved".equals(status) || "rejected".equals(status)) {
+            target.append("&reviewStatus=").append(status);
+        }
+        response.sendRedirect(target.toString());
     }
 
     @Override
     public String getServletInfo() {
 
-        return "Admin review approval/rejection.";
+        return "Staff review approval/rejection.";
     }
 }

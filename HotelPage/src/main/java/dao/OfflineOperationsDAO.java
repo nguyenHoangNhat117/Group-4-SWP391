@@ -203,8 +203,9 @@ public class OfflineOperationsDAO extends DBContext {
                     "Chỉ thu phần còn lại cho đơn online đã xác nhận.");
             require(!"pending".equals(b.status) || !b.expired, "Đã hết hạn giữ phòng; không được thu tiền cho đơn này.");
             BigDecimal received = paid(c, id);
-            BigDecimal payable = received.signum() == 0 && "pending".equals(b.status)
-                    ? OfflineBookingDAO.discounted(c, id, b.promotion, b.total) : b.total;
+            DiscountDAO.DiscountQuote quote = received.signum() == 0 && "pending".equals(b.status)
+                    ? OfflineBookingDAO.requiredDiscountQuote(c, id, b.promotion, b.total) : null;
+            BigDecimal payable = quote == null ? b.total : b.total.subtract(quote.amount);
             require(quotedPaid != null && quotedTotal != null && quotedPayable != null
                     && received.compareTo(quotedPaid) == 0 && b.total.compareTo(quotedTotal) == 0
                     && payable.compareTo(quotedPayable) == 0, "Số tiền hoặc khuyến mãi đã thay đổi. Tải lại màn thu tiền.");
@@ -215,15 +216,8 @@ public class OfflineOperationsDAO extends DBContext {
             require((amount.signum() > 0 || (amount.signum() == 0 && payable.signum() == 0 && "pending".equals(b.status)))
                     && amount.compareTo(payable.subtract(received)) <= 0, "Đơn đã thanh toán đủ hoặc số tiền không hợp lệ.");
             require(amount.stripTrailingZeros().scale() <= 0, "Số tiền thu phải là số nguyên VND.");
-            Integer discountId = null;
-            if (received.signum() == 0 && "pending".equals(b.status) && b.promotion != null && !b.promotion.isBlank()) {
-                try (PreparedStatement ps = c.prepareStatement("SELECT DiscountID FROM Discount WITH(UPDLOCK,HOLDLOCK) WHERE Code=? AND Quantity>0")) {
-                    ps.setString(1, b.promotion);
-                    try (ResultSet rs = ps.executeQuery()) {
-                        require(rs.next(), "Khuyến mãi đã hết lượt.");
-                        discountId = rs.getInt(1);
-                    }
-                }
+            Integer discountId = quote == null ? null : quote.id;
+            if (discountId != null) {
                 require(execute(c, "UPDATE Discount SET Quantity=Quantity-1 WHERE DiscountID=? AND Quantity>0", discountId) == 1, "Khuyến mãi đã hết lượt.");
             }
             execute(c, "INSERT Payment(BookingID,PaymentDate,Amount,PaymentMethod,PaymentStatus,TransactionCode,DiscountID,DiscountAmount,CollectedByUserID,CounterRequestKey,CounterReference) VALUES(?,SYSDATETIME(),?,?,'paid',?,?,?,?,?,?)",
@@ -287,16 +281,17 @@ public class OfflineOperationsDAO extends DBContext {
                     "Đang đối soát QR. Kiểm tra kết quả trước khi nhận phòng.");
             require(OfflineChildStayDAO.hasActualRoomGuestCount(c),
                     "Cơ sở dữ liệu chưa có cột lưu số khách từng phòng. Báo quản trị viên cập nhật trước khi nhận phòng.");
-            Map<Integer, Integer> guestsByRoom;
+            int guests;
             if (offline) {
-                guestsByRoom = OfflineChildStayDAO.arrivalGuestsByRoom(c, id, requestedRooms);
-                OnlineCheckInDAO.assignRooms(c, id, requestedRooms,
-                        guestsByRoom.values().stream().mapToInt(Integer::intValue).sum());
+                Map<Integer, Integer> guestsByRoom = OfflineChildStayDAO.arrivalGuestsByRoom(c, id, requestedRooms);
+                guests = guestsByRoom.values().stream().mapToInt(Integer::intValue).sum();
+                OnlineCheckInDAO.assignRooms(c, id, requestedRooms, guests);
+                OfflineChildStayDAO.saveArrivalGuests(c, id, guestsByRoom);
             } else {
-                guestsByRoom = OnlineCheckInDAO.assignRooms(c, id, requestedRooms, null);
+                OnlineStayArrivals.Update arrivals = OnlineCheckInDAO.assignRooms(c, id, requestedRooms, null);
+                arrivals.save(c, id);
+                guests = arrivals.counts.values().stream().mapToInt(Integer::intValue).sum();
             }
-            int guests = guestsByRoom.values().stream().mapToInt(Integer::intValue).sum();
-            OfflineChildStayDAO.saveArrivalGuests(c, id, guestsByRoom);
             require(execute(c, "UPDATE Booking SET Status='checked_in',ActualCheckInAt=SYSUTCDATETIME(),"
                     + "IdentityVerifiedBy=?,ActualGuestCount=? WHERE BookingID=? AND Status='confirmed'",
                     staff, guests, id) == 1, "Trạng thái đơn vừa thay đổi. Vui lòng mở lại đơn.");
@@ -342,9 +337,11 @@ public class OfflineOperationsDAO extends DBContext {
                         + "AND (Active=1 OR State='review')", id).signum() == 0,
                         "QR đang chờ hoặc cần đối soát.");
                 OnlineStayArrivals arrivals = OnlineStayArrivals.load(c, id, (Integer) booking.get("ActualGuestCount"));
-                Map<Integer, Integer> changes = arrivals.changes(form);
-                if (!changes.isEmpty()) {
-                    saveArrivedGuests(c, id, staff, token, arrivals.totalAfter(changes), changes, arrivals.roomNumbers());
+                OnlineStayArrivals.Update changes = arrivals.changes(form);
+                if (!changes.counts.isEmpty()) {
+                    changes.save(c, id);
+                    recordArrivalUpdate(c, id, staff, token, arrivals.totalAfter(changes.counts),
+                            changes.counts, arrivals.roomNumbers(), changes.parties);
                 }
                 return null;
             }
@@ -387,20 +384,22 @@ public class OfflineOperationsDAO extends DBContext {
 
             Map<Integer, Object> roomNumbers = new LinkedHashMap<>();
             rooms.forEach((detailId, room) -> roomNumbers.put(detailId, room.get("roomNumber")));
-            saveArrivedGuests(c, id, staff, token, total, changes, roomNumbers);
+            OfflineChildStayDAO.saveArrivalGuests(c, id, changes);
+            recordArrivalUpdate(c, id, staff, token, total, changes, roomNumbers, Map.of());
             return null;
         });
     }
 
-    private static void saveArrivedGuests(Connection c, int id, int staff, String token,
-            int total, Map<Integer, Integer> changes, Map<Integer, ?> roomNumbers) throws SQLException {
-        OfflineChildStayDAO.saveArrivalGuests(c, id, changes);
+    private static void recordArrivalUpdate(Connection c, int id, int staff, String token, int total,
+            Map<Integer, Integer> changes, Map<Integer, ?> roomNumbers, Map<Integer, OnlineArrivalParty> parties)
+            throws SQLException {
         require(execute(c, "UPDATE Booking SET ActualGuestCount=? WHERE BookingID=? AND Status='checked_in'",
                 total, id) == 1, "Trạng thái đơn vừa thay đổi. Vui lòng mở lại đơn.");
         StringBuilder note = new StringBuilder("Tổng số khách đã đến: ").append(total).append(".");
         for (Map.Entry<Integer, Integer> change : changes.entrySet()) {
+            OnlineArrivalParty party = parties.get(change.getKey());
             String roomNote = " Phòng #" + roomNumbers.get(change.getKey())
-                    + ": " + change.getValue() + " khách.";
+                    + ": " + (party == null ? change.getValue() + " khách" : party.description()) + ".";
             if (note.length() + roomNote.length() > 496) {
                 note.append(" …");
                 break;

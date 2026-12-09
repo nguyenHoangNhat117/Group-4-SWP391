@@ -59,6 +59,7 @@
         input.addEventListener('input', validate);
         input.addEventListener('change', validate);
         input.addEventListener('keydown', event => {
+            if (input.disabled) return;
             if (event.key === 'ArrowDown' && event.altKey) {
                 event.preventDefault();
                 picker.show();
@@ -67,10 +68,13 @@
         });
         const syncBounds = () => {
             const min = minDate();
+            const enteredDate = input.value;
             picker.setOptions({minDate: min || null, maxDate: input.getAttribute('max') || null});
+            input.value = enteredDate;
             validate();
+            if (input.disabled) picker.hide();
         };
-        new MutationObserver(syncBounds).observe(input, {attributes: true, attributeFilter: ['min', 'max', 'step']});
+        new MutationObserver(syncBounds).observe(input, {attributes: true, attributeFilter: ['min', 'max', 'step', 'disabled']});
         if (start) {
             start.addEventListener('change', () => {
                 if (isoDate.test(input.value) && input.value < minDate()) {

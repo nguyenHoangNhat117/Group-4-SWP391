@@ -4,19 +4,28 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class Discount {
-    private VoucherCampaign campaign = VoucherCampaign.GENERAL;
-
-    public VoucherCampaign getCampaign() {
-        return campaign;
-    }
-
-    public void setCampaign(VoucherCampaign campaign) {
-        this.campaign = campaign;
-    }
-
     public BigDecimal getApplicableSaleOff() {
-        return saleOff == null ? BigDecimal.ZERO : saleOff.min(util.VoucherPolicy.MAX_RATE);
+        return saleOff == null ? BigDecimal.ZERO
+                : programName == null ? saleOff.min(util.VoucherPolicy.MAX_RATE) : saleOff;
     }
+
+    private String programName;
+    private Integer perCustomerLimit;
+    private VoucherCampaign campaign = VoucherCampaign.GENERAL;
+    private long usedQuantity;
+    private long reservedQuantity;
+
+    public String getProgramName() { return programName; }
+    public void setProgramName(String programName) { this.programName = programName; }
+    public Integer getPerCustomerLimit() { return perCustomerLimit; }
+    public void setPerCustomerLimit(Integer perCustomerLimit) { this.perCustomerLimit = perCustomerLimit; }
+    public VoucherCampaign getCampaign() { return campaign; }
+    public void setCampaign(VoucherCampaign campaign) { this.campaign = campaign; }
+    public long getUsedQuantity() { return usedQuantity; }
+    public void setUsedQuantity(long usedQuantity) { this.usedQuantity = usedQuantity; }
+    public long getReservedQuantity() { return reservedQuantity; }
+    public void setReservedQuantity(long reservedQuantity) { this.reservedQuantity = reservedQuantity; }
+    public long getTotalQuantity() { return quantity + usedQuantity; }
 
     private int id;
     private String code;
@@ -30,6 +39,15 @@ public class Discount {
     private BigDecimal maximumDiscount;
 
     private boolean active;
+    private boolean archived;
+
+    public boolean isArchived() {
+        return archived;
+    }
+
+    public void setArchived(boolean archived) {
+        this.archived = archived;
+    }
 
     public Discount() {
     }

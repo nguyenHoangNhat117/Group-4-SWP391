@@ -83,6 +83,10 @@
                                     </span>
                                 </div>
 
+                                <c:if test="${not empty promotion.programName}">
+                                    <h3 class="h6 mt-2"><c:out value="${promotion.programName}"/></h3>
+                                    <div class="small">Tối đa ${promotion.perCustomerLimit} lượt mỗi tài khoản. Áp dụng theo hạng phòng.</div>
+                                </c:if>
                                 <div class="promo-card__discount-row">
                                     <div>
                                         <div class="promo-card__discount-value">${promotion.applicableSaleOff}%</div>

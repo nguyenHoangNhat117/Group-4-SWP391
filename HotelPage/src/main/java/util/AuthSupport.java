@@ -25,8 +25,22 @@ public final class AuthSupport {
                 || "admin".equalsIgnoreCase(role);
     }
 
-    public static boolean canManagePromotionsAndReviews(String role) {
+    public static boolean canManageVouchers(String role) {
         return "admin".equalsIgnoreCase(role);
+    }
+
+    public static boolean canViewVouchers(String role) {
+        return canManageVouchers(role) || "staff".equalsIgnoreCase(role);
+    }
+
+    public static boolean canModerateReviews(String role) {
+        return "staff".equalsIgnoreCase(role);
+    }
+
+    public static boolean canAccessVouchers(String role, String method, String view) {
+        if (canManageVouchers(role)) return true;
+        return canViewVouchers(role) && "GET".equalsIgnoreCase(method)
+                && (text(view).isEmpty() || "list".equals(text(view)) || "detail".equals(text(view)));
     }
 
     public static boolean validUsername(String username) {

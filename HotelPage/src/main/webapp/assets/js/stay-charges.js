@@ -4,7 +4,7 @@
         const fields = form.elements;
         const total = form.querySelector('[data-stay-total]');
         const update = () => {
-            let unit = Number(fields.price?.value || 0);
+            let unit = Number(fields.rate ? fields.rate.value.split(':')[1] || 0 : fields.price?.value || 0);
             let days = 1;
             if (fields.equipment) {
                 const checkOut = fields.room.selectedOptions[0]?.dataset.checkout || '';
@@ -24,6 +24,7 @@
 
     document.querySelectorAll('[data-stay-damage]').forEach(form => {
         const {room, rentedEquipment, title} = form.elements;
+        if (!rentedEquipment) return;
         const other = form.querySelector('[data-stay-item]');
         const updateItem = () => {
             other.hidden = rentedEquipment.value !== '';
@@ -58,14 +59,20 @@
     });
 
     document.querySelectorAll('[data-stay-review]').forEach(form => {
+        const {chargeId, decision, price} = form.elements;
+        const total = form.querySelector('[data-review-total]');
         const update = () => {
-            const approve = form.elements.decision.value === 'approve';
+            const approve = decision.value === 'approve';
             form.querySelectorAll('[data-review-approve]').forEach(field => {
                 field.hidden = !approve;
                 field.querySelector('input').required = approve;
             });
+            const quantity = Number(chargeId.selectedOptions[0]?.dataset.quantity || 0);
+            total.hidden = !approve;
+            total.textContent = money.format(quantity * Number(price.value || 0)) + ' đ';
         };
-        form.elements.decision.addEventListener('change', update);
+        form.addEventListener('change', update);
+        price.addEventListener('input', update);
         update();
     });
 

@@ -38,6 +38,15 @@
     document.querySelectorAll('[data-check-in]').forEach(form => {
         const selected = Array.from(form.querySelectorAll('[data-assigned-room]'));
         const selectors = selected.filter(input => input.tagName === 'SELECT');
+        const manualRooms = selected.filter(input => input.hasAttribute('data-manual-room')).map(input => {
+            const choices = input.closest('.oc-reception-room-entry').querySelector('[data-room-choices]');
+            const buttons = Array.from(choices.querySelectorAll('[data-room-choice]'));
+            return {
+                input, choices, buttons,
+                options: new Set(buttons.map(button => Number(button.dataset.roomChoice))),
+                feedback: document.getElementById(input.getAttribute('aria-describedby'))
+            };
+        });
         const auto = form.querySelector('[data-auto-assign]');
         const message = form.querySelector('[data-assignment-message]');
         const guestInputs = Array.from(form.querySelectorAll('[data-check-in-guests]'));
@@ -62,6 +71,50 @@
             message.textContent = '';
         };
         selectors.forEach(input => input.addEventListener('change', checkSelection));
+        if (manualRooms.length) {
+            const validateManualRooms = () => {
+                const counts = new Map();
+                selected.forEach(input => {
+                    if (!input.value) return;
+                    const room = Number(input.value);
+                    counts.set(room, (counts.get(room) || 0) + 1);
+                });
+                manualRooms.forEach(({input, buttons, options, feedback}) => {
+                    const room = Number(input.value);
+                    let error = '';
+                    if (input.value && !options.has(room)) {
+                        error = 'Phòng này không có trong danh sách phòng có thể xếp cho hạng đã đặt.';
+                    } else if (counts.get(room) > 1) {
+                        error = 'Số phòng này đã được nhập cho phòng khác.';
+                    }
+                    input.setCustomValidity(error);
+                    feedback.textContent = input.dataset.roomChecked ? error : '';
+                    if (feedback.textContent) input.setAttribute('aria-invalid', 'true');
+                    else input.removeAttribute('aria-invalid');
+                    buttons.forEach(button => {
+                        const option = Number(button.dataset.roomChoice);
+                        const isSelected = option === room;
+                        button.setAttribute('aria-pressed', String(isSelected));
+                        button.disabled = !isSelected && counts.has(option);
+                    });
+                });
+            };
+            manualRooms.forEach(({input, choices, buttons}) => {
+                const showFeedback = () => {
+                    input.dataset.roomChecked = 'true';
+                    validateManualRooms();
+                };
+                input.addEventListener('input', validateManualRooms);
+                input.addEventListener('blur', showFeedback);
+                input.addEventListener('invalid', showFeedback);
+                buttons.forEach(button => button.addEventListener('click', () => {
+                    input.value = button.dataset.roomChoice;
+                    showFeedback();
+                }));
+                choices.hidden = false;
+            });
+            validateManualRooms();
+        }
         if (auto) {
             auto.hidden = false;
             auto.addEventListener('click', () => {

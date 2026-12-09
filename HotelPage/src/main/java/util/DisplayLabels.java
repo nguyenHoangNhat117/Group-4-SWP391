@@ -59,8 +59,6 @@ public final class DisplayLabels {
                 return "Đã hoàn tiền";
             case "refund":
                 return "Hoàn tiền";
-            case "withdrawal":
-                return "Rút tiền";
             case "rejected":
                 return "Đã từ chối";
             case "failed":

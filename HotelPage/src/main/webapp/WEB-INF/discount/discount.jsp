@@ -24,9 +24,25 @@
 
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h2><span>Quản lý khuyến mãi</span></h2>
-            <a href="${pageContext.request.contextPath}/discounts?view=create"
-               class="btn btn-primary"><span>Tạo khuyến mãi</span></a>
+            <c:if test="${sessionScope.loggedUser.role eq 'admin'}"><a href="${pageContext.request.contextPath}/discounts?view=create"
+               class="btn btn-primary"><span>Tạo khuyến mãi</span></a></c:if>
         </div>
+
+        <c:if test="${param.created == '1'}">
+            <div class="alert alert-success" role="status">Đã tạo mã khuyến mãi.</div>
+        </c:if>
+        <c:if test="${param.updated == '1'}">
+            <div class="alert alert-success" role="status">Đã cập nhật mã khuyến mãi.</div>
+        </c:if>
+        <c:if test="${param['status-updated'] == '1'}">
+            <div class="alert alert-success" role="status">Đã cập nhật trạng thái mã khuyến mãi.</div>
+        </c:if>
+        <c:if test="${param.archived == '1'}">
+            <div class="alert alert-success" role="status">Đã ngừng áp dụng và gỡ voucher khỏi danh sách.</div>
+        </c:if>
+        <c:if test="${param.error == 'duplicate-code'}">
+            <div class="alert alert-danger" role="alert">Không thể bật mã vì đã có voucher khác dùng mã này và đang bật.</div>
+        </c:if>
 
         <div class="table-responsive">
             <table class="table table-hover table-bordered align-middle">
@@ -34,8 +50,9 @@
                 <tr>
                     <th><span>ID</span></th>
                     <th><span>Mã</span></th>
-                    <th><span>Nhóm khuyến mãi</span></th>
-                    <th><span>Số lượng</span></th>
+                    <th><span>Chương trình</span></th>
+                    <th><span>Nhóm</span></th>
+                    <th><span>Còn lại / Tổng</span></th>
                     <th><span>Giảm giá</span></th>
                     <th><span>Bắt đầu</span></th>
                     <th><span>Kết thúc</span></th>
@@ -50,8 +67,9 @@
                     <tr>
                         <td>${discount.id}</td>
                         <td><c:out value="${discount.code}"/></td>
-                        <td>${discount.campaign.label}</td>
-                        <td>${discount.quantity}</td>
+                        <td><c:out value="${empty discount.programName ? '—' : discount.programName}"/></td>
+                        <td><c:out value="${discount.campaign.label}"/></td>
+                        <td>${discount.quantity} / ${discount.totalQuantity}</td>
                         <td>${discount.applicableSaleOff}%</td>
                         <td>${discount.startDate}</td>
                         <td>${discount.endDate}</td>
@@ -67,11 +85,24 @@
                                 </c:otherwise>
                             </c:choose>
                         </td>
-                        <td class="text-nowrap">
-                            <a href="${pageContext.request.contextPath}/discounts?view=update&id=${discount.id}"
-                               class="btn btn-primary btn-sm"><span>Chỉnh sửa</span></a>
-                            <a href="${pageContext.request.contextPath}/discounts?view=delete&id=${discount.id}"
-                               class="btn btn-danger btn-sm"><span>Ngừng áp dụng</span></a>
+                        <td>
+                            <div class="d-flex flex-wrap align-items-center gap-2 text-nowrap">
+                                <a href="${pageContext.request.contextPath}/discounts?view=detail&amp;id=${discount.id}"
+                                   class="btn btn-outline-primary btn-sm">Chi tiết</a>
+                                <c:if test="${sessionScope.loggedUser.role eq 'admin'}">
+                                    <a href="${pageContext.request.contextPath}/discounts?view=update&amp;id=${discount.id}"
+                                       class="btn btn-primary btn-sm">Chỉnh sửa</a>
+                                    <form class="m-0" method="post" action="${pageContext.request.contextPath}/discounts">
+                                        <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                                        <input type="hidden" name="action" value="set-active">
+                                        <input type="hidden" name="id" value="${discount.id}">
+                                        <input type="hidden" name="target-active" value="${not discount.active}">
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm">${discount.active ? 'Tắt' : 'Bật'}</button>
+                                    </form>
+                                    <a href="${pageContext.request.contextPath}/discounts?view=delete&amp;id=${discount.id}"
+                                       class="btn btn-outline-danger btn-sm">Ngừng áp dụng</a>
+                                </c:if>
+                            </div>
                         </td>
                     </tr>
                 </c:forEach>

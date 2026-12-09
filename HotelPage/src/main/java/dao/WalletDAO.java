@@ -32,12 +32,12 @@ public class WalletDAO {
             + " UNION ALL"
             + " SELECT t.WalletTransactionID, CAST(NULL AS int),"
             + " t.Amount, t.TransactionType, 'paid',"
-            + " CASE WHEN t.TransactionType = 'withdrawal'"
-            + " THEN DATEADD(HOUR, 7, t.CreatedAt) ELSE t.CreatedAt END,"
+            + " t.CreatedAt,"
             + " CAST(0 AS bit), CAST(NULL AS bigint), CAST(0 AS bit)"
             + " FROM dbo.WalletTransaction t"
             + " JOIN dbo.Wallet w ON w.WalletID = t.WalletID"
             + " WHERE w.CustomerID = ? AND t.TopUpID IS NULL"
+            + " AND t.TransactionType IN ('topup', 'payment', 'refund')"
             + " ) h WHERE 1 = 1";
 
     public Integer findCustomerId(Connection conn, int userId)

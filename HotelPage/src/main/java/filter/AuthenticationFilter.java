@@ -48,7 +48,10 @@ import java.util.Objects;
             "/hotel-wallet",
             "/wallet-management",
             "/change-password",
-            "/notifications"
+            "/notifications",
+            "/staff/notifications",
+            "/staff/reviews",
+            "/staff/reviews/moderate"
         }
 )
 public class AuthenticationFilter implements Filter {
@@ -120,7 +123,7 @@ public class AuthenticationFilter implements Filter {
         User current;
 
         try {
-            current = new UserDAO().getUserById(user.getId());
+            current = loadCurrentUser(user.getId());
 
         } catch (IllegalStateException e) {
             res.sendError(
@@ -161,6 +164,14 @@ public class AuthenticationFilter implements Filter {
         }
 
         String role = current.getRole();
+        if ("/staff/notifications".equals(servletPath)) {
+            if (!isRole(role, "staff")) {
+                deny(res);
+                return;
+            }
+            chain.doFilter(request, response);
+            return;
+        }
         if ("/departure-follow-up".equals(servletPath) || "/stay-charges".equals(servletPath)) {
             if (!isAnyRole(role, "staff", "admin")) {
                 deny(res);
@@ -245,9 +256,17 @@ public class AuthenticationFilter implements Filter {
             return;
         }
 
-        if ("/discounts".equals(fullPath) || "/admin/reviews".equals(fullPath)
-                || "/admin/reviews/moderate".equals(fullPath)) {
-            if (!AuthSupport.canManagePromotionsAndReviews(role)) {
+        if ("/discounts".equals(fullPath)) {
+            if (!AuthSupport.canAccessVouchers(role, req.getMethod(), req.getParameter("view"))) {
+                deny(res);
+                return;
+            }
+            chain.doFilter(request, response);
+            return;
+        }
+        if ("/staff/reviews".equals(fullPath) || "/staff/reviews/moderate".equals(fullPath)
+                || "/admin/reviews".equals(fullPath) || "/admin/reviews/moderate".equals(fullPath)) {
+            if (!AuthSupport.canModerateReviews(role)) {
                 deny(res);
                 return;
             }
@@ -294,6 +313,10 @@ public class AuthenticationFilter implements Filter {
         }
 
         chain.doFilter(request, response);
+    }
+
+    protected User loadCurrentUser(int userId) {
+        return new UserDAO().getUserById(userId);
     }
 
     private void preservePendingBooking(

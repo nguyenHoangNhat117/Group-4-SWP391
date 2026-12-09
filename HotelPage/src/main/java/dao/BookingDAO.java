@@ -922,8 +922,12 @@ public class BookingDAO extends DBContext {
                     booking.setAdults(rs.getObject("Adults", Integer.class));
                     booking.setChildren(rs.getObject("Children", Integer.class));
                     if (rs.getString("ContactName") != null) {
-                        booking.setContact(new model.BookingContact(rs.getString("ContactName"), rs.getString("ContactPhone"),
-                                rs.getString("ContactEmail"), rs.getString("ContactCountry")));
+                        try {
+                            booking.setContact(new model.BookingContact(rs.getString("ContactName"), rs.getString("ContactPhone"),
+                                    rs.getString("ContactEmail"), rs.getString("ContactCountry")));
+                        } catch (IllegalArgumentException incompleteHistoricalContact) {
+                            // Older walk-in bookings can lack the contact fields required for online booking.
+                        }
                     }
 
                     booking.setDetails(

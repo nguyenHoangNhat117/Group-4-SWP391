@@ -136,7 +136,9 @@ public class CounterQrDAO extends DBContext {
             BigDecimal received = paid(c, booking);
             String promotion = (String) b.get("OfflinePromotionCode");
             boolean first = received.signum() == 0 && "pending".equals(status);
-            BigDecimal payable = first ? OfflineBookingDAO.discounted(c, booking, promotion, total) : total;
+            DiscountDAO.DiscountQuote quote = first
+                    ? OfflineBookingDAO.requiredDiscountQuote(c, booking, promotion, total) : null;
+            BigDecimal payable = quote == null ? total : total.subtract(quote.amount);
             require(quotedPaid != null && quotedTotal != null && quotedPayable != null
                     && received.compareTo(quotedPaid) == 0 && total.compareTo(quotedTotal) == 0
                     && payable.compareTo(quotedPayable) == 0,
@@ -148,12 +150,8 @@ public class CounterQrDAO extends DBContext {
             require(row(c, "SELECT TOP(1) PaymentID FROM Payment WITH(UPDLOCK,HOLDLOCK) "
                     + "WHERE BookingID=? AND PaymentStatus='pending'", booking) == null,
                     "Booking đang có giao dịch chờ. Cần đối soát trước.");
-            Integer discount = null;
-            if (first && promotion != null && !promotion.isBlank()) {
-                Map<String,Object> d = row(c, "SELECT DiscountID FROM Discount WITH(UPDLOCK,HOLDLOCK) "
-                        + "WHERE Code=? AND Quantity>0", promotion);
-                require(d != null, "Mã giảm đã hết lượt.");
-                discount = ((Number) d.get("DiscountID")).intValue();
+            Integer discount = quote == null ? null : quote.id;
+            if (discount != null) {
                 require(update(c, "UPDATE Discount SET Quantity=Quantity-1 WHERE DiscountID=? AND Quantity>0",
                         discount) == 1, "Mã giảm đã hết lượt.");
             }

@@ -12,6 +12,12 @@ public final class VoucherPolicy {
 
     public static BigDecimal discount(List<BigDecimal> roomAmounts, BigDecimal orderTotal,
             BigDecimal rate, BigDecimal minimumRoomAmount, BigDecimal maximumDiscount) {
+        return discountAtRate(roomAmounts, orderTotal, rate == null ? null : rate.min(MAX_RATE),
+                minimumRoomAmount, maximumDiscount);
+    }
+
+    public static BigDecimal discountAtRate(List<BigDecimal> roomAmounts, BigDecimal orderTotal,
+            BigDecimal rate, BigDecimal minimumRoomAmount, BigDecimal maximumDiscount) {
         if (rate == null || rate.signum() <= 0 || orderTotal.signum() <= 0
                 || (maximumDiscount != null && maximumDiscount.signum() <= 0)) {
             return BigDecimal.ZERO;
@@ -23,8 +29,8 @@ public final class VoucherPolicy {
                 return BigDecimal.ZERO;
             }
             roomTotal = roomTotal.add(amount);
-            // Round down so even a low-priced room stays within its own percentage cap.
-            discount = discount.add(amount.multiply(rate.min(MAX_RATE)).movePointLeft(2)
+            // Round down per room type before applying the voucher's order cap.
+            discount = discount.add(amount.multiply(rate).movePointLeft(2)
                     .setScale(0, RoundingMode.DOWN));
         }
         if (roomTotal.compareTo(orderTotal) > 0 || (minimumRoomAmount != null

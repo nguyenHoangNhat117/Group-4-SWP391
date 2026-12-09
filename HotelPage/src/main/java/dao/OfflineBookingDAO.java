@@ -64,18 +64,22 @@ public class OfflineBookingDAO extends DBContext {
             String code,
             BigDecimal gross
     ) throws SQLException {
+        DiscountDAO.DiscountQuote quote = requiredDiscountQuote(c, bookingId, code, gross);
+        return quote == null ? gross : gross.subtract(quote.amount);
+    }
 
-        if (code == null || code.isEmpty()) {
-            return gross;
+    static DiscountDAO.DiscountQuote requiredDiscountQuote(Connection c, int bookingId, String code, BigDecimal gross)
+            throws SQLException {
+        if (code == null || code.isBlank()) {
+            return null;
         }
-
         DiscountDAO.DiscountQuote quote = DiscountDAO.quoteForBooking(c, bookingId, code, gross);
         if (quote == null) {
             throw new IllegalArgumentException(
                     "Mã khuyến mãi không hợp lệ, hết hạn, hết lượt hoặc tiền phòng chưa đủ điều kiện."
             );
         }
-        return gross.subtract(quote.amount);
+        return quote;
     }
 
     public Map<String, Object> counterSummary(int bookingId)

@@ -46,11 +46,12 @@ public final class LateCheckoutIntegrationCheck {
                 followUpScenarios(c, name);
                 availabilityAfterApproval(c, name);
                 completionAndCleaning(c, name);
+                groupArrivals(c, name);
             } finally {
                 server.execute("DROP DATABASE [" + name + "]");
             }
         }
-        System.out.println("PASS: late checkout fees, both booking orders, replay, settlement, and room cleaning");
+        System.out.println("PASS: late checkout, settlement, room cleaning, and grouped online arrivals");
     }
 
     private static void scenarios(Connection c, String name) throws Exception {
@@ -234,6 +235,78 @@ public final class LateCheckoutIntegrationCheck {
                 "Old booking cannot clear a later checkout");
     }
 
+    private static void groupArrivals(Connection c, String name) throws Exception {
+        execute(c, "ALTER TABLE Booking ADD ActualGuestCount int, Adults int, Children int, Infants int,"
+                + " ActualCheckInAt datetime2, IdentityVerifiedBy int;"
+                + "ALTER TABLE BookingDetail ADD ActualGuestCount int CHECK(ActualGuestCount BETWEEN 1 AND 1000),"
+                + " GuestCount int, BookedAdults int, BookedChildren int, BookedInfants int;"
+                + "ALTER TABLE RoomType ADD Name nvarchar(50),Capacity int,MaxChildren int,MaxInfants int,MaxTotalGuests int;");
+        String migration = Files.readString(Path.of("src/main/resources/db/online_arrival_party.sql"));
+        execute(c, migration);
+        execute(c, migration);
+        execute(c, "INSERT RoomType VALUES(60,'Family',2,2,1,3);"
+                + "INSERT Room(RoomNumber,RoomTypeID,Status) VALUES(901,60,'available'),(902,60,'available'),(903,60,'available');"
+                + "INSERT Booking(BookingID,Status,TotalPrice,OnlineDepositPolicy,Adults,Children,Infants,ActualGuestCount)"
+                + " VALUES(20,'confirmed',800000,1,2,1,1,NULL),(21,'checked_in',400000,1,1,1,0,2);"
+                + "DECLARE @today date='" + TODAY + "';"
+                + "INSERT BookingDetail(BookingDetailID,BookingID,RoomNumber,RoomTypeID,CheckInDate,CheckOutDate,"
+                + " PricePerNight,IsProvisionalRoom,GuestCount,BookedAdults,BookedChildren,BookedInfants,ActualGuestCount)"
+                + " VALUES(20,20,NULL,60,@today,DATEADD(day,1,@today),400000,1,1,1,0,0,NULL),"
+                + " (21,20,NULL,60,@today,DATEADD(day,1,@today),400000,1,3,1,1,1,NULL),"
+                + " (22,21,903,60,@today,DATEADD(day,1,@today),400000,0,2,1,1,0,2);");
+        OfflineOperationsDAO staffDesk = desk(name, LocalTime.NOON);
+        Map<String, String[]> checkIn = new java.util.HashMap<>();
+        checkIn.put("room-20", new String[]{"901"});
+        checkIn.put("room-21", new String[]{"902"});
+        checkIn.put("documentType", new String[]{"cccd"});
+        checkIn.put("party-20-adults", new String[]{"1"});
+        checkIn.put("party-21-adults", new String[]{"0"});
+        checkIn.put("party-21-children", new String[]{"1"});
+        checkIn.put("party-21-infants", new String[]{"0"});
+        rejected(() -> staffDesk.checkIn(20, STAFF, key(), true, checkIn), "người lớn đi cùng");
+        checkIn.put("party-21-children", new String[]{"0"});
+        staffDesk.checkIn(20, STAFF, key(), true, checkIn);
+        expect(value(c, "SELECT ActualGuestCount FROM Booking WHERE BookingID=20") == 1
+                && value(c, "SELECT COUNT(*) FROM BookingDetail WHERE BookingDetailID=21"
+                + " AND ActualAdults=0 AND ActualChildren=0 AND ActualInfants=0 AND ActualGuestCount IS NULL") == 1,
+                "A one-adult room can check in while the other room still has zero arrivals");
+
+        Map<String, String[]> arriving = new java.util.HashMap<>();
+        arriving.put("party-21-adults", new String[]{"1"});
+        arriving.put("party-21-children", new String[]{"2"});
+        arriving.put("party-21-infants", new String[]{"0"});
+        rejected(() -> staffDesk.updateArrivedGuests(20, STAFF, key(), true, arriving), "vượt số đã đặt");
+        arriving.put("party-21-children", new String[]{"1"});
+        staffDesk.updateArrivedGuests(20, STAFF, key(), true, arriving);
+        expect(value(c, "SELECT ActualGuestCount FROM Booking WHERE BookingID=20") == 3,
+                "Adult and child arrive later in the second room");
+        arriving.put("party-21-infants", new String[]{"1"});
+        String infantArrival = key();
+        staffDesk.updateArrivedGuests(20, STAFF, infantArrival, true, arriving);
+        staffDesk.updateArrivedGuests(20, STAFF, infantArrival, true, arriving);
+        expect(value(c, "SELECT ActualGuestCount FROM Booking WHERE BookingID=20") == 4
+                && value(c, "SELECT ActualInfants FROM BookingDetail WHERE BookingDetailID=21") == 1
+                && value(c, "SELECT COUNT(*) FROM OfflineBookingEvent WHERE BookingID=20 AND Action='update_arrived_guests'") == 2,
+                "Infant is counted separately and replay is harmless");
+        expect(value(c, "SELECT COUNT(*) FROM BookingDetail WHERE BookingDetailID=22 AND ActualAdults IS NULL AND ActualGuestCount=2") == 1,
+                "Migration preserves old unclassified totals");
+        expect(OnlineStayArrivals.load(c, 21, 2).roomViews().get(22).get("displayParty") == null,
+                "A historical total for multiple groups still requires verification");
+        staffDesk.updateArrivedGuests(21, STAFF, key(), true,
+                Map.of("party-22-adults", new String[]{"1"}, "party-22-children", new String[]{"1"}));
+        expect(value(c, "SELECT COUNT(*) FROM BookingDetail WHERE BookingDetailID=22 AND ActualAdults=1"
+                + " AND ActualChildren=1 AND ActualInfants=0 AND ActualGuestCount=2") == 1,
+                "Staff can classify old totals without resetting them");
+        execute(c, "UPDATE BookingDetail SET GuestCount=1,BookedChildren=0,ActualGuestCount=1,"
+                + " ActualAdults=NULL,ActualChildren=NULL,ActualInfants=NULL WHERE BookingDetailID=22;"
+                + "UPDATE Booking SET ActualGuestCount=1 WHERE BookingID=21");
+        OnlineStayArrivals oneAdult = OnlineStayArrivals.load(c, 21, 1);
+        OnlineArrivalParty displayed = (OnlineArrivalParty) oneAdult.roomViews().get(22).get("displayParty");
+        expect(displayed.getAdults() == 1 && !oneAdult.canUpdate()
+                && value(c, "SELECT COUNT(*) FROM BookingDetail WHERE BookingDetailID=22 AND ActualAdults IS NULL") == 1,
+                "A fully arrived one-adult legacy room is displayed without another confirmation or a database write");
+    }
+
     private static void createSchema(Connection c) throws Exception {
         execute(c, "CREATE TABLE [User](UserID int PRIMARY KEY, Role varchar(20), AccountStatus varchar(20));"
                 + "CREATE TABLE Booking(BookingID int PRIMARY KEY, Status varchar(20), TotalPrice decimal(18,2),"
@@ -302,7 +375,12 @@ public final class LateCheckoutIntegrationCheck {
 
     private static void execute(Connection c, String sql) throws Exception {
         if (!sql.isBlank()) {
-            try (Statement s = c.createStatement()) { s.execute(sql); }
+            try (Statement s = c.createStatement()) {
+                boolean resultSet = s.execute(sql);
+                while (resultSet || s.getUpdateCount() != -1) {
+                    resultSet = s.getMoreResults();
+                }
+            }
         }
     }
 
