@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-modern.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/customer-management.css?v=2'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/customer-management.css?v=4'/>">
 </head>
 <body class="cm-body"><div class="body-wrapper">
 <%@ include file="/WEB-INF/include/header.jsp" %>
@@ -26,7 +26,7 @@
     </form>
     <c:choose>
         <c:when test="${not empty customers}">
-            <div class="cm-table-wrap"><table class="cm-table"><thead><tr><th scope="col">Mã</th><th scope="col">Khách hàng</th><th scope="col">Email</th><th scope="col">Điện thoại</th><th scope="col">Tên đăng nhập</th><th scope="col">Trạng thái</th><th scope="col" class="cm-actions-column">Thao tác</th></tr></thead><tbody>
+            <div class="cm-table-wrap"><table class="cm-table"><thead><tr><th scope="col">Mã</th><th scope="col">Khách hàng</th><th scope="col">Email</th><th scope="col">Điện thoại</th><th scope="col">Tên đăng nhập</th><th scope="col" class="cm-status-column">Trạng thái</th><th scope="col" class="cm-actions-column">Thao tác</th></tr></thead><tbody>
                 <c:forEach var="customer" items="${customers}">
                     <c:url var="customerDetailUrl" value="/customers"><c:param name="view" value="detail"/><c:param name="id" value="${customer.customerID}"/><c:param name="keyword" value="${keyword}"/><c:param name="status" value="${selectedStatus}"/><c:param name="page-index" value="${currentPage}"/></c:url>
                     <tr><td class="cm-id">#<c:out value="${customer.customerID}"/></td>
@@ -34,7 +34,7 @@
                         <td class="cm-email-cell"><c:choose><c:when test="${not empty customer.email}"><c:out value="${customer.email}"/></c:when><c:otherwise>—</c:otherwise></c:choose></td>
                         <td class="cm-nowrap"><c:choose><c:when test="${not empty customer.phone}"><c:out value="${customer.phone}"/></c:when><c:otherwise>—</c:otherwise></c:choose></td>
                         <td><c:choose><c:when test="${customer.user.id gt 0}"><c:out value="${customer.user.username}"/></c:when><c:otherwise><span class="cm-muted">Chưa có tài khoản</span></c:otherwise></c:choose></td>
-                        <td><c:choose><c:when test="${customer.user.id le 0}"><span class="cm-status cm-status-none">Chưa có tài khoản</span></c:when><c:when test="${customer.user.accountStatus eq 'active'}"><span class="cm-status cm-status-active">Đang hoạt động</span></c:when><c:when test="${customer.user.accountStatus eq 'locked'}"><span class="cm-status cm-status-locked">Đã khóa</span></c:when><c:when test="${customer.user.accountStatus eq 'inactive'}"><span class="cm-status cm-status-inactive">Ngừng hoạt động</span></c:when><c:otherwise><span class="cm-status cm-status-none">Chưa xác định</span></c:otherwise></c:choose></td>
+                        <td class="cm-status-column"><c:choose><c:when test="${customer.user.id le 0}"><span class="cm-status cm-status-none">Chưa có tài khoản</span></c:when><c:when test="${customer.user.accountStatus eq 'active'}"><span class="cm-status cm-status-active">Đang hoạt động</span></c:when><c:when test="${customer.user.accountStatus eq 'locked'}"><span class="cm-status cm-status-locked">Đã khóa</span></c:when><c:when test="${customer.user.accountStatus eq 'inactive'}"><span class="cm-status cm-status-inactive">Ngừng hoạt động</span></c:when><c:otherwise><span class="cm-status cm-status-none">Chưa xác định</span></c:otherwise></c:choose></td>
                         <td class="cm-actions-column"><a class="cm-button cm-button-small cm-button-outline" href="<c:out value='${customerDetailUrl}'/>">Chi tiết</a></td>
                     </tr>
                 </c:forEach>

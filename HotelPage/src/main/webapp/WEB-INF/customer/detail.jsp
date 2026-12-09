@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/customer-bookings.css?v=10'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/customer-management.css?v=2'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/customer-management.css?v=4'/>">
 </head>
 <body class="cm-body"><div class="body-wrapper">
 <%@ include file="/WEB-INF/include/header.jsp" %>
