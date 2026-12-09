@@ -1,0 +1,51 @@
+<%@ page pageEncoding="UTF-8" import="java.time.format.DateTimeFormatter" %>
+<c:forEach var="paymentDetail" items="${payments}">
+    <dialog id="payment-detail-${paymentDetail.id}" class="report-payment-dialog"
+            aria-labelledby="payment-detail-title-${paymentDetail.id}">
+        <div class="report-payment-dialog-header">
+            <h2 id="payment-detail-title-${paymentDetail.id}">Chi tiết giao dịch #${paymentDetail.id}</h2>
+            <button type="button" class="report-payment-close" data-payment-close aria-label="Đóng chi tiết">×</button>
+        </div>
+        <dl class="report-payment-facts">
+            <div>
+                <dt>Đặt phòng</dt>
+                <dd>#${paymentDetail.booking.id}</dd>
+            </div>
+            <div>
+                <dt>Khách hàng</dt>
+                <dd><c:out value="${paymentDetail.booking.customer.firstName}"/> <c:out value="${paymentDetail.booking.customer.lastName}"/></dd>
+            </div>
+            <div>
+                <dt>Phòng</dt>
+                <dd>
+                    <c:forEach var="roomDetail" items="${paymentDetail.booking.details}" varStatus="roomLoop"><c:if test="${not roomLoop.first}">, </c:if><c:out value="${roomDetail.roomNumber}"/></c:forEach>
+                    <c:if test="${empty paymentDetail.booking.details}">—</c:if>
+                </dd>
+            </div>
+            <div>
+                <dt>Thời điểm thanh toán</dt>
+                <dd><c:choose><c:when test="${not empty paymentDetail.paymentDate}"><time datetime="${paymentDetail.paymentDate}">Vào lúc: ${paymentDetail.paymentDate.format(DateTimeFormatter.ofPattern('HH:mm:ss - dd/MM/yyyy'))}</time></c:when><c:otherwise>Chưa thanh toán</c:otherwise></c:choose></dd>
+            </div>
+            <div>
+                <dt>Trạng thái</dt>
+                <dd><span class="report-status <c:out value='${empty paymentDetail.historyStatus ? paymentDetail.paymentStatus : paymentDetail.historyStatus}'/>"><ui:displayLabel value="${empty paymentDetail.historyStatus ? paymentDetail.paymentStatus : paymentDetail.historyStatus}"/></span></dd>
+            </div>
+            <div>
+                <dt>Phương thức thanh toán</dt>
+                <dd><ui:displayLabel value="${paymentDetail.paymentMethod}"/></dd>
+            </div>
+            <div class="report-payment-reference">
+                <dt>Mã đối soát (Reference)</dt>
+                <dd><c:out value="${empty paymentDetail.transactionCode ? '—' : paymentDetail.transactionCode}"/></dd>
+            </div>
+        </dl>
+        <dl class="report-payment-amounts">
+            <div><dt>Số tiền giao dịch</dt><dd><fmt:formatNumber value="${paymentDetail.amount}" pattern="#,##0.##"/> ₫</dd></div>
+            <div><dt>Đã hoàn tiền</dt><dd><fmt:formatNumber value="${paymentDetail.refundedAmount}" pattern="#,##0.##"/> ₫</dd></div>
+            <div><dt>Thực thu sau hoàn</dt><dd><c:choose><c:when test="${paymentDetail.paymentStatus == 'paid' or paymentDetail.paymentStatus == 'refunded'}"><fmt:formatNumber value="${paymentDetail.historyRemainingAmount}" pattern="#,##0.##"/> ₫</c:when><c:otherwise>—</c:otherwise></c:choose></dd></div>
+        </dl>
+        <div class="report-payment-dialog-footer">
+            <button type="button" class="report-payment-dismiss" data-payment-close>Đóng</button>
+        </div>
+    </dialog>
+</c:forEach>

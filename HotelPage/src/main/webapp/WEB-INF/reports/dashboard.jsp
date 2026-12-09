@@ -95,7 +95,7 @@
     <link rel="stylesheet" href="${ctx}/assets/css/luxe-modern.css">
     <link rel="stylesheet" href="${ctx}/assets/css/luxe-shared-shell.css">
     <link rel="stylesheet" href="${ctx}/assets/css/luxe-ui.css">
-    <link rel="stylesheet" href="${ctx}/assets/css/hotel-reports.css?v=admin-1">
+    <link rel="stylesheet" href="${ctx}/assets/css/hotel-reports.css?v=payment-layout-5">
     <link rel="stylesheet" href="${ctx}/assets/css/management.css">
     <link rel="stylesheet" href="${ctx}/assets/css/hotel-revenue-chart.css?v=feature-1">
 
@@ -388,6 +388,7 @@
                 </a>
             </form>
 
+            <c:if test="${reportView == 'reviews'}">
             <p class="uc23-scope">
                 ${filterActive
                   ? 'Kỳ: '
@@ -397,6 +398,7 @@
                     ${fromDate} → ${toDate}
                 </c:if>
             </p>
+            </c:if>
 
         </c:when>
 
@@ -695,7 +697,7 @@
 
                     <div>
                         <span>
-                            Còn lại sau hoàn
+                            ${reportView == 'payments' ? 'Thực thu sau hoàn' : 'Còn lại sau hoàn'}
                         </span>
                         <strong>
                             <fmt:formatNumber
@@ -705,11 +707,7 @@
                     </div>
                 </section>
 
-                <p class="uc23-scope">
-                    ${vi
-                      ? 'Tiền hoàn là số lũy kế hiện tại của các giao dịch có ngày thanh toán gốc thuộc bộ lọc; không phải tiền hoàn phát sinh trong kỳ. Giao dịch chờ/thất bại không tính vào tổng đã thu.'
-                      : 'Refunds are current cumulative refunds of payments whose original dates match the filter, not refunds issued during the period. Pending/failed transactions do not contribute to gross collected.'}
-                </p>
+
             </c:if>
 
             <c:if test="${not recordsView and not revenueView}">
@@ -1019,44 +1017,30 @@
                     </div>
 
                     <div class="report-table-scroll">
-                        <table class="report-table">
+                        <table class="report-table ${reportView == 'payments' ? 'report-payments-table' : ''}">
                             <thead>
                             <tr>
                                 <c:choose>
                                     <c:when test="${reportView == 'payments'}">
-                                        <th>Mã</th>
+                                        <th scope="col">Mã GD</th>
                                         <th>
                                             ${vi
                                               ? 'Đặt phòng / Khách'
                                               : 'Booking / Guest'}
                                         </th>
-                                        <th>Phòng</th>
                                         <th>
-                                            ${vi
-                                              ? 'Ngày thanh toán'
-                                              : 'Payment date'}
+                                            Thời điểm
                                         </th>
                                         <th class="numeric">
-                                            Tiền giao dịch
+                                            Số tiền giao dịch
                                         </th>
                                         <th class="numeric">
                                             Đã hoàn
                                         </th>
                                         <th class="numeric">
-                                            Còn lại
+                                            Thực thu
                                         </th>
-                                        <th>Trạng thái</th>
-                                        <th>Phương thức</th>
-                                        <th>
-                                            ${vi
-                                              ? 'Giảm đã lưu'
-                                              : 'Stored discount'}
-                                        </th>
-                                        <th>
-                                            ${vi
-                                              ? 'Mã giao dịch'
-                                              : 'Reference'}
-                                        </th>
+                                        <th class="report-center">Thanh toán</th>
                                     </c:when>
 
                                     <c:when test="${reportView == 'reviews'}">
@@ -1082,7 +1066,7 @@
                                               ? 'Phòng / Lưu trú'
                                               : 'Rooms / Stay'}
                                         </th>
-                                        <th>Trạng thái</th>
+                                        <th class="report-center">Trạng thái</th>
                                         <th class="numeric">
                                             ${vi
                                               ? 'Tổng đơn'
@@ -1104,7 +1088,10 @@
                                 <c:when test="${reportView == 'payments'}">
                                     <c:forEach var="p" items="${payments}">
                                         <tr>
-                                            <td>#${p.id}</td>
+                                            <td><button type="button" class="report-payment-open"
+                                                        data-payment-dialog="payment-detail-${p.id}"
+                                                        aria-label="Xem chi tiết giao dịch #${p.id}"
+                                                        aria-haspopup="dialog">#${p.id}</button></td>
 
                                             <td>
                                                 <strong>#${p.booking.id}</strong>
@@ -1116,16 +1103,7 @@
                                             </td>
 
                                             <td>
-                                                <c:forEach var="d"
-                                                           items="${p.booking.details}">
-                                                    <div>${d.roomNumber}</div>
-                                                </c:forEach>
-                                            </td>
-
-                                            <td>
-                                                <c:out value="${empty p.paymentDate
-                                                               ? '—'
-                                                               : fn:replace(p.paymentDate,'T',' ')}"/>
+                                                <ui:reportTimestamp value="${p.paymentDate}" emptyLabel="Chưa thanh toán"/>
                                             </td>
 
                                             <td class="numeric">
@@ -1153,7 +1131,7 @@
                                                 </c:choose>
                                             </td>
 
-                                            <td>
+                                            <td class="report-center">
                                                 <span class="report-status <c:out value='${p.historyStatus}'/>">
                                                     <c:choose>
                                                         <c:when test="${p.historyStatus == 'partially_refunded'}">
@@ -1173,24 +1151,7 @@
                                                         </c:otherwise>
                                                     </c:choose>
                                                 </span>
-                                            </td>
-
-                                            <td>
-                                                <c:out value="${p.paymentMethod}"/>
-                                            </td>
-
-                                            <td>
-                                                <c:out value="${p.discount.code}"/>
-
-                                                <div>
-                                                    <fmt:formatNumber
-                                                        value="${p.discountAmount}"
-                                                        pattern="#,##0.##"/> ₫
-                                                </div>
-                                            </td>
-
-                                            <td>
-                                                <c:out value="${p.transactionCode}"/>
+                                                <div class="report-payment-method"><ui:displayLabel value="${p.paymentMethod}"/></div>
                                             </td>
                                         </tr>
                                     </c:forEach>
@@ -1255,7 +1216,7 @@
                                             </td>
 
                                             <td>
-                                                <c:out value="${fn:replace(b.bookingDate,'T',' ')}"/>
+                                                <ui:reportTimestamp value="${b.bookingDate}"/>
                                             </td>
 
                                             <td>
@@ -1272,7 +1233,7 @@
                                                 </c:forEach>
                                             </td>
 
-                                            <td>
+                                            <td class="report-center">
                                                 <span class="report-status <c:out value='${b.status}'/>">
                                                     <ui:displayLabel value="${b.status}"/>
                                                 </span>
@@ -1311,6 +1272,10 @@
                     </div>
                 </section>
 
+                <c:if test="${reportView == 'payments'}">
+                    <%@ include file="payment-report-details.jspf" %>
+                </c:if>
+
                 <%@ include file="report-list-pagination.jsp" %>
 
             </c:if>
@@ -1324,6 +1289,9 @@
 
 <script src="${ctx}/assets/js/bootstrap.bundle.min.js"></script>
 <script src="${ctx}/assets/js/hotel-revenue-chart.js?v=feature-1" defer></script>
+<c:if test="${reportView == 'payments'}">
+    <script src="${ctx}/assets/js/payment-report.js?v=1" defer></script>
+</c:if>
 
 </body>
 </html>

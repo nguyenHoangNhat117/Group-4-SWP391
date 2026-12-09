@@ -206,6 +206,23 @@ html.hotel-reports-page {
     font-variant-numeric: tabular-nums;
 }
 
+.hotel-reports .report-table .report-center {
+    text-align: center;
+    vertical-align: middle;
+}
+
+.hotel-reports .report-table .report-center .report-status {
+    text-align: center;
+}
+
+.report-timestamp {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
 .hotel-reports .report-muted {
     display: block;
     margin-top: 4px;
@@ -1369,4 +1386,182 @@ html.hotel-reports-page {
 .admin-reports .report-pagination > :where(a, span) {
     min-width: 44px;
     text-align: center;
+}
+
+.hotel-reports .report-payments-table {
+    table-layout: fixed;
+}
+
+.hotel-reports .report-payments-table th,
+.hotel-reports .report-payments-table td {
+    padding: 18px 12px;
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+}
+
+.hotel-reports .report-payments-table th {
+    white-space: normal;
+    letter-spacing: .25px;
+}
+
+.hotel-reports .report-payments-table th:nth-child(1) { width: 7%; }
+.hotel-reports .report-payments-table th:nth-child(2) { width: 17%; }
+.hotel-reports .report-payments-table th:nth-child(3) { width: 19%; }
+.hotel-reports .report-payments-table th:nth-child(4) { width: 15%; }
+.hotel-reports .report-payments-table th:nth-child(5) { width: 12%; }
+.hotel-reports .report-payments-table th:nth-child(6) { width: 15%; }
+.hotel-reports .report-payments-table th:nth-child(7) { width: 15%; }
+
+.hotel-reports .report-payments-table th.numeric {
+    white-space: normal;
+}
+
+.hotel-reports .report-payments-table .report-status {
+    white-space: normal;
+}
+
+.report-payment-method {
+    margin-top: 5px;
+    font-size: 14px;
+}
+
+.report-payment-open,
+.report-payment-dismiss {
+    padding: 7px 10px;
+    border: 1px solid #b9cebf;
+    border-radius: 7px;
+    background: #f4f8f5;
+    color: #245940;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.report-payment-open:hover,
+.report-payment-dismiss:hover {
+    background: #e5eee8;
+}
+
+.report-payment-open:focus-visible,
+.report-payment-close:focus-visible,
+.report-payment-dismiss:focus-visible {
+    outline: 3px solid #9cbdab;
+    outline-offset: 3px;
+}
+
+.report-payment-dialog {
+    width: min(720px, calc(100% - 32px));
+    max-width: none;
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    padding: 24px;
+    overflow-y: auto;
+    border: 1px solid #d9e5de;
+    border-radius: 18px;
+    background: #fff;
+    color: #345749;
+    box-shadow: 0 24px 80px #18392f40;
+}
+
+.report-payment-dialog::backdrop {
+    background: #10271ed1;
+    backdrop-filter: blur(3px);
+}
+
+.report-payment-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.report-payment-dialog-header h2 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 700;
+    color: #18392f;
+}
+
+.report-payment-close {
+    flex: 0 0 40px;
+    height: 40px;
+    border: 1px solid #d9e5de;
+    border-radius: 50%;
+    background: #f4f8f5;
+    color: #245940;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.report-payment-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 28px;
+    margin: 0;
+}
+
+.report-payment-dialog dt {
+    margin-bottom: 5px;
+    color: #6c8073;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.report-payment-dialog dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-weight: 400;
+}
+
+.report-payment-dialog .report-status {
+    font-weight: 400;
+    text-transform: none;
+}
+
+.report-payment-reference {
+    grid-column: 1 / -1;
+    padding-top: 16px;
+    border-top: 1px solid #e3e9e4;
+}
+
+.report-payment-amounts {
+    margin: 24px 0 0;
+    padding: 18px;
+    border-radius: 10px;
+    background: #edf3ef;
+}
+
+.report-payment-amounts > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 5px 0;
+}
+
+.report-payment-amounts dd {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.report-payment-dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 20px;
+}
+
+@media (max-width: 767px) {
+    .hotel-reports .report-payments-table {
+        min-width: 820px;
+    }
+
+    .report-payment-dialog {
+        padding: 20px;
+    }
+
+    .report-payment-facts {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
 }
