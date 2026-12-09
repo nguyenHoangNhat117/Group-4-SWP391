@@ -79,6 +79,18 @@ public class WalletBookingPaymentDAO extends DBContext {
 
     public Checkout start(int bookingId, int customerId, Integer percent, String voucher, BigDecimal quotedPaid)
             throws SQLException {
+        try {
+            return startTransaction(bookingId, customerId, percent, voucher, quotedPaid);
+        } catch (SQLException ex) {
+            if (ex.getErrorCode() != 1205) {
+                throw ex;
+            }
+            return startTransaction(bookingId, customerId, percent, voucher, quotedPaid);
+        }
+    }
+
+    private Checkout startTransaction(int bookingId, int customerId, Integer percent, String voucher,
+            BigDecimal quotedPaid) throws SQLException {
         try (Connection c = getConnection()) {
             c.setAutoCommit(false);
             try {
@@ -114,7 +126,14 @@ public class WalletBookingPaymentDAO extends DBContext {
                     row = read(c, bookingId, customerId, row.paymentId);
                 }
                 c.commit(); return row;
-            } catch (SQLException | RuntimeException ex) { c.rollback(); throw ex; }
+            } catch (SQLException | RuntimeException ex) {
+                try {
+                    c.rollback();
+                } catch (SQLException rollbackError) {
+                    ex.addSuppressed(rollbackError);
+                }
+                throw ex;
+            }
         }
     }
 
