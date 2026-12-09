@@ -245,6 +245,7 @@
                     <p class="booking-detail-note"><span>Thanh toán phần còn lại tại khách sạn.</span></p>
                 </c:when>
             </c:choose>
+            <c:if test="${ownHistory}">
             <c:if test="${booking.status != 'cancelled'
                           and ((booking.onlineDepositPolicy and booking.status == 'pending')
                           or (!booking.onlineDepositPolicy and remainingAmountMap[booking.id] > 0))}">
@@ -265,6 +266,7 @@
                     <c:param name="room-number" value="${booking.details[0].roomNumber}"/>
                 </c:url>
                 <a href="<c:out value='${reviewUrl}'/>" class="btn btn-outline-primary btn-sm mt-3"><span>Đánh giá</span></a>
+            </c:if>
             </c:if>
         </section>
     </div>

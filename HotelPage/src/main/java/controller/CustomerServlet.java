@@ -1,565 +1,186 @@
 package controller;
 
-import util.AuthSupport;
-
+import dao.BookingDAO;
 import dao.CustomerDAO;
-
+import dao.PaymentDAO;
+import dao.StayChargeDAO;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-
-import jakarta.servlet.http.HttpServlet;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
-
+import jakarta.servlet.http.*;
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import model.*;
+import util.AuthSupport;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-
-import java.util.List;
-
-import model.Customer;
-import model.User;
-
-@WebServlet(
-        name = "CustomerServlet",
-        urlPatterns = {"/customers"}
-)
-public class CustomerServlet
-        extends HttpServlet {
-
+@WebServlet(name = "CustomerServlet", urlPatterns = {"/customers"})
+public class CustomerServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
+    private static final int PAGE_SIZE = 10, HISTORY_PAGE_SIZE = 5;
+    private static final DateTimeFormatter DAY_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    private static final int PAGE_SIZE = 10;
-
-    /*
-     * =========================================================
-     * GET
-     * =========================================================
-     */
     @Override
-    protected void doGet(
-            HttpServletRequest request,
-            HttpServletResponse response)
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-
-        /*
-         * Filter already protects /customers,
-         * but servlet checks role again.
-         */
-        User user
-                = getAuthorizedUser(
-                        request
-                );
-
-        if (user == null) {
-
-            response.sendError(
-                    HttpServletResponse.SC_FORBIDDEN
-            );
-
+        if (!authorize(request, response))
             return;
-        }
 
-        String view
-                = request.getParameter(
-                        "view"
-                );
-
-        /*
-         * Default:
-         * customer list.
-         */
-        if (view == null
-                || view.trim().isEmpty()
-                || "list".equals(view)) {
-
-            showCustomerList(
-                    request,
-                    response
-            );
-
-            return;
-        }
-
-        /*
-         * Customer details.
-         */
-        if ("detail".equals(view)) {
-
-            showCustomerDetail(
-                    request,
-                    response
-            );
-
-            return;
-        }
-
-        response.sendError(
-                HttpServletResponse.SC_NOT_FOUND
-        );
-    }
-
-    /*
-     * =========================================================
-     * CUSTOMER LIST + SEARCH
-     * =========================================================
-     */
-    private void showCustomerList(
-            HttpServletRequest request,
-            HttpServletResponse response)
-            throws ServletException, IOException {
-
-        CustomerDAO customerDAO
-                = new CustomerDAO();
-
-        String keyword
-                = request.getParameter(
-                        "keyword"
-                );
-
-        if (keyword != null) {
-
-            keyword
-                    = keyword.trim();
-        }
-
-        String status
-                = request.getParameter(
-                        "status"
-                );
-
-        if (!isValidAccountStatus(
-                status)) {
-
-            status = null;
-        }
-
-        int currentPage
-                = parsePositiveInt(
-                        request.getParameter(
-                                "page-index"
-                        ),
-                        1
-                );
-
-        int totalCustomers
-                = customerDAO.countCustomers(
-                        keyword,
-                        status
-                );
-
-        int totalPages
-                = totalCustomers == 0
-                        ? 0
-                        : (int) Math.ceil(
-                                totalCustomers
-                                / (double) PAGE_SIZE
-                        );
-
-        if (totalPages > 0
-                && currentPage > totalPages) {
-
-            currentPage
-                    = totalPages;
-        }
-
-        List<Customer> customers
-                = customerDAO.searchCustomers(
-                        keyword,
-                        status,
-                        currentPage,
-                        PAGE_SIZE
-                );
-
-        request.setAttribute(
-                "customers",
-                customers
-        );
-
-        request.setAttribute(
-                "keyword",
-                keyword
-        );
-
-        request.setAttribute(
-                "selectedStatus",
-                status
-        );
-
-        request.setAttribute(
-                "currentPage",
-                currentPage
-        );
-
-        request.setAttribute(
-                "totalPages",
-                totalPages
-        );
-
-        request.setAttribute(
-                "totalCustomers",
-                totalCustomers
-        );
-
-        request.getRequestDispatcher(
-                "/WEB-INF/customer/customer.jsp"
-        ).forward(request, response);
-    }
-
-    /*
-     * =========================================================
-     * CUSTOMER DETAIL
-     * =========================================================
-     */
-    private void showCustomerDetail(
-            HttpServletRequest request,
-            HttpServletResponse response)
-            throws ServletException, IOException {
-
-        Integer customerId
-                = parseId(
-                        request.getParameter(
-                                "id"
-                        )
-                );
-
-        if (customerId == null) {
-
-            response.sendError(
-                    HttpServletResponse.SC_BAD_REQUEST
-            );
-
-            return;
-        }
-
-        CustomerDAO customerDAO
-                = new CustomerDAO();
-
-        Customer customer
-                = customerDAO.getCustomerById(
-                        customerId
-                );
-
-        if (customer == null || customer.getUser() == null
-                || (customer.getUser().getId() > 0 && !"customer".equals(customer.getUser().getRole()))) {
-
-            response.sendError(
-                    HttpServletResponse.SC_NOT_FOUND
-            );
-
-            return;
-        }
-
-        request.setAttribute(
-                "customerDetail",
-                customer
-        );
-
-        request.getRequestDispatcher(
-                "/WEB-INF/customer/detail.jsp"
-        ).forward(request, response);
-    }
-
-    /*
-     * =========================================================
-     * POST
-     *
-     * Account status management.
-     * =========================================================
-     */
-    @Override
-    protected void doPost(
-            HttpServletRequest request,
-            HttpServletResponse response)
-            throws ServletException, IOException {
-
-        request.setCharacterEncoding(
-                "UTF-8"
-        );
-
-        User user
-                = getAuthorizedUser(
-                        request
-                );
-
-        if (user == null) {
-
-            response.sendError(
-                    HttpServletResponse.SC_FORBIDDEN
-            );
-
-            return;
-        }
-
-        if (!AuthSupport.checkCsrf(request, response)) {
-            return;
-        }
-
-        String action
-                = request.getParameter(
-                        "action"
-                );
-
-        if ("update-status".equals(action)) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Chỉ Admin được thay đổi trạng thái tài khoản.");
-            return;
-        }
-
-        if (!"update-status".equals(action)
-                && !"update-info".equals(action)) {
-
-            response.sendError(
-                    HttpServletResponse.SC_BAD_REQUEST
-            );
-
-            return;
-        }
-
-        Integer customerId
-                = parseId(
-                        request.getParameter(
-                                "customer-id"
-                        )
-                );
-
-        String accountStatus
-                = request.getParameter(
-                        "account-status"
-                );
-
-        if (customerId == null
-                || ("update-status".equals(action)
-                && !isValidAccountStatus(accountStatus))) {
-
-            response.sendRedirect(
-                    request.getContextPath()
-                    + "/customers"
-                    + "?message=invalid-data"
-            );
-
-            return;
-        }
-
-        CustomerDAO customerDAO
-                = new CustomerDAO();
-
-        /*
-         * Ensure selected customer exists.
-         */
-        Customer customer
-                = customerDAO.getCustomerById(
-                        customerId
-                );
-
-        if (customer == null || customer.getUser() == null
-                || (customer.getUser().getId() > 0 && !"customer".equals(customer.getUser().getRole()))) {
-
-            response.sendRedirect(
-                    request.getContextPath()
-                    + "/customers"
-                    + "?message=customer-not-found"
-            );
-
-            return;
-        }
-
-        if ("update-info".equals(action)) {
-
-            String firstName = trimToNull(request.getParameter("first-name"));
-            String lastName = trimToNull(request.getParameter("last-name"));
-            String email = trimToNull(request.getParameter("email"));
-            String phone = trimToNull(request.getParameter("phone"));
-            String country = trimToNull(request.getParameter("country"));
-            String city = trimToNull(request.getParameter("city"));
-            String street = trimToNull(request.getParameter("street"));
-
-            boolean walkIn = customer.getUser().getId() == 0;
-            if ((!walkIn && email == null)
-                    || (email != null && !AuthSupport.validEmail(email))
-                    || (walkIn && (firstName == null || lastName == null || !model.OfflineBookingDraft.validPhone(phone)))
-                    || tooLong(firstName, 50)
-                    || tooLong(lastName, 50)
-                    || tooLong(phone, 20)
-                    || tooLong(country, 50)
-                    || tooLong(city, 50)
-                    || tooLong(street, 100)) {
-
-                response.sendRedirect(
-                        request.getContextPath()
-                        + "/customers?view=detail&id="
-                        + customerId
-                        + "&message=invalid-data"
-                );
+        String view = AuthSupport.text(request.getParameter("view"));
+        if (view.isEmpty() || "list".equals(view)) {
+            CustomerDAO dao = new CustomerDAO();
+            String keyword = trimToNull(request.getParameter("keyword")),
+                    status = statusFilter(request);
+            int pages = (int) Math.ceil(dao.countCustomers(keyword, status) / (double) PAGE_SIZE);
+            int page = clampPage(request.getParameter("page-index"), pages);
+            request.setAttribute("customers", dao.searchCustomers(keyword, status, page, PAGE_SIZE));
+            request.setAttribute("keyword", keyword);
+            request.setAttribute("selectedStatus", status);
+            request.setAttribute("currentPage", page);
+            request.setAttribute("totalPages", pages);
+            request.getRequestDispatcher("/WEB-INF/customer/customer.jsp").forward(request, response);
+        } else if ("detail".equals(view)) {
+            Customer customer = findCustomer(request.getParameter("id"));
+            if (customer == null) {
+                response.sendError(404);
                 return;
             }
-
-            boolean infoUpdated = customerDAO.updateCustomerInformation(
-                    customerId, firstName, lastName, email, phone,
-                    country, city, street
-            );
-
-            response.sendRedirect(
-                    request.getContextPath()
-                    + "/customers?view=detail&id="
-                    + customerId
-                    + (infoUpdated
-                            ? "&message=info-updated"
-                            : "&message=info-update-failed")
-            );
-            return;
-        }
-
-        if (customer.getUser().getId() == 0) {
-            response.sendError(400,"Hồ sơ khách tại quầy chưa có tài khoản đăng nhập để đổi trạng thái.");
-            return;
-        }
-
-        String version = request.getParameter("account-version");
-        if (version == null || !version.matches("[0-9A-Fa-f]{16}")) {
-            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
-            return;
-        }
-        String previousStatus = customer.getUser().getAccountStatus();
-        String result;
-        if (!version.equalsIgnoreCase(customer.getAccountVersion())) {
-            result = "status-conflict";
-        } else if (accountStatus.equals(previousStatus)) {
-            result = "status-unchanged";
-        } else {
-            try {
-                boolean updated = customerDAO.updateAccountStatus(customerId, accountStatus, version);
-                result = updated ? "status-updated&from=" + previousStatus + "&to=" + accountStatus
-                        : "status-conflict";
-            } catch (java.sql.SQLException e) {
-                getServletContext().log("Unable to update customer account status", e);
-                result = "update-failed";
-            }
-        }
-        response.sendRedirect(request.getContextPath() + "/customers?view=detail&id="
-                + customerId + "&message=" + result + "#account-status");
+            showDetail(request, response, customer);
+        } else
+            response.sendError(404);
     }
 
-    /*
-     * =========================================================
-     * AUTHORIZATION
-     *
-     * UC17:
-     * Staff only.
-     * =========================================================
-     */
-    private User getAuthorizedUser(
-            HttpServletRequest request) {
-
-        HttpSession session
-                = request.getSession(false);
-
-        if (session == null) {
-
-            return null;
-        }
-
-        User user
-                = (User) session.getAttribute(
-                        "loggedUser"
-                );
-
-        if (user == null) {
-
-            return null;
-        }
-
-        if (!"staff".equalsIgnoreCase(user.getRole())) {
-
-            return null;
-        }
-
-        AuthSupport.token(session);
-        return user;
-    }
-
-    /*
-     * =========================================================
-     * HELPERS
-     * =========================================================
-     */
-    private Integer parseId(
-            String raw) {
-
-        if (raw == null
-                || raw.trim().isEmpty()) {
-
-            return null;
-        }
-
-        try {
-
-            int id
-                    = Integer.parseInt(
-                            raw.trim()
-                    );
-
-            return id > 0
-                    ? id
-                    : null;
-
-        } catch (NumberFormatException e) {
-
-            return null;
-        }
-    }
-
-    private int parsePositiveInt(
-            String raw,
-            int defaultValue) {
-
-        if (raw == null
-                || raw.trim().isEmpty()) {
-
-            return defaultValue;
-        }
-
-        try {
-
-            int value
-                    = Integer.parseInt(
-                            raw.trim()
-                    );
-
-            return value > 0
-                    ? value
-                    : defaultValue;
-
-        } catch (NumberFormatException e) {
-
-            return defaultValue;
-        }
-    }
-
-    private boolean isValidAccountStatus(
-            String status) {
-
-        return "active".equals(status)
-                || "locked".equals(status)
-                || "inactive".equals(status);
-    }
-
-    private String trimToNull(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
-    }
-
-    private boolean tooLong(String value, int maxLength) {
-        return value != null && value.length() > maxLength;
+    private void showDetail(HttpServletRequest request, HttpServletResponse response, Customer customer)
+            throws ServletException, IOException {
+        request.setAttribute("customerDetail", customer);
+        request.setAttribute("keyword", trimToNull(request.getParameter("keyword")));
+        request.setAttribute("selectedStatus", statusFilter(request));
+        request.setAttribute("listPage", positiveInt(request.getParameter("page-index")));
+        request.setAttribute("accountCreatedLabel",
+                customer.getUser().getId() > 0 && customer.getUser().getCreatedAt() != null
+                        ? customer.getUser().getCreatedAt().format(DAY_FORMAT) : null);
+        loadBookingHistory(request, customer.getCustomerID());
+        request.getRequestDispatcher("/WEB-INF/customer/detail.jsp").forward(request, response);
     }
 
     @Override
-    public String getServletInfo() {
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        if (!authorize(request, response)) return;
+        response.sendError(HttpServletResponse.SC_FORBIDDEN,
+                "Nhân viên chỉ được xem thông tin khách hàng.");
+    }
 
-        return "Staff Customer Management.";
+    private Customer findCustomer(String rawId) {
+        Integer id = parseId(rawId);
+        if (id == null)
+            return null;
+
+        Customer customer = new CustomerDAO().getCustomerById(id);
+        return customer != null && customer.getUser() != null && (customer.getUser().getId() == 0
+                || "customer".equals(customer.getUser().getRole())) ? customer : null;
+    }
+
+    private boolean authorize(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        AuthSupport.noStore(response);
+        HttpSession session = request.getSession(false);
+        Object account = session == null ? null : session.getAttribute("loggedUser");
+        if (!(account instanceof User) || !"staff".equalsIgnoreCase(((User) account).getRole())
+                || !"active".equalsIgnoreCase(((User) account).getAccountStatus())) {
+            response.sendError(403);
+            return false;
+        }
+        AuthSupport.token(session);
+        return true;
+    }
+
+    private String statusFilter(HttpServletRequest request) {
+        String value = request.getParameter("status");
+        return List.of("active", "locked", "inactive").contains(value == null ? "" : value) ? value : null;
+    }
+
+    private Integer parseId(String value) {
+        try {
+            int id = Integer.parseInt(value == null ? "" : value.trim());
+            return id > 0 ? id : null;
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private int positiveInt(String value) {
+        Integer parsed = parseId(value);
+        return parsed == null ? 1 : parsed;
+    }
+
+    private int clampPage(String value, int pages) {
+        return pages == 0 ? 1 : Math.min(positiveInt(value), pages);
+    }
+
+    private static String trimToNull(String value) {
+        String text = AuthSupport.text(value);
+        return text.isEmpty() ? null : text;
+    }
+
+    private void loadBookingHistory(HttpServletRequest request, int customerId) {
+        BookingDAO bookingsDAO = new BookingDAO();
+        PaymentDAO paymentsDAO = new PaymentDAO();
+        StayChargeDAO chargesDAO = new StayChargeDAO();
+        int pages = (int) Math.ceil(bookingsDAO.countBookingsByCustomerID(customerId) / (double) HISTORY_PAGE_SIZE);
+        int page = clampPage(request.getParameter("history-page"), pages);
+        List<Booking> bookings = bookingsDAO.getBookingsByCustomerID(customerId, page, HISTORY_PAGE_SIZE);
+        Map<Integer, BookingHistoryDetails> summaries = new HashMap<>();
+        Map<Integer, BigDecimal> paid = new HashMap<>(), remaining = new HashMap<>();
+        Map<Integer, Boolean> refunded = new HashMap<>(), lateRefunds = new HashMap<>();
+        Map<Integer, Map<String, Object>> statements = new HashMap<>();
+        for (Booking booking : bookings) {
+            List<Payment> payments = paymentsDAO.getPaymentsByBookingId(booking.getId());
+            BookingHistoryDetails summary = new BookingHistoryDetails(booking, payments);
+            summaries.put(booking.getId(), summary);
+            paid.put(booking.getId(), summary.getNetPaid());
+            remaining.put(booking.getId(), summary.getRemaining());
+            boolean hasRefund = summary.getRefunded().signum() > 0;
+            refunded.put(booking.getId(), hasRefund);
+            Boolean late = lateRefundPending(booking, payments, hasRefund);
+            if (late != null)
+                lateRefunds.put(booking.getId(), late);
+            if (List.of("checked_in", "checked_out", "completed").contains(booking.getStatus())) {
+                try {
+                    statements.put(booking.getId(), chargesDAO.customerStatement(booking.getId(), customerId));
+                } catch (SQLException ex) {
+                    getServletContext().log("Could not load stay charges for booking " + booking.getId(), ex);
+                    request.setAttribute("historyNotice",
+                            "Chưa tải được một số chi phí phát sinh. Vui lòng tải lại trang.");
+                }
+            }
+        }
+        request.setAttribute("bookings", bookings);
+        request.setAttribute("bookingDetailsMap", summaries);
+        request.setAttribute("paidAmountMap", paid);
+        request.setAttribute("remainingAmountMap", remaining);
+        request.setAttribute("refundedMap", refunded);
+        request.setAttribute("lateRefundPendingMap", lateRefunds);
+        request.setAttribute("stayStatements", statements);
+        request.setAttribute("historyDayFormat", DAY_FORMAT);
+        request.setAttribute("historyPage", page);
+        request.setAttribute("historyTotalPages", pages);
+        request.setAttribute("ownHistory", false);
+    }
+
+    private Boolean lateRefundPending(Booking booking, List<Payment> payments, boolean refunded) {
+        if (!booking.isOnlineDepositPolicy() || !"cancelled".equals(booking.getStatus())
+                || booking.getCancellationDate() == null)
+            return null;
+
+        boolean lateRefunded = false;
+        for (Payment payment : payments) {
+            if (!"bank_transfer".equals(payment.getPaymentMethod()) || payment.getPaymentDate() == null
+                    || !payment.getPaymentDate().isAfter(booking.getCancellationDate()))
+                continue;
+            if ("paid".equals(payment.getPaymentStatus()))
+                return true;
+            lateRefunded |= "refunded".equals(payment.getPaymentStatus());
+        }
+        return lateRefunded && refunded ? false : null;
     }
 }
