@@ -252,12 +252,21 @@ public class DeleteReviewServlet
             String message)
             throws IOException {
 
-        response.sendRedirect(
-                request.getContextPath()
-                + "/staff/reviews"
-                + "?message="
-                + message
-        );
+        StringBuilder target = new StringBuilder(request.getContextPath())
+                .append("/staff/reviews?message=").append(message);
+        Integer page = parsePositiveInt(request.getParameter("page"));
+        if (page != null) {
+            target.append("&page=").append(page);
+        }
+        String rating = request.getParameter("rating");
+        if (rating != null && rating.matches("[1-5]")) {
+            target.append("&rating=").append(rating);
+        }
+        String status = request.getParameter("reviewStatus");
+        if ("pending".equals(status) || "approved".equals(status) || "rejected".equals(status)) {
+            target.append("&reviewStatus=").append(status);
+        }
+        response.sendRedirect(target.toString());
     }
 
     @Override

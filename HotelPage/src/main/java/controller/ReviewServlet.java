@@ -2,368 +2,144 @@ package controller;
 
 import dao.BookingDAO;
 import dao.ReviewDAO;
-
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-
 import java.io.IOException;
 import java.math.BigDecimal;
-
+import java.time.format.DateTimeFormatter;
 import model.Customer;
 import model.Review;
 import model.User;
+import util.AuthSupport;
 
-@WebServlet(
-        name = "ReviewServlet",
-        urlPatterns = {"/review"}
-)
-public class ReviewServlet
-        extends HttpServlet {
-
+@WebServlet(name = "ReviewServlet", urlPatterns = {"/review"})
+public class ReviewServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
+    private static final DateTimeFormatter STAY_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     @Override
-    protected void doPost(
-            HttpServletRequest request,
-            HttpServletResponse response)
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-
-        request.setCharacterEncoding(
-                "UTF-8"
-        );
-
-        HttpSession session
-                = request.getSession(false);
-
-        /*
-         * ===============================================
-         * 1. REQUIRE CUSTOMER LOGIN
-         * ===============================================
-         */
-        if (session == null
-                || session.getAttribute(
-                        "loggedUser"
-                ) == null
-                || session.getAttribute(
-                        "customer"
-                ) == null) {
-
-            response.sendRedirect(
-                    request.getContextPath()
-                    + "/login"
-            );
-
-            return;
-        }
-
-        User user
-                = (User) session.getAttribute(
-                        "loggedUser"
-                );
-
-        Customer customer
-                = (Customer) session.getAttribute(
-                        "customer"
-                );
-
-        if (!"customer".equalsIgnoreCase(
-                user.getRole())) {
-
-            response.sendError(
-                    HttpServletResponse.SC_FORBIDDEN
-            );
-
-            return;
-        }
-
-        /*
-         * ===============================================
-         * 2. ROOM NUMBER
-         * ===============================================
-         */
-        Integer roomNumber
-                = parsePositiveInt(
-                        request.getParameter(
-                                "room-number"
-                        )
-                );
-
-        if (roomNumber == null) {
-
-            response.sendError(
-                    HttpServletResponse.SC_BAD_REQUEST
-            );
-
-            return;
-        }
-
-        /*
-         * ===============================================
-         * 3. STAR
-         * ===============================================
-         */
-        BigDecimal star;
-
-        try {
-
-            star
-                    = new BigDecimal(
-                            request.getParameter(
-                                    "star"
-                            )
-                    );
-
-        } catch (Exception e) {
-
-            redirectRoom(
-                    request,
-                    response,
-                    roomNumber,
-                    "invalid-star"
-            );
-
-            return;
-        }
-
-        if (star.compareTo(BigDecimal.ONE) < 0
-                || star.compareTo(new BigDecimal("5")) > 0
-                || star.remainder(new BigDecimal("0.5"))
-                        .compareTo(BigDecimal.ZERO) != 0) {
-
-            redirectRoom(
-                    request,
-                    response,
-                    roomNumber,
-                    "invalid-star"
-            );
-            return;
-        }
-
-
-        /*
-          * 4. VALIDATE COMMENT
-         */
-        String comment = request.getParameter("comment");
-
-        if (comment == null || comment.trim().isEmpty()) {
-            redirectRoom(
-                    request,
-                    response,
-                    roomNumber,
-                    "invalid-comment"
-            );
-            return;
-        }
-
-        comment = comment.trim();
-
-        if (comment.length() > 1000) {
-            redirectRoom(
-                    request,
-                    response,
-                    roomNumber,
-                    "comment-too-long"
-            );
-            return;
-        }
-
-
-        /*
-         * ===============================================
-         * 5. FIND LATEST COMPLETED BOOKING
-         *
-         * BookingDAO method was already fixed earlier:
-         * - CustomerID
-         * - RoomNumber through BookingDetail
-         * - Booking.Status = completed
-         * - no existing Review
-         * ===============================================
-         */
-        BookingDAO bookingDAO
-                = new BookingDAO();
-
-        Integer bookingId
-                = parsePositiveInt(
-                        request.getParameter("booking-id")
-                );
-
-        if (bookingId == null) {
-            bookingId
-                    = bookingDAO
-                            .getLatestCompletedBookingId(
-                                    customer.getCustomerID(),
-                                    roomNumber
-                            );
-        }
-
-        if (bookingId == null) {
-
-            redirectRoom(
-                    request,
-                    response,
-                    roomNumber,
-                    "not-book-yet"
-            );
-
-            return;
-        }
-
-        ReviewDAO reviewDAO
-                = new ReviewDAO();
-
-        /*
-         * Double-check eligibility.
-         */
-        if (!reviewDAO.canCustomerReview(
-                bookingId,
-                customer.getCustomerID(),
-                roomNumber)) {
-
-            if (reviewDAO
-                    .isBookingReviewed(
-                            bookingId)) {
-
-                redirectRoom(
-                        request,
-                        response,
-                        roomNumber,
-                        "already-review"
-                );
-
-            } else {
-
-                redirectRoom(
-                        request,
-                        response,
-                        roomNumber,
-                        "not-book-yet"
-                );
-            }
-
-            return;
-        }
-
-        /*
-         * ===============================================
-         * 6. INSERT REVIEW
-         *
-         * ReviewStatus = pending
-         * ===============================================
-         */
-        boolean created = reviewDAO.addReview(
-                bookingId,
-                customer.getCustomerID(),
-                roomNumber,
-                comment,
-                star
-        );
-
-        if (!created) {
-
-            redirectRoom(
-                    request,
-                    response,
-                    roomNumber,
-                    "review-failed"
-            );
-
-            return;
-        }
-
-        /*
-         * Review now waits for Admin moderation.
-         */
-        redirectRoom(
-                request,
-                response,
-                roomNumber,
-                "review-pending"
-        );
+        handleReview(request, response, false);
     }
 
     @Override
-    protected void doGet(
-            HttpServletRequest request,
-            HttpServletResponse response)
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
+        request.setCharacterEncoding("UTF-8");
+        handleReview(request, response, true);
+    }
 
+    private void handleReview(HttpServletRequest request, HttpServletResponse response, boolean submit)
+            throws ServletException, IOException {
+        AuthSupport.noStore(response);
         HttpSession session = request.getSession(false);
-        if (session == null || !(session.getAttribute("loggedUser") instanceof User)
-                || !(session.getAttribute("customer") instanceof Customer)) {
+        if (session == null || !(session.getAttribute("loggedUser") instanceof User)) {
             response.sendRedirect(request.getContextPath() + "/login");
             return;
         }
         User user = (User) session.getAttribute("loggedUser");
-        Customer customer = (Customer) session.getAttribute("customer");
-        if (!"customer".equalsIgnoreCase(user.getRole())) {
+        Object account = session.getAttribute("customer");
+        if (!"customer".equalsIgnoreCase(user.getRole()) || !(account instanceof Customer)) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
-        Integer bookingId = parsePositiveInt(request.getParameter("booking-id"));
-        Integer roomNumber = parsePositiveInt(request.getParameter("room-number"));
-        if (bookingId == null || roomNumber == null) {
+        if (submit && !AuthSupport.checkCsrf(request, response)) {
+            return;
+        }
+
+        Integer bookingId = positiveInt(request.getParameter("booking-id"));
+        if (bookingId == null) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
         }
-        ReviewDAO reviewDAO = new ReviewDAO();
-        Review existingReview = reviewDAO.getCustomerReviewForBooking(
-                bookingId, customer.getCustomerID(), roomNumber);
-        if (existingReview != null) {
-            request.setAttribute("existingReview", existingReview);
-        } else if (!reviewDAO.canCustomerReview(bookingId, customer.getCustomerID(), roomNumber)) {
-            response.sendRedirect(request.getContextPath() + "/history?message=review-unavailable");
+        int customerId = ((Customer) account).getCustomerID();
+        Integer historyPage = positiveInt(request.getParameter("page"));
+        String history = request.getContextPath() + "/history?view=bookings"
+                + (historyPage == null ? "" : "&page=" + historyPage);
+        String reviewUrl = request.getContextPath() + "/review?booking-id=" + bookingId
+                + (historyPage == null ? "" : "&page=" + historyPage);
+
+        ReviewDAO reviews = new ReviewDAO();
+        Review existing = reviews.getCustomerReviewForBooking(bookingId, customerId);
+        if (submit && existing != null) {
+            response.sendRedirect(reviewUrl);
             return;
         }
+        try {
+            if (existing == null && !reviews.canCustomerReview(bookingId, customerId)) {
+                response.sendRedirect(history + "&message=review-unavailable");
+                return;
+            }
+        } catch (IllegalStateException ex) {
+            getServletContext().log("Unable to check review eligibility", ex);
+            response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+            return;
+        }
+
+        if (submit && saveReview(request, response, reviews, bookingId, customerId, reviewUrl)) {
+            return;
+        }
+
+        AuthSupport.token(session);
         request.setAttribute("bookingId", bookingId);
-        request.setAttribute("roomNumber", roomNumber);
+        request.setAttribute("historyPage", historyPage);
+        request.setAttribute("historyUrl", history);
+        request.setAttribute("existingReview", existing);
+        request.setAttribute("maxCommentLength", ReviewDAO.MAX_COMMENT_LENGTH);
+        var rooms = new BookingDAO().getBookingDetails(bookingId);
+        if (!rooms.isEmpty()) {
+            var firstRoom = rooms.get(0);
+            request.setAttribute("roomName", firstRoom.getRoomTypeName());
+            request.setAttribute("otherRoomCount", rooms.size() - 1);
+            request.setAttribute("stayDates", firstRoom.getCheckInDate().format(STAY_DATE)
+                    + " – " + firstRoom.getCheckOutDate().format(STAY_DATE));
+        }
         request.getRequestDispatcher("/WEB-INF/review/write-review.jsp").forward(request, response);
     }
 
-    private Integer parsePositiveInt(
-            String value) {
-
-        if (value == null
-                || value.trim().isEmpty()) {
-
-            return null;
+    private boolean saveReview(HttpServletRequest request, HttpServletResponse response,
+            ReviewDAO reviews, int bookingId, int customerId, String reviewUrl) throws IOException {
+        Integer rating = positiveInt(request.getParameter("star"));
+        String comment = request.getParameter("comment");
+        if (comment != null) {
+            comment = comment.replace("\r\n", "\n").replace('\r', '\n');
         }
-
-        try {
-
-            int number
-                    = Integer.parseInt(
-                            value.trim()
-                    );
-
-            return number > 0
-                    ? number
-                    : null;
-
-        } catch (NumberFormatException e) {
-
-            return null;
+        request.setAttribute("selectedRating", rating);
+        if (comment != null && comment.length() <= ReviewDAO.MAX_COMMENT_LENGTH) {
+            request.setAttribute("reviewComment", comment);
         }
+        if (rating == null || rating > 5) {
+            request.setAttribute("reviewError", "Hãy chọn từ 1 đến 5 sao.");
+        } else if (comment == null || comment.isBlank()) {
+            request.setAttribute("reviewError", "Hãy viết đánh giá của bạn.");
+        } else if (comment.length() > ReviewDAO.MAX_COMMENT_LENGTH) {
+            request.setAttribute("reviewError", "Đánh giá tối đa 100 ký tự.");
+        } else if (reviews.addReview(bookingId, customerId, comment, BigDecimal.valueOf(rating))) {
+            response.sendRedirect(reviewUrl + "&submitted=1");
+            return true;
+        } else if (reviews.getCustomerReviewForBooking(bookingId, customerId) != null) {
+            response.sendRedirect(reviewUrl);
+            return true;
+        } else {
+            request.setAttribute("reviewError", "Chưa thể gửi đánh giá. Vui lòng thử lại.");
+            response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+            return false;
+        }
+        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        return false;
     }
 
-    private void redirectRoom(
-            HttpServletRequest request,
-            HttpServletResponse response,
-            int roomNumber,
-            String error)
-            throws IOException {
-
-        response.sendRedirect(
-                request.getContextPath()
-                + "/details?roomNumber="
-                + roomNumber
-                + "&error="
-                + error
-                + "#review-title"
-        );
+    private Integer positiveInt(String value) {
+        try {
+            int number = Integer.parseInt(value);
+            return number > 0 ? number : null;
+        } catch (NumberFormatException ex) {
+            return null;
+        }
     }
 }

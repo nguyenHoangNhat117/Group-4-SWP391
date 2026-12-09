@@ -6,12 +6,12 @@
 <%@ page pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 
-<%-- Pagination URLs are prepared by ReportsServlet and retain the date filter. --%>
+<%-- The calling view supplies pagination URLs with its active filters. --%>
 
 <c:if test="${empty reportError and totalPages > 1}">
 
     <nav class="report-pagination d-flex justify-content-center flex-wrap w-100 p-0"
-         aria-label="Trang báo cáo">
+         aria-label="<c:out value="${empty paginationLabel ? 'Trang báo cáo' : paginationLabel}" />">
 
         <c:choose>
             <c:when test="${currentPage > 1}">

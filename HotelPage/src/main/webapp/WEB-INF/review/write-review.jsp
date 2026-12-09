@@ -1,150 +1,94 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@taglib prefix="c" uri="jakarta.tags.core"%>
-<!DOCTYPE html>
+<%@taglib prefix="fn" uri="jakarta.tags.functions"%>
+<%@taglib prefix="fmt" uri="jakarta.tags.fmt"%>
+<%@taglib prefix="ui" tagdir="/WEB-INF/tags"%>
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<!doctype html>
 <html lang="vi">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Viết đánh giá</title>
-        <link href="${pageContext.request.contextPath}/assets/css/bootstrap.min.css" rel="stylesheet">
-        <link href="${pageContext.request.contextPath}/assets/css/general.css" rel="stylesheet">
-        <link href="${pageContext.request.contextPath}/assets/css/luxe-modern.css" rel="stylesheet">
-        <link href="${pageContext.request.contextPath}/assets/css/luxe-ui.css" rel="stylesheet">
-        <style>
-            body {
-                background: #f8f5f0;
-            }
-
-            .review-page {
-                max-width: 850px;
-                margin: 0 auto;
-            }
-
-            .review-card {
-                background: #fff;
-                border: 1px solid #eadfD2;
-                border-radius: 20px;
-                box-shadow: 0 10px 30px rgba(70, 50, 30, .07);
-            }
-
-            .review-title {
-                font-family: Georgia, serif;
-                font-size: 36px;
-                font-weight: bold;
-                color: #34271f;
-            }
-
-            .review-content {
-                background: #faf7f2;
-                border: 1px solid #eadfd2;
-                border-radius: 12px;
-                padding: 20px;
-                line-height: 1.7;
-            }
-
-            .review-status {
-                display: inline-block;
-                padding: 7px 14px;
-                border-radius: 20px;
-                font-size: 13px;
-                font-weight: 600;
-            }
-
-            .status-approved {
-                background: #e7f4e9;
-                color: #287442;
-            }
-
-            .status-pending {
-                background: #fff3d6;
-                color: #946600;
-            }
-
-            .status-rejected {
-                background: #fde8e7;
-                color: #b42318;
-            }
-
-            .review-back {
-                background: #795333;
-                color: white;
-                border: none;
-                border-radius: 9px;
-                padding: 10px 22px;
-            }
-
-            .review-back:hover {
-                background: #5f4028;
-                color: white;
-            }
-        </style>
-    </head>
-    <body>
-        <%@include file="/WEB-INF/include/header.jsp" %>
-        <main class="container py-5 review-page">
-            <a href="${pageContext.request.contextPath}/history" class="text-decoration-none"><span>← Về lịch sử đặt phòng</span></a>
-            <div class="review-card mt-4">
-                <div class="card-body p-4 p-md-5">
-                    <h1 class="review-title mb-3"><c:choose><c:when test="${not empty existingReview}"><span>Đánh giá của bạn</span></c:when><c:otherwise><span>Viết đánh giá</span></c:otherwise></c:choose></h1>
-                    <p class="text-muted mb-4"><span>Đặt phòng #</span><c:out value="${bookingId}"/> <span>· Phòng #</span><c:out value="${roomNumber}"/></p>
-                    <c:choose>
-                        <c:when test="${not empty existingReview}">
-                            <p><strong><span>Điểm đánh giá:</span></strong> <c:out value="${existingReview.star}"/> / 5 ★</p>
-                            <p><strong><span>Nhận xét:</span></strong></p>
-                            <div class="review-content mb-3">
-                                <c:out value="${existingReview.comment}"
-                                       default="No written feedback"/>
-                            </div>
-                            <p>
-                                <strong>Trạng thái:</strong>
-
-                                <c:choose>
-                                    <c:when test="${existingReview.reviewStatus eq 'approved'}">
-                                        <span class="review-status status-approved">Đã duyệt</span>
-                                    </c:when>
-
-                                    <c:when test="${existingReview.reviewStatus eq 'pending'}">
-                                        <span class="review-status status-pending">Chờ xử lý</span>
-                                    </c:when>
-
-                                    <c:otherwise>
-                                        <span class="review-status status-rejected">Đã từ chối</span>
-                                    </c:otherwise>
-                                </c:choose>
-                            </p>
-                            <a href="${pageContext.request.contextPath}/history" class="btn btn-outline-secondary"><span>Về lịch sử đặt phòng</span></a>
-                        </c:when>
-                        <c:otherwise>
-                            <form action="${pageContext.request.contextPath}/review" method="post">
-                                <input type="hidden" name="booking-id" value="<c:out value='${bookingId}'/>">
-                                <input type="hidden" name="room-number" value="<c:out value='${roomNumber}'/>">
-                                <div class="mb-4">
-                                    <label for="star" class="form-label fw-semibold"><span>Điểm đánh giá của bạn</span></label>
-                                    <select name="star" class="form-select" required>
-                                        <option value="5.0">5.0</option>
-                                        <option value="4.5">4.5</option>
-                                        <option value="4.0">4.0</option>
-                                        <option value="3.5">3.5</option>
-                                        <option value="3.0">3.0</option>
-                                        <option value="2.5">2.5</option>
-                                        <option value="2.0">2.0</option>
-                                        <option value="1.5">1.5</option>
-                                        <option value="1.0">1.0</option>
-                                    </select>
-                                </div>
-                                <div class="mb-4">
-                                    <label for="comment" class="form-label fw-semibold"><span>Nhận xét của bạn</span></label>
-                                    <textarea id="comment" name="comment" maxlength="1000" rows="5" class="form-control" placeholder="Chia sẻ trải nghiệm lưu trú của bạn…" required></textarea>
-                                </div>
-                                <button type="submit" class="btn btn-primary"><span>Gửi đánh giá</span></button>
-                                <a href="${pageContext.request.contextPath}/history" class="btn btn-outline-secondary ms-2"><span>Hủy</span></a>
-                            </form>
-                            <p class="small text-muted mt-3 mb-0"><span>Đánh giá sẽ hiển thị công khai sau khi quản trị viên duyệt.</span></p>
-                        </c:otherwise>
-                    </c:choose>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${empty existingReview ? 'Viết đánh giá' : 'Đánh giá của bạn'}</title>
+    <link href="${ctx}/assets/css/bootstrap.min.css" rel="stylesheet">
+    <link href="${ctx}/assets/css/general.css" rel="stylesheet">
+    <link href="${ctx}/assets/css/luxe-modern.css" rel="stylesheet">
+    <link href="${ctx}/assets/css/luxe-ui.css" rel="stylesheet">
+    <link href="${ctx}/assets/css/reviews.css" rel="stylesheet">
+    <script src="${ctx}/assets/js/review-form.js" defer></script>
+</head>
+<body class="customer-review-page">
+    <%@ include file="/WEB-INF/include/header.jsp" %>
+    <main class="customer-review-main">
+        <a class="review-history-link" href="<c:out value='${historyUrl}'/>">← Về lịch sử đặt phòng</a>
+        <article class="customer-review-card">
+            <aside class="review-stay" aria-label="Thông tin lưu trú">
+                <div class="review-stay-info">
+                    <span>Đặt phòng #${bookingId}</span>
+                    <c:if test="${not empty roomName}">
+                        <strong><c:out value="${roomName}"/></strong>
+                    </c:if>
+                    <c:if test="${otherRoomCount > 0}">
+                        <span>Và ${otherRoomCount} phòng khác</span>
+                    </c:if>
+                    <c:if test="${not empty stayDates}">
+                        <time><c:out value="${stayDates}"/></time>
+                    </c:if>
                 </div>
-            </div>
-        </main>
-        <script src="${pageContext.request.contextPath}/assets/js/bootstrap.bundle.min.js"></script>
-    </body>
+            </aside>
+            <section class="review-content">
+                <h1>${empty existingReview ? 'Viết đánh giá' : 'Đánh giá của bạn'}</h1>
+                <c:choose>
+                    <c:when test="${not empty existingReview}">
+                        <c:if test="${param.submitted == '1'}">
+                            <p class="alert alert-success" role="status">Đã gửi đánh giá của bạn.</p>
+                        </c:if>
+                        <c:choose>
+                            <c:when test="${existingReview.reviewStatus == 'approved'}">
+                                <span class="review-status approved">Đã duyệt</span>
+                            </c:when>
+                            <c:when test="${existingReview.reviewStatus == 'rejected'}">
+                                <span class="review-status rejected">Đã từ chối</span>
+                            </c:when>
+                            <c:otherwise><span class="review-status pending">Chờ nhân viên duyệt</span></c:otherwise>
+                        </c:choose>
+                        <div class="review-result-score">
+                            <span class="review-display-stars" aria-hidden="true">★★★★★<span style="width:${existingReview.star * 20}%">★★★★★</span></span>
+                            <strong><fmt:formatNumber value="${existingReview.star}" maxFractionDigits="1"/> / 5 sao</strong>
+                        </div>
+                        <div class="review-written-comment"><c:out value="${existingReview.comment}"/></div>
+                    </c:when>
+                    <c:otherwise>
+                        <c:if test="${not empty reviewError}">
+                            <p class="alert alert-danger" role="alert"><c:out value="${reviewError}"/></p>
+                        </c:if>
+                        <form action="${ctx}/review" method="post" class="review-form">
+                            <input type="hidden" name="booking-id" value="${bookingId}">
+                            <input type="hidden" name="page" value="${historyPage}">
+                            <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
+                            <fieldset class="review-score-field">
+                                <legend>Trải nghiệm của bạn được mấy sao?</legend>
+                                <ui:review-stars field="star" selected="${selectedRating}" mandatory="true"/>
+                            </fieldset>
+                            <div class="review-comment-field">
+                                <label for="review-comment">Viết đánh giá của bạn</label>
+                                <textarea id="review-comment" name="comment" maxlength="${maxCommentLength}" rows="4"
+                                          aria-describedby="review-comment-count" required><c:out value="${reviewComment}"/></textarea>
+                                <div class="review-comment-count" id="review-comment-count">
+                                    <span data-review-comment-count>${fn:length(reviewComment)}</span> / ${maxCommentLength} ký tự
+                                </div>
+                            </div>
+                            <div class="review-form-actions">
+                                <button class="btn btn-primary" type="submit">Gửi đánh giá</button>
+                                <a class="btn btn-outline-secondary" href="<c:out value='${historyUrl}'/>">Hủy</a>
+                            </div>
+                            <p class="review-form-note">Đánh giá được hiển thị công khai sau khi nhân viên duyệt.</p>
+                        </form>
+                    </c:otherwise>
+                </c:choose>
+            </section>
+        </article>
+    </main>
+    <script src="${ctx}/assets/js/bootstrap.bundle.min.js"></script>
+</body>
 </html>

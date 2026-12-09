@@ -260,13 +260,6 @@
                           or booking.status == 'confirmed' or booking.status == 'checked_in')}">
                 <p class="booking-detail-note"><span>Chỉ có thể hủy đặt phòng chờ xử lý hoặc đã xác nhận trước khi nhận phòng.</span></p>
             </c:if>
-            <c:if test="${booking.status == 'completed' and not empty booking.details and booking.details[0].roomNumber > 0}">
-                <c:url var="reviewUrl" value="/review">
-                    <c:param name="booking-id" value="${booking.id}"/>
-                    <c:param name="room-number" value="${booking.details[0].roomNumber}"/>
-                </c:url>
-                <a href="<c:out value='${reviewUrl}'/>" class="btn btn-outline-primary btn-sm mt-3"><span>Đánh giá</span></a>
-            </c:if>
             </c:if>
         </section>
     </div>
