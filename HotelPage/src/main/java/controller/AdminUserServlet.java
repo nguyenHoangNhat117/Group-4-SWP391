@@ -13,10 +13,12 @@ import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.logging.*;
 
-@WebServlet("/admin/users")
+@WebServlet("/users")
 public class AdminUserServlet extends HttpServlet {
 
     private static final Logger LOG = Logger.getLogger(AdminUserServlet.class.getName());
@@ -83,13 +85,45 @@ public class AdminUserServlet extends HttpServlet {
             s.sendError(400, "Bộ lọc tìm kiếm không hợp lệ");
             return;
         }
-        java.time.LocalDate date = null;
+        String fromValue = text(r, "dateFrom"), toValue = text(r, "dateTo");
+        if (r.getParameter("dateFrom") == null && r.getParameter("dateTo") == null) {
+            fromValue = toValue = text(r, "date");
+        }
+        LocalDate from = null, to = null;
+        String dateError = null;
         try {
-            if (!text(r, "date").isEmpty()) date = java.time.LocalDate.parse(text(r, "date"));
-        } catch (java.time.DateTimeException ex) { s.sendError(400, "Ngày không hợp lệ"); return; }
-        r.setAttribute("dateFilter", date);
+            from = parseFilterDate(fromValue);
+            to = parseFilterDate(toValue);
+            if (from != null && to != null && from.isAfter(to)) {
+                dateError = "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.";
+            }
+        } catch (DateTimeParseException ex) {
+            dateError = "Chọn ngày tạo tài khoản hợp lệ.";
+        }
+        r.setAttribute("dateFrom", fromValue);
+        r.setAttribute("dateTo", toValue);
+        r.setAttribute("dateError", dateError);
         AdminUserDAO dao = new AdminUserDAO();
-        r.setAttribute("pageData", dao.search(q, role, status, number(r.getParameter("page"), 1), date));
+        AdminAccount.Page pageData;
+        if (dateError == null) {
+            pageData = dao.search(q, role, status, number(r.getParameter("page"), 1), from, to);
+        } else {
+            s.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            pageData = new AdminAccount.Page();
+            pageData.page = 1;
+            pageData.pages = 1;
+        }
+        r.setAttribute("pageData", pageData);
+        String listUrl = listUrl(r, pageData.page);
+        r.setAttribute("listUrl", listUrl);
+        r.setAttribute("currentPage", pageData.page);
+        r.setAttribute("totalPages", pageData.pages);
+        if (pageData.pages > 1) {
+            r.setAttribute("firstPageUrl", listUrl(r, 1));
+            r.setAttribute("previousPageUrl", listUrl(r, Math.max(1, pageData.page - 1)));
+            r.setAttribute("nextPageUrl", listUrl(r, Math.min(pageData.pages, pageData.page + 1)));
+            r.setAttribute("lastPageUrl", listUrl(r, pageData.pages));
+        }
         r.setAttribute("q", q);
         r.setAttribute("roleFilter", role);
         r.setAttribute("statusFilter", status);
@@ -108,7 +142,7 @@ public class AdminUserServlet extends HttpServlet {
                 r.setAttribute("formMode", "edit");
             }
         }
-        if (!text(r, "inspect").isEmpty()) {
+        if (r.getAttribute("form") == null && !text(r, "inspect").isEmpty()) {
             AdminAccount a = dao.find(number(r.getParameter("inspect"), 0));
             if (a == null || !AdminAccount.ROLES.contains(a.role)) {
                 s.sendError(404);
@@ -118,8 +152,10 @@ public class AdminUserServlet extends HttpServlet {
         }
         Object flash = r.getSession().getAttribute("uc18Flash");
         Object flashKind = r.getSession().getAttribute("uc18FlashKind");
+        r.setAttribute("flashAccountId", r.getSession().getAttribute("uc18FlashAccountId"));
         r.getSession().removeAttribute("uc18Flash");
         r.getSession().removeAttribute("uc18FlashKind");
+        r.getSession().removeAttribute("uc18FlashAccountId");
         r.setAttribute("flashKind", "warning".equals(flashKind) ? "warning" : "success");
         if (flash != null) {
             r.setAttribute("flash", flash);
@@ -144,30 +180,49 @@ public class AdminUserServlet extends HttpServlet {
         return a;
     }
 
-    private String email(HttpServletRequest r, AdminAccount a, String password, boolean reset) {
+    private String email(HttpServletRequest r, AdminAccount account, boolean created) {
         try {
-            CredentialEmail.send(a.email, a.username, password, a.role);
-            r.setAttribute("uc18Outcome", "success");
-            return reset ? "Đã đổi mật khẩu và gửi email thông tin đăng nhập."
-                    : "Đã tạo tài khoản và gửi email thông tin đăng nhập.";
+            CredentialEmail.sendSetupLink(account.email, account.username, account.role,
+                    AdminCredentialLink.issue(account));
+            return created ? "Đã tạo tài khoản và gửi liên kết thiết lập mật khẩu."
+                    : "Đã gửi liên kết đặt lại mật khẩu.";
         } catch (MessagingException | RuntimeException e) {
-            LOG.warning("UC18 credential email failed; accountId=" + a.id + "; type=" + e.getClass().getSimpleName());
+            LOG.warning("UC18 credential email failed; accountId=" + account.id + "; type=" + e.getClass().getSimpleName());
             r.setAttribute("uc18Outcome", "warning");
-            return reset
-                    ? "Mật khẩu đã được đổi trong hệ thống, mật khẩu cũ không còn hiệu lực, nhưng chưa xác nhận gửi được email. Kiểm tra hộp thư và cấu hình gửi thư trước khi yêu cầu mật khẩu mới lần nữa."
-                    : "Đã tạo tài khoản nhưng chưa xác nhận gửi được email. Kiểm tra hộp thư/cấu hình gửi thư, sau đó dùng Inspect để gửi mật khẩu mới. Không tạo lại tài khoản.";
+            if (created) {
+                r.setAttribute("uc18SelectedAccountId", account.id);
+            }
+            return created
+                    ? "Đã tạo tài khoản, nhưng chưa gửi được liên kết. Mở chi tiết tài khoản để gửi lại."
+                    : "Chưa gửi được liên kết đặt mật khẩu. Mật khẩu hiện tại vẫn có hiệu lực.";
         }
     }
 
-    private void redirect(HttpServletRequest r, HttpServletResponse s, String message) throws IOException {
+    private LocalDate parseFilterDate(String value) {
+        if (value.isEmpty()) return null;
+        if (!value.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}") || value.startsWith("0000-")) {
+            throw new DateTimeParseException("Date is outside the supported format", value, 0);
+        }
+        return LocalDate.parse(value);
+    }
+
+    private String listUrl(HttpServletRequest r, int page) {
+        StringBuilder url = new StringBuilder(r.getContextPath() + "/users?page=").append(page);
+        for (String key : List.of("q", "role", "status", "dateFrom", "dateTo", "date")) {
+            String value = text(r, key);
+            if (!value.isEmpty()) {
+                url.append('&').append(key).append('=').append(URLEncoder.encode(value, StandardCharsets.UTF_8));
+            }
+        }
+        return url.toString();
+    }
+
+    private void redirect(HttpServletRequest r, HttpServletResponse s, String message) {
         r.getSession().setAttribute("uc18Flash", message);
         r.getSession().setAttribute("uc18FlashKind", "warning".equals(r.getAttribute("uc18Outcome")) ? "warning" : "success");
-        StringBuilder url = new StringBuilder(r.getContextPath() + "/admin/users?");
-        for (String key : Arrays.asList("q", "role", "status", "page", "date")) {
-            url.append(key).append('=').append(URLEncoder.encode(text(r, key), StandardCharsets.UTF_8)).append('&');
-        }
+        r.getSession().setAttribute("uc18FlashAccountId", r.getAttribute("uc18SelectedAccountId"));
         s.setStatus(303);
-        s.setHeader("Location", url.toString());
+        s.setHeader("Location", listUrl(r, number(r.getParameter("page"), 1)));
     }
 
     @Override
@@ -200,9 +255,10 @@ public class AdminUserServlet extends HttpServlet {
             String message = "Đã lưu thay đổi.";
             switch (action) {
                 case "create": {
-                    String password = PasswordUtil.generateInitialPassword();
-                    a.id = dao.create(actor.getId(), a, PasswordUtil.hash(password));
-                    message = email(r, a, password, false);
+                    a.id = dao.create(actor.getId(), a,
+                            PasswordUtil.hash(PasswordUtil.generateInitialPassword()));
+                    AdminAccount target = dao.find(a.id);
+                    message = email(r, target, true);
                     break;
                 }
                 case "update":
@@ -223,9 +279,8 @@ public class AdminUserServlet extends HttpServlet {
                         redirect(r, s, "Cấu hình gửi thư chưa hợp lệ. Mật khẩu chưa thay đổi; kiểm tra cấu hình rồi thử lại.");
                         return;
                     }
-                    String password = PasswordUtil.generateInitialPassword();
-                    AdminAccount target = dao.resetInitialPassword(actor.getId(), a.id, a.version, PasswordUtil.hash(password));
-                    message = email(r, target, password, true);
+                    AdminAccount target = dao.credentialRecipient(actor.getId(), a.id, a.version);
+                    message = email(r, target, false);
                     break;
                 }
                 default:

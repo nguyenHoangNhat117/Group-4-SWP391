@@ -58,7 +58,7 @@
             <c:choose>
                 <c:when test="${sessionScope.loggedUser.role == 'admin'}">
                     <li>
-                        <a href="${pageContext.request.contextPath}/admin/users">
+                        <a href="${pageContext.request.contextPath}/users">
                             <span>Tài khoản</span>
                         </a>
                     </li>

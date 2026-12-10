@@ -38,7 +38,7 @@ public final class CredentialEmail {
         }
     }
 
-    public static void send(String email, String username, String password, String role) throws MessagingException {
+    public static void sendSetupLink(String email, String username, String role, String token) throws MessagingException {
         validateConfiguration();
         String from = setting("SMTP_USER"), secret = setting("SMTP_APP_PASSWORD").replace(" ", "");
         String base = setting("APP_BASE_URL");
@@ -60,8 +60,10 @@ public final class CredentialEmail {
         MimeMessage message = new MimeMessage(session);
         message.setFrom(new InternetAddress(from));
         message.setRecipient(Message.RecipientType.TO, new InternetAddress(email, true));
-        message.setSubject("Luxe Escape — Thông tin đăng nhập của bạn", "UTF-8");
-        message.setText("Luxe Escape Hotel\n\nTên đăng nhập: " + username + "\nMật khẩu ban đầu: " + password + "\nVai trò: " + DisplayLabels.text(role) + "\nĐăng nhập: " + base.replaceAll("/+$", "") + "/login\n\nVui lòng đổi mật khẩu sau khi đăng nhập và giữ kín thông tin đăng nhập.", "UTF-8");
+        message.setSubject("Luxe Escape — Thiết lập mật khẩu", "UTF-8");
+        message.setText("Tên đăng nhập: " + username + "\nVai trò: " + DisplayLabels.text(role)
+                + "\n\nThiết lập mật khẩu: " + base.replaceAll("/+$", "") + "/users/setup#" + token
+                + "\n\nLiên kết có hiệu lực 15 phút và dùng một lần. Nếu bạn không yêu cầu, có thể bỏ qua email này.", "UTF-8");
         Transport.send(message);
     }
 }
