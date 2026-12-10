@@ -3,6 +3,7 @@ package dao;
 import db.DBContext;
 import model.AdminAccount;
 import java.sql.*;
+import java.time.LocalDate;
 import java.util.*;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -11,9 +12,8 @@ import java.security.NoSuchAlgorithmException;
 
 public class AdminUserDAO extends DBContext {
 
-    private static final String HISTORY = "EXISTS(SELECT 1 FROM Booking b JOIN Customer bc ON bc.CustomerID=b.CustomerID WHERE bc.UserID=u.UserID)";
     private static final String FROM = " FROM [User] u LEFT JOIN AccountContact p ON p.UserID=u.UserID LEFT JOIN Customer c ON c.UserID=u.UserID ";
-    private static final String FIELDS = "u.UserID,u.Username,u.Role,u.AccountStatus,u.DisplayName,u.CreatedAt,c.CustomerID,p.FirstName,p.LastName,p.Email,p.Phone,p.Country,p.City,p.Street,c.FirstName C_FirstName,c.LastName C_LastName,c.Email C_Email,c.Phone C_Phone,c.Country C_Country,c.City C_City,c.Street C_Street,sys.fn_varbintohexstr(u.AccountVersion) UV,sys.fn_varbintohexstr(p.ContactVersion) PV,CASE WHEN " + HISTORY + " THEN 1 ELSE 0 END HasHistory";
+    private static final String FIELDS = "u.UserID,u.Username,u.Role,u.AccountStatus,u.DisplayName,u.CreatedAt,c.CustomerID,p.FirstName,p.LastName,p.Email,p.Phone,p.Country,p.City,p.Street,c.FirstName C_FirstName,c.LastName C_LastName,c.Email C_Email,c.Phone C_Phone,c.Country C_Country,c.City C_City,c.Street C_Street,sys.fn_varbintohexstr(u.AccountVersion) UV,sys.fn_varbintohexstr(p.ContactVersion) PV";
 
     public static class Rejected extends Exception {
 
@@ -42,7 +42,7 @@ public class AdminUserDAO extends DBContext {
         a.city = contact(r, "City");
         a.street = contact(r, "Street");
         a.version = r.getString("UV") + ":" + nz(r.getString("PV")) + ":" + customerVersion(r);
-        a.hasHistory = r.getBoolean("HasHistory");
+        a.hasDependencies = r.getBoolean("HasDependencies");
         a.createdAt = r.getTimestamp("CreatedAt").toLocalDateTime();
         return a;
     }
@@ -84,6 +84,33 @@ public class AdminUserDAO extends DBContext {
         }
     }
 
+    private String fields(Connection c) throws SQLException {
+        // Respect the foreign keys in this installation, including optional feature migrations.
+        String sql = "SELECT DISTINCT SCHEMA_NAME(t.schema_id), t.name, child.name, parent.name,"
+                + " CASE WHEN fk.referenced_object_id = OBJECT_ID(N'dbo.[User]') THEN 'u' ELSE 'c' END"
+                + " FROM sys.foreign_keys fk JOIN sys.foreign_key_columns fc ON fc.constraint_object_id = fk.object_id"
+                + " JOIN sys.tables t ON t.object_id = fk.parent_object_id"
+                + " JOIN sys.columns child ON child.object_id=t.object_id AND child.column_id=fc.parent_column_id"
+                + " JOIN sys.columns parent ON parent.object_id=fk.referenced_object_id AND parent.column_id=fc.referenced_column_id"
+                + " WHERE fk.referenced_object_id IN (OBJECT_ID(N'dbo.[User]'), OBJECT_ID(N'dbo.Customer'))"
+                + " AND NOT (fk.referenced_object_id=OBJECT_ID(N'dbo.[User]')"
+                + " AND t.object_id IN (OBJECT_ID(N'dbo.AccountContact'), OBJECT_ID(N'dbo.Customer')) AND child.name=N'UserID')";
+        List<String> references = new ArrayList<>();
+        try (PreparedStatement statement = c.prepareStatement(sql); ResultSet rows = statement.executeQuery()) {
+            while (rows.next()) {
+                references.add("EXISTS (SELECT 1 FROM " + identifier(rows.getString(1)) + "."
+                        + identifier(rows.getString(2)) + " related WHERE related." + identifier(rows.getString(3))
+                        + "=" + rows.getString(5) + "." + identifier(rows.getString(4)) + ")");
+            }
+        }
+        String check = references.isEmpty() ? "1=0" : String.join(" OR ", references);
+        return FIELDS + ",CASE WHEN " + check + " THEN 1 ELSE 0 END HasDependencies";
+    }
+
+    private String identifier(String name) {
+        return "[" + name.replace("]", "]]") + "]";
+    }
+
     public AdminAccount find(int id) throws SQLException {
         try (Connection c = getConnection()) {
             return find(c, id);
@@ -91,7 +118,7 @@ public class AdminUserDAO extends DBContext {
     }
 
     private AdminAccount find(Connection c, int id) throws SQLException {
-        try (PreparedStatement s = c.prepareStatement("SELECT " + FIELDS + FROM + " WHERE u.UserID=?")) {
+        try (PreparedStatement s = c.prepareStatement("SELECT " + fields(c) + FROM + " WHERE u.UserID=?")) {
             bind(s, id);
             try (ResultSet r = s.executeQuery()) {
                 return r.next() ? map(r) : null;
@@ -100,10 +127,10 @@ public class AdminUserDAO extends DBContext {
     }
 
     public AdminAccount.Page search(String keyword, String role, String status, int page) throws SQLException {
-        return search(keyword, role, status, page, null);
+        return search(keyword, role, status, page, null, null);
     }
 
-    public AdminAccount.Page search(String keyword, String role, String status, int page, java.time.LocalDate date) throws SQLException {
+    public AdminAccount.Page search(String keyword, String role, String status, int page, LocalDate from, LocalDate to) throws SQLException {
         AdminAccount.Page result = new AdminAccount.Page();
         List<Object> args = new ArrayList<>();
         String where = " WHERE u.Role IN ('customer','staff','admin') ";
@@ -112,10 +139,13 @@ public class AdminUserDAO extends DBContext {
             String k = "%" + keyword.replace("~", "~~").replace("%", "~%").replace("_", "~_").replace("[", "~[") + "%";
             Collections.addAll(args, k, k, k);
         }
-        if (date != null) {
-            where += " AND u.CreatedAt >= ? AND u.CreatedAt < ?";
-            args.add(java.sql.Date.valueOf(date));
-            args.add(java.sql.Date.valueOf(date.plusDays(1)));
+        if (from != null) {
+            where += " AND u.CreatedAt >= ?";
+            args.add(from);
+        }
+        if (to != null && to.isBefore(LocalDate.of(9999, 12, 31))) {
+            where += " AND u.CreatedAt < ?";
+            args.add(to.plusDays(1));
         }
         if (!role.isEmpty()) {
             where += " AND u.Role=?";
@@ -138,7 +168,7 @@ public class AdminUserDAO extends DBContext {
             }
             result.pages = Math.max(1, (result.total + 9) / 10);
             result.page = Math.max(1, Math.min(page, result.pages));
-            try (PreparedStatement s = c.prepareStatement("SELECT " + FIELDS + FROM + where + " ORDER BY u.UserID DESC OFFSET ? ROWS FETCH NEXT 10 ROWS ONLY")) {
+            try (PreparedStatement s = c.prepareStatement("SELECT " + fields(c) + FROM + where + " ORDER BY u.UserID DESC OFFSET ? ROWS FETCH NEXT 10 ROWS ONLY")) {
                 List<Object> all = new ArrayList<>(args);
                 all.add((result.page - 1) * 10);
                 bind(s, all.toArray());
@@ -300,14 +330,14 @@ public class AdminUserDAO extends DBContext {
                 throw new Rejected("Không thể tự khóa tài khoản đang đăng nhập.");
             }
             if ("inactive".equals(a.status)) {
-                throw new Rejected("Tài khoản Inactive: dùng Edit để chọn trạng thái rõ ràng.");
+                throw new Rejected("Tài khoản đã ngừng hoạt động. Dùng Chỉnh sửa để cập nhật trạng thái.");
             }
             execute(c, "UPDATE [User] SET AccountStatus=? WHERE UserID=?", "locked".equals(a.status) ? "active" : "locked", id);
             return null;
         });
     }
 
-    public AdminAccount resetInitialPassword(int actor, int id, String version, String hash) throws SQLException, Rejected {
+    public AdminAccount credentialRecipient(int actor, int id, String version) throws SQLException, Rejected {
         return transaction(c -> {
             requireAdmin(c, actor);
             AdminAccount a = lock(c, id, version);
@@ -317,8 +347,15 @@ public class AdminUserDAO extends DBContext {
             if (!util.AuthUcPolicy.validEmail(a.email)) {
                 throw new Rejected("Cần cập nhật Email trước.");
             }
-            execute(c, "UPDATE [User] SET [Password]=? WHERE UserID=?", hash, id);
             return a;
+        });
+    }
+
+    public void completeCredentialSetup(int id, String version, String hash) throws SQLException, Rejected {
+        transaction(c -> {
+            AdminAccount account = lock(c, id, version);
+            execute(c, "UPDATE [User] SET [Password]=? WHERE UserID=?", hash, account.id);
+            return null;
         });
     }
 
@@ -329,8 +366,8 @@ public class AdminUserDAO extends DBContext {
             if (actor == id) {
                 throw new Rejected("Không thể tự xóa tài khoản đang đăng nhập.");
             }
-            if (a.hasHistory) {
-                throw new Rejected("Tài khoản có lịch sử giao dịch. Hãy chọn Locked hoặc Inactive.");
+            if (a.hasDependencies) {
+                throw new Rejected("Tài khoản còn dữ liệu liên quan. Hãy khóa hoặc ngừng hoạt động tài khoản.");
             }
             // SERIALIZABLE + FK checks prevent a booking inserted concurrently from being orphaned.
             execute(c, "DELETE Customer WHERE UserID=?", id);

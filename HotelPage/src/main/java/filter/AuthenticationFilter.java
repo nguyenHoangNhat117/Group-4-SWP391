@@ -40,6 +40,7 @@ import java.util.Objects;
             "/reports",
             "/dashboard",
             "/admin/*",
+            "/users",
             "/toggle-animation",
             "/offline-booking",
             "/counter-payment",
@@ -283,7 +284,7 @@ public class AuthenticationFilter implements Filter {
             return;
         }
 
-        if ("/room-type".equals(servletPath)
+        if ("/room-type".equals(servletPath) || "/users".equals(fullPath)
                 || fullPath.startsWith("/admin/")) {
 
             if (!isRole(role, "admin")) {

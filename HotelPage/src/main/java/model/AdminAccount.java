@@ -12,7 +12,7 @@ public class AdminAccount {
     public int id, customerId;
     public String username = "", role = "customer", status = "active", displayName = "";
     public String firstName = "", lastName = "", email = "", phone = "", country = "", city = "", street = "", version = "";
-    public boolean hasHistory;
+    public boolean hasDependencies;
     public LocalDateTime createdAt;
     public static final List<String> ROLES = Collections.unmodifiableList(Arrays.asList("customer", "staff", "admin"));
     public static final List<String> STATUSES = Collections.unmodifiableList(Arrays.asList("active", "locked", "inactive"));

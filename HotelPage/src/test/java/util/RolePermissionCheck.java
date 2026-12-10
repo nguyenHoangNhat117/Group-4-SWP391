@@ -88,7 +88,7 @@ public final class RolePermissionCheck {
             for (String route : List.of("/staff/reviews","/staff/reviews/moderate","/admin/reviews","/admin/reviews/moderate","/staff/notifications","/customers","/booking-management")) {
                 new Exchange(role,route,"GET").filter("staff".equals(role));
             }
-            for (String route : List.of("/reports","/dashboard","/hotel-wallet","/wallet-management","/room-type","/admin/users")) {
+            for (String route : List.of("/reports","/dashboard","/hotel-wallet","/wallet-management","/room-type","/users")) {
                 new Exchange(role,route,"GET").filter("admin".equals(role));
             }
             for (String route : List.of("/notifications","/payment","/wallet/booking-payment","/review","/history/cancel-booking")) {

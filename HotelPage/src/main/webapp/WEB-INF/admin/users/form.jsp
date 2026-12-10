@@ -10,10 +10,10 @@
 <!DOCTYPE html><html lang="vi"><head><title>${creating ? 'Tạo mới' : 'Chỉnh sửa'} Tài khoản | Luxe Escape</title><%@ include file="head.jsp" %><%@ include file="/WEB-INF/include/auth-password-toggle.jsp" %></head>
     <body class="ua-page"><%@ include file="/WEB-INF/include/header.jsp" %><main class="ua-main">
             <div class="ua-top"><div><div class="ua-eyebrow"><span>LUXE ESCAPE / TÀI KHOẢN NGƯỜI DÙNG</span></div><h1>${creating ? 'Tạo tài khoản' : 'Chỉnh sửa tài khoản'}</h1></div>
-                <a href="${pageContext.request.contextPath}/admin/users"><span>← Danh sách tài khoản</span></a></div>
-            <c:if test="${not empty error}"><div class="ua-notice ua-error" role="alert"><c:out value="${error}"/> <c:if test="${not creating}"><a href="${pageContext.request.contextPath}/admin/users?view=edit&amp;id=${account.id}"><span>Tải lại</span></a></c:if></div></c:if>
+                <a href="${pageContext.request.contextPath}/users"><span>← Danh sách tài khoản</span></a></div>
+            <c:if test="${not empty error}"><div class="ua-notice ua-error" role="alert"><c:out value="${error}"/> <c:if test="${not creating}"><a href="${pageContext.request.contextPath}/users?mode=edit&amp;id=${account.id}"><span>Tải lại</span></a></c:if></div></c:if>
             <c:if test="${not empty errors}"><div class="ua-notice ua-error" role="alert"><span>Vui lòng kiểm tra các trường được đánh dấu.</span></div></c:if>
-            <form class="ua-card" method="post" action="${pageContext.request.contextPath}/admin/users" autocomplete="off">
+            <form class="ua-card" method="post" action="${pageContext.request.contextPath}/users" autocomplete="off">
                 <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
                 <input type="hidden" name="action" value="${creating ? 'create' : 'update'}">
                 <c:if test="${not creating}"><input type="hidden" name="id" value="${account.id}"><input type="hidden" name="version" value="<c:out value='${account.version}'/>"></c:if>
@@ -45,6 +45,6 @@
                             <p class="ua-muted" id="password-help"><span>8–128 ký tự gồm chữ hoa, chữ thường, số và ký tự đặc biệt; không có khoảng trắng.</span></p>
                             <p class="ua-field-error"><c:out value="${errors.password}"/></p></div></c:if>
                 </div><div class="ua-actions" style="margin-top:24px"><button type="submit">${creating ? 'Tạo tài khoản' : 'Lưu thay đổi'}</button>
-                    <a href="${pageContext.request.contextPath}/admin/users"><span>Hủy</span></a></div></form></main>
+                    <a href="${pageContext.request.contextPath}/users"><span>Hủy</span></a></div></form></main>
         <c:if test="${creating}"><script src="${pageContext.request.contextPath}/assets/js/admin-users.js"></script></c:if>
     </body></html>
