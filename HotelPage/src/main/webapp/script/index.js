@@ -1,6 +1,7 @@
+import { createRoomPreview } from "../assets/js/room-preview.js";
+
 /*
- * Home-page reveal effects.
- * Business logic and other pages remain unchanged.
+ * Home-page reveal effects and room-type preview modal.
  */
 (function () {
     "use strict";
@@ -156,3 +157,31 @@ function initRoomsCarousel(main, instantScroll) {
     updateButtons();
     navigation.hidden = false;
 }
+
+function initHomeRoomPreview() {
+    const modal = document.getElementById("room-preview");
+    const preview = createRoomPreview(modal);
+    if (!preview) {
+        return;
+    }
+
+    const container = document.getElementById("room-container");
+    if (!container) {
+        return;
+    }
+
+    container.addEventListener("click", (event) => {
+        const card = event.target.closest(".room-card");
+        const trigger = event.target.closest("[data-preview-open]")
+                || card?.querySelector("[data-preview-open]");
+        if (!trigger) {
+            return;
+        }
+        const { roomType: id, previewUrl: url, roomName: name } = trigger.dataset;
+        if (url) {
+            preview.open(trigger, { id, url, name: name || "" });
+        }
+    });
+}
+
+initHomeRoomPreview();
