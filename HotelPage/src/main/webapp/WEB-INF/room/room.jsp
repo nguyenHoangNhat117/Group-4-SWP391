@@ -20,7 +20,7 @@
 
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-shared-shell.css" />
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css" />
-        <link rel="stylesheet" href="<c:url value='/assets/css/room-detail-content.css?v=6'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/room-detail-content.css?v=7'/>">
 
         <style>
             html.room-admin-page,
@@ -159,7 +159,7 @@
                 <script type="module" src="<c:url value='/assets/js/admin-room-controls.js?v=2'/>"></script>
             </c:when>
             <c:otherwise>
-                <script type="module" src="<c:url value='/assets/js/room-selection.js?v=10'/>"></script>
+                <script type="module" src="<c:url value='/assets/js/room-selection.js?v=12'/>"></script>
             </c:otherwise>
         </c:choose>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
@@ -597,7 +597,7 @@
                         </c:if>
 
                         <div class="search-bar-wrapper mx-auto">
-                            <form class="room-search-form room-search-form--results" method="post" action="${pageContext.request.contextPath}/room?action=search">
+                            <form class="room-search-form" method="post" action="${pageContext.request.contextPath}/room?action=search">
                                 <input type="hidden" name="source" value="room">
 
                                 <div class="room-search-form__dates">
@@ -620,13 +620,6 @@
                                 </div>
 
                                 <%@ include file="../booking/search-guests.jspf" %>
-                                <div class="room-search-form__sort">
-                                    <label for="sort-by"><span>Sắp xếp theo</span></label>
-                                    <select class="form-select" id="sort-by" name="sort-by">
-                                        <option value="price_asc" ${requestScope.searchSortBy == 'price_asc' ? 'selected' : ''}>Giá tăng dần</option>
-                                        <option value="price_desc" ${requestScope.searchSortBy == 'price_desc' ? 'selected' : ''}>Giá giảm dần</option>
-                                    </select>
-                                </div>
 
                                 <button class="btn room-search-form__submit" type="submit">
                                     <i class="bi bi-search me-1" aria-hidden="true"></i><span>Tìm kiếm</span>
@@ -745,12 +738,6 @@
                             <p class="mb-0" role="status" data-preview-status></p>
                             <div data-preview-content></div>
                         </div>
-                        <c:if test="${sessionScope.loggedUser.role != 'admin'}">
-                            <div class="modal-footer gap-2">
-                                <p class="text-muted small mb-0" data-preview-limit-message role="status" hidden></p>
-                                <button type="button" class="btn btn-book" data-preview-add disabled><span>Chọn phòng này</span></button>
-                            </div>
-                        </c:if>
                     </div>
                 </div>
             </div>

@@ -44,6 +44,11 @@
 #room-preview .modal-header .btn-close {
     flex: none;
 }
+#room-preview .modal-header .btn-close:focus,
+#room-preview .modal-header .btn-close:focus-visible {
+    box-shadow: none;
+    outline: none;
+}
 #room-preview .modal-body {
     padding: var(--room-preview-padding);
     overscroll-behavior-y: contain;

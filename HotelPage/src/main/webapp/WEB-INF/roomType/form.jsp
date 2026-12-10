@@ -96,12 +96,12 @@
                                                value="<c:out value='${formValues.beds}'/>" inputmode="numeric" min="1" required>
                                     </div>
                                     <div>
-                                        <label for="capacity" class="form-label"><span><c:out value="${editing ? 'Số suất chính bao gồm trong giá phòng' : 'Số Người lớn Tối Đa (12+)'}"/></span></label>
+                                        <label for="capacity" class="form-label"><span><c:out value="${editing ? 'Số Người lớn Tối Đa (12+)' : 'Số Người lớn Tối Đa (12+)'}"/></span></label>
                                         <input type="number" class="form-control" id="capacity" name="capacity"
                                                value="<c:out value='${formValues.capacity}'/>" inputmode="numeric" min="1" required>
                                     </div>
                                     <div>
-                                        <label for="maxChildren" class="form-label"><span><c:out value="${editing ? 'Số suất bổ sung cho trẻ em (2–11 tuổi)' : 'Số trẻ em Tối Đa(2–11 tuổi)'}"/></span></label>
+                                        <label for="maxChildren" class="form-label"><span><c:out value="${editing ? 'Số trẻ em Tối Đa (2–11 tuổi)' : 'Số trẻ em Tối Đa (2–11 tuổi)'}"/></span></label>
                                         <input type="number" class="form-control" id="maxChildren" name="maxChildren"
                                                value="<c:out value='${formValues.maxChildren}'/>" inputmode="numeric" min="0" required>
                                     </div>

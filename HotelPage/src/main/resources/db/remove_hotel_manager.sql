@@ -1,5 +1,7 @@
 -- Run in the existing HotelPage database during deployment.
 -- Preserve account IDs referenced by audit and transaction records.
+USE [HotelDB];
+GO
 SET XACT_ABORT ON;
 
 BEGIN TRY
