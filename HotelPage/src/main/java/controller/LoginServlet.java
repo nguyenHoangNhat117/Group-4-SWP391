@@ -233,7 +233,7 @@ public class LoginServlet extends HttpServlet {
                         res,
                         remember ? user.getUsername() : null);
 
-                String target = homeForRole(user.getRole());
+                String target = AuthSupport.homeForRole(user.getRole());
 
                 // Giữ nguyên các đường quay lại đặt phòng hiện tại.
                 if ("customer".equalsIgnoreCase(user.getRole())) {
@@ -342,7 +342,7 @@ public class LoginServlet extends HttpServlet {
 
                 res.sendRedirect(
                         req.getContextPath()
-                        + homeForRole(current.getRole()));
+                        + AuthSupport.homeForRole(current.getRole()));
                 return true;
             }
         } catch (IllegalStateException ex) {
@@ -352,18 +352,6 @@ public class LoginServlet extends HttpServlet {
             }
             return false;
         }
-    }
-
-    private String homeForRole(String role) {
-        if ("staff".equalsIgnoreCase(role)) {
-            return "/customers";
-        }
-
-        if ("admin".equalsIgnoreCase(role)) {
-            return "/room";
-        }
-
-        return "/";
     }
 
     private void expiredForm(HttpServletResponse res)

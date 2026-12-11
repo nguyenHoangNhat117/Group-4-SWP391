@@ -114,9 +114,6 @@ public class ReportsServlet extends HttpServlet {
             String id = trim(
                     request.getParameter("bookingId")
             );
-            String size = trim(
-                    request.getParameter("pageSize")
-            );
 
             filter = new ReportFilter(
                     view,
@@ -125,7 +122,7 @@ public class ReportsServlet extends HttpServlet {
                     trim(request.getParameter("status")),
                     trim(request.getParameter("method")),
                     id.isEmpty() ? null : Integer.valueOf(id),
-                    size.isEmpty() ? 10 : Integer.parseInt(size)
+                    10
             );
 
             setFilter(request, filter, 1, 1);
@@ -352,7 +349,6 @@ public class ReportsServlet extends HttpServlet {
                 + (filter.getBookingId() == null
                         ? ""
                         : "&bookingId=" + filter.getBookingId())
-                + "&pageSize=" + filter.getPageSize()
                 + "&page-index=" + page;
     }
 

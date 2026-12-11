@@ -52,14 +52,7 @@
                 </div>
 
 
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-                        <div>
-
-                            <span class="booking-result-count">
-                                <span>Tổng cộng:</span> ${totalBookings} <span>đặt phòng</span>
-                            </span>
-                        </div>
-
+                    <div class="d-flex justify-content-end mb-4">
                         <a class="btn btn-outline-primary" href="<c:url value='/departure-follow-up'/>">Quá hạn chưa bàn giao</a>
                     </div>
 

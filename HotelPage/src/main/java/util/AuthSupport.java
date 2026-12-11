@@ -25,6 +25,16 @@ public final class AuthSupport {
                 || "admin".equalsIgnoreCase(role);
     }
 
+    public static String homeForRole(String role) {
+        if ("admin".equalsIgnoreCase(role)) {
+            return "/dashboard";
+        }
+        if ("staff".equalsIgnoreCase(role)) {
+            return "/staff/dashboard";
+        }
+        return "/";
+    }
+
     public static boolean canManageVouchers(String role) {
         return "admin".equalsIgnoreCase(role);
     }

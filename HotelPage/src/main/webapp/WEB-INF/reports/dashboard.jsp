@@ -362,22 +362,6 @@
                            value="${filter.bookingId}">
                 </div>
 
-                <div>
-                    <label for="reportPageSize">
-                        Số dòng
-                    </label>
-
-                    <select id="reportPageSize" name="pageSize">
-                        <c:forEach var="size" items="${[10,25,50]}">
-                            <option value="${size}"
-                                    ${filter.pageSize == size
-                                      ? 'selected' : ''}>
-                                ${size}
-                            </option>
-                        </c:forEach>
-                    </select>
-                </div>
-
                 <button class="report-button primary">
                     Áp dụng
                 </button>
@@ -764,12 +748,6 @@
                     </div>
                 </section>
 
-                <p class="uc23-scope">
-                    ${vi
-                      ? 'Công suất dựa trên lịch lưu trú đã qua và số phòng hiện có; không phải lịch sử công suất thực tế đầy đủ. Khách, trạng thái phòng và đánh giá tổng hợp là số hiện tại/toàn hệ thống.'
-                      : 'Occupancy uses elapsed scheduled stays and current inventory, not a complete actual occupancy history. Customers, room statuses and overall reviews are current/all-time values.'}
-                </p>
-
                 <div class="uc23-columns">
 
                     <section class="report-panel">
@@ -851,12 +829,6 @@
                         </table>
                     </div>
                 </section>
-
-                <p class="uc23-scope">
-                    ${vi
-                      ? 'Bảng trạng thái dùng số tiền gốc và ngày thanh toán; giao dịch chưa có ngày không nằm trong kỳ. Đây không phải tổng còn lại sau hoàn.'
-                      : 'Status totals use original amounts and payment dates; undated transactions are excluded from the period. These are not net-after-refund totals.'}
-                </p>
 
                 <section class="report-panel">
                     <div class="report-panel-heading">

@@ -33,6 +33,7 @@ import java.util.Objects;
             "/history/*",
             "/customers",
             "/booking-management",
+            "/staff/dashboard",
             "/room",
             "/room-type",
             "/equipment",
@@ -232,6 +233,7 @@ public class AuthenticationFilter implements Filter {
         }
 
         if ("/customers".equals(servletPath)
+                || "/staff/dashboard".equals(servletPath)
                 || "/booking-management".equals(servletPath)) {
 
             if (!isRole(role, "staff")) {

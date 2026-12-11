@@ -5,6 +5,7 @@
 --%>
 
 <%@page import="util.AuthSupport"%>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%-- Updated by Nguyen Hoang Nhat --%>
 <%
@@ -32,11 +33,14 @@
         <%@include file="/WEB-INF/include/auth-password-toggle.jsp"%>
     </head>
 
-    <body class="page-login">
+    <body class="page-login password-change-page">
         <header>
             <span>
                 <a href="<%= contextPath%>/">Luxe Escape</a>
             </span>
+            <c:if test="${sessionScope.loggedUser.role == 'admin' or sessionScope.loggedUser.role == 'staff'}">
+                <a class="password-dashboard-link" href="<c:url value='${AuthSupport.homeForRole(sessionScope.loggedUser.role)}'/>">← Quay lại dashboard</a>
+            </c:if>
         </header>
 
         <main class="form-signin wrapper show">
@@ -105,7 +109,7 @@
                     </button>
 
                     <div class="login-register mt-3">
-                        <a href="<%= contextPath%>/">
+                        <a href="<c:url value='${sessionScope.loggedUser.role == "customer" ? "/" : "/profile"}'/>">
                             <span>Hủy</span>
                         </a>
                     </div>

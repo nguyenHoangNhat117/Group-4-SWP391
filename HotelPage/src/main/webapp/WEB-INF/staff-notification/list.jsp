@@ -7,7 +7,7 @@
 <body class="sn-body"><div class="body-wrapper">
 <%@ include file="/WEB-INF/include/header.jsp" %>
 <main class="sn-page" aria-labelledby="sn-title">
-    <div class="sn-heading">
+    <div class="sn-heading management-hero">
         <div><p class="sn-eyebrow">Nhân viên khách sạn</p><h1 id="sn-title">Thông báo cho khách hàng</h1><p class="sn-intro">Soạn lời nhắn, cập nhật dịch vụ và gửi thông tin cần thiết tới Customer.</p></div>
         <a class="sn-button" href="<c:out value='${staffNotificationUrl}'/>?view=create">Soạn thông báo</a>
     </div>

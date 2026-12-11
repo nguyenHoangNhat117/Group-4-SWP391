@@ -1,0 +1,152 @@
+/* Management navigation. */
+:root { --dashboard-rail: 236px; }
+body:has([data-management-role="staff"]) {
+    --management-ink: #193b32;
+    --management-accent: #28634e;
+    --management-muted: #c3d9ce;
+    --management-tint: #e7f1ea;
+}
+body:has([data-management-role="admin"]) {
+    --management-ink: #203652;
+    --management-accent: #365a85;
+    --management-muted: #c3d3e6;
+    --management-tint: #e8eff8;
+}
+body:has(.dashboard-sidebar) { padding-inline-start: var(--dashboard-rail); }
+.body-wrapper:has(> .dashboard-sidebar) {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.body-wrapper:has(> .dashboard-sidebar) > main { flex: 1; min-width: 0; }
+.dashboard-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 1010;
+    box-sizing: border-box;
+    width: var(--dashboard-rail);
+    height: 100dvh;
+    color: #f8f4e9;
+    background: var(--management-ink);
+    font: 500 14px/1.45 Inter, "Segoe UI", sans-serif;
+    text-align: left;
+}
+.dashboard-brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 20px;
+    border-bottom: 1px solid #ffffff26;
+}
+.dashboard-sidebar .dashboard-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: white;
+    text-decoration: none;
+    font: 600 26px/1.2 Georgia, serif;
+}
+.dashboard-brand::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background: var(--management-muted);
+    transform: rotate(45deg);
+}
+.dashboard-identity {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 20px;
+    color: inherit;
+    text-decoration: none;
+}
+.dashboard-identity:hover { background: #ffffff12; color: white; }
+.dashboard-identity > span[aria-hidden] {
+    display: grid;
+    place-items: center;
+    flex: 0 0 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--management-tint);
+    color: var(--management-ink);
+    font-weight: 700;
+}
+.dashboard-identity-text { min-width: 0; }
+.dashboard-identity strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard-identity strong, .dashboard-identity small { display: block; }
+.dashboard-identity small { margin-top: 2px; color: var(--management-muted); }
+.dashboard-sidebar .dashboard-links {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    width: auto;
+    margin: 0;
+    padding: 0 12px;
+    font: inherit;
+}
+.dashboard-links > a, .dashboard-logout button {
+    padding: 9px 12px;
+    border-radius: 6px;
+    text-align: left;
+    color: #f0f4ef;
+    font: inherit;
+    text-decoration: none;
+}
+.dashboard-links > a:hover { background: #ffffff15; color: white; }
+.dashboard-links > a[aria-current="page"] {
+    background: var(--management-tint);
+    color: var(--management-ink);
+    font-weight: 700;
+    box-shadow: inset 3px 0 var(--management-muted);
+}
+.dashboard-logout {
+    margin: 14px 12px 20px;
+    padding-top: 10px;
+    border-top: 1px solid #ffffff26;
+}
+.dashboard-logout button {
+    width: 100%;
+    border: 1px solid #edc1b3;
+    background: #f8e4dc;
+    color: #7e301f;
+    font-weight: 700;
+    text-align: center;
+}
+.dashboard-logout button:hover { background: #f1cfc1; }
+.dashboard-sidebar :focus-visible { outline: 2px solid #f2ce8e; outline-offset: -2px; }
+.dashboard-menu-toggle { display: none; }
+@media (min-width: 901px) and (max-height: 730px) {
+    .dashboard-brand-row, .dashboard-identity { padding-block: 12px; }
+    .dashboard-links > a { padding-block: 6px; }
+}
+@media (max-width: 900px), (max-height: 570px) {
+    body:has(.dashboard-sidebar) { padding-inline-start: 0; }
+    .dashboard-sidebar {
+        position: sticky;
+        inset: 0 0 auto;
+        width: 100%;
+        height: auto;
+    }
+    .dashboard-sidebar.menu-open { position: static; }
+    .dashboard-sidebar .dashboard-links {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+    }
+    .dashboard-brand-row { padding: 12px 18px; }
+    .dashboard-menu-toggle:not([hidden]) {
+        display: block;
+        border: 1px solid #ffffff50;
+        border-radius: 6px;
+        padding: 6px 14px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+    }
+    .dashboard-sidebar:has(.dashboard-menu-toggle:not([hidden])):not(.menu-open) #dashboard-navigation { display: none; }
+}
+@media print {
+    body:has(.dashboard-sidebar) { padding-inline-start: 0; }
+    .dashboard-sidebar { display: none; }
+}
