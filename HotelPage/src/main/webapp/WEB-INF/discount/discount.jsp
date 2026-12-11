@@ -4,6 +4,7 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Quản lý khuyến mãi</title>
     <link href="<%= request.getContextPath()%>/assets/css/bootstrap.min.css" rel="stylesheet">
     <link href="<%= request.getContextPath()%>/assets/css/general.css" rel="stylesheet">
@@ -11,8 +12,9 @@
     <link href="${pageContext.request.contextPath}/assets/css/luxe-admin-suite.css" rel="stylesheet">
     <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-shared-shell.css" />
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css" />
+    <link rel="stylesheet" href="<c:url value='/assets/css/management.css'/>">
 </head>
-<body class="luxe-admin-suite luxe-admin-discounts">
+<body class="luxe-admin-suite luxe-admin-discounts management-page">
 <div class="body-wrapper">
     <%@ include file="/WEB-INF/include/header.jsp" %>
     <main class="container-fluid px-5 py-5 min-vh-100">

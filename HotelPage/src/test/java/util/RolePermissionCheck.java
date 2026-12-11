@@ -76,6 +76,9 @@ public final class RolePermissionCheck {
         checks++;
     }
     public static void main(String[] args) throws Exception {
+        require("/dashboard".equals(AuthSupport.homeForRole("admin")), "Admin dashboard after login");
+        require("/staff/dashboard".equals(AuthSupport.homeForRole("staff")), "Staff dashboard after login");
+        require("/".equals(AuthSupport.homeForRole("customer")), "Customer homepage after login");
         for (String role : Arrays.asList(null,"customer","staff","admin","manager")) {
             for (String view : Arrays.asList("","list","detail","create","update","delete","unknown")) {
                 for (String method : List.of("GET","POST")) {
@@ -85,7 +88,7 @@ public final class RolePermissionCheck {
                 }
             }
             if ("manager".equals(role)) continue;
-            for (String route : List.of("/staff/reviews","/staff/reviews/moderate","/admin/reviews","/admin/reviews/moderate","/staff/notifications","/customers","/booking-management")) {
+            for (String route : List.of("/staff/reviews","/staff/reviews/moderate","/admin/reviews","/admin/reviews/moderate","/staff/notifications","/customers","/booking-management","/staff/dashboard")) {
                 new Exchange(role,route,"GET").filter("staff".equals(role));
             }
             for (String route : List.of("/reports","/dashboard","/hotel-wallet","/wallet-management","/room-type","/users")) {

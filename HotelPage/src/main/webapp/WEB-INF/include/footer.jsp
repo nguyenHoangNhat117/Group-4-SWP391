@@ -1,5 +1,7 @@
 <%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <footer class="luxe-shared-footer">
+    <c:if test="${sessionScope.loggedUser.role != 'staff' and sessionScope.loggedUser.role != 'admin'}">
     <div class="luxe-footer-inner">
         <div class="luxe-footer-brand">
             <div class="luxe-footer-logo">Luxe Escape</div>
@@ -28,6 +30,7 @@
             </div>
         </div>
     </div>
+    </c:if>
     <div class="luxe-footer-bottom"><span>© 2026 Đại học FPT SE2001 Nhóm 4. Bảo lưu mọi quyền.</span></div>
 </footer>
 <script src="${pageContext.request.contextPath}/assets/js/luxe-ui.js" defer></script>

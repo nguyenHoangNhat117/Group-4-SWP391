@@ -29,7 +29,7 @@ import util.ReportPeriod;
 
 @WebServlet(
         name = "BookingManagementServlet",
-        urlPatterns = {"/booking-management"}
+        urlPatterns = {"/booking-management", "/staff/dashboard"}
 )
 public class BookingManagementServlet
         extends HttpServlet {

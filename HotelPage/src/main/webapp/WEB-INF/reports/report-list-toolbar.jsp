@@ -131,14 +131,6 @@
         <label for="reportBookingId"><span>Mã đặt phòng</span></label>
         <input id="reportBookingId" type="number" min="1" max="2147483647" name="bookingId" value="${filter.bookingId}" placeholder="Tất cả đặt phòng">
     </div>
-    <div>
-        <label for="reportPageSize"><span>Số dòng</span></label>
-        <select id="reportPageSize" name="pageSize">
-            <c:forEach var="size" items="${[10,25,50]}">
-                <option value="${size}" ${filter.pageSize == size ? 'selected' : ''}>${size}</option>
-            </c:forEach>
-        </select>
-    </div>
 
     <button type="submit"
             class="report-button primary">

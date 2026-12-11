@@ -104,6 +104,86 @@ body {
     text-align: left;
 }
 
+body:has(.management-profile-header) { background: color-mix(in srgb, var(--management-tint) 45%, white); }
+.management-profile-header ~ .profile-container .glass-card { background: white; border-color: var(--management-tint); }
+.management-profile-header ~ .profile-container :is(h4, h5) { color: var(--management-ink); }
+.management-profile-header ~ .profile-container .btn-save-custom { background: var(--management-accent); color: white; }
+.management-profile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 18px clamp(16px, 3vw, 44px);
+    background: var(--management-ink);
+    border-bottom: 1px solid var(--management-accent);
+}
+.management-profile-header .management-profile-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font: 700 26px/1.2 Georgia, serif;
+    color: white;
+    text-decoration: none;
+}
+.management-profile-brand::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    background: var(--management-muted);
+    border-radius: 2px;
+    transform: rotate(45deg);
+}
+.management-profile-header .profile-dashboard-link, .account-section .profile-password-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 44px;
+    border-radius: 9px;
+    font-weight: 650;
+    text-decoration: none;
+}
+.management-profile-header .profile-dashboard-link {
+    padding: 9px 18px;
+    background: var(--management-tint);
+    color: var(--management-ink);
+    box-shadow: 0 2px 6px #201a141a;
+}
+.management-profile-header .profile-dashboard-link:hover { background: white; }
+.account-section .profile-password-link {
+    width: 100%;
+    margin-top: 10px;
+    padding: 12px 20px;
+    border: 1px solid var(--management-accent);
+    background: #fff;
+    color: var(--management-accent);
+    text-align: center;
+    text-decoration: none;
+    font-size: 16px;
+    font-weight: bold;
+}
+.account-section .profile-password-link:hover { background: var(--management-tint); }
+.management-profile-header ~ .profile-container .account-section .account-btn {
+    background: var(--management-accent);
+    color: white;
+    border: 1px solid var(--management-accent);
+    border-radius: 9px;
+}
+.management-profile-header a:focus-visible, .profile-password-link:focus-visible {
+    outline: 3px solid var(--management-muted);
+    outline-offset: 3px;
+}
+@media (max-width: 760px) {
+    body:has(.management-profile-header) .profile-container {
+        width: calc(100% - 32px);
+        flex-direction: column;
+        gap: 16px;
+        margin-block: 20px;
+    }
+    body:has(.management-profile-header) .profile-container > div { width: 100%; }
+}
+
 .account-btn {
     width: 100%;
     padding: 12px 20px;

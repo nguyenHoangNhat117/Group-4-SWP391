@@ -24,6 +24,20 @@ header span a::before{content:'';width:10px;height:10px;border-radius:3px;backgr
   grid-column:2;
   margin-left:0;
 }
+.password-change-page header:has(.password-dashboard-link) {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.password-dashboard-link {
+  color: #fff;
+  padding: 7px 12px;
+  border: 1px solid #ffffff70;
+  border-radius: 8px;
+  font-size: .9rem;
+  text-decoration: none;
+}
+.password-dashboard-link:hover { background: #ffffff1c; color: #fff; }
 footer{background:rgba(24,18,13,.4)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.14)!important;font-size:.85rem;color:rgba(255,255,255,.8)}
 
 /* glass card */

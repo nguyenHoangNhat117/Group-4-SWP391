@@ -19,7 +19,7 @@
         <!-- Bootstrap & Custom CSS -->
         <link href="<%= request.getContextPath()%>/assets/css/bootstrap.min.css" rel="stylesheet">
         <link href="<%= request.getContextPath()%>/assets/css/general.css" rel="stylesheet">
-        <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/profile.css">
+        <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/profile.css?v=profile-actions-2">
 
         <!-- FontAwesome Icons -->
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -71,8 +71,12 @@
                 <!-- Display customer name and email -->
 
                 <h4>
-                    ${fn:escapeXml(customer.firstName)}
-                    ${fn:escapeXml(customer.lastName)}
+                    <c:choose>
+                        <c:when test="${managementUser}">
+                            <c:out value="${empty loggedUser.displayName ? loggedUser.username : loggedUser.displayName}"/>
+                        </c:when>
+                        <c:otherwise>${fn:escapeXml(customer.firstName)} ${fn:escapeXml(customer.lastName)}</c:otherwise>
+                    </c:choose>
                 </h4>
 
                 <p>${fn:escapeXml(customer.email)}</p>
@@ -80,6 +84,14 @@
 
                 <div class="account-section">
                     <button class="account-btn active"><span>Chi tiết tài khoản</span></button>
+                    <c:if test="${managementUser}">
+                        <a class="profile-password-link" href="<c:url value='/change-password'/>">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                            </svg>
+                            Đổi mật khẩu
+                        </a>
+                    </c:if>
                 </div>
             </div>
 

@@ -4,6 +4,21 @@
 */
 /* Keep logo, navigation and account actions on the same row. */
 
+header.luxe-header-v5 .luxe-account-form .luxe-account-logout {
+    background: #f9e7e1;
+    color: #8a321f;
+    font-weight: 700;
+}
+header.luxe-header-v5 .luxe-account-form .luxe-account-logout:hover {
+    background: #f1d4ca;
+}
+header.luxe-header-v5 .luxe-account-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
 header.luxe-shared-header.luxe-header-v4.luxe-header-v5 {
     width: 100%;
     overflow: visible !important;
