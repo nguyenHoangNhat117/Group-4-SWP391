@@ -37,24 +37,17 @@
             <%@include file="/WEB-INF/include/header.jsp"%>
 
             <main><div class="container booking-list-shell py-4 py-lg-5">
-                <div class="luxe-admin-banner" aria-label="Quản lý đặt phòng">
-                    <span class="luxe-admin-banner-eyebrow">
-                        LUXE ESCAPE
-                        <span aria-hidden="true">/</span>
-                        <span>ĐẶT PHÒNG VÀ LƯU TRÚ</span>
-                    </span>
-
-                    <span class="luxe-admin-banner-title">
-                        <span>Quản lý đặt phòng</span>
-                    </span>
-
-                    <span class="luxe-admin-banner-art" aria-hidden="true"></span>
-                </div>
-
-
-                    <div class="d-flex justify-content-end mb-4">
-                        <a class="btn btn-outline-primary" href="<c:url value='/departure-follow-up'/>">Quá hạn chưa bàn giao</a>
+                <div class="luxe-admin-banner flex-sm-row align-items-start align-items-sm-center justify-content-sm-between gap-3" aria-label="Quản lý đặt phòng">
+                    <div class="d-flex flex-column">
+                        <span class="luxe-admin-banner-eyebrow">
+                            LUXE ESCAPE
+                            <span aria-hidden="true">/</span>
+                            <span>ĐẶT PHÒNG VÀ LƯU TRÚ</span>
+                        </span>
+                        <span class="luxe-admin-banner-title">Quản lý đặt phòng</span>
                     </div>
+                    <a class="btn btn-light" href="<c:url value='/departure-follow-up'/>">Quá hạn chưa bàn giao</a>
+                </div>
 
                     <c:if test="${param.message == 'invalid-data'}">
                         <div class="alert alert-danger">
