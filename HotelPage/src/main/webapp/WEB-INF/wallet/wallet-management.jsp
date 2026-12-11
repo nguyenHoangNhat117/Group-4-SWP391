@@ -28,6 +28,7 @@
 
         <link rel="stylesheet"
               href="${pageContext.request.contextPath}/assets/css/luxe-ui.css">
+        <link rel="stylesheet" href="<c:url value='/assets/css/management.css'/>">
 
         <style>
             body {
@@ -39,12 +40,6 @@
                 max-width: 1200px;
                 margin: 50px auto;
                 padding: 20px;
-            }
-
-            .wallet-title {
-                font-family: Georgia, serif;
-                font-size: 38px;
-                margin-bottom: 25px;
             }
 
             .wallet-card {
@@ -89,28 +84,20 @@
 
         <main class="wallet-container">
 
-            <h1 class="wallet-title">Quản lý ví</h1>
-
-            <p class="text-muted">
-                Xem số dư khách hàng và giao dịch hoàn tiền.
-            </p>
+            <div class="management-hero">
+                <h1>Quản lý ví</h1>
+            </div>
 
             <section class="wallet-card">
 
-                <h3>Ví khách hàng</h3>
-
                 <form action="${pageContext.request.contextPath}/wallet-management"
                       method="get"
-                      class="row g-2 align-items-end mb-4">
+                      class="row g-2 justify-content-center align-items-end mb-4">
 
                     <div class="col-md-7">
-                        <label for="walletCustomerSearch"
-                               class="form-label fw-semibold">
-                            Tìm theo mã khách hàng
-                        </label>
-
                         <input type="number"
                                id="walletCustomerSearch"
+                               aria-label="Mã khách hàng"
                                name="customerId"
                                class="form-control"
                                min="1"
@@ -119,14 +106,14 @@
                                placeholder="Nhập mã khách hàng">
                     </div>
 
-                    <div class="col-md-auto">
+                    <div class="col-auto">
                         <button type="submit"
                                 class="wallet-btn">
                             Tìm kiếm
                         </button>
                     </div>
 
-                    <div class="col-md-auto">
+                    <div class="col-auto">
                         <a href="${pageContext.request.contextPath}/wallet-management"
                            class="btn btn-outline-secondary">
                             Xóa bộ lọc
