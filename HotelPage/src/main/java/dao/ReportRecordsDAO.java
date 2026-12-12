@@ -499,10 +499,9 @@ public class ReportRecordsDAO extends DBContext {
                 Collections.nCopies(indexed.size(), "?")
         );
         String sql
-                = "SELECT d.BookingDetailID,d.BookingID,d.RoomNumber,d.CheckInDate,d.CheckOutDate,"
-                + "d.PricePerNight,d.GuestCount,d.SpecialRequest,t.Name AS RoomTypeName "
-                + "FROM BookingDetail d LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber "
-                + "LEFT JOIN RoomType t ON t.RoomTypeID=COALESCE(d.RoomTypeID,r.RoomTypeID) "
+                = "SELECT d.BookingDetailID,d.BookingID,CASE WHEN d.IsProvisionalRoom=0 THEN COALESCE(d.AssignedRoomNumber,d.RoomNumber) END AS RoomNumber,d.CheckInDate,d.CheckOutDate,"
+                + "d.PricePerNight,d.GuestCount,d.SpecialRequest,d.BookedRoomTypeName AS RoomTypeName "
+                + "FROM BookingDetail d "
                 + "WHERE d.BookingID IN (" + placeholders + ") "
                 + "ORDER BY d.BookingID,d.BookingDetailID";
         try (PreparedStatement statement

@@ -18,7 +18,13 @@
             <div>
                 <dt>Phòng</dt>
                 <dd>
-                    <c:forEach var="roomDetail" items="${paymentDetail.booking.details}" varStatus="roomLoop"><c:if test="${not roomLoop.first}">, </c:if><c:out value="${roomDetail.roomNumber}"/></c:forEach>
+                    <c:forEach var="roomDetail" items="${paymentDetail.booking.details}">
+                        <div>
+                            <c:if test="${not empty roomDetail.roomNumber}">#<c:out value="${roomDetail.roomNumber}"/> · </c:if>
+                            <c:out value="${empty roomDetail.roomTypeName ? 'Hạng phòng chưa lưu' : roomDetail.roomTypeName}"/>
+                            · <fmt:formatNumber value="${roomDetail.pricePerNight}" pattern="#,##0.##"/> ₫/đêm
+                        </div>
+                    </c:forEach>
                     <c:if test="${empty paymentDetail.booking.details}">—</c:if>
                 </dd>
             </div>

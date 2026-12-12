@@ -138,6 +138,9 @@ public final class AuthSupport {
                 : session.getAttribute("csrfToken");
 
         String supplied = request.getParameter("csrfToken");
+        if (supplied == null) {
+            supplied = request.getHeader("X-CSRF-Token");
+        }
 
         // Reject missing sessions, missing tokens, or mismatched tokens.
         if (!(stored instanceof String)

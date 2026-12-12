@@ -12,7 +12,6 @@ import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.Part;
 import java.io.IOException;
 import java.io.InputStream;
-import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -20,20 +19,26 @@ import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import model.RoomType;
 import model.User;
 import util.AuthSupport;
+import util.RoomTypeValidator;
 
 @WebServlet(name = "RoomTypeServlet", urlPatterns = {"/room-type"})
-@MultipartConfig(fileSizeThreshold = 2 * 1024 * 1024, maxFileSize = 10 * 1024 * 1024,
-        maxRequestSize = 50 * 1024 * 1024)
+// Allow field recovery when an image exceeds the application limit but the request still parses.
+@MultipartConfig(fileSizeThreshold = 2 * 1024 * 1024, maxRequestSize = 50 * 1024 * 1024)
 public class RoomTypeServlet extends HttpServlet {
 
     private static final Logger LOGGER = Logger.getLogger(RoomTypeServlet.class.getName());
     private static final List<String> FIELDS = List.of("name", "description", "pricePerNight", "beds", "capacity", "maxChildren", "maxInfants", "maxTotalGuests", "childSurchargePerNight");
-    private static final BigDecimal MAX_NIGHTLY_PRICE = new BigDecimal("9999999999999999");
+    private static final long MAX_IMAGE_BYTES = 10L * 1024 * 1024;
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -72,7 +77,20 @@ public class RoomTypeServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
-        if (!requireAdmin(request, response) || !AuthSupport.checkCsrf(request, response)) {
+        if (!requireAdmin(request, response)) {
+            return;
+        }
+        String contentType = request.getContentType();
+        if (contentType != null && contentType.regionMatches(true, 0, "multipart/form-data", 0, 19)) {
+            try {
+                request.getParts();
+            } catch (IllegalStateException ex) {
+                response.sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE,
+                        "Dung lượng biểu mẫu vượt giới hạn. Hãy chọn lại ảnh JPG hoặc PNG tối đa 10 MB.");
+                return;
+            }
+        }
+        if (!AuthSupport.checkCsrf(request, response)) {
             return;
         }
         RoomTypeDAO dao = new RoomTypeDAO();
@@ -94,10 +112,18 @@ public class RoomTypeServlet extends HttpServlet {
                     String active = request.getParameter("active");
                     if (id == 0 || !("true".equals(active) || "false".equals(active))) {
                         response.sendError(HttpServletResponse.SC_BAD_REQUEST);
-                    } else if (!dao.setActive(id, Boolean.parseBoolean(active))) {
-                        response.sendError(HttpServletResponse.SC_NOT_FOUND);
                     } else {
-                        redirectToList(request, response, "&sale-updated=1");
+                        switch (dao.setActive(id, Boolean.parseBoolean(active))) {
+                            case UPDATED:
+                                redirectToList(request, response, "&sale-updated=1");
+                                break;
+                            case NO_ROOMS:
+                                response.sendError(HttpServletResponse.SC_CONFLICT,
+                                        "Hạng phòng phải có ít nhất một phòng đang hoạt động hoặc bảo trì để mở bán.");
+                                break;
+                            default:
+                                response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                        }
                     }
                     return;
                 }
@@ -161,62 +187,30 @@ public class RoomTypeServlet extends HttpServlet {
             throws IOException, ServletException, SQLException {
         Map<String, String> values = new LinkedHashMap<>();
         for (String field : FIELDS) {
-            values.put(field, AuthSupport.text(request.getParameter(field)));
+            values.put(field, Objects.toString(request.getParameter(field), ""));
         }
-
-        String name = values.get("name");
-        String description = values.get("description");
-        if (name.isEmpty() || name.length() > 50 || description.isEmpty() || description.length() > 500) {
-            showError(request, response, existing, values, "Nhập tên hạng phòng tối đa 50 ký tự và mô tả tối đa 500 ký tự.");
-            return;
-        }
-
+        Part image = request.getPart("img");
+        boolean hasImage = image != null && (image.getSize() > 0
+                || !Objects.toString(image.getSubmittedFileName(), "").isEmpty());
         RoomType type;
         try {
-            BigDecimal price = new BigDecimal(values.get("pricePerNight"));
-            if (price.signum() <= 0) {
-                showError(request, response, existing, values, "Giá mỗi đêm phải lớn hơn 0đ.");
-                return;
-            }
-            int beds = Integer.parseInt(values.get("beds"));
-            int adults = Integer.parseInt(values.get("capacity"));
-            int children = Integer.parseInt(values.get("maxChildren"));
-            int infants = Integer.parseInt(values.get("maxInfants"));
-            int total = Integer.parseInt(values.get("maxTotalGuests"));
-            BigDecimal surcharge = new BigDecimal(values.get("childSurchargePerNight"));
-            if (price.stripTrailingZeros().scale() > 0
-                    || surcharge.signum() < 0 || surcharge.stripTrailingZeros().scale() > 0
-                    || price.add(surcharge.multiply(BigDecimal.valueOf(children))).compareTo(MAX_NIGHTLY_PRICE) > 0
-                    || beds < 1 || adults < 1 || children < 0 || infants < 0
-                    || adults > total || total > util.OnlineStayPolicy.MAX_GUESTS
-                    || children > total - 1 || infants >= util.OnlineStayPolicy.MAX_GUESTS
-                    || total > (long) adults + children) {
-                throw new NumberFormatException();
-            }
-            type = new RoomType(existing == null ? 0 : existing.getId(), name, description, price, beds, adults);
-            type.setMaxChildren(children);
-            type.setMaxInfants(infants);
-            type.setMaxTotalGuests(total);
-            type.setChildSurchargePerNight(surcharge);
-        } catch (NumberFormatException ex) {
-            showError(request, response, existing, values, "Kiểm tra giá, số giường và sức chứa. Tổng sức chứa từ 2 tuổi phải nằm trong khoảng từ số suất chính đến số suất chính cộng số suất bổ sung.");
+            type = RoomTypeValidator.validate(existing == null ? 0 : existing.getId(), values);
+        } catch (IllegalArgumentException ex) {
+            showError(request, response, existing, values, hasImage, ex.getMessage());
             return;
         }
+        values.put("maxTotalGuests", String.valueOf(type.getMaxTotalGuests()));
 
-        Part image;
-        try {
-            image = request.getPart("img");
-        } catch (IllegalStateException ex) {
-            showError(request, response, existing, values, "Hãy chọn ảnh không quá 10 MB.");
+        if (existing == null && !hasImage) {
+            showError(request, response, existing, values, false, "Ảnh đại diện là bắt buộc khi tạo hạng phòng.");
             return;
         }
-        if (existing == null && (image == null || image.getSize() == 0)) {
-            showError(request, response, existing, values, "screen.de2e7a78d75b71fd");
+        if (hasImage && image.getSize() > MAX_IMAGE_BYTES) {
+            showError(request, response, existing, values, true, "Ảnh đại diện phải có dung lượng tối đa 10 MB.");
             return;
         }
-        if (image != null && image.getSize() > 0 && (image.getSubmittedFileName() == null
-                || RoomTypeImageServlet.imageContentType(image.getSubmittedFileName()) == null)) {
-            showError(request, response, existing, values, "Hãy chọn ảnh JPG hoặc PNG.");
+        if (hasImage && !isValidImage(image)) {
+            showError(request, response, existing, values, true, "Tệp phải là ảnh JPG, JPEG hoặc PNG đọc được và đúng định dạng.");
             return;
         }
 
@@ -226,7 +220,7 @@ public class RoomTypeServlet extends HttpServlet {
         } catch (RoomTypeDAO.CapacityConflict ex) {
             response.setStatus(HttpServletResponse.SC_CONFLICT);
             request.setAttribute("capacityBookingIds", ex.getBookingIds());
-            showError(request, response, existing, values, "Không thể giảm sức chứa vì các đơn bên dưới còn hiệu lực và có thể vượt giới hạn mới. Hãy kiểm tra, bố trí phòng phù hợp hoặc xử lý với khách trước khi lưu lại.");
+            showError(request, response, existing, values, hasImage, "Không thể giảm sức chứa vì các đơn bên dưới còn hiệu lực và có thể vượt giới hạn mới. Hãy kiểm tra, bố trí phòng phù hợp hoặc xử lý với khách trước khi lưu lại.");
             return;
         } catch (IOException | SQLException ex) {
             LOGGER.log(Level.SEVERE, "Could not save room type", ex);
@@ -237,18 +231,53 @@ public class RoomTypeServlet extends HttpServlet {
                 redirectToList(request, response, "&saved=1");
                 return;
             case DUPLICATE_NAME:
-                showError(request, response, existing, values, "screen.9dda0b654299ce61");
+                showError(request, response, existing, values, hasImage, "Tên hạng phòng đã tồn tại.");
                 return;
             default:
-                showError(request, response, existing, values, "Không thể lưu loại phòng. Hãy kiểm tra thông tin rồi thử lại.");
+                showError(request, response, existing, values, hasImage, "Không thể lưu hạng phòng. Hãy kiểm tra thông tin rồi thử lại.");
         }
     }
 
     private static void showError(HttpServletRequest request, HttpServletResponse response, RoomType existing,
-            Map<String, String> values, String error)
+            Map<String, String> values, boolean hasImage, String error)
             throws IOException, ServletException, SQLException {
-        request.setAttribute("roomTypeError", error);
+        request.setAttribute("roomTypeError", hasImage ? error + " Vui lòng chọn lại ảnh trước khi lưu." : error);
         showForm(request, response, existing, values);
+    }
+
+    private static boolean isValidImage(Part image) {
+        String name = image.getSubmittedFileName();
+        String mime = name == null ? null : RoomTypeImageServlet.imageContentType(name);
+        if (mime == null || !mime.equalsIgnoreCase(image.getContentType())) {
+            return false;
+        }
+        try (InputStream contents = image.getInputStream();
+                ImageInputStream input = ImageIO.createImageInputStream(contents)) {
+            if (input == null) {
+                return false;
+            }
+            var readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) {
+                return false;
+            }
+            ImageReader reader = readers.next();
+            try {
+                String format = "image/jpeg".equals(mime) ? "JPEG" : "PNG";
+                if (!format.equalsIgnoreCase(reader.getFormatName())) {
+                    return false;
+                }
+                reader.setInput(input, true, true);
+                ImageReadParam parameters = reader.getDefaultReadParam();
+                // Decode the image while bounding the size of the validation bitmap.
+                int step = 1 + (Math.max(reader.getWidth(0), reader.getHeight(0)) - 1) / 2048;
+                parameters.setSourceSubsampling(step, step, 0, 0);
+                return reader.read(0, parameters) != null;
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException | IllegalArgumentException ex) {
+            return false;
+        }
     }
 
     private static SaveResult saveWithImage(RoomTypeDAO dao, RoomType type, Part image)

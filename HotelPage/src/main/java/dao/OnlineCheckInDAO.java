@@ -29,7 +29,8 @@ public final class OnlineCheckInDAO {
     private static final String ELIGIBLE_ROOM = "r.RoomTypeID=? AND r.Status='available' AND r.NeedsCleaning=0 "
             + "AND NOT EXISTS (SELECT 1 FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
             + "WHERE d.RoomNumber=r.RoomNumber AND b.BookingID<>? AND (b.Status='checked_in' OR ("
-            + RoomOccupancySql.overlaps("b", "d") + ")))";
+            + RoomOccupancySql.overlaps("b", "d") + "))) AND "
+            + RoomOccupancySql.noMaintenance("r", "?", "?");
 
     private OnlineCheckInDAO() {
     }
@@ -173,8 +174,8 @@ public final class OnlineCheckInDAO {
         return Map.of("slots", slots, "suggested", suggested, "groupedArrivals", OnlineArrivalParty.installed(c),
                 "guests", party == null ? slots.stream().mapToInt(slot -> slot.guests).sum() : party.guests,
                 "capacity", slots.stream().anyMatch(slot -> slot.bookedInfants != null)
-                        ? slots.stream().mapToInt(Slot::getArrivalLimit).sum()
-                        : checkInCapacity(party, adultCapacity, childCapacity));
+                ? slots.stream().mapToInt(Slot::getArrivalLimit).sum()
+                : checkInCapacity(party, adultCapacity, childCapacity));
     }
 
     static OnlineStayArrivals.Update assignRooms(Connection c, int bookingId, Map<String, String[]> form,
@@ -272,11 +273,12 @@ public final class OnlineCheckInDAO {
             throw new IllegalArgumentException("Số khách thực tế vượt sức chứa của các phòng đã chọn.");
         }
         try (PreparedStatement ps = c.prepareStatement(
-                "UPDATE BookingDetail SET RoomNumber=?,IsProvisionalRoom=0 WHERE BookingID=? AND BookingDetailID=?")) {
+                "UPDATE BookingDetail SET RoomNumber=?,AssignedRoomNumber=?,IsProvisionalRoom=0 WHERE BookingID=? AND BookingDetailID=?")) {
             for (Map.Entry<Integer, Integer> assignment : assignments.entrySet()) {
                 ps.setInt(1, assignment.getValue());
-                ps.setInt(2, bookingId);
-                ps.setInt(3, assignment.getKey());
+                ps.setInt(2, assignment.getValue());
+                ps.setInt(3, bookingId);
+                ps.setInt(4, assignment.getKey());
                 if (ps.executeUpdate() != 1) {
                     throw new SQLException("Không cập nhật được chi tiết nhận phòng.");
                 }
@@ -340,13 +342,12 @@ public final class OnlineCheckInDAO {
         LocalDateTime now = LocalDateTime.now(ReportPeriod.HOTEL_ZONE);
         LocalDate today = now.toLocalDate();
         LocalDate lastNoShow = OnlineStayPolicy.lastNoShowCheckInDate(now);
-        String sql = "SELECT d.BookingDetailID,t.RoomTypeID,t.Name,d.RoomNumber,d.CheckInDate,"
+        String sql = "SELECT d.BookingDetailID,t.RoomTypeID,d.BookedRoomTypeName,d.RoomNumber,d.CheckInDate,"
                 + "d.CheckOutDate,t.Capacity,d.GuestCount,t.MaxChildren,d.BookedAdults,d.BookedChildren,d.IsProvisionalRoom,"
                 + "t.MaxInfants,t.MaxTotalGuests,d.BookedInfants,"
                 + "CASE WHEN b.CreatedByUserID IS NULL AND b.OnlineDepositPolicy=1 THEN 1 ELSE 0 END OnlineHold "
                 + "FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
-                + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber "
-                + "LEFT JOIN RoomType t ON t.RoomTypeID=COALESCE(d.RoomTypeID,r.RoomTypeID) "
+                + "LEFT JOIN RoomType t ON t.RoomTypeID=d.RoomTypeID "
                 + "WHERE d.BookingID=? ORDER BY d.BookingDetailID";
 
         List<Slot> slots = new ArrayList<>();
@@ -412,7 +413,7 @@ public final class OnlineCheckInDAO {
                     .filter(room -> !retainedRooms.contains(room)).collect(java.util.stream.Collectors.toList());
             result.add(new Slot(slot.id, slot.typeId, slot.typeName, slot.assigned, slot.checkIn, slot.checkOut,
                     slot.capacity, slot.childCapacity, slot.infantCapacity, slot.totalCapacity,
-                        slot.guests, slot.bookedAdults, slot.bookedChildren, slot.bookedInfants,
+                    slot.guests, slot.bookedAdults, slot.bookedChildren, slot.bookedInfants,
                     slot.provisional, options, slot.retained));
         }
         return result;
@@ -424,6 +425,8 @@ public final class OnlineCheckInDAO {
         ps.setInt(start + 1, bookingId);
         ps.setObject(start + 2, to);
         ps.setObject(start + 3, from);
+        ps.setObject(start + 4, to);
+        ps.setObject(start + 5, from);
     }
 
     private static Map<Integer, Integer> suggest(List<Slot> slots) {

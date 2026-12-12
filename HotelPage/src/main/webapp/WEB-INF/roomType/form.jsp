@@ -1,7 +1,7 @@
 <%@ page contentType="text/html" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:set var="editing" value="${not empty roomType}"/>
-<c:set var="pageTitle" value="${editing ? 'Cập nhật loại phòng' : 'Tạo loại phòng mới'}"/>
+<c:set var="pageTitle" value="${editing ? 'Cập nhật loại phòng' : 'Tạo hạng phòng mới'}"/>
 <!DOCTYPE html>
 <html lang="vi">
     <head>
@@ -13,9 +13,12 @@
         <link href="${pageContext.request.contextPath}/assets/css/luxe-admin-suite.css" rel="stylesheet">
         <link href="${pageContext.request.contextPath}/assets/css/luxe-shared-shell.css" rel="stylesheet">
         <link href="${pageContext.request.contextPath}/assets/css/luxe-ui.css" rel="stylesheet">
-        <link href="<c:url value='/assets/css/admin-room-types.css?v=7'/>" rel="stylesheet">
+        <c:if test="${not editing}">
+            <link href="<c:url value='/assets/css/room-create.css?v=6'/>" rel="stylesheet">
+        </c:if>
+        <link href="<c:url value='/assets/css/admin-room-types.css?v=8'/>" rel="stylesheet">
     </head>
-    <body class="luxe-admin-suite luxe-admin-types">
+    <body class="luxe-admin-suite luxe-admin-types ${editing ? '' : 'room-type-create-page'}">
         <div class="body-wrapper">
             <%@include file="/WEB-INF/include/header.jsp" %>
 
@@ -37,13 +40,18 @@
                         <span aria-hidden="true">&larr;</span>
                         <span>Về Quản lý phòng</span>
                     </a>
-                    <h1><span><c:out value="${pageTitle}"/></span></h1>
-                    <c:if test="${editing}">
-                        <p class="room-types-edit-subtitle">
-                            <span class="room-types-id">#${roomType.id}</span>
-                            <span><c:out value="${roomType.name}"/></span>
-                        </p>
-                    </c:if>
+                    <c:choose>
+                        <c:when test="${editing}">
+                            <h1><span><c:out value="${pageTitle}"/></span></h1>
+                            <p class="room-types-edit-subtitle">
+                                <span class="room-types-id">#${roomType.id}</span>
+                                <span><c:out value="${roomType.name}"/></span>
+                            </p>
+                        </c:when>
+                        <c:otherwise>
+                            <div class="room-create-banner"><h1>Tạo hạng phòng mới</h1></div>
+                        </c:otherwise>
+                    </c:choose>
                 </div>
 
                 <c:if test="${not empty roomTypeError}">
@@ -70,6 +78,10 @@
                     <input type="hidden" name="page-index" value="<c:out value="${param['page-index']}"/>">
                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
 
+                    <c:if test="${not editing}">
+                        <%@include file="create-fields.jspf" %>
+                    </c:if>
+                    <c:if test="${editing}">
                     <div class="room-types-edit-grid">
                         <section class="room-types-panel room-types-form-card room-types-details" aria-labelledby="room-details-title">
                             <h2 id="room-details-title"><span>Chi tiết phòng</span></h2>
@@ -160,12 +172,16 @@
                             </div>
                         </section>
                     </div>
+                    </c:if>
                 </form>
             </main>
 
             <%@include file="/WEB-INF/include/footer.jsp" %>
         </div>
         <script src="${pageContext.request.contextPath}/assets/js/bootstrap.bundle.min.js"></script>
-        <script src="<c:url value='/assets/js/admin-room-type-image.js?v=2'/>"></script>
+        <script src="<c:url value='/assets/js/admin-room-type-image.js?v=3'/>"></script>
+        <c:if test="${not editing}">
+            <script src="<c:url value='/assets/js/admin-room-type-create.js?v=1'/>"></script>
+        </c:if>
     </body>
 </html>

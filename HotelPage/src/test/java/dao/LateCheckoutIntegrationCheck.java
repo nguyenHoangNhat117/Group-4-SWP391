@@ -11,6 +11,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import util.HotelStayHours;
@@ -36,7 +37,7 @@ public final class LateCheckoutIntegrationCheck {
             try (Connection c = connection(name)) {
                 createSchema(c);
                 for (int i = 0; i < 2; i++) {
-                    for (String file : new String[]{"late_checkout.sql", "departure_follow_up.sql"}) {
+                    for (String file : new String[]{"late_checkout.sql", "departure_follow_up.sql", "room_operations.sql", "room_lifecycle.sql"}) {
                         String migration = Files.readString(Path.of("src/main/resources/db", file));
                         for (String batch : migration.split("(?im)^GO\\s*$")) execute(c, batch);
                     }
@@ -47,11 +48,12 @@ public final class LateCheckoutIntegrationCheck {
                 availabilityAfterApproval(c, name);
                 completionAndCleaning(c, name);
                 groupArrivals(c, name);
+                roomOperations(c, name);
             } finally {
                 server.execute("DROP DATABASE [" + name + "]");
             }
         }
-        System.out.println("PASS: late checkout, settlement, room cleaning, and grouped online arrivals");
+        System.out.println("PASS: late checkout, settlement, room cleaning, grouped online arrivals, and room operations");
     }
 
     private static void scenarios(Connection c, String name) throws Exception {
@@ -113,7 +115,7 @@ public final class LateCheckoutIntegrationCheck {
                 + " VALUES(7,'checked_in',400000,1),(8,'checked_in',400000,1);"
                 + "INSERT Room(RoomNumber,RoomTypeID,Status) VALUES(303,4,'available'),(304,4,'available');"
                 + "DECLARE @today date='" + TODAY + "';"
-                + "INSERT BookingDetail VALUES(10,7,303,4,DATEADD(day,-1,@today),@today,400000,0),"
+                + "INSERT BookingDetail(BookingDetailID,BookingID,RoomNumber,RoomTypeID,CheckInDate,CheckOutDate,PricePerNight,IsProvisionalRoom) VALUES(10,7,303,4,DATEADD(day,-1,@today),@today,400000,0),"
                 + "(11,8,304,4,DATEADD(day,-1,@today),@today,400000,0);"
                 + "INSERT Payment VALUES(7,400000,0,'paid'),(8,400000,0,'paid');");
         OfflineOperationsDAO afternoon = desk(name, LocalTime.of(14, 10));
@@ -153,10 +155,10 @@ public final class LateCheckoutIntegrationCheck {
     private static void availabilityAfterApproval(Connection c, String name) throws Exception {
         execute(c, "INSERT Booking(BookingID,Status,TotalPrice,OnlineDepositPolicy)"
                 + " VALUES(9,'checked_in',400000,1),(10,'checked_in',400000,1);"
-                + "INSERT RoomType VALUES(5),(6);"
+                + "INSERT RoomType(RoomTypeID) VALUES(5),(6);"
                 + "INSERT Room(RoomNumber,RoomTypeID,Status) VALUES(501,5,'available'),(601,6,'available');"
                 + "DECLARE @today date='" + TODAY + "';"
-                + "INSERT BookingDetail VALUES(12,9,501,5,DATEADD(day,-1,@today),@today,400000,0),"
+                + "INSERT BookingDetail(BookingDetailID,BookingID,RoomNumber,RoomTypeID,CheckInDate,CheckOutDate,PricePerNight,IsProvisionalRoom) VALUES(12,9,501,5,DATEADD(day,-1,@today),@today,400000,0),"
                 + "(13,10,601,6,DATEADD(day,-1,@today),@today,400000,0);");
         OfflineOperationsDAO noon = desk(name, LocalTime.NOON);
         LocalDate tomorrow = TODAY.plusDays(1);
@@ -182,7 +184,7 @@ public final class LateCheckoutIntegrationCheck {
                 "The same room type can be booked when an alternate room is available");
         execute(c, "INSERT Booking(BookingID,Status,TotalPrice,OnlineDepositPolicy) VALUES(11,'confirmed',400000,1);"
                 + "DECLARE @today date='" + TODAY + "';"
-                + "INSERT BookingDetail VALUES(14,11,501,5,@today,DATEADD(day,1,@today),400000,1)");
+                + "INSERT BookingDetail(BookingDetailID,BookingID,RoomNumber,RoomTypeID,CheckInDate,CheckOutDate,PricePerNight,IsProvisionalRoom) VALUES(14,11,501,5,@today,DATEADD(day,1,@today),400000,1)");
         expect(RoomTypeInventory.load(c, 5, TODAY, null).reserve(TODAY, tomorrow, 1).isEmpty(),
                 "A provisional arrival on a blocked room uses the one remaining alternate, so it cannot be sold twice");
     }
@@ -239,8 +241,8 @@ public final class LateCheckoutIntegrationCheck {
         execute(c, "ALTER TABLE Booking ADD ActualGuestCount int, Adults int, Children int, Infants int,"
                 + " ActualCheckInAt datetime2, IdentityVerifiedBy int;"
                 + "ALTER TABLE BookingDetail ADD ActualGuestCount int CHECK(ActualGuestCount BETWEEN 1 AND 1000),"
-                + " GuestCount int, BookedAdults int, BookedChildren int, BookedInfants int;"
-                + "ALTER TABLE RoomType ADD Name nvarchar(50),Capacity int,MaxChildren int,MaxInfants int,MaxTotalGuests int;");
+                + " GuestCount int, BookedAdults int, BookedChildren int, BookedInfants int, SpecialRequest nvarchar(250);"
+                + "ALTER TABLE RoomType ADD Capacity int,MaxChildren int,MaxInfants int,MaxTotalGuests int;");
         String migration = Files.readString(Path.of("src/main/resources/db/online_arrival_party.sql"));
         execute(c, migration);
         execute(c, migration);
@@ -307,17 +309,111 @@ public final class LateCheckoutIntegrationCheck {
                 "A fully arrived one-adult legacy room is displayed without another confirmation or a database write");
     }
 
+    private static void roomOperations(Connection c, String name) throws Exception {
+        RoomDAO rooms = new RoomDAO() {
+            @Override
+            public Connection getConnection() throws java.sql.SQLException {
+                return connection(name);
+            }
+        };
+        expect(rooms.listFloorPlans().size() == 6, "Exactly the six hotel floors can allocate rooms");
+        // Use a dedicated hạng phòng so maintenance checks do not depend on the preceding test fixtures.
+        execute(c, "INSERT RoomType(RoomTypeID,Name) VALUES(77,N'Standard'),(78,N'Deluxe');"
+                + "INSERT Room(RoomNumber,RoomTypeID,Status,FloorNumber) VALUES(605,77,'available',6);");
+        RoomDAO.FloorPlan six = rooms.listFloorPlans().get(6);
+        int nextSix = six.getAvailableNumbers().get(0);
+        int nextOne = rooms.listFloorPlans().get(1).getAvailableNumbers().get(0);
+        Map<Integer, List<Integer>> input = new java.util.LinkedHashMap<>();
+        input.put(1, List.of(78));
+        input.put(6, List.of(77));
+        rejected(() -> rooms.create(input, Map.of(1, rooms.listFloorPlans().get(1).getVersion(),
+                6, six.getVersion() + 1)), "floor-changed");
+        expect(value(c, "SELECT COUNT(*) FROM Room WHERE RoomNumber=" + nextOne) == 0,
+                "A stale floor rolls back every other floor in the submission");
+        List<Integer> created = rooms.create(input, Map.of(1, rooms.listFloorPlans().get(1).getVersion(),
+                6, six.getVersion()));
+        expect(created.equals(List.of(nextOne, nextSix)), "Each floor issues the smallest free number");
+        expect(value(c, "SELECT RoomTypeID FROM Room WHERE RoomNumber=" + nextOne) == 78,
+                "Mixed room types are stored alongside their allocated numbers");
+        expect(rooms.delete(nextOne) == 1, "A room with no history can be hard deleted");
+        expect(rooms.create(Map.of(1, List.of(78)), Map.of(1, rooms.listFloorPlans().get(1).getVersion()))
+                .equals(List.of(nextOne)), "The next allocation reuses a freed number");
+
+        LocalDate start = TODAY.plusDays(30);
+        LocalDate reopen = start.plusDays(3);
+        execute(c, "INSERT Booking(BookingID,Status) VALUES(77,'confirmed'),(78,'completed');"
+                + "INSERT BookingDetail(BookingDetailID,BookingID,RoomNumber,RoomTypeID,CheckInDate,CheckOutDate,"
+                + "IsProvisionalRoom,PricePerNight,BookedRoomTypeName,AssignedRoomNumber) "
+                + "VALUES(77,77,605,77,'" + start + "','" + reopen + "',1,400000,N'Standard',NULL),"
+                + "(78,78,605,77,'" + TODAY.minusDays(5) + "','" + TODAY.minusDays(4) + "',0,350000,N'Standard',605);");
+        rooms.scheduleMaintenance(605, start, reopen, "Sửa điều hòa");
+        expect(value(c, "SELECT RoomNumber FROM BookingDetail WHERE BookingDetailID=77") == nextSix,
+                "An overlapping provisional hold moves to a room of the same type");
+        expect(RoomTypeInventory.load(c, 77, start, null).available(start, reopen) == 0,
+                "Repair blocks availability only for the selected nights");
+        rejected(() -> rooms.setOperating(605, false), "maintenance-open");
+        int period = rooms.listMaintenance(605).get(0).getId();
+        expect(!rooms.closeMaintenance(605, period, true) && rooms.closeMaintenance(605, period, false),
+                "Only future maintenance can be cancelled");
+        rooms.scheduleMaintenance(605, TODAY, TODAY.plusDays(2), "Kiểm tra cửa");
+        period = rooms.listMaintenance(605).get(0).getId();
+        expect(!rooms.closeMaintenance(605, period, false) && rooms.closeMaintenance(605, period, true),
+                "Current maintenance uses early completion instead of cancellation");
+        execute(c, "UPDATE BookingDetail SET RoomTypeID=NULL,BookedRoomTypeName=NULL,AssignedRoomNumber=NULL "
+                + "WHERE BookingDetailID=78");
+        execute(c, Files.readString(Path.of("src/main/resources/db/room_lifecycle.sql")));
+        expect(rooms.updateType(605, 78) == 1, "Completed orders do not block reclassification");
+        var historical = new BookingDAO().getBookingDetails(c, 78).get(0);
+        expect("Standard".equals(historical.getRoomTypeName()) && historical.getRoomNumber() == 605
+                && historical.getPricePerNight().intValueExact() == 350000,
+                "Completed booking keeps the assigned number, booked type and price");
+        RoomDAO.AdminRoom protectedRoom = rooms.findAdminRooms(null, 605, null, null).get(0);
+        expect(!protectedRoom.isCanDelete() && protectedRoom.getBookingCount() == 1
+                && protectedRoom.getMaintenanceCount() == 2, "History includes cancelled and ended maintenance");
+        execute(c, "UPDATE BookingDetail SET IsProvisionalRoom=0,AssignedRoomNumber=RoomNumber WHERE BookingDetailID=77;");
+        try {
+            rooms.updateType(nextSix, 78);
+            throw new AssertionError("A fixed future reservation must block reclassification");
+        } catch (RoomDAO.InventoryConflict expected) {
+            expect(start.equals(expected.getFrom()), "The conflict points to the affected reservation");
+        }
+        try {
+            rooms.delete(605);
+            throw new AssertionError("History must prevent hard deletion");
+        } catch (RoomDAO.RoomHistoryConflict expected) {
+            // The room stays available for historical records.
+        }
+
+        execute(c, "UPDATE Room SET FloorNumber=2 WHERE RoomNumber BETWEEN 201 AND 210;");
+        RoomDAO.FloorPlan two = rooms.listFloorPlans().get(2);
+        rooms.create(Map.of(2, java.util.Collections.nCopies(two.getAvailableNumbers().size(), 78)),
+                Map.of(2, two.getVersion()));
+        RoomDAO.FloorPlan full = rooms.listFloorPlans().get(2);
+        expect(full.getRegistered() == 10 && full.getAvailableNumbers().isEmpty(), "Ten physical rooms fill the floor");
+        int last = 210;
+        expect(rooms.setOperating(last, false) == 1, "A room without obligations can be retired");
+        RoomDAO.FloorPlan retired = rooms.listFloorPlans().get(2);
+        expect(retired.getRegistered() == 10 && retired.getRetired() == 1, "Retired rooms still consume physical capacity");
+        rejected(() -> rooms.create(Map.of(2, List.of(78)), Map.of(2, retired.getVersion())), "floor-full");
+        expect(rooms.setOperating(last, true) == 1, "A retired room can reopen on a full floor");
+    }
+
     private static void createSchema(Connection c) throws Exception {
         execute(c, "CREATE TABLE [User](UserID int PRIMARY KEY, Role varchar(20), AccountStatus varchar(20));"
                 + "CREATE TABLE Booking(BookingID int PRIMARY KEY, Status varchar(20), TotalPrice decimal(18,2),"
                 + "OfflineDepositPercent int, OfflinePromotionCode varchar(50), CreatedByUserID int, HoldExpiresAt datetime2,"
                 + "OnlineDepositPolicy bit, BookingDate datetime2 DEFAULT SYSDATETIME(), ActualCheckOutAt datetime2,"
                 + "StayExtensionExpiresAt datetime2, StayExtensionFrom date, StayExtensionTo date);"
-                + "CREATE TABLE RoomType(RoomTypeID int PRIMARY KEY);"
-                + "CREATE TABLE Room(RoomNumber int PRIMARY KEY, RoomTypeID int, Status varchar(20), NeedsCleaning bit DEFAULT 0);"
+                + "CREATE TABLE RoomType(RoomTypeID int PRIMARY KEY,Name nvarchar(50));"
+                + "CREATE TABLE RoomFloor(FloorNumber int PRIMARY KEY, MaxRooms int NOT NULL);"
+                + "INSERT RoomFloor VALUES(6,1),(7,0);"
+                + "CREATE TABLE Room(RoomNumber int PRIMARY KEY, RoomTypeID int, Status varchar(20), NeedsCleaning bit DEFAULT 0,"
+                + "FloorNumber int NULL REFERENCES RoomFloor(FloorNumber));"
                 + "CREATE TABLE RoomServiceEvent(RoomNumber int,ActorUserID int,CreatedAt datetime2 DEFAULT SYSUTCDATETIME());"
                 + "CREATE TABLE BookingDetail(BookingDetailID int PRIMARY KEY, BookingID int, RoomNumber int, RoomTypeID int,"
                 + "CheckInDate date, CheckOutDate date, PricePerNight decimal(18,2), IsProvisionalRoom bit);"
+                + "CREATE TABLE BookingEquipment(BookingDetailID int,EquipmentID int,EquipmentName nvarchar(150),"
+                + "Quantity int,DailyRentalPrice decimal(18,2),RentalStartDate date,RentalEndDate date);"
                 + "CREATE TABLE Payment(BookingID int, Amount decimal(18,2), RefundedAmount decimal(18,2), PaymentStatus varchar(20));"
                 + "CREATE TABLE CounterQrCheckout(BookingID int, Active bit, State varchar(20));"
                 + "CREATE TABLE OfflineCharge(BookingID int, Description nvarchar(500), Amount decimal(18,2),"
@@ -332,12 +428,12 @@ public final class LateCheckoutIntegrationCheck {
                 + "(1,'checked_in',600000,NULL,NULL,1),(2,'confirmed',400000,NULL,NULL,1),"
                 + "(3,'checked_in',400000,50,4,0),(4,'confirmed',800000,50,4,0),"
                 + "(5,'checked_in',400000,NULL,NULL,1),(6,'checked_in',400000,NULL,NULL,1);"
-                + "INSERT RoomType VALUES(1),(2),(3),(4);"
+                + "INSERT RoomType(RoomTypeID) VALUES(1),(2),(3),(4);"
                 + "INSERT Room(RoomNumber,RoomTypeID,Status) VALUES"
                 + "(101,1,'available'),(102,2,'available'),(201,3,'available'),(202,3,'available'),"
                 + "(301,4,'available'),(302,4,'available');"
                 + "DECLARE @today date='" + TODAY + "';"
-                + "INSERT BookingDetail VALUES(1,1,101,1,DATEADD(day,-1,@today),@today,400000,0),"
+                + "INSERT BookingDetail(BookingDetailID,BookingID,RoomNumber,RoomTypeID,CheckInDate,CheckOutDate,PricePerNight,IsProvisionalRoom) VALUES(1,1,101,1,DATEADD(day,-1,@today),@today,400000,0),"
                 + "(2,1,102,2,DATEADD(day,-1,@today),@today,200000,0),"
                 + "(3,2,101,1,@today,DATEADD(day,1,@today),400000,0),"
                 + "(4,3,201,3,DATEADD(day,-1,@today),@today,400000,0),"

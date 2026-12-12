@@ -164,7 +164,8 @@
         <script src="<c:url value='/assets/js/room-guest-picker.js?v=1'/>" defer></script>
         <c:choose>
             <c:when test="${sessionScope.loggedUser.role == 'admin'}">
-                <script type="module" src="<c:url value='/assets/js/admin-room-controls.js?v=2'/>"></script>
+                <script type="module" src="<c:url value='/assets/js/admin-room-controls.js?v=6'/>"></script>
+                <script type="module" src="<c:url value='/assets/js/admin-room-lifecycle.js?v=2'/>"></script>
             </c:when>
             <c:otherwise>
                 <script type="module" src="<c:url value='/assets/js/room-selection.js?v=14'/>"></script>
@@ -175,7 +176,7 @@
     <link rel="stylesheet" href="<c:url value='/assets/css/room-search-form.css?v=4'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=6'/>">
     <c:if test="${sessionScope.loggedUser.role == 'admin'}">
-        <link rel="stylesheet" href="<c:url value='/assets/css/room-admin.css?v=2'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/room-admin.css?v=7'/>">
     </c:if>
     <link rel="stylesheet" href="<c:url value='/assets/css/equipment.css?v=6'/>">
     <script type="module" src="<c:url value='/assets/js/equipment-browser.js?v=3'/>"></script>
@@ -198,66 +199,20 @@
                         <header class="room-admin-hero">
                             <div>
                                 <h1><span>Quản lý phòng</span></h1>
-                                <p><strong>${registeredRoomCount} / ${roomLimit}</strong> <span>Phòng đã khai báo</span>
-                                    <span aria-hidden="true">·</span> <span>Còn có thể thêm</span> <strong>${remainingRoomSlots}</strong></p>
                             </div>
                             <div class="room-admin-hero-actions">
-                                <div class="dropdown">
-                                    <button class="btn room-admin-hero-secondary dropdown-toggle" type="button"
-                                            data-bs-toggle="dropdown" aria-expanded="false"><span>Danh mục</span></button>
-                                    <div class="dropdown-menu dropdown-menu-end">
-                                        <a class="dropdown-item" href="<c:url value='/room-type?view=create'/>"><span>+ Thêm loại phòng</span></a>
-                                    </div>
-                                </div>
-                                <c:choose>
-                                    <c:when test="${remainingRoomSlots gt 0 and not empty roomTypes}">
-                                        <a class="btn room-admin-hero-primary" href="<c:url value='/room?view=create'/>">
-                                            <i class="bi bi-plus-lg" aria-hidden="true"></i> <span>Thêm phòng mới</span>
-                                        </a>
-                                    </c:when>
-                                    <c:when test="${remainingRoomSlots le 0}">
-                                        <button class="btn room-admin-hero-primary" type="button" disabled>
-                                            <span>Đã đạt giới hạn phòng</span>
-                                        </button>
-                                    </c:when>
-                                </c:choose>
+                                <a class="btn room-admin-hero-secondary" href="<c:url value='/room-type?view=create'/>">
+                                    <i class="bi bi-plus-lg" aria-hidden="true"></i> <span>Thêm loại phòng</span>
+                                </a>
+                                <c:if test="${not empty roomTypes}">
+                                    <a class="btn room-admin-hero-primary" href="<c:url value='/room?view=create'/>">
+                                        <i class="bi bi-plus-lg" aria-hidden="true"></i> <span>Thêm phòng</span>
+                                    </a>
+                                </c:if>
                             </div>
                         </header>
 
-                        <c:if test="${param['floors-saved'] eq '1'}">
-                            <p class="alert alert-success" role="status"><span>Đã lưu cấu hình tầng và số phòng.</span></p>
-                        </c:if>
-                        <section class="room-admin-capacity" aria-labelledby="floor-capacity-title">
-                            <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
-                                <h2 class="mb-0" id="floor-capacity-title"><span>Sức chứa theo tầng</span></h2>
-                                <a class="btn btn-sm room-admin-reset" href="<c:url value='/room?view=floor-settings'/>">
-                                    <span>Cấu hình tầng và số phòng</span>
-                                </a>
-                            </div>
-                            <ul class="room-admin-floors">
-                                <c:forEach var="floor" items="${floors}">
-                                    <c:set var="currentFloor" value="${adminFloor eq floor.number}"/>
-                                    <c:url var="floorUrl" value="/room">
-                                        <c:param name="room-type-id" value="${adminRoomTypeId}"/>
-                                        <c:param name="room-number" value="${adminRoomNumber}"/>
-                                        <c:param name="status" value="${adminStatus}"/>
-                                        <c:param name="sort" value="${priceSort}"/>
-                                        <c:if test="${not currentFloor}">
-                                            <c:param name="floor-number" value="${floor.number}"/>
-                                        </c:if>
-                                    </c:url>
-                                    <li>
-                                        <a href="<c:out value='${floorUrl}'/>" class="room-admin-floor ${currentFloor ? 'is-current' : ''}"
-                                           ${currentFloor ? 'aria-current="true"' : ''}>
-                                            <span class="room-admin-floor-name"><span>Tầng</span> ${floor.number}</span>
-                                            <span class="room-admin-floor-count"><strong>${floor.registered}</strong> / ${floor.limit}</span>
-                                            <meter value="${floor.registered}" min="0" max="${floor.limit}" aria-hidden="true"></meter>
-                                        </a>
-                                    </li>
-                                </c:forEach>
-                            </ul>
-                        </section>
-
+                        <p id="room-action-notice" class="alert alert-success" role="status" hidden></p>
                         <c:if test="${not empty createdRooms}">
                             <div class="alert alert-success" role="status">
                                 <div><span>Số phòng đã thêm</span> <strong>${createdRooms.size()}</strong></div>
@@ -302,7 +257,7 @@
                                         <option value="0" ${not empty adminFloor and adminFloor eq 0 ? 'selected' : ''}><span>Chưa gán tầng</span></option>
                                         <c:forEach var="floor" items="${floors}">
                                             <option value="${floor.number}" ${floor.number eq adminFloor ? 'selected' : ''}>
-                                                <span>Tầng</span> ${floor.number}
+                                                Tầng ${floor.number} · ${floor.registered} phòng
                                             </option>
                                         </c:forEach>
                                     </select>
@@ -313,7 +268,7 @@
                                         <option value="">Tất cả</option>
                                         <option value="available" ${adminStatus == 'available' ? 'selected' : ''}>Đang hoạt động</option>
                                         <option value="maintenance" ${adminStatus == 'maintenance' ? 'selected' : ''}>Đang bảo trì</option>
-                                        <option value="out_of_service" ${adminStatus == 'out_of_service' ? 'selected' : ''}>Ngừng phục vụ</option>
+                                        <option value="out_of_service" ${adminStatus == 'out_of_service' ? 'selected' : ''}>Ngừng khai thác</option>
                                     </select>
                                 </div>
                                 <div class="room-admin-filter-sort">
@@ -346,7 +301,7 @@
                         </c:if>
                         <c:if test="${param.error == 'in-use' or param.error == 'type-delete-failed' or param.error == 'room-history'}">
                             <p class="alert alert-danger" role="alert">
-                                <span><c:out value="${param.error == 'in-use' ? 'Loại phòng này đang được sử dụng nên không thể xóa.' : param.error == 'type-delete-failed' ? 'Không thể xóa loại phòng. Hãy tải lại danh sách rồi thử lại.' : 'Phòng có lịch sử đặt phòng hoặc phục vụ nên không thể xóa. Có thể sửa trạng thái sang Ngừng sử dụng khi đủ điều kiện.'}"/></span>
+                                <span><c:out value="${param.error == 'in-use' ? 'Loại phòng này đang được sử dụng nên không thể xóa.' : param.error == 'type-delete-failed' ? 'Không thể xóa loại phòng. Hãy tải lại danh sách rồi thử lại.' : 'Phòng có lịch sử đặt phòng hoặc phục vụ nên không thể xóa. Có thể ngừng khai thác trên hồ sơ phòng.'}"/></span>
                             </p>
                         </c:if>
                         <c:if test="${param.error == 'active-booking' || param.error == 'delete-failed'}">
@@ -388,15 +343,13 @@
                                             <span aria-hidden="true">⋯</span>
                                         </button>
                                         <div class="dropdown-menu dropdown-menu-end">
-                                            <c:if test="${remainingRoomSlots gt 0}">
-                                                <c:url var="addRoomUrl" value="/room">
-                                                    <c:param name="view" value="create"/>
-                                                    <c:param name="room-type-id" value="${group.id}"/>
-                                                </c:url>
-                                                <a class="dropdown-item" href="<c:out value='${addRoomUrl}'/>">
-                                                    <span>Thêm phòng mới</span>
-                                                </a>
-                                            </c:if>
+                                            <c:url var="addRoomUrl" value="/room">
+                                                <c:param name="view" value="create"/>
+                                                <c:param name="room-type-id" value="${group.id}"/>
+                                            </c:url>
+                                            <a class="dropdown-item" href="<c:out value='${addRoomUrl}'/>">
+                                                <span>Thêm phòng</span>
+                                            </a>
                                             <c:url var="editUrl" value="/room-type">
                                                 <c:param name="view" value="update"/>
                                                 <c:param name="id" value="${group.id}"/>
@@ -453,8 +406,8 @@
                                                         <tr role="row" ${roomIndex.count > roomPreviewLimit ? 'data-extra-room' : ''}>
                                                             <th scope="row" role="rowheader" class="room-admin-room-number">
                                                                 #${room.roomNumber}
-                                                                <c:if test="${not room.numberMatchesFloor}">
-                                                                    <small><span>Cần đổi số phòng</span></small>
+                                                                <c:if test="${not room.inHotelLayout}">
+                                                                    <small class="d-block text-danger">Kiểm tra mặt bằng</small>
                                                                 </c:if>
                                                             </th>
                                                             <td role="cell" class="room-admin-room-floor">
@@ -472,7 +425,7 @@
                                                                         <span class="room-admin-tag is-amber"><span>Đang bảo trì</span></span>
                                                                     </c:when>
                                                                     <c:otherwise>
-                                                                        <span class="room-admin-tag is-neutral"><span>Ngừng phục vụ</span></span>
+                                                                        <span class="room-admin-tag is-neutral"><span>Ngừng khai thác</span></span>
                                                                     </c:otherwise>
                                                                 </c:choose>
                                                             </td>
@@ -485,16 +438,16 @@
                                                                         <span class="room-admin-tag is-amber"><span>Cần dọn phòng</span></span>
                                                                     </c:if>
                                                                     <c:if test="${not room.occupied and not room.needsCleaning}">
-                                                                        <span class="text-secondary"><span>Chưa có khách</span></span>
-                                                                    </c:if>
-                                                                    <c:if test="${room.hasHistory}">
-                                                                        <span class="room-admin-tag is-neutral"
-                                                                              title="Phòng có lịch sử đặt phòng hoặc phục vụ nên không thể xóa. Có thể sửa trạng thái sang Ngừng sử dụng khi đủ điều kiện."><span>Có lịch sử</span></span>
+                                                                        <span class="text-secondary"><span>Phòng trống</span></span>
                                                                     </c:if>
                                                                 </div>
                                                             </td>
                                                             <td role="cell" class="room-admin-room-actions">
-                                                                <div class="room-admin-row-buttons">
+                                                                <div class="room-admin-row-buttons" data-room-actions
+                                                                     data-number="${room.roomNumber}" data-floor="${room.floorNumber}"
+                                                                     data-type="${room.typeId}" data-state="${room.status}"
+                                                                     data-can-delete="${room.canDelete}" data-bookings="${room.bookingCount}"
+                                                                     data-maintenance="${room.maintenanceCount}" data-service="${room.serviceCount}">
                                                                     <c:url var="adminPreviewUrl" value="/room">
                                                                         <c:param name="view" value="preview"/>
                                                                         <c:param name="roomNumber" value="${room.roomNumber}"/>
@@ -507,22 +460,19 @@
                                                                             data-bs-toggle="tooltip" title="Xem chi tiết">
                                                                         <span>Xem</span>
                                                                     </button>
-                                                                    <a href="${pageContext.request.contextPath}/room?view=update&roomNumber=${room.roomNumber}"
-                                                                       class="btn room-admin-edit-link"
-                                                                       aria-label="Chỉnh sửa phòng #${room.roomNumber}">
-                                                                        <span>Sửa</span>
-                                                                    </a>
-                                                                    <c:if test="${not room.hasHistory}">
-                                                                        <form method="post" action="<c:url value='/room?action=delete'/>"
-                                                                              data-confirm="Xóa phòng #${room.roomNumber}?">
-                                                                            <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
-                                                                            <input type="hidden" name="room-number" value="${room.roomNumber}">
-                                                                            <button type="submit" class="btn room-admin-icon room-admin-delete"
-                                                                                    aria-label="Xóa phòng #${room.roomNumber}">
-                                                                                <span>Xóa</span>
-                                                                            </button>
-                                                                        </form>
+                                                                    <button type="button" class="btn room-admin-edit-link" data-room-action="update" aria-haspopup="dialog">Sửa</button>
+                                                                    <c:if test="${room.status != 'out_of_service'}">
+                                                                        <button type="button" class="btn room-admin-icon" data-room-action="maintenance" aria-haspopup="dialog">Bảo trì</button>
                                                                     </c:if>
+                                                                    <button type="button" class="btn room-admin-icon" aria-haspopup="dialog"
+                                                                            data-room-action="${room.status == 'out_of_service' ? 'reopen-room' : 'retire-room'}">
+                                                                        ${room.status == 'out_of_service' ? 'Mở lại' : 'Ngừng khai thác'}
+                                                                    </button>
+                                                                    <button type="button" class="btn room-admin-icon room-admin-delete ${room.canDelete ? '' : 'is-muted'}"
+                                                                            data-room-action="delete" aria-haspopup="dialog" aria-disabled="${not room.canDelete}"
+                                                                            ${room.canDelete ? '' : 'data-bs-toggle="tooltip" title="Phòng đã có lịch sử"'}>
+                                                                        Xóa
+                                                                    </button>
                                                                 </div>
                                                             </td>
                                                         </tr>
@@ -768,6 +718,9 @@
             </div>
         </c:if>
 
+        <c:if test="${sessionScope.loggedUser.role == 'admin'}">
+            <%@include file="room-lifecycle.jspf" %>
+        </c:if>
         <script src="${pageContext.request.contextPath}/assets/js/bootstrap.bundle.min.js"></script>
         <script>
             // Khởi tạo Tooltip của Bootstrap cho các nút Icon của Admin

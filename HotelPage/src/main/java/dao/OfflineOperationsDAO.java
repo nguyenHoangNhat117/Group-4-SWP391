@@ -1239,12 +1239,11 @@ public class OfflineOperationsDAO extends DBContext {
                     + "u.DisplayName Actor FROM OfflineBookingEvent e JOIN [User] u ON u.UserID=e.ActorUserID "
                     + "WHERE e.BookingID=? ORDER BY e.EventID DESC", id));
             data.put("payments", rows(c, "SELECT PaymentID,Amount,PaymentStatus,PaymentMethod,TransactionCode,CounterReference,PaymentDate,COALESCE(RefundedAmount,0) RefundedAmount FROM Payment WHERE BookingID=? ORDER BY PaymentID", id));
-            data.put("rooms", rows(c, "SELECT d.BookingDetailID,CASE WHEN d.IsProvisionalRoom=0 THEN d.RoomNumber END AS RoomNumber,"
+            data.put("rooms", rows(c, "SELECT d.BookingDetailID,CASE WHEN d.IsProvisionalRoom=0 THEN COALESCE(d.AssignedRoomNumber,d.RoomNumber) END AS RoomNumber,"
                     + "d.CheckInDate,d.CheckOutDate,d.GuestCount,d.BookedAdults,d.BookedChildren,"
                     + "CASE WHEN d.IsProvisionalRoom=0 THEN r.NeedsCleaning END AS NeedsCleaning,"
-                    + "t.Name AS RoomTypeName FROM BookingDetail d "
+                    + "d.BookedRoomTypeName AS RoomTypeName,d.PricePerNight FROM BookingDetail d "
                     + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber "
-                    + "LEFT JOIN RoomType t ON t.RoomTypeID=COALESCE(d.RoomTypeID,r.RoomTypeID) "
                     + "WHERE d.BookingID=? ORDER BY d.BookingDetailID", id));
             boolean earlyCheckout = false;
             for (Object value : (List<?>) data.get("rooms")) {

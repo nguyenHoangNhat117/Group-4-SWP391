@@ -235,7 +235,8 @@ public class BookingDAO extends DBContext {
     private void insertBookingDetails(Connection conn, int id, int typeId, LocalDate checkIn,
             LocalDate checkOut, BigDecimal nightly, List<Integer> rooms, int guests, String specialRequest) throws SQLException {
         String sql = "INSERT BookingDetail(BookingID,RoomTypeID,RoomNumber,CheckInDate,CheckOutDate,"
-                + "PricePerNight,GuestCount,SpecialRequest,IsProvisionalRoom) VALUES(?,?,?,?,?,?,?,?,?)";
+                + "PricePerNight,GuestCount,SpecialRequest,IsProvisionalRoom,BookedRoomTypeName) "
+                + "VALUES(?,?,?,?,?,?,?,?,?,(SELECT Name FROM RoomType WHERE RoomTypeID=?))";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
             ps.setInt(2, typeId);
@@ -248,6 +249,7 @@ public class BookingDAO extends DBContext {
                 ps.setObject(3, rooms.get(i), java.sql.Types.INTEGER);
                 ps.setInt(7, guests / quantity + (i < guests % quantity ? 1 : 0));
                 ps.setBoolean(9, rooms.get(i) != null);
+                ps.setInt(10, typeId);
                 ps.addBatch();
             }
             ps.executeBatch();
@@ -394,8 +396,8 @@ public class BookingDAO extends DBContext {
                 String sql = "SET NOCOUNT ON; DECLARE @details TABLE(ID INT); "
                         + "INSERT BookingDetail(BookingID,RoomTypeID,RoomNumber,CheckInDate,CheckOutDate,"
                         + "PricePerNight,GuestCount,BookedAdults,BookedChildren,BookedInfants,ChargedChildren,"
-                        + "ChildSurchargePerNight,IsProvisionalRoom) OUTPUT INSERTED.BookingDetailID INTO @details "
-                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1); SELECT ID FROM @details;";
+                        + "ChildSurchargePerNight,IsProvisionalRoom,BookedRoomTypeName) OUTPUT INSERTED.BookingDetailID INTO @details "
+                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,(SELECT Name FROM RoomType WHERE RoomTypeID=?)); SELECT ID FROM @details;";
                 try (PreparedStatement ps = conn.prepareStatement(sql)) {
                     for (OnlineBookingDraft.RoomLine line : lines) {
                         ps.setInt(1, bookingId);
@@ -413,6 +415,7 @@ public class BookingDAO extends DBContext {
                             ps.setInt(10, party.getInfants());
                             ps.setInt(11, line.extraChildren(party));
                             ps.setBigDecimal(12, line.surcharge(party));
+                            ps.setInt(13, line.getTypeId());
                             int detailId;
                             try (ResultSet row = ps.executeQuery()) {
                                 if (!row.next()) {
@@ -451,7 +454,7 @@ public class BookingDAO extends DBContext {
         }
         Map<Integer, List<Integer>> rooms = new java.util.HashMap<>();
         try (PreparedStatement ps = conn.prepareStatement(
-                "SELECT * FROM RoomType WHERE RoomTypeID=? AND IsActive=1")) {
+                "SELECT rt.* FROM RoomType rt WHERE rt.RoomTypeID=? AND " + RoomTypeDAO.OPEN_FOR_SALE)) {
             for (OnlineBookingDraft.RoomLine line : lines) {
                 if (line.getQuantity() < 1 || rooms.containsKey(line.getTypeId())) {
                     throw new SelectionConflict("criteria", null, 0);
@@ -646,11 +649,10 @@ public class BookingDAO extends DBContext {
         List<BookingDetail> details
                 = new ArrayList<>();
 
-        String sql = "SELECT d.BookingDetailID,d.BookingID,CASE WHEN d.IsProvisionalRoom=0 THEN d.RoomNumber END AS RoomNumber,"
+        String sql = "SELECT d.BookingDetailID,d.BookingID,CASE WHEN d.IsProvisionalRoom=0 THEN COALESCE(d.AssignedRoomNumber,d.RoomNumber) END AS RoomNumber,"
                 + "d.CheckInDate,d.CheckOutDate,d.PricePerNight,d.GuestCount,d.BookedAdults,d.BookedChildren,d.BookedInfants,"
-                + "d.SpecialRequest,t.Name AS RoomTypeName "
-                + "FROM BookingDetail d LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber "
-                + "LEFT JOIN RoomType t ON t.RoomTypeID=COALESCE(d.RoomTypeID,r.RoomTypeID) "
+                + "d.SpecialRequest,d.BookedRoomTypeName AS RoomTypeName "
+                + "FROM BookingDetail d "
                 + "WHERE d.BookingID=? ORDER BY d.BookingDetailID";
 
         try (PreparedStatement ps

@@ -186,14 +186,15 @@ Use this exact structured specification table:
 | **Assumptions:** | Explicit assumptions regarding this use case or how it executes (e.g., expected usage ratios, operational constraints). |  |  |
 
 #### Strict Authoring & Numbering Rules (`Functional Description Contents`)
-0. **Black-Box Business Language Rule (CRITICAL)**:
+0. **Black-Box Business Language & UI-Realism Rule (CRITICAL)**:
    - Section II (`Requirement Specifications`) MUST be written in **business / user-observable terms** (Actor ↔ System behavior), **NEVER** exposing internal implementation identifiers such as Servlet/DAO/Java class & method names (`HomeServlet`, `RoomTypeDAO.getAllActive()`), raw database column/table names (`IsActive = 1`, `PricePerNight`), JSP file paths (`/WEB-INF/...`), HTTP method/query strings (`GET /details?action=preview`), or Java exception class names (`SQLException`).
-   - Always inspect the codebase to guarantee 100% behavioral accuracy, then express those real rules in clean domain language (e.g., *"active room types ordered by nightly price ascending"* instead of *"RoomType.IsActive = 1 ORDER BY PricePerNight"*). Reserve technical code/SQL/endpoint details for **Section III (Design Specifications)** and **SDS**.
+   - Avoid narrow technical UI widget jargon where plain domain wording is clearer (e.g., write *"room type cards with Previous/Next navigation controls"* rather than *"carousel container"*).
+   - Always inspect both the **backend code AND the JSP/JS UI controls** to guarantee 100% behavioral accuracy, then express those real rules in clean domain language. Reserve technical code/SQL/endpoint details for **Section III (Design Specifications)** and **SDS**.
    - Keep `Alternative Flows` strictly scoped to the current Use Case (do NOT include unrelated navigation links/CTAs that belong to other Use Cases).
 1. **UC ID & Name**: Unique integer sequence ID (`X`), concise `Action Verb + Object` name stating user value.
-2. **Trigger vs. Preconditions**:
+2. **Trigger vs. Preconditions (Role- & State-Testable)**:
    - **Trigger** = the event/action that *starts* the UC and prompts the system to test preconditions.
-   - **Preconditions** (`PRE-1:`, `PRE-2:`) = system-testable conditions that must already hold true before execution begins (e.g., `PRE-1. Patron is logged into COS.`).
+   - **Preconditions** (`PRE-1:`, `PRE-2:`) = concrete, **system-testable** role/authorization and prerequisite state conditions that must hold true before execution begins (e.g., *"PRE-1: The user accesses the system as an unauthenticated Guest or an authenticated Customer (not an Administrator account)."* or *"PRE-1: The user is signed in with an active Customer account linked to a valid Customer profile."*). **Avoid vague filler** such as *"The website is available"*.
 3. **Postconditions (`POST-1:`, `POST-2:`)**: Concrete persisted/observable states after *successful* completion (e.g., order stored with status `"Accepted"`, inventory updated, audit/activity logged).
 4. **Normal Flow (`X.0`)**:
    - Alternating numbered dialog between **Actor actions** and **System responses** under normal, expected conditions.
@@ -211,6 +212,7 @@ Use this exact structured specification table:
      - `E` = literal exception marker
      - `Z` = exception sequence number within that flow (e.g., `5.0.E1`, `5.0.E2` for Normal Flow of UC-5; `5.1.E1` for Alternative Flow `5.1` of UC-5).
    - For branching recovery choices inside an exception, use sub-step lettering **`2a.` / `2b.`** (e.g., `2a. If Actor cancels, then System terminates use case.` / `2b. Else if Actor modifies input, then return to step 4 of normal flow.`), or explicit UC transitions (`=> UC stops, change to UC-1_View Home Page`).
+   - **UI vs. Server Validation Consistency**: Never describe UI-impossible actions in `Exceptions` as if the user performed them on the form (e.g., if a `+/-` picker locks child count at `>= 0`, do NOT write *"the user selects a negative number of children"*; keep range invariants in `Business Rules` and phrase server-side boundary guards as *"submitted guest count request falls outside permitted bounds"*).
 7. **Frequency of Use**: Give an actionable volume/concurrency estimate whenever relevant (e.g., *"Approximately 300 users, average of one usage per day. Peak usage load is between 9:00 A.M. and 10:00 A.M. local time."*).
 8. **Business Rules**: In table `a`, list **only rule IDs**. Define UC-specific rules in table `b. Business Rules` right below.
 
@@ -310,3 +312,6 @@ UPDATE setting SET status = ? WHERE setting_id = ?
    - The `Business Rules:` row in `a. Functional Description` lists **IDs only** (never full text), matching `b. Business Rules` (or shared repository IDs) 100%.
 4. **UI Design Completeness**:
    - Complex screens use merged **Field Group Name** rows (`Search Fields`, `Data Table`, `Data Actions`); every input specifies data type/length/selection mode, required `*` marker, default/initial value, and conditional visibility where applicable.
+5. **Interactive Use-Case Review & `.docx` Update Workflow (Project Standard)**:
+   - When updating multiple Use Cases in an RDS `.docx` file, process **one Use Case per turn** rather than batching all Use Cases at once.
+   - Present **only the complete Vietnamese draft tables** (`a. Đặc tả chức năng` & `b. Quy tắc nghiệp vụ`) in chat for user review first (do not dump the English version in chat), and **write the approved English specification into the `.docx` file only after explicit user approval**, preserving all OOXML namespaces, borders, fonts, and bold flow headers.
