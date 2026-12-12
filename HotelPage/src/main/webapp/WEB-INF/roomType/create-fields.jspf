@@ -1,0 +1,112 @@
+<%@ page pageEncoding="UTF-8" %>
+<div class="room-types-edit-grid">
+    <section class="room-types-panel room-types-form-card room-types-details" aria-labelledby="room-type-info-title">
+        <h2 id="room-type-info-title">Thông tin hạng phòng</h2>
+
+        <fieldset class="room-type-fieldset">
+            <legend>Thông tin cơ bản</legend>
+            <div class="room-type-fields">
+                <div class="room-type-field-wide">
+                    <label class="form-label" for="name">Tên hạng phòng</label>
+                    <input class="form-control" type="text" id="name" name="name"
+                           value="<c:out value='${formValues.name}'/>" maxlength="50" required>
+                </div>
+                <div class="room-type-field-wide">
+                    <label class="form-label" for="description">Mô tả</label>
+                    <textarea class="form-control" id="description" name="description" rows="3" maxlength="250"
+                              placeholder="1 giường King 1m8, diện tích 32m², cửa sổ hướng phố..." required><c:out value="${formValues.description}"/></textarea>
+                </div>
+                <div>
+                    <label class="form-label" for="beds">Số giường</label>
+                    <input class="form-control" type="number" id="beds" name="beds"
+                           value="<c:out value='${formValues.beds}'/>" inputmode="numeric" min="1" max="10" step="1" required>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="room-type-fieldset">
+            <legend>Giá bán và trạng thái khởi tạo</legend>
+            <div class="room-type-fields">
+                <div>
+                    <label class="form-label" for="pricePerNight">Giá mỗi đêm (VND)</label>
+                    <input class="form-control" type="number" id="pricePerNight" name="pricePerNight"
+                           value="<c:out value='${formValues.pricePerNight}'/>" inputmode="numeric" min="1"
+                           max="100000000" step="1" aria-describedby="room-type-price-help" required>
+                    <p class="room-types-help" id="room-type-price-help">Nhập số nguyên từ 1 đến 100.000.000 VND.</p>
+                </div>
+                <div class="room-type-initial-status">
+                    <span class="catalog-status">Tạm ẩn</span>
+                    <p class="room-types-help">Hạng phòng mới mặc định ở trạng thái Tạm ẩn. Hãy thêm ít nhất 1 phòng vật lý cho hạng này rồi bật mở bán tại trang Quản lý phòng.</p>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="room-type-fieldset">
+            <legend>Sức chứa và phụ thu trẻ em</legend>
+            <div class="room-type-fields">
+                <div>
+                    <label class="form-label" for="capacity">Số khách tiêu chuẩn (từ 2 tuổi)</label>
+                    <input class="form-control" type="number" id="capacity" name="capacity"
+                           value="<c:out value='${formValues.capacity}'/>" inputmode="numeric" min="1" max="10" step="1"
+                           aria-describedby="room-type-capacity-help" required>
+                    <p class="room-types-help" id="room-type-capacity-help">Đã gồm trong giá gốc. Đây cũng là số người lớn (12+) tối đa.</p>
+                </div>
+                <div>
+                    <label class="form-label" for="maxChildren">Số trẻ em bổ sung (2–11 tuổi)</label>
+                    <input class="form-control" type="number" id="maxChildren" name="maxChildren"
+                           value="<c:out value='${empty formValues.maxChildren ? 0 : formValues.maxChildren}'/>"
+                           inputmode="numeric" min="0" max="5" step="1" required>
+                </div>
+                <div>
+                    <label class="form-label" for="maxTotalGuests">Tổng số khách tối đa (từ 2 tuổi)</label>
+                    <input class="form-control" type="text" id="maxTotalGuests" placeholder="Tự động tính" readonly>
+                </div>
+                <div>
+                    <label class="form-label" for="childSurchargePerNight">Phụ thu mỗi suất trẻ em bổ sung / đêm (VND)</label>
+                    <input class="form-control" type="number" id="childSurchargePerNight" name="childSurchargePerNight"
+                           value="<c:out value='${empty formValues.childSurchargePerNight ? 0 : formValues.childSurchargePerNight}'/>"
+                           inputmode="numeric" min="0" max="100000000" step="1"
+                           ${empty formValues.maxChildren or formValues.maxChildren eq '0' ? 'disabled' : ''}>
+                </div>
+                <div>
+                    <label class="form-label" for="maxInfants">Số bé dưới 2 tuổi tối đa</label>
+                    <input class="form-control" type="number" id="maxInfants" name="maxInfants"
+                           value="<c:out value='${empty formValues.maxInfants ? 0 : formValues.maxInfants}'/>"
+                           inputmode="numeric" min="0" max="4" step="1" aria-describedby="room-type-infant-help" required>
+                    <p class="room-types-help" id="room-type-infant-help">Miễn phí.</p>
+                </div>
+            </div>
+            <div class="room-type-rule-preview">
+                <h3>Xem trước quy tắc</h3>
+                <p id="room-type-rule-summary" role="status">Nhập số khách tiêu chuẩn để xem quy tắc sức chứa và phụ thu.</p>
+            </div>
+        </fieldset>
+    </section>
+
+    <section class="room-types-panel room-types-form-card room-types-photo" aria-labelledby="room-picture-title">
+        <h2 id="room-picture-title">Ảnh đại diện hạng phòng</h2>
+        <div id="room-picture-placeholder" class="room-types-preview room-types-preview-empty">
+            <span>Chưa chọn ảnh đại diện</span>
+        </div>
+        <img id="room-picture" class="room-types-preview" width="400" height="280" alt="Ảnh đại diện đã chọn" hidden>
+        <div class="room-type-image-actions">
+            <div class="room-type-image-picker">
+                <label class="btn room-types-secondary" for="picture" id="picture-choose">Chọn ảnh đại diện</label>
+                <input type="file" name="img" accept=".png,.jpg,.jpeg,image/jpeg,image/png" id="picture"
+                       aria-describedby="picture-help picture-error" required>
+            </div>
+            <button type="button" class="btn room-types-secondary" id="picture-reset" hidden>Bỏ ảnh đã chọn</button>
+        </div>
+        <p class="room-types-help" id="picture-help">JPG, JPEG hoặc PNG, tối đa 10 MB (bắt buộc)</p>
+        <p id="picture-error" class="room-types-file-error" aria-live="polite"
+           data-required-error="Hãy chọn ảnh đại diện cho hạng phòng."
+           data-type-error="Hãy chọn ảnh JPG, JPEG hoặc PNG."
+           data-size-error="Hãy chọn ảnh không quá 10 MB."
+           data-invalid-error="Không thể mở ảnh này. Hãy chọn tệp khác."></p>
+    </section>
+</div>
+
+<div class="room-create-actions room-types-panel room-type-create-actions">
+    <a class="btn room-types-secondary" href="<c:out value='${listUrl}'/>">Hủy</a>
+    <button type="submit" class="btn room-types-primary">Tạo hạng phòng</button>
+</div>

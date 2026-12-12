@@ -18,6 +18,8 @@
         <jsp:include page="/WEB-INF/include/dashboard-sidebar.jsp"/>
     </c:when>
     <c:otherwise>
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/customer-background.css?v=5">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/customer-header.css?v=1">
         <jsp:include page="/WEB-INF/include/public-header.jsp"/>
     </c:otherwise>
 </c:choose>

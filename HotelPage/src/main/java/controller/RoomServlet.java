@@ -15,11 +15,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
+import model.HotelRoomLayout;
 import model.Room;
 import model.OnlineBookingDraft;
 import model.RoomPriceBand;
@@ -58,54 +57,22 @@ public class RoomServlet extends HttpServlet {
             throws ServletException, IOException {
         showRoomTypes(request);
         try {
-            RoomDAO.RoomCapacity capacity = setRoomCapacity(request, roomDAO);
-            request.setAttribute("roomNumbersByFloor", roomDAO.getSelectableRoomNumbers(capacity.getFloors(), null));
+            Map<Integer, RoomDAO.FloorPlan> plans = roomDAO.listFloorPlans();
+            request.setAttribute("floorPlans", plans.values());
+            request.setAttribute("hasUnregisteredRooms", plans.values().stream()
+                    .anyMatch(plan -> !plan.getAvailableNumbers().isEmpty()));
         } catch (SQLException ex) {
-            throw new ServletException("Could not load the hotel room capacity", ex);
+            throw new ServletException("Could not load the hotel room layout", ex);
         }
         request.getRequestDispatcher("/WEB-INF/room/create.jsp").forward(request, response);
     }
 
-    private static RoomDAO.RoomCapacity setRoomCapacity(HttpServletRequest request, RoomDAO roomDAO) throws SQLException {
-        RoomDAO.RoomCapacity capacity = roomDAO.roomCapacity();
-        int remaining = capacity.getRemaining();
-        request.setAttribute("registeredRoomCount", capacity.getRegistered());
-        request.setAttribute("roomLimit", capacity.getLimit());
-        request.setAttribute("remainingRoomSlots", remaining);
-        request.setAttribute("floors", capacity.getFloors());
-        return capacity;
-    }
-
-    private void showFloorSettings(HttpServletRequest request, HttpServletResponse response, RoomDAO roomDAO)
-            throws ServletException, IOException {
+    private static void setRoomFloors(HttpServletRequest request, RoomDAO roomDAO) throws ServletException {
         try {
-            RoomDAO.RoomCapacity capacity = setRoomCapacity(request, roomDAO);
-            Map<Integer, RoomDAO.Floor> activeFloors = new HashMap<>();
-            for (RoomDAO.Floor floor : capacity.getFloors()) {
-                activeFloors.put(floor.getNumber(), floor);
-            }
-            request.setAttribute("activeFloors", activeFloors);
-            request.setAttribute("floorCount", capacity.getFloors().size());
-            request.setAttribute("maxFloors", RoomDAO.MAX_HOTEL_FLOORS);
-            request.setAttribute("maxRoomsPerFloor", RoomDAO.MAX_ROOMS_PER_FLOOR);
+            request.setAttribute("floors", roomDAO.listFloors());
         } catch (SQLException ex) {
-            throw new ServletException("Could not load floor settings", ex);
+            throw new ServletException("Could not load the room floors", ex);
         }
-        request.getRequestDispatcher("/WEB-INF/room/floor-settings.jsp").forward(request, response);
-    }
-
-    private void showUpdateForm(HttpServletRequest request, HttpServletResponse response, RoomDAO roomDAO,
-            Room room) throws ServletException, IOException {
-        showRoomTypes(request);
-        request.setAttribute("room", room);
-        try {
-            RoomDAO.RoomCapacity capacity = setRoomCapacity(request, roomDAO);
-            request.setAttribute("roomNumbersByFloor",
-                    roomDAO.getSelectableRoomNumbers(capacity.getFloors(), room.getRoomNumber()));
-        } catch (SQLException ex) {
-            throw new ServletException("Could not load room settings", ex);
-        }
-        request.getRequestDispatcher("/WEB-INF/room/update.jsp").forward(request, response);
     }
 
     private Integer positiveInt(String value) {
@@ -157,7 +124,7 @@ public class RoomServlet extends HttpServlet {
         RoomDAO roomDAO = new RoomDAO();
         switch (view) {
             case "floor-settings":
-                showFloorSettings(request, response, roomDAO);
+                redirect(request, response, "/room");
                 return;
             case "preview": {
                 Integer roomNumber = positiveInt(request.getParameter("roomNumber"));
@@ -174,29 +141,51 @@ public class RoomServlet extends HttpServlet {
                 request.setAttribute("selectedRoomTypeId", positiveInt(request.getParameter("room-type-id")));
                 showCreateForm(request, response, roomDAO);
                 return;
-            case "update": {
-                Integer roomNumber = positiveInt(request.getParameter("roomNumber"));
-                if (roomNumber == null) {
-                    redirect(request, response, "/room?page-index=1");
-                    return;
+            case "update":
+            case "delete":
+                redirect(request, response, "/room");
+                return;
+            case "admin-list": {
+                try {
+                    List<Map<String, Object>> rooms = new ArrayList<>();
+                    for (RoomDAO.AdminRoom room : roomDAO.findAdminRooms(null, null, null, null)) {
+                        Map<String, Object> detail = new LinkedHashMap<>();
+                        detail.put("room_number", room.getRoomNumber());
+                        detail.put("floor", room.getFloorNumber());
+                        detail.put("room_type_id", room.getTypeId());
+                        detail.put("status", room.getStatus());
+                        detail.put("can_delete", room.isCanDelete());
+                        detail.put("history_summary", Map.of("bookings", room.getBookingCount(),
+                                "maintenance", room.getMaintenanceCount(), "service", room.getServiceCount()));
+                        rooms.add(detail);
+                    }
+                    response.setContentType("application/json;charset=UTF-8");
+                    new ObjectMapper().writeValue(response.getOutputStream(), rooms);
+                } catch (SQLException ex) {
+                    throw new ServletException("Could not read room list", ex);
                 }
-                Room room = roomDAO.getRoomByNumber(roomNumber);
-                if (room == null) {
-                    redirect(request, response, "/room?page-index=1");
-                    return;
-                }
-                showUpdateForm(request, response, roomDAO, room);
                 return;
             }
-            case "delete": {
-                Integer roomNumber = positiveInt(request.getParameter("roomNumber"));
-                if (roomNumber == null || !roomDAO.doesRoomExist(roomNumber)) {
-                    redirect(request, response, "/room?page-index=1");
+            case "maintenance": {
+                Integer number = positiveInt(request.getParameter("roomNumber"));
+                if (number == null || !roomDAO.doesRoomExist(number)) {
+                    response.sendError(HttpServletResponse.SC_NOT_FOUND);
                     return;
                 }
-                request.setAttribute("room", roomDAO.getRoomByNumber(roomNumber));
-                request.getRequestDispatcher("/WEB-INF/room/delete.jsp")
-                        .forward(request, response);
+                try {
+                    List<Map<String, Object>> periods = new ArrayList<>();
+                    LocalDate today = ReportPeriod.today();
+                    for (RoomDAO.MaintenancePeriod period : roomDAO.listMaintenance(number)) {
+                        periods.add(Map.of("id", period.getId(), "start", period.getStart().toString(),
+                                "reopen", period.getReopen().toString(), "reason", period.getReason(),
+                                "inProgress", !period.getStart().isAfter(today)));
+                    }
+                    response.setContentType("application/json;charset=UTF-8");
+                    new ObjectMapper().writeValue(response.getOutputStream(),
+                            Map.of("today", today.toString(), "periods", periods));
+                } catch (SQLException ex) {
+                    throw new ServletException("Could not read maintenance periods", ex);
+                }
                 return;
             }
             default:
@@ -531,7 +520,7 @@ public class RoomServlet extends HttpServlet {
         Map<Integer, List<RoomDAO.AdminRoom>> roomsByType = new HashMap<>();
         Map<Integer, Integer> groupPositions = new HashMap<>();
         try {
-            setRoomCapacity(request, roomDAO);
+            setRoomFloors(request, roomDAO);
             List<RoomType> allTypes = new RoomTypeDAO().getAdminRoomTypes(sort);
             request.setAttribute("roomTypes", allTypes);
             if (!invalidRoomNumber) {
@@ -606,180 +595,161 @@ public class RoomServlet extends HttpServlet {
         }
         RoomDAO roomDAO = new RoomDAO();
         switch (action == null ? "" : action) {
-            case "update-floor-settings": {
-                Integer count = positiveInt(request.getParameter("floor-count"));
-                List<Integer> limits = new ArrayList<>();
-                String error = null;
-                if (count == null || count > RoomDAO.MAX_HOTEL_FLOORS) {
-                    error = "floor-count";
-                } else {
-                    request.setAttribute("submittedFloorCount", count);
-                    for (int floor = 1; floor <= count; floor++) {
-                        Integer limit = positiveInt(request.getParameter("floor-limit-" + floor));
-                        if (limit == null) {
-                            error = "floor-limit";
-                            request.setAttribute("errorFloor", floor);
-                            break;
-                        }
-                        limits.add(limit);
-                    }
-                }
-                if (error == null) {
-                    try {
-                        roomDAO.updateFloorLimits(limits);
-                        redirect(request, response, "/room?floors-saved=1");
-                        return;
-                    } catch (RoomDAO.RoomManagementConflict conflict) {
-                        error = conflict.getMessage();
-                        request.setAttribute("errorFloor", conflict.getFloorNumber());
-                    } catch (SQLException ex) {
-                        log("Could not update floor settings", ex);
-                        error = "save-failed";
-                    }
-                }
-                request.setAttribute("floorSettingsError", floorSettingsErrorMessage(error));
-                showFloorSettings(request, response, roomDAO);
+            case "create":
+                createRooms(request, response, roomDAO, session);
                 return;
-            }
-            case "create": {
-                String status = request.getParameter("status");
-                Integer roomTypeId = positiveInt(request.getParameter("room-type-id"));
-                Integer floor = positiveInt(request.getParameter("floor-number"));
-                String[] submittedNumbers = request.getParameterValues("room-numbers");
-                String input = submittedNumbers == null ? "" : String.join(" ", submittedNumbers).strip();
-                Set<Integer> roomNumbers = new LinkedHashSet<>();
-                String error = input.isBlank() || input.length() > 120 ? "invalid-number" : null;
-                if (error == null) {
-                    for (String value : input.split("[,\\s]+", -1)) {
-                        Integer number = positiveInt(value);
-                        if (number == null) {
-                            error = "invalid-number";
-                            break;
-                        }
-                        if (!value.matches("[0-9]{3}")) {
-                            error = "number-floor-mismatch";
-                            break;
-                        }
-                        if (!roomNumbers.add(number)) {
-                            error = "duplicate-number";
-                            break;
-                        }
-                    }
-                    if (roomNumbers.isEmpty() && error == null) {
-                        error = "invalid-number";
-                    }
-                }
-                if (error == null) {
-                    if (floor == null) {
-                        error = "invalid-floor";
-                    } else if (!isValidStatus(status)) {
-                        error = "invalid-status";
-                    } else if (roomTypeId == null || new RoomTypeDAO().getRoomTypeById(roomTypeId) == null) {
-                        error = "invalid-room-type";
-                    } else {
-                        try {
-                            List<Integer> created = List.copyOf(roomNumbers);
-                            roomDAO.create(status, roomTypeId, floor, created);
-                            synchronized (session) {
-                                session.setAttribute(CREATED_ROOMS, created);
-                            }
-                            response.setStatus(HttpServletResponse.SC_SEE_OTHER);
-                            response.setHeader("Location", request.getContextPath() + "/room");
-                            return;
-                        } catch (RoomDAO.RoomManagementConflict ex) {
-                            error = ex.getMessage();
-                        } catch (SQLException ex) {
-                            log("Could not create rooms", ex);
-                            error = "create-failed";
-                        }
-                    }
-                }
-                request.setAttribute("createError", roomErrorMessage(error));
-                request.setAttribute("selectedRoomTypeId", roomTypeId);
-                request.setAttribute("submittedFloor", floor);
-                request.setAttribute("submittedRoomNumbers",
-                        roomNumbers.stream().map(String::valueOf).collect(Collectors.joining(" ")));
-                showCreateForm(request, response, roomDAO);
+            case "update":
+                updateRoomType(request, response, roomDAO);
                 return;
-            }
-            case "update": {
-                Integer roomNumber = positiveInt(request.getParameter("room-number"));
-                String newNumberInput = util.AuthSupport.text(request.getParameter("new-room-number"));
-                Integer newNumber = positiveInt(newNumberInput);
-                Integer floor = positiveInt(request.getParameter("floor-number"));
-                Integer roomTypeId = positiveInt(request.getParameter("room-type-id"));
-                String status = request.getParameter("status");
-                Room room = roomNumber == null ? null : roomDAO.getRoomByNumber(roomNumber);
-                if (room == null) {
-                    response.sendError(HttpServletResponse.SC_NOT_FOUND);
-                    return;
-                }
-                String error;
-                if (newNumber == null) {
-                    error = "invalid-number";
-                } else if (!newNumberInput.matches("[0-9]{3}")) {
-                    error = "number-floor-mismatch";
-                } else if (floor == null) {
-                    error = "invalid-floor";
-                } else if (!isValidStatus(status)) {
-                    error = "invalid-status";
-                } else if (roomTypeId == null || new RoomTypeDAO().getRoomTypeById(roomTypeId) == null) {
-                    error = "invalid-room-type";
-                } else {
-                    try {
-                        if (roomDAO.update(roomNumber, newNumber, floor, status, roomTypeId) > 0) {
-                            redirect(request, response, "/room?room-updated=1&room-number=" + newNumber);
-                            return;
-                        }
-                        error = "update-failed";
-                    } catch (RoomDAO.RoomHistoryConflict conflict) {
-                        redirect(request, response, "/room?view=update&roomNumber=" + roomNumber + "&error=legacy-booking");
-                        return;
-                    } catch (RoomDAO.InventoryConflict conflict) {
-                        redirect(request, response, "/room?view=update&roomNumber=" + roomNumber + conflictQuery(conflict));
-                        return;
-                    } catch (RoomDAO.RoomManagementConflict ex) {
-                        error = ex.getMessage();
-                    }
-                }
-                request.setAttribute("updateError", roomErrorMessage(error));
-                request.setAttribute("submittedFloor", floor);
-                request.setAttribute("submittedRoomTypeId", roomTypeId);
-                request.setAttribute("submittedRoomNumber", newNumber);
-                showUpdateForm(request, response, roomDAO, room);
+            case "schedule-maintenance":
+            case "cancel-maintenance":
+            case "end-maintenance":
+            case "retire-room":
+            case "reopen-room":
+                handleRoomOperation(request, response, roomDAO, action);
                 return;
-            }
-            case "delete": {
-                // The list dialog and legacy delete form both submit room-number.
-                Integer roomNumber = positiveInt(request.getParameter("room-number"));
-                if (roomNumber == null) {
-                    response.sendError(HttpServletResponse.SC_BAD_REQUEST);
-                    return;
-                }
-                int changed;
-                try {
-                    changed = roomDAO.delete(roomNumber);
-                } catch (RoomDAO.RoomHistoryConflict conflict) {
-                    redirect(request, response, "/room?error=room-history");
-                    return;
-                } catch (RoomDAO.InventoryConflict conflict) {
-                    redirect(request, response, "/room?page-index=1" + conflictQuery(conflict));
-                    return;
-                }
-                if (changed <= 0) {
-                    redirect(request, response, "/room?error=delete-failed");
-                    return;
-                }
-                redirect(request, response, "/room?room-deleted=1");
+            case "delete":
+                deleteRoom(request, response, roomDAO);
                 return;
-            }
             default:
                 response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Thao tác không hợp lệ.");
         }
     }
 
-    private static String conflictQuery(RoomDAO.InventoryConflict conflict) {
-        return "&error=active-booking&stayFrom=" + conflict.getFrom() + "&stayTo=" + conflict.getTo();
+    private void createRooms(HttpServletRequest request, HttpServletResponse response, RoomDAO roomDAO,
+            HttpSession session) throws ServletException, IOException {
+        if (request.getParameterMap().keySet().stream().anyMatch(name ->
+                !Set.of("action", "csrfToken", "room-type-id").contains(name)
+                && !name.matches("(quantity|version)-[1-6]|type-[1-6]-[0-9]"))) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Room numbers are assigned by the system.");
+            return;
+        }
+        Integer sharedType = positiveInt(request.getParameter("room-type-id"));
+        Map<Integer, List<Integer>> types = new LinkedHashMap<>();
+        Map<Integer, Integer> versions = new LinkedHashMap<>();
+        Map<Integer, Integer> quantities = new LinkedHashMap<>();
+        Map<String, Integer> overrides = new LinkedHashMap<>();
+        String error = null;
+        for (int floor = 1; floor <= 6; floor++) {
+            String raw = util.AuthSupport.text(request.getParameter("quantity-" + floor));
+            if (raw.isEmpty() || "0".equals(raw)) {
+                continue;
+            }
+            Integer quantity = positiveInt(raw);
+            Integer version = nonNegativeInt(request.getParameter("version-" + floor));
+            if (quantity == null || quantity > HotelRoomLayout.ROOMS_PER_FLOOR || version == null) {
+                error = "floor-full";
+                break;
+            }
+            quantities.put(floor, quantity);
+            versions.put(floor, version);
+            List<Integer> floorTypes = new ArrayList<>();
+            for (int index = 0; index < quantity; index++) {
+                String key = floor + "-" + index;
+                String value = util.AuthSupport.text(request.getParameter("type-" + key));
+                Integer type = value.isEmpty() ? sharedType : positiveInt(value);
+                if (type == null) {
+                    error = "invalid-room-type";
+                } else if (!value.isEmpty()) {
+                    overrides.put(key, type);
+                }
+                floorTypes.add(type);
+            }
+            types.put(floor, floorTypes);
+        }
+        if (error == null) {
+            if (types.isEmpty()) {
+                error = "select-room";
+            } else {
+                try {
+                    List<Integer> created = roomDAO.create(types, versions);
+                    synchronized (session) {
+                        session.setAttribute(CREATED_ROOMS, created);
+                    }
+                    response.setStatus(HttpServletResponse.SC_SEE_OTHER);
+                    response.setHeader("Location", request.getContextPath() + "/room");
+                    return;
+                } catch (RoomDAO.RoomManagementConflict ex) {
+                    error = ex.getMessage();
+                } catch (SQLException ex) {
+                    log("Could not create rooms", ex);
+                    error = "create-failed";
+                }
+            }
+        }
+        request.setAttribute("createError", roomErrorMessage(error));
+        request.setAttribute("selectedRoomTypeId", sharedType);
+        request.setAttribute("submittedQuantities", quantities);
+        if (!"floor-changed".equals(error) && !"floor-full".equals(error)) {
+            request.setAttribute("submittedRoomTypeOverrides", overrides);
+        }
+        showCreateForm(request, response, roomDAO);
+    }
+
+    private Integer nonNegativeInt(String value) {
+        return "0".equals(value) ? 0 : positiveInt(value);
+    }
+
+    private void updateRoomType(HttpServletRequest request, HttpServletResponse response, RoomDAO roomDAO)
+            throws IOException {
+        Integer number = positiveInt(request.getParameter("roomNumber"));
+        Integer type = positiveInt(request.getParameter("room-type-id"));
+        if (request.getParameterMap().keySet().stream().anyMatch(name ->
+                !Set.of("action", "csrfToken", "roomNumber", "room-type-id").contains(name))
+                || request.getParameterValues("roomNumber") != null
+                && request.getParameterValues("roomNumber").length != 1) {
+            roomActionResult(response, 400, "Tầng và số phòng cố định theo vị trí vật lý.");
+            return;
+        }
+        if (number == null || type == null) {
+            roomActionResult(response, 400, roomErrorMessage("invalid-room-type"));
+            return;
+        }
+        try {
+            boolean changed = roomDAO.updateType(number, type) > 0;
+            roomActionResult(response, changed ? 200 : 404, changed ? "Đã cập nhật hạng phòng." : roomErrorMessage("update-failed"));
+        } catch (RoomDAO.InventoryConflict conflict) {
+            roomActionResult(response, 409, conflictMessage(conflict));
+        } catch (RoomDAO.RoomManagementConflict conflict) {
+            roomActionResult(response, 409, roomErrorMessage(conflict.getMessage()));
+        }
+    }
+
+    @Override
+    protected void doDelete(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        if (!"delete".equals(request.getParameter("action")) || !isAdmin(request.getSession(false))) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+        if (util.AuthSupport.checkCsrf(request, response)) {
+            deleteRoom(request, response, new RoomDAO());
+        }
+    }
+
+    private void deleteRoom(HttpServletRequest request, HttpServletResponse response, RoomDAO roomDAO) throws IOException {
+        Integer number = positiveInt(request.getParameter("roomNumber"));
+        if (number == null) {
+            roomActionResult(response, 400, roomErrorMessage("invalid-number"));
+            return;
+        }
+        try {
+            boolean deleted = roomDAO.delete(number) > 0;
+            roomActionResult(response, deleted ? 200 : 404, deleted ? "Đã xóa phòng." : "Không thể xóa phòng.");
+        } catch (RoomDAO.RoomHistoryConflict ex) {
+            roomActionResult(response, 409, "Phòng đã có lịch sử. Tải lại danh sách để xem chi tiết.");
+        } catch (RoomDAO.InventoryConflict ex) {
+            roomActionResult(response, 409, conflictMessage(ex));
+        }
+    }
+
+    private static void roomActionResult(HttpServletResponse response, int status, String message) throws IOException {
+        response.setStatus(status);
+        response.setContentType("application/json;charset=UTF-8");
+        new ObjectMapper().writeValue(response.getOutputStream(), Map.of("message", message));
+    }
+
+    private static String conflictMessage(RoomDAO.InventoryConflict conflict) {
+        return "Thao tác ảnh hưởng đến kỳ lưu trú từ " + conflict.getFrom() + " đến " + conflict.getTo() + ".";
     }
 
     private void handleSearch(HttpServletRequest request, HttpServletResponse response,
@@ -839,8 +809,14 @@ public class RoomServlet extends HttpServlet {
             if (draft != null && !OnlineStayDates.isValid(draft.getCheckIn(), draft.getCheckOut(), ReportPeriod.today())) {
                 session.removeAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE);
             } else if (draft != null && !draft.hasDates(checkIn, checkOut)) {
-                redirect(request, response, "/room?cartError=dates");
-                return;
+                if (!"true".equals(request.getParameter("confirmResetCart"))) {
+                    redirect(request, response, "/room?cartError=dates");
+                    return;
+                }
+                if (!util.AuthSupport.checkCsrf(request, response)) {
+                    return;
+                }
+                session.removeAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE);
             }
             session.setAttribute("dates", OnlineStayDates.formatSearchRange(checkIn, checkOut));
             session.setAttribute("checkInDate", checkIn);
@@ -858,41 +834,84 @@ public class RoomServlet extends HttpServlet {
         redirect(request, response, "/room?page-index=1");
     }
 
-    private static String floorSettingsErrorMessage(String error) {
-        switch (error) {
-            case "floor-count":
-                return "Vui lòng chọn số tầng từ 1 đến 9.";
-            case "floor-limit":
-                return "Nhập giới hạn từ 1 đến 99 phòng.";
-            case "occupied-floor":
-                return "Tầng này vẫn còn phòng. Hãy chuyển các phòng sang tầng khác trước khi bỏ tầng.";
-            case "floor-below-count":
-                return "Giới hạn mới thấp hơn số phòng đã khai báo trên tầng.";
-            case "hotel-below-count":
-                return "Tổng giới hạn mới thấp hơn số phòng đã khai báo, tính cả phòng chưa gán tầng.";
-            case "save-failed":
-                return "Không thể lưu cấu hình tầng và số phòng. Vui lòng thử lại.";
-            default:
-                return "Không thể lưu cấu hình tầng và số phòng. Vui lòng thử lại.";
+    private void handleRoomOperation(HttpServletRequest request, HttpServletResponse response, RoomDAO roomDAO,
+            String action) throws IOException {
+        Integer roomNumber = positiveInt(request.getParameter("roomNumber"));
+        if (roomNumber == null || !roomDAO.doesRoomExist(roomNumber)) {
+            roomActionResult(response, 404, "Không tìm thấy phòng.");
+            return;
+        }
+        try {
+            String message;
+            switch (action) {
+                case "schedule-maintenance":
+                    roomDAO.scheduleMaintenance(roomNumber,
+                            LocalDate.parse(util.AuthSupport.text(request.getParameter("starts-on"))),
+                            LocalDate.parse(util.AuthSupport.text(request.getParameter("reopens-on"))),
+                            util.AuthSupport.text(request.getParameter("reason")));
+                    message = "Đã lưu lịch bảo trì.";
+                    break;
+                case "cancel-maintenance":
+                case "end-maintenance":
+                    boolean endEarly = "end-maintenance".equals(action);
+                    Integer periodId = positiveInt(request.getParameter("maintenance-id"));
+                    if (periodId == null || !roomDAO.closeMaintenance(roomNumber, periodId, endEarly)) {
+                        roomActionResult(response, 409, "Lịch bảo trì đã thay đổi. Vui lòng kiểm tra lại.");
+                        return;
+                    }
+                    message = endEarly ? "Đã kết thúc bảo trì." : "Đã hủy lịch bảo trì.";
+                    break;
+                default:
+                    boolean reopen = "reopen-room".equals(action);
+                    if (roomDAO.setOperating(roomNumber, reopen) <= 0) {
+                        roomActionResult(response, 409, roomErrorMessage("operation-failed"));
+                        return;
+                    }
+                    message = reopen ? "Đã mở lại khai thác." : "Đã ngừng khai thác.";
+            }
+            roomActionResult(response, 200, message);
+        } catch (RoomDAO.InventoryConflict conflict) {
+            roomActionResult(response, 409, conflictMessage(conflict));
+        } catch (RoomDAO.RoomManagementConflict conflict) {
+            roomActionResult(response, 409, roomErrorMessage(conflict.getMessage()));
+        } catch (DateTimeParseException ex) {
+            roomActionResult(response, 400, roomErrorMessage("maintenance-input"));
+        } catch (SQLException ex) {
+            log("Could not update room operation", ex);
+            roomActionResult(response, 500, roomErrorMessage("operation-failed"));
         }
     }
 
     private static String roomErrorMessage(String error) {
         switch (error) {
-            case "number-floor-mismatch":
-                return "Số phòng phải bắt đầu bằng số tầng đã chọn và kết thúc bằng hai chữ số từ 01 đến 99.";
+            case "select-room":
+                return "Vui lòng chọn số lượng phòng cần thêm.";
             case "invalid-number":
-                return "Vui lòng nhập số phòng nguyên dương hợp lệ.";
+                return "Vui lòng nhập số phòng gồm đúng ba chữ số.";
             case "duplicate-number":
                 return "Số phòng bị trùng. Hãy nhập số khác.";
             case "invalid-floor":
                 return "Vui lòng chọn một tầng trong danh mục.";
+            case "room-outside-layout":
+                return "Số phòng không thuộc danh sách thực tế của tầng đã chọn.";
             case "floor-full":
-                return "Tầng được chọn không còn đủ chỗ cho số phòng này.";
-            case "capacity-limit":
-                return "Khách sạn không còn đủ chỗ cho số phòng này.";
-            case "invalid-status":
-                return "Trạng thái phòng không hợp lệ.";
+                return "Số lượng vượt số phòng còn có thể khai báo của tầng.";
+            case "floor-changed":
+                return "Danh sách số phòng đã thay đổi. Kiểm tra lại số phòng dự kiến trước khi lưu.";
+            case "maintenance-open":
+                return "Cần hủy hoặc kết thúc các lịch bảo trì đang mở trước khi ngừng khai thác.";
+            case "operation-status":
+                return "Chỉ có thể mở lại phòng đã ngừng khai thác.";
+            case "maintenance-input":
+                return "Chọn ngày bắt đầu từ hôm nay, ngày mở lại sau ngày bắt đầu và nhập lý do.";
+            case "maintenance-unavailable":
+                return "Phòng đang ngừng khai thác hoặc đã có lịch bảo trì trùng.";
+            case "legacy-maintenance":
+                return "Phòng đang bảo trì theo dữ liệu cũ. Hãy chọn hôm nay làm ngày bắt đầu để bổ sung lịch.";
+            case "operation-booking-conflict":
+                return "Thay đổi ảnh hưởng đến khách đang ở hoặc đơn đã nhận. Hãy xử lý đơn bị ảnh hưởng trước.";
+            case "operation-failed":
+                return "Không thể lưu thay đổi vận hành. Vui lòng tải lại và thử lại.";
             case "invalid-room-type":
                 return "Vui lòng chọn một loại phòng hợp lệ.";
             case "create-failed":

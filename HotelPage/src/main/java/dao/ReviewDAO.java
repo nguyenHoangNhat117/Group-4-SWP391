@@ -794,10 +794,9 @@ public class ReviewDAO extends DBContext {
         List<model.BookingDetail> list
                 = new ArrayList<>();
 
-        String sql = "SELECT d.BookingDetailID,d.BookingID,d.RoomNumber,d.CheckInDate,d.CheckOutDate,"
-                + "d.PricePerNight,d.GuestCount,d.SpecialRequest,t.Name AS RoomTypeName "
-                + "FROM BookingDetail d LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber "
-                + "LEFT JOIN RoomType t ON t.RoomTypeID=COALESCE(d.RoomTypeID,r.RoomTypeID) "
+        String sql = "SELECT d.BookingDetailID,d.BookingID,CASE WHEN d.IsProvisionalRoom=0 THEN COALESCE(d.AssignedRoomNumber,d.RoomNumber) END AS RoomNumber,d.CheckInDate,d.CheckOutDate,"
+                + "d.PricePerNight,d.GuestCount,d.SpecialRequest,d.BookedRoomTypeName AS RoomTypeName "
+                + "FROM BookingDetail d "
                 + "WHERE d.BookingID=? ORDER BY d.BookingDetailID";
 
         try (PreparedStatement ps

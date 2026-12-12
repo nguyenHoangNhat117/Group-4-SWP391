@@ -143,6 +143,10 @@ public class BookingServlet extends HttpServlet {
             bookingDAO.expirePendingBookings();
             bookingId = bookingDAO.createBooking(((Customer) session.getAttribute("customer")).getCustomerID(),
                     type.getId(), from, to, quantity, guests, type.getPricePerNight(), specialRequest);
+        } catch (BookingDAO.PendingOnlineBooking ex) {
+            response.sendRedirect(request.getContextPath() + "/history?view=bookings&message=pending-booking&openBookingId="
+                    + ex.getBookingId());
+            return;
         } catch (IllegalArgumentException ex) {
             response.sendRedirect(bookingPath + "&error=already-booked");
             return;

@@ -67,7 +67,7 @@ public class PaymentServlet
             if ("cancelled".equals(booking.getStatus()) && onlinePayments.hasGatewayRefund(booking.getId())) {
                 state = "refunded";
             } else if ("cancelled".equals(booking.getStatus()) && payment == null) {
-                state = "Expired pending booking".equals(booking.getCancellationReason()) ? "expired" : "cancelled";
+                state = booking.isHoldExpired() ? "expired" : "cancelled";
             } else if (payment != null && OnlinePaymentConfig.payosConfigured()) {
                 amount = payment.getAmount();
                 long orderCode = payments.getPayOSOrderCode(payment.getId());

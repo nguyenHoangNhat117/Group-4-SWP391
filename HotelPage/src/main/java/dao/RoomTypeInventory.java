@@ -21,6 +21,7 @@ import util.RoomOccupancySql;
 final class RoomTypeInventory {
     private final Map<Integer, List<Stay>> rooms = new LinkedHashMap<>();
     private final List<Stay> unassigned = new ArrayList<>();
+    private final Map<Integer, List<Stay>> maintenance = new LinkedHashMap<>();
 
     static RoomTypeInventory load(Connection conn, int typeId, LocalDate from, Integer removedRoom)
             throws SQLException {
@@ -47,6 +48,7 @@ final class RoomTypeInventory {
                 }
             }
         }
+        inventory.loadMaintenance(conn, typeId, from);
         Map<Integer, List<Stay>> lateBlocks = approvedLateCheckoutBlocks(conn, typeId, from);
         lateBlocks.forEach((room, blocks) -> {
             List<Stay> schedule = inventory.rooms.get(room);
@@ -67,9 +69,15 @@ final class RoomTypeInventory {
             try (ResultSet rows = ps.executeQuery()) {
                 while (rows.next()) {
                     Integer room = rows.getObject(2, Integer.class);
-                    boolean moving = room != null && room.equals(removedRoom) && rows.getBoolean(5);
-                    Stay stay = new Stay(rows.getObject(3, LocalDate.class), rows.getObject(4, LocalDate.class),
-                            rows.getInt(1), moving);
+                    LocalDate arrival = rows.getObject(3, LocalDate.class);
+                    LocalDate departure = rows.getObject(4, LocalDate.class);
+                    Stay stay = new Stay(arrival, departure, rows.getInt(1), null);
+                    boolean moving = room != null && rows.getBoolean(5)
+                            && (room.equals(removedRoom)
+                            || !isFree(inventory.maintenance.getOrDefault(room, List.of()), stay));
+                    if (moving) {
+                        stay = new Stay(arrival, departure, stay.id, room);
+                    }
                     // A provisional assignment can use another room of the same type.
                     boolean flexibleArrival = room != null && rows.getBoolean(5)
                             && ((blockedRooms.contains(room) && !stay.from.isAfter(from) && stay.to.isAfter(from))
@@ -83,6 +91,34 @@ final class RoomTypeInventory {
             }
         }
         return inventory;
+    }
+
+    private void loadMaintenance(Connection conn, int typeId, LocalDate from) throws SQLException {
+        String sql = "SELECT m.RoomNumber,m.StartsOn,m.ReopensOn FROM RoomMaintenance m "
+                + "JOIN Room r ON r.RoomNumber=m.RoomNumber WHERE r.RoomTypeID=? "
+                + "AND m.CancelledAt IS NULL AND m.EndedAt IS NULL AND m.ReopensOn>? ORDER BY m.StartsOn";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, typeId);
+            ps.setObject(2, from);
+            try (ResultSet rows = ps.executeQuery()) {
+                while (rows.next()) {
+                    int room = rows.getInt(1);
+                    List<Stay> schedule = rooms.get(room);
+                    if (schedule != null) {
+                        Stay block = new Stay(rows.getObject(2, LocalDate.class), rows.getObject(3, LocalDate.class),
+                                0, null);
+                        maintenance.computeIfAbsent(room, number -> new ArrayList<>()).add(block);
+                        schedule.add(block);
+                    }
+                }
+            }
+        }
+    }
+
+    static boolean hasLateCheckoutBlock(Connection conn, int typeId, int roomNumber, LocalDate from, LocalDate to)
+            throws SQLException {
+        return !isFree(approvedLateCheckoutBlocks(conn, typeId, from).getOrDefault(roomNumber, List.of()),
+                new Stay(from, to, 0, null));
     }
 
     private static Map<Integer, List<Stay>> approvedLateCheckoutBlocks(Connection conn, int typeId, LocalDate from)
@@ -109,7 +145,7 @@ final class RoomTypeInventory {
                     }
                     if (checkout.isBefore(until) && from.isBefore(until)) {
                         blocks.computeIfAbsent(rows.getInt(1), room -> new ArrayList<>())
-                                .add(new Stay(checkout, until, 0, false));
+                                .add(new Stay(checkout, until, 0, null));
                     }
                 }
             }
@@ -118,7 +154,7 @@ final class RoomTypeInventory {
     }
 
     int available(LocalDate from, LocalDate to) {
-        Stay stay = new Stay(from, to, 0, false);
+        Stay stay = new Stay(from, to, 0, null);
         int high = (int) rooms.values().stream().filter(schedule -> isFree(schedule, stay)).count();
         int low = 0;
         while (low < high) {
@@ -133,13 +169,13 @@ final class RoomTypeInventory {
     }
 
     List<Integer> reserve(LocalDate from, LocalDate to, int quantity) {
-        Stay target = new Stay(from, to, 0, false);
+        Stay target = new Stay(from, to, 0, null);
         if (rooms.values().stream().filter(schedule -> isFree(schedule, target)).count() < quantity) {
             return List.of();
         }
         List<Stay> requested = new ArrayList<>();
         for (int i = 0; i < quantity; i++) {
-            requested.add(new Stay(from, to, 0, false));
+            requested.add(new Stay(from, to, 0, null));
         }
         List<Stay> pending = connectedHolds(from, to);
         pending.addAll(requested);
@@ -159,7 +195,17 @@ final class RoomTypeInventory {
     }
 
     boolean canExtendRooms(List<Integer> roomNumbers, LocalDate from, LocalDate to) {
-        Stay extension = new Stay(from, to, 0, false);
+        Stay extension = new Stay(from, to, 0, null);
+        for (int room : roomNumbers) {
+            if (!isFree(maintenance.getOrDefault(room, List.of()), extension)) {
+                return false;
+            }
+        }
+        return canKeepHoldsWithBlockedRooms(roomNumbers, from, to);
+    }
+
+    boolean canKeepHoldsWithBlockedRooms(List<Integer> roomNumbers, LocalDate from, LocalDate to) {
+        Stay extension = new Stay(from, to, 0, null);
         for (int room : roomNumbers) {
             List<Stay> schedule = rooms.get(room);
             if (schedule == null) {
@@ -170,7 +216,7 @@ final class RoomTypeInventory {
         return canKeepHolds(from, to);
     }
 
-    Stay moveHolds(Connection conn, int removedRoom) throws SQLException {
+    Stay moveHolds(Connection conn) throws SQLException {
         Map<Stay, Integer> plan = new LinkedHashMap<>();
         Set<Stay> included = new HashSet<>();
         for (Stay hold : unassigned) {
@@ -187,10 +233,10 @@ final class RoomTypeInventory {
                 + "WHERE BookingDetailID=? AND RoomNumber=? AND IsProvisionalRoom=1")) {
             for (Map.Entry<Stay, Integer> assignment : plan.entrySet()) {
                 Stay stay = assignment.getKey();
-                if (stay.moving) {
+                if (stay.sourceRoom != null) {
                     ps.setInt(1, assignment.getValue());
                     ps.setInt(2, stay.id);
-                    ps.setInt(3, removedRoom);
+                    ps.setInt(3, stay.sourceRoom);
                     if (ps.executeUpdate() != 1) {
                         throw new SQLException("Provisional room changed while relocating it");
                     }
@@ -276,13 +322,13 @@ final class RoomTypeInventory {
         final LocalDate from;
         final LocalDate to;
         private final int id;
-        private final boolean moving;
+        private final Integer sourceRoom;
 
-        private Stay(LocalDate from, LocalDate to, int id, boolean moving) {
+        private Stay(LocalDate from, LocalDate to, int id, Integer sourceRoom) {
             this.from = from;
             this.to = to;
             this.id = id;
-            this.moving = moving;
+            this.sourceRoom = sourceRoom;
         }
     }
 }

@@ -1,0 +1,40 @@
+/* Loaded by the shared header for guests and customers only. */
+@media screen and (min-width: 1024px) {
+    html {
+        zoom: 95%;
+    }
+
+    /* Anchor all edges so Bootstrap's 100vw/100vh do not shrink with zoom. */
+    body .modal-backdrop {
+        inset: 0;
+        width: auto;
+        height: auto;
+    }
+}
+
+@media screen and (forced-colors: none) {
+    body {
+        isolation: isolate;
+    }
+
+    body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+            radial-gradient(ellipse, #fbf8f3ed 0%, #fbf8f3aa 48%, #faf5eb55 100%),
+            #faf6ef url("../img/ivory-marble.webp") center / cover no-repeat;
+    }
+
+    body main.booking-journey {
+        background: transparent;
+    }
+
+    @media (max-width: 767px) {
+        body::before {
+            opacity: .7;
+        }
+    }
+}

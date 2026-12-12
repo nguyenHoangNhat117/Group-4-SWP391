@@ -1,0 +1,6 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:url var="reviewUrl" value="/review">
+    <c:param name="booking-id" value="${booking.id}"/>
+    <c:param name="page" value="${currentPage}"/>
+</c:url>
+<a class="btn luxe-btn-review" href="<c:out value='${reviewUrl}'/>">${reviewActions[booking.id] ? 'Xem đánh giá' : 'Đánh giá kỳ nghỉ'}</a>

@@ -1,0 +1,233 @@
+const dialog = document.getElementById('room-lifecycle');
+if (dialog) {
+    const title = dialog.querySelector('h2');
+    const content = dialog.querySelector('[data-room-content]');
+    const feedback = dialog.querySelector('[data-room-feedback]');
+    const dateFormat = new Intl.DateTimeFormat('vi-VN', {day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC'});
+    const stateLabels = {
+        available: 'Đang hoạt động',
+        maintenance: 'Đang bảo trì',
+        out_of_service: 'Ngừng khai thác'
+    };
+    let opener;
+    let room;
+    let dirty = false;
+    let busy = false;
+    function setupMaintenanceCalendars() {
+        for (const field of content.querySelectorAll('.room-maintenance-date-input')) {
+            const input = field.querySelector('input');
+            const button = field.querySelector('button');
+            const calendar = document.createElement('input');
+            calendar.type = 'date';
+            if (typeof calendar.showPicker !== 'function') continue;
+            calendar.className = 'room-calendar-anchor';
+            calendar.tabIndex = -1;
+            calendar.setAttribute('aria-hidden', 'true');
+            field.append(calendar);
+            button.hidden = false;
+            button.addEventListener('click', () => {
+                const date = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(input.value.trim());
+                calendar.value = date ? date[3] + '-' + date[2] + '-' + date[1] : '';
+                calendar.showPicker();
+            });
+            calendar.addEventListener('change', () => {
+                input.value = calendar.value ? calendar.value.split('-').reverse().join('/') : '';
+            });
+        }
+    }
+
+    function url(key, action) {
+        const address = new URL(dialog.dataset.endpoint, window.location.href);
+        address.searchParams.set(key, action);
+        address.searchParams.set('roomNumber', room.number);
+        return address;
+    }
+
+    function useTemplate(id) {
+        content.replaceChildren(document.getElementById(id).content.cloneNode(true));
+    }
+
+    function status(message, error = false) {
+        feedback.classList.toggle('is-error', error);
+        feedback.textContent = message;
+    }
+
+    function confirmAction(action) {
+        const label = action === 'delete' ? 'Xóa hẳn' : action === 'retire-room' ? 'Ngừng khai thác' : 'Mở lại khai thác';
+        const locked = action === 'delete' && room.canDelete === 'false';
+        title.textContent = (locked ? 'Không thể xóa' : label) + ' phòng #' + room.number;
+        useTemplate('room-confirm-template');
+        const text = content.querySelector('[data-room-confirm-text]');
+        const form = content.querySelector('form');
+        const actionButton = form.querySelector('[data-room-confirm]');
+        form.dataset.roomForm = action;
+        if (locked) {
+            const history = [
+                [room.bookings, 'đơn đặt phòng'],
+                [room.maintenance, 'lịch bảo trì'],
+                [room.service, 'sự kiện dịch vụ']
+            ].filter(([count]) => Number(count) > 0).map(([count, label]) => count + ' ' + label).join(', ');
+            const retired = room.state === 'out_of_service';
+            text.textContent = 'Phòng #' + room.number + ' có ' + history + '. Hồ sơ cần được giữ để đối soát.'
+                + (retired ? ' Phòng hiện đã ngừng khai thác.' : '');
+            form.querySelector('[data-room-close]').textContent = 'Đóng';
+            actionButton.hidden = retired;
+            actionButton.type = 'button';
+            actionButton.classList.add('btn-outline-danger');
+            actionButton.dataset.openRetirement = '';
+            actionButton.textContent = 'Ngừng khai thác phòng này';
+        } else {
+            text.textContent = action === 'delete'
+                ? 'Xóa vĩnh viễn hồ sơ phòng này và giải phóng số phòng.'
+                : action === 'retire-room'
+                    ? 'Phòng sẽ ngừng nhận đặt mới. Lịch sử và số phòng được giữ lại. Bạn có thể mở lại khai thác bất cứ lúc nào.'
+                    : 'Phòng trở lại trạng thái đang hoạt động.';
+            actionButton.classList.add(action === 'reopen-room' ? 'room-lifecycle-primary' : 'btn-danger');
+            actionButton.textContent = label;
+        }
+    }
+
+    async function loadMaintenance() {
+        const region = content.querySelector('[data-room-maintenance-list]');
+        region.textContent = 'Đang tải lịch…';
+        try {
+            const response = await fetch(url('view', 'maintenance'), {headers: {Accept: 'application/json'}});
+            if (!response.ok) throw new Error('Không thể tải lịch bảo trì.');
+            const {periods} = await response.json();
+            region.replaceChildren();
+            if (!periods.length) {
+                region.textContent = 'Chưa có lịch bảo trì.';
+            }
+            for (const period of periods) {
+                const row = document.createElement('form');
+                row.className = 'room-maintenance-period';
+                row.dataset.roomForm = period.inProgress ? 'end-maintenance' : 'cancel-maintenance';
+                const detail = document.createElement('div');
+                const dates = document.createElement('strong');
+                dates.textContent = dateFormat.format(new Date(period.start)) + ' → ' + dateFormat.format(new Date(period.reopen));
+                const reason = document.createElement('div');
+                reason.textContent = period.reason;
+                detail.append(dates, reason);
+                const id = document.createElement('input');
+                id.type = 'hidden';
+                id.name = 'maintenance-id';
+                id.value = period.id;
+                const button = document.createElement('button');
+                button.type = 'submit';
+                button.className = 'btn btn-outline-secondary';
+                button.textContent = period.inProgress ? 'Kết thúc sớm' : 'Hủy lịch';
+                row.append(detail, id, button);
+                region.append(row);
+            }
+        } catch (error) {
+            region.textContent = error.message;
+        }
+    }
+
+    function openAction(trigger) {
+        opener = trigger;
+        room = trigger.closest('[data-room-actions]').dataset;
+        const action = trigger.dataset.roomAction;
+        status('');
+        if (action === 'update') {
+            title.textContent = 'Sửa phòng #' + room.number;
+            useTemplate('room-edit-type-template');
+            const location = content.querySelector('[data-room-location]');
+            location.textContent = 'Phòng #' + room.number + ' · ' + (room.floor ? 'Tầng ' + room.floor : 'Chưa gán tầng') + ' ';
+            const state = document.createElement('span');
+            state.className = 'room-admin-tag ' + (room.state === 'maintenance' ? 'is-amber' : room.state === 'available' ? 'is-green' : 'is-neutral');
+            state.textContent = stateLabels[room.state];
+            location.append(state);
+            content.querySelector('select').value = room.type;
+        } else if (action === 'maintenance') {
+            title.textContent = 'Bảo trì phòng #' + room.number + (room.floor ? ' · Tầng ' + room.floor : '');
+            useTemplate('room-maintenance-template');
+            loadMaintenance();
+        } else {
+            confirmAction(action);
+        }
+        window.bootstrap?.Tooltip.getInstance(trigger)?.hide();
+        dialog.showModal();
+        if (action === 'maintenance') setupMaintenanceCalendars();
+    }
+
+    document.addEventListener('click', event => {
+        const trigger = event.target.closest('[data-room-action]');
+        if (trigger && !dialog.open) openAction(trigger);
+    });
+    dialog.addEventListener('click', event => {
+        if (event.target.closest('[data-room-close]') && !busy) dialog.close();
+        if (event.target.closest('[data-open-retirement]')) {
+            status('');
+            confirmAction('retire-room');
+            content.querySelector('[data-room-close]').focus();
+        }
+    });
+    dialog.addEventListener('cancel', event => {
+        if (busy) event.preventDefault();
+    });
+    dialog.addEventListener('close', () => {
+        if (dirty) window.location.reload();
+        else opener?.focus();
+    });
+
+    dialog.addEventListener('submit', async event => {
+        event.preventDefault();
+        const form = event.target;
+        const action = form.dataset.roomForm;
+        if (!action || busy) return;
+        const params = new URLSearchParams(new FormData(form));
+        if (action === 'schedule-maintenance') {
+            for (const name of ['starts-on', 'reopens-on']) {
+                const date = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(params.get(name).trim());
+                if (!date) {
+                    status('Nhập ngày theo định dạng dd/mm/yyyy.', true);
+                    form.elements.namedItem(name).focus();
+                    return;
+                }
+                params.set(name, date[3] + '-' + date[2] + '-' + date[1]);
+            }
+        }
+        const button = event.submitter;
+        busy = true;
+        button.disabled = true;
+        status('Đang lưu…');
+        try {
+            const response = await fetch(url('action', action), {
+                method: action === 'delete' ? 'DELETE' : 'POST',
+                headers: {Accept: 'application/json', 'X-CSRF-Token': dialog.dataset.csrf},
+                body: action === 'delete' ? undefined : params
+            });
+            if (!response.headers.get('content-type')?.includes('application/json')) {
+                throw new Error('Phiên đăng nhập có thể đã hết hạn. Hãy tải lại trang.');
+            }
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.message);
+            dirty = true;
+            status(result.message);
+            if (action.endsWith('maintenance')) {
+                if (action === 'schedule-maintenance') form.reset();
+                await loadMaintenance();
+                content.querySelector('#room-maintenance-start').focus();
+            } else {
+                try { sessionStorage.setItem('room-action-notice', result.message); } catch (_) { }
+                dialog.close();
+            }
+        } catch (error) {
+            status(error.message || 'Không thể lưu. Hãy thử lại.', true);
+        } finally {
+            busy = false;
+            button.disabled = false;
+        }
+    });
+
+    const notice = document.getElementById('room-action-notice');
+    try {
+        const message = sessionStorage.getItem('room-action-notice');
+        if (message && notice) {
+            notice.textContent = message;
+            notice.hidden = false;
+            sessionStorage.removeItem('room-action-notice');
+        }
+    } catch (_) { }
+}

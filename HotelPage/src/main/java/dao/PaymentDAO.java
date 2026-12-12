@@ -355,7 +355,7 @@ public class PaymentDAO extends DBContext {
         String status;
         try (PreparedStatement ps = conn.prepareStatement("SELECT TotalPrice, Status FROM Booking WITH (UPDLOCK,HOLDLOCK) WHERE BookingID=? AND CustomerID=? AND CreatedByUserID IS NULL "
                 + "AND (OnlineDepositPolicy=0 OR (Status='confirmed' AND ?='e_wallet') OR (Status='pending' AND "
-                + "((HoldExpiresAt IS NOT NULL AND HoldExpiresAt>SYSUTCDATETIME()) OR "
+                + "((HoldExpiresAt IS NOT NULL AND HoldExpiresAt>=SYSUTCDATETIME()) OR "
                 + "(HoldExpiresAt IS NULL AND DATEADD(MINUTE,30,BookingDate)>SYSDATETIME()))))")) {
             ps.setInt(1, bookingId);
             ps.setInt(2, customerId);

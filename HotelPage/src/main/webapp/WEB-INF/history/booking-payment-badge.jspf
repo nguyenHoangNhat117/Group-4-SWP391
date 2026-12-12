@@ -1,0 +1,23 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:set var="paymentStateLabel" value="${{
+    'unpaid':'Chưa thanh toán',
+    'expired':'Hết hạn thanh toán',
+    'deposit':'Đã cọc 50%',
+    'paid':'Đã thanh toán đủ',
+    'deposit_retained':'Không hoàn tiền (Mất cọc)',
+    'refunded':'Đã hoàn tiền vào ví',
+    'partially_refunded':'Đã hoàn một phần vào ví',
+    'paid_without_refund':'Không hoàn tiền',
+    'partial':'Đã thanh toán một phần'
+}}"/>
+<c:choose>
+    <c:when test="${lateRefundPendingMap[booking.id]}">
+        <span class="booking-status" data-tone="waiting">Đang xử lý hoàn tiền</span>
+    </c:when>
+    <c:otherwise>
+        <c:set var="paymentTone" value="${paymentState == 'paid' or paymentState == 'refunded' or paymentState == 'partially_refunded'
+            ? 'success' : paymentState == 'deposit' or paymentState == 'partial' ? 'info'
+            : paymentState == 'unpaid' and booking.status != 'cancelled' ? 'waiting' : 'neutral'}"/>
+        <span class="booking-status" data-tone="${paymentTone}"><c:out value="${paymentStateLabel[paymentState]}"/></span>
+    </c:otherwise>
+</c:choose>

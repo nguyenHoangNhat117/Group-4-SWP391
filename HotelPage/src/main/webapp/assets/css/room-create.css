@@ -1,56 +1,311 @@
-.room-create .room-edit-summary > span:first-child {
-    border-inline-start: 0;
-    padding-inline-start: 0;
+html.room-create-page {
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+    scroll-padding-block: 90px 20px;
 }
 
-.room-create-grid {
-    display: grid;
-    align-items: start;
-    gap: 18px;
+.room-create {
+    --create-ink: #18362d;
+    --create-muted: #57655e;
+    --create-accent: var(--lx-admin-primary);
+    --create-accent-hover: var(--lx-admin-primary-hover);
+    --create-line: #d6dfd6;
+    --create-surface: #fffefa;
+    --create-panel: #f3f6ef;
+    --create-selected: #e8f2e9;
+    width: min(100%, 72rem);
+    margin-inline: auto;
+    padding: clamp(16px, 4vw, 40px) clamp(16px, 3vw, 28px) clamp(32px, 6vw, 64px);
+    color: var(--create-ink);
 }
 
-.room-create-fields { align-items: start; }
-.room-create-fields > div { min-width: 0; }
+.room-create-heading {
+    margin-bottom: clamp(18px, 3vw, 28px);
+}
 
-.room-create-capacity {
-    display: grid;
+.room-create-back {
+    display: inline-flex;
+    min-block-size: 44px;
+    align-items: center;
     gap: 8px;
+    color: var(--create-accent);
+    font-size: .875rem;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.room-create-back:hover {
+    color: var(--create-accent-hover);
+    text-decoration: underline;
+}
+
+.room-create-heading h1 {
+    margin: 4px 0 0;
+    color: var(--create-ink);
+    font-size: clamp(2rem, 5vw, 3.375rem);
+    font-weight: 600;
+    line-height: 1.15;
+}
+
+.room-create-form {
+    border: 1px solid var(--create-line);
+    border-radius: 18px;
+    background: var(--create-surface);
+    box-shadow: var(--lx-shadow-sm);
+}
+
+.room-create-error {
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    border: 1px solid #e9c1b9;
+    border-radius: 10px;
+    background: #fff2ee;
+    color: #822e22;
+}
+
+.room-create-picker {
+    min-inline-size: 0;
+    padding: 24px clamp(16px, 3vw, 28px);
+    container-type: inline-size;
+}
+
+.room-create-picker fieldset {
+    min-inline-size: 0;
     margin: 0;
+}
+
+.room-create-picker legend {
+    display: block;
+    margin: 0 0 16px;
     padding: 0;
-    list-style: none;
+    color: var(--create-ink);
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.35;
 }
 
-.room-create-capacity li {
+.room-create-banner {
+    padding: 22px clamp(18px, 4vw, 36px);
+    border-radius: 16px;
+    background: #173b30;
+}
+
+.room-create-banner h1 {
+    margin: 0;
+    color: #fff;
+}
+
+.room-plan,
+.room-plan-head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: 6px 12px;
-    padding: 9px 11px;
-    border: 1px solid var(--room-edit-border);
-    border-radius: 8px;
-    background: #fbfcf8;
+    grid-template-columns: minmax(220px, 1.45fr) minmax(130px, .7fr) minmax(140px, 1fr);
+    align-items: center;
+    gap: 12px 24px;
+    padding: 12px 0;
+    border-block-end: 1px solid var(--create-line);
 }
 
-.room-create-floor {
+.room-plan h2 {
+    margin: 0 0 5px;
+    font: 700 1rem var(--lx-sans);
+}
+
+.room-plan h2 span,
+.room-plan p {
+    margin: 0;
+    color: var(--create-muted);
+    font-size: .875rem;
+}
+
+.room-plan h2 span {
+    margin-inline-start: 7px;
+}
+
+.room-plan :is(label, strong, output) {
+    display: block;
+    margin-bottom: 4px;
+    font-size: .875rem;
+}
+
+.room-plan .form-select {
+    min-height: 44px;
+}
+
+.room-create-options {
+    padding: 16px clamp(16px, 3vw, 28px);
+}
+
+.room-create-options .room-create-type {
+    max-inline-size: 18rem;
+}
+
+.room-plan-head {
+    padding-block: 8px;
+    color: var(--create-muted);
+    font-size: .875rem;
+    font-weight: 700;
+}
+
+.room-plan-full {
+    display: inline-block;
+    padding: 8px 12px;
+    border: 1px solid #dfe3de;
+    border-radius: 8px;
+    background: #edf0ed;
+    color: #535e57;
+    font-size: .875rem;
+    font-weight: 650;
+}
+
+@media (min-width: 701px) {
+    .room-plan .room-plan-quantity-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .room-plan .room-plan-preview-label { display: none; }
+}
+
+@media (max-width: 700px) {
+    .room-plan-head { display: none; }
+    .room-plan { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .room-plan > :first-child { grid-column: 1 / -1; }
+}
+
+.room-create-actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 8px;
-    font-size: .88rem;
+    align-items: flex-end;
+    gap: 12px 20px;
+    padding: 16px clamp(16px, 3vw, 28px);
+    border-block-start: 1px solid var(--create-line);
+    border-radius: 0 0 17px 17px;
+    background: var(--create-panel);
 }
 
-.room-create-floor small,
-.room-create-floor-count { color: var(--room-edit-muted); font-size: .78rem; }
-.room-create-floor-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.room-create-floor-count strong { color: var(--room-edit-ink); font-size: .93rem; }
+.room-create-overrides {
+    margin-block-start: 8px;
+}
 
-.room-create-capacity meter { grid-column: 1 / -1; width: 100%; height: 5px; }
-.room-create-capacity meter::-webkit-meter-bar { border: 0; border-radius: 8px; background: #e8ebe0; }
-.room-create-capacity meter::-webkit-meter-optimum-value { border-radius: 8px; background: #53826b; }
-.room-create-capacity meter::-moz-meter-bar { border-radius: 8px; background: #53826b; }
-.room-create-capacity .is-full { background: #f5f3ee; }
+.room-create-overrides summary {
+    width: fit-content;
+    min-block-size: 44px;
+    padding-block: 10px;
+    color: var(--create-accent);
+    font-weight: 650;
+    cursor: pointer;
+}
 
-@media (min-width: 900px) {
-    .room-create-grid { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
-    .room-create-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; }
+.room-create-overrides summary:focus-visible {
+    outline: 2px solid var(--create-accent);
+    outline-offset: 3px;
+}
+
+.room-create-override-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 8px 12px;
+    margin-block-end: 8px;
+}
+
+.room-create-override {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border: 1px solid var(--create-line);
+    border-radius: 10px;
+    background: var(--create-panel);
+}
+
+.room-create-override label {
+    color: var(--create-ink);
+    font-size: .875rem;
+    font-weight: 650;
+}
+
+.room-create-override .form-select {
+    min-block-size: 44px;
+    font-size: .875rem;
+}
+
+.room-create-type {
+    flex: 0 1 16rem;
+    min-inline-size: 0;
+}
+
+.room-create-type label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--create-ink);
+    font-size: .875rem;
+    font-weight: 700;
+}
+
+.room-create-type .form-select {
+    min-block-size: 44px;
+    border-color: var(--create-line);
+    border-radius: 9px;
+    color: var(--create-ink);
+    font-size: 1rem;
+}
+
+.room-create-status {
+    align-self: center;
+}
+
+.room-create-selection,
+.room-create-validation {
+    margin: 0;
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+.room-create-selection {
+    color: var(--create-muted);
+}
+
+.room-create-validation {
+    color: #822e22;
+}
+
+.room-create-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-inline-start: auto;
+}
+
+.room-create :is(.room-create-primary, .room-create-secondary) {
+    display: inline-flex;
+    min-block-size: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 16px;
+    border-radius: 9px;
+    font-weight: 650;
+}
+
+.room-create .room-create-secondary {
+    border-color: var(--create-line);
+    color: var(--create-ink);
+}
+
+.room-create .room-create-secondary:hover {
+    background: var(--create-panel);
+}
+
+.room-create .room-create-primary {
+    min-inline-size: 7.5rem;
+    background: var(--create-accent);
+    color: #fff;
+}
+
+.room-create .room-create-primary:hover,
+.room-create .room-create-primary:active {
+    background: var(--create-accent-hover);
+    color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .room-create :is(.form-select, .btn) {
+        transition: none;
+    }
 }

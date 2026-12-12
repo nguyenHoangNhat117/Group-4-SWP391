@@ -100,9 +100,11 @@
         return lastCheckout && end.format('YYYY-MM-DD') <= lastCheckout;
     }
 
-    const months = window.matchMedia('(max-width: 575px)').matches ? 1 : 2;
+    const searchField = input.closest('.room-search-form__date-control');
+    const months = window.matchMedia(searchField ? '(max-width: 640px)' : '(max-width: 575px)').matches ? 1 : 2;
     const picker = new Litepicker({
         element: input,
+        ...(searchField ? {parentEl: searchField, position: 'bottom left'} : {}),
         singleMode: false,
         numberOfMonths: months,
         numberOfColumns: months,
@@ -124,7 +126,13 @@
                 day.dataset.stayDate = date.format('YYYY-MM-DD');
                 markDay(day);
             });
-            calendar.on('show', refreshAvailability);
+            calendar.on('show', () => {
+                refreshAvailability();
+                if (searchField) {
+                    const popup = searchField.querySelector('.litepicker');
+                    popup.scrollIntoView({block: 'nearest', inline: 'nearest'});
+                }
+            });
             calendar.on('hide', () => { checkIn = null; });
             calendar.on('preselect', (start, end) => {
                 checkIn = start && !end ? start.format('YYYY-MM-DD') : null;

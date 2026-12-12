@@ -1,0 +1,76 @@
+<%@ page pageEncoding="UTF-8" %>
+<dialog id="room-lifecycle" class="room-lifecycle" aria-labelledby="room-lifecycle-title"
+        data-endpoint="<c:url value='/room'/>" data-csrf="<c:out value='${sessionScope.csrfToken}'/>">
+    <header>
+        <h2 id="room-lifecycle-title"></h2>
+        <button type="button" class="btn-close" data-room-close aria-label="Đóng"></button>
+    </header>
+    <div class="room-lifecycle-body">
+        <p class="room-lifecycle-feedback" role="status" data-room-feedback></p>
+        <div data-room-content></div>
+    </div>
+</dialog>
+
+<template id="room-edit-type-template">
+    <p class="room-lifecycle-meta" data-room-location></p>
+    <p class="room-lifecycle-note">Tầng và số phòng cố định theo vị trí vật lý.</p>
+    <form data-room-form="update">
+        <label class="form-label" for="room-lifecycle-type">Hạng phòng</label>
+        <select id="room-lifecycle-type" name="room-type-id" class="form-select" required autofocus>
+            <c:forEach var="type" items="${roomTypes}">
+                <option value="${type.id}"><c:out value="${type.name}"/></option>
+            </c:forEach>
+        </select>
+        <div class="room-lifecycle-actions">
+            <button type="button" class="btn btn-outline-secondary" data-room-close>Hủy</button>
+            <button type="submit" class="btn room-lifecycle-primary">Lưu thay đổi</button>
+        </div>
+    </form>
+</template>
+
+<template id="room-maintenance-template">
+    <form data-room-form="schedule-maintenance">
+        <div class="room-maintenance-dates">
+            <div>
+                <label class="form-label" for="room-maintenance-start">Bắt đầu</label>
+                <div class="room-maintenance-date-input">
+                    <input id="room-maintenance-start" name="starts-on" class="form-control"
+                           placeholder="dd/mm/yyyy" maxlength="10" required autofocus>
+                    <button type="button" class="btn room-calendar-toggle" aria-label="Mở lịch ngày bắt đầu" aria-controls="room-maintenance-start" hidden>
+                        <i class="bi bi-calendar3" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+            <div>
+                <label class="form-label" for="room-maintenance-reopen">Ngày bán lại</label>
+                <div class="room-maintenance-date-input">
+                    <input id="room-maintenance-reopen" name="reopens-on" class="form-control"
+                           placeholder="dd/mm/yyyy" maxlength="10" required aria-describedby="room-maintenance-reopen-help">
+                    <button type="button" class="btn room-calendar-toggle" aria-label="Mở lịch ngày bán lại" aria-controls="room-maintenance-reopen" hidden>
+                        <i class="bi bi-calendar3" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <p id="room-maintenance-reopen-help" class="form-text">Phòng nhận khách lại từ ngày này.</p>
+            </div>
+        </div>
+        <label class="form-label" for="room-maintenance-reason">Lý do</label>
+        <input id="room-maintenance-reason" name="reason" class="form-control" placeholder="Sửa điều hòa, sơn lại tường..." maxlength="250" required>
+        <div class="room-lifecycle-actions">
+            <button type="submit" class="btn room-lifecycle-primary">Lưu lịch</button>
+        </div>
+    </form>
+    <section class="room-maintenance-list" aria-labelledby="room-maintenance-heading">
+        <h3 id="room-maintenance-heading">Lịch bảo trì hiện tại &amp; sắp tới</h3>
+        <div data-room-maintenance-list></div>
+    </section>
+</template>
+
+<template id="room-confirm-template">
+    <p data-room-confirm-text></p>
+    <form>
+        <div class="room-lifecycle-actions">
+            <button type="button" class="btn btn-outline-secondary" data-room-close autofocus>Hủy</button>
+            <button type="submit" class="btn" data-room-confirm></button>
+        </div>
+    </form>
+</template>

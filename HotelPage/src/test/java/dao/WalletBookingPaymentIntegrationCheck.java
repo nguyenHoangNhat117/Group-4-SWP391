@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.*;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -13,9 +15,13 @@ import java.util.concurrent.*;
 import model.WalletTopUp;
 import model.Discount;
 import model.OnlineBookingDraft;
+import model.Booking;
+import model.BookingHistoryDetails;
+import model.Payment;
 import model.RoomType;
 import model.VoucherCampaign;
 import util.ReportPeriod;
+import util.OnlineStayPolicy;
 
 /** Standalone SQL Server integration checks. Uses and removes its own isolated database. */
 public final class WalletBookingPaymentIntegrationCheck {
@@ -47,6 +53,7 @@ public final class WalletBookingPaymentIntegrationCheck {
                         "Voucher migration adds the usage index once on the upgraded schema");
                 scenarios();
                 cancellationScenarios();
+                onlineBookingBoundaries();
                 System.out.println("PASS: " + checks + " wallet booking integration assertions");
             } finally {
                 if (previous == null) System.clearProperty("DB_URL"); else System.setProperty("DB_URL", previous);
@@ -593,8 +600,8 @@ public final class WalletBookingPaymentIntegrationCheck {
                 && scalar("SELECT SUM(RefundedAmount) FROM Payment WHERE BookingID=21") == 200000,
                 "Late cancellation keeps half of the order total");
 
-        seedCancellation(22, -1, 1000000);
-        seedCancellation(23, -1, 500000);
+        seedCancellation(22, -2, 1000000);
+        seedCancellation(23, -2, 500000);
         check(!bookings.cancelOnlineBookingAsStaff(22, 4, "Past arrival", money(1000000), money(500000)),
                 "Past-arrival booking is handled by no-show instead of manual cancellation");
         bookings.expireOnlineNoShows();
@@ -610,6 +617,63 @@ public final class WalletBookingPaymentIntegrationCheck {
         bookings.refundLateOnlinePayments();
         bookings.refundLateOnlinePayments();
         check(balance(20) == 1200000, "Late bank transfer after cancellation is refunded only once");
+    }
+
+    private static void onlineBookingBoundaries() throws Exception {
+        LocalDate today = ReportPeriod.today();
+        check(OnlineStayPolicy.lastNoShowCheckInDate(today.atTime(11, 59)).equals(today.minusDays(2)),
+                "An arrival from yesterday can still check in before noon");
+        check(OnlineStayPolicy.lastNoShowCheckInDate(today.atTime(LocalTime.NOON)).equals(today.minusDays(1)),
+                "An arrival from yesterday becomes no-show at noon");
+
+        seed(81, 10000, 0);
+        WalletBookingPaymentDAO.Checkout midnight = dao.start(81, 81, 100, null, money(0));
+        exec("INSERT BookingDetail(BookingID,CheckInDate,CheckOutDate) VALUES(81,'"
+                + today.minusDays(1) + "','" + today + "')");
+        credit(topUps.findForCustomer(midnight.topUpId, 81));
+        check(dao.find(81, 81, midnight.paymentId).isPaid(), "An active hold can settle after the arrival date changes");
+        seed(83, 10000, 10000);
+        exec("INSERT BookingDetail(BookingID,CheckInDate,CheckOutDate) VALUES(83,'"
+                + today.minusDays(1) + "','" + today + "')");
+        check(dao.start(83, 83, 100, null, money(0)).isPaid(),
+                "A customer may confirm with wallet balance after midnight while the hold is active");
+
+        seed(82, 10000, 0);
+        exec("ALTER TABLE Booking ADD OnlineRequestKey VARCHAR(36)");
+        BookingDAO bookings = new BookingDAO();
+        List<OnlineBookingDraft.RoomParty> guests = List.of(new OnlineBookingDraft.RoomParty(1, 0, 0));
+        OnlineBookingDraft.RoomLine room = new OnlineBookingDraft.RoomLine(
+                new RoomType(1, "Standard", "", money(10000), 1, 2), guests);
+        OnlineBookingDraft original = new OnlineBookingDraft(today, today.plusDays(1), List.of(room));
+        exec("UPDATE Booking SET OnlineRequestKey='" + original.getToken() + "' WHERE BookingID=82");
+        check(bookings.confirmOnlineSelection(82, original, 50, null, money(10000)) == 82,
+                "Retrying the original confirmation resumes the pending booking");
+        OnlineBookingDraft another = new OnlineBookingDraft(today, today.plusDays(1), List.of(room));
+        try {
+            bookings.confirmOnlineSelection(82, another, 50, null, money(10000));
+            throw new AssertionError("A second live hold must be rejected");
+        } catch (BookingDAO.PendingOnlineBooking expected) {
+            check(expected.getBookingId() == 82, "The conflict identifies the existing pending booking");
+        }
+
+        Booking pending = new Booking();
+        pending.setOnlineDepositPolicy(true);
+        pending.setStatus("pending");
+        pending.setTotalPrice(money(10001));
+        pending.setOnlinePaymentPercent(50);
+        pending.setHoldExpiresAt(Instant.parse("2026-12-12T17:10:00Z"));
+        Payment reserved = new Payment();
+        reserved.setPaymentStatus("pending");
+        reserved.setDiscountAmount(money(1000));
+        BookingHistoryDetails deposit = new BookingHistoryDetails(pending, List.of(reserved));
+        check(deposit.getRequiredNowAmount().compareTo(money(4501)) == 0
+                && deposit.getRemainingAtCheckInAmount().compareTo(money(4500)) == 0
+                && "00:10 · 13/12/2026".equals(deposit.getHoldExpiresLabel()),
+                "History calculates the deposit after voucher and displays the local hold deadline");
+        pending.setOnlinePaymentPercent(100);
+        BookingHistoryDetails full = new BookingHistoryDetails(pending, List.of(reserved));
+        check(full.getRequiredNowAmount().compareTo(money(9001)) == 0
+                && full.getRemainingAtCheckInAmount().signum() == 0, "Full payment leaves no check-in balance");
     }
 
     private static void seedCancellation(int booking, int daysUntilArrival, int paid) throws Exception {

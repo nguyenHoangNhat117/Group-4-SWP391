@@ -3,6 +3,8 @@ package util;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 public final class OnlineStayPolicy {
     public static final int DEPOSIT_PERCENT = 50;
@@ -13,6 +15,11 @@ public final class OnlineStayPolicy {
     }
 
     public static final int MAX_GUESTS = 1000;
+    public static final LocalTime NO_SHOW_TIME = LocalTime.NOON;
+
+    public static LocalDate lastNoShowCheckInDate(LocalDateTime now) {
+        return now.toLocalDate().minusDays(now.toLocalTime().isBefore(NO_SHOW_TIME) ? 2 : 1);
+    }
 
     public static int extraChildren(int adults, int children, int includedGuests) {
         return Math.max(0, adults + children - includedGuests);
@@ -45,8 +52,12 @@ public final class OnlineStayPolicy {
                 : total.multiply(BigDecimal.valueOf(percentage)).movePointLeft(2).setScale(2, RoundingMode.HALF_UP);
     }
 
+    public static LocalDate freeCancellationThrough(LocalDate checkIn) {
+        return checkIn.minusDays(7);
+    }
+
     public static boolean freeCancellation(LocalDate checkIn, LocalDate today) {
-        return !today.isAfter(checkIn.minusDays(7));
+        return !today.isAfter(freeCancellationThrough(checkIn));
     }
 
     public static BigDecimal refund(BigDecimal total, BigDecimal paid, LocalDate checkIn, LocalDate today) {

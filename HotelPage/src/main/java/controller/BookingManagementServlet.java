@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
@@ -376,12 +377,12 @@ public class BookingManagementServlet
             nextStatuses = new String[0];
             LocalDate arrival = booking.getDetails().stream().map(model.BookingDetail::getCheckInDate)
                     .min(LocalDate::compareTo).orElse(null);
-            LocalDate today = ReportPeriod.today();
-            if (arrival != null && !today.isAfter(arrival)
+            LocalDateTime now = LocalDateTime.now(ReportPeriod.HOTEL_ZONE);
+            if (arrival != null && arrival.isAfter(OnlineStayPolicy.lastNoShowCheckInDate(now))
                     && ("pending".equals(booking.getStatus()) || "confirmed".equals(booking.getStatus()))) {
                 BigDecimal collected = payments.stream().filter(p -> "paid".equals(p.getPaymentStatus()))
                         .map(Payment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-                BigDecimal refund = OnlineStayPolicy.refund(booking.getTotalPrice(), collected, arrival, today);
+                BigDecimal refund = OnlineStayPolicy.refund(booking.getTotalPrice(), collected, arrival, now.toLocalDate());
                 request.setAttribute("cancellationQuote", Map.of(
                         "paid", collected, "retained", collected.subtract(refund), "refund", refund));
             }

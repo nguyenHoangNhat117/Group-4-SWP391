@@ -10,9 +10,10 @@
     <link rel="stylesheet" href="<c:url value='/assets/css/bootstrap.min.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/general.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/wallet-booking-payment.css?v=9'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/wallet-booking-payment.css?v=13'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=2'/>">
 </head>
-<body class="body-wrapper wallet-checkout-page">
+<body class="body-wrapper wallet-checkout-page booking-journey">
 <%@ include file="../include/header.jsp" %>
 <fmt:setLocale value="vi_VN" scope="page"/>
 <c:set var="activeQr" value="${checkoutStarted && not empty topUp && paymentState == 'pending'}"/>
@@ -21,29 +22,30 @@
     <c:param name="view" value="bookings"/>
     <c:param name="paidBookingId" value="${checkout.bookingId}"/>
 </c:url>
+<c:url var="bookingDetailsUrl" value="/history">
+    <c:param name="view" value="bookings"/>
+    <c:param name="openBookingId" value="${checkout.bookingId}"/>
+</c:url>
 <c:set var="shortfallDisplay" value="${walletDue > checkout.balance ? walletDue - checkout.balance : 0}"/>
 <c:set var="balanceAfterDisplay" value="${checkout.balance + topUp.amount - walletDue}"/>
 <main class="wc-shell" id="wallet-booking-checkout"
       data-page-url="<c:out value='${walletPageUrl}'/>"
       data-poll="${checkoutLinkReady}" data-expires="${expiresEpochMs}">
     <nav class="wc-topbar" aria-label="Điều hướng thanh toán">
-        <a class="wc-back" href="<c:url value='/history?view=bookings'/>"><span aria-hidden="true">←</span> Lịch sử đặt phòng</a>
-        <span class="wc-booking-tag">Đặt phòng <strong>#${checkout.bookingId}</strong></span>
+        <a class="wc-back" href="<c:out value='${bookingDetailsUrl}'/>#paid-booking-${checkout.bookingId}"><span aria-hidden="true">←</span> Quay lại chi tiết đơn</a>
+        <div class="wc-booking-tag">
+            <span>Đơn đặt phòng</span>
+            <strong>#${checkout.bookingId}</strong>
+        </div>
     </nav>
     <c:if test="${paymentState != 'paid'}">
-    <header class="wc-heading">
+    <header class="booking-page-header wc-heading">
         <div class="wc-heading-copy">
-        <p class="wc-eyebrow">LUXE ESCAPE</p>
-        <h1>Hoàn tất thanh toán</h1>
-        <p>${activeQr ? 'Nạp thêm vào ví. Đặt phòng sẽ được thanh toán tự động khi tiền về.' : 'Kiểm tra số dư ví và xác nhận khoản thanh toán của bạn.'}</p>
+            <h1 class="wc-title">Hoàn tất thanh toán</h1>
+            <p>${activeQr ? 'Nạp thêm vào ví. Đặt phòng sẽ được thanh toán tự động khi tiền về.' : 'Kiểm tra số dư ví và xác nhận khoản thanh toán của bạn.'}</p>
         </div>
-        <c:if test="${checkoutLinkReady}">
-            <ol class="wc-progress" aria-label="Quy trình thanh toán tự động">
-                <li class="wc-progress-current" aria-current="step"><span class="wc-progress-marker" aria-hidden="true">1</span><span>Quét mã nạp tiền</span></li>
-                <li><span class="wc-progress-marker" aria-hidden="true">2</span><span>Hệ thống xác nhận</span></li>
-                <li><span class="wc-progress-marker" aria-hidden="true">3</span><span>Tự động thanh toán đặt phòng</span></li>
-            </ol>
-        </c:if>
+        <c:set var="bookingStep" value="pay"/>
+        <%@ include file="../booking/booking-progress.jspf" %>
     </header>
     <section class="wc-card" aria-label="Thanh toán đặt phòng">
         <c:choose>
@@ -77,22 +79,28 @@
                     </div>
                     <div class="wc-amount-panel">
                         <div class="wc-amount-label"><span>Số tiền cần nạp</span><span class="wc-provider">VietQR <span> / payOS</span></span></div>
-                        <span id="wc-amount" hidden>${topUp.amount}</span>
-                        <div class="wc-topup-total"><strong><fmt:formatNumber value="${topUp.amount}" maxFractionDigits="0"/><small>đ</small></strong>
-                            <button class="wc-copy wc-copy-amount" type="button" data-copy-field="wc-amount" aria-label="Sao chép số tiền" hidden><svg class="wc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="7" width="13" height="15" rx="2"/><path d="M8 3h10a3 3 0 0 1 3 3v11"/></svg><span class="wc-copy-label">Sao chép</span></button></div>
+                        <div class="wc-topup-total"><strong><fmt:formatNumber value="${topUp.amount}" maxFractionDigits="0"/><small>đ</small></strong></div>
                         <p class="wc-amount-caption">Nạp tối thiểu 2.000đ. Tiền dư được giữ trong ví.</p>
                     </div>
                     <div class="wc-manual">
-                        <div class="wc-manual-heading"><h2>Thông tin chuyển khoản</h2><span>Hoặc nhập thủ công</span></div>
+                        <div class="wc-manual-heading"><h2>Thông tin chuyển khoản</h2></div>
                                         <c:choose><c:when test="${not empty walletAccountNumber && not empty walletTransferDescription}">
                                             <dl class="wc-bank-details">
                                                 <c:if test="${not empty walletBankBin}"><div><dt>Ngân hàng thụ hưởng</dt><dd class="wc-bank-name">
                                                     <c:choose><c:when test="${walletBankBin == '970422'}"><span class="wc-bank-badge">MB</span> MB Bank (Ngân hàng Quân đội)</c:when>
                                                         <c:otherwise>Ngân hàng BIN <c:out value="${walletBankBin}"/></c:otherwise></c:choose>
                                                 </dd></div></c:if>
-                                                <c:if test="${not empty walletAccountName}"><div><dt>Chủ tài khoản</dt><dd><c:out value="${walletAccountName}"/></dd></div></c:if>
+                                                <c:if test="${not empty walletAccountName}">
+                                                    <div>
+                                                        <dt>Chủ tài khoản</dt>
+                                                        <dd>
+                                                            <span id="wc-account-name"><c:out value="${walletAccountName}"/></span>
+                                                            <button class="wc-copy" type="button" data-copy-field="wc-account-name" aria-label="Sao chép tên chủ tài khoản" hidden><svg class="wc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span class="wc-copy-label">Sao chép</span></button>
+                                                        </dd>
+                                                    </div>
+                                                </c:if>
                                                 <div><dt>Số tài khoản</dt><dd><span id="wc-account"><c:out value="${walletAccountNumber}"/></span>
-                                                    <button class="wc-copy wc-copy-account" type="button" data-copy-field="wc-account" aria-label="Sao chép số tài khoản" hidden><svg class="wc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="7" width="13" height="15" rx="2"/><path d="M8 3h10a3 3 0 0 1 3 3v11"/></svg><span class="wc-copy-label">Sao chép</span></button></dd></div>
+                                                    <button class="wc-copy" type="button" data-copy-field="wc-account" aria-label="Sao chép số tài khoản" hidden><svg class="wc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="7" width="13" height="15" rx="2"/><path d="M8 3h10a3 3 0 0 1 3 3v11"/></svg><span class="wc-copy-label">Sao chép</span></button></dd></div>
 
                                                 <div class="wc-description-row"><dt>Nội dung chuyển khoản</dt><dd><div class="wc-description-content"><code id="wc-description" aria-describedby="wc-description-note"><c:out value="${walletTransferDescription}"/></code>
                                                     <span id="wc-description-note">Vui lòng nhập chính xác nội dung này để hệ thống tự động nhận diện</span></div>
@@ -125,12 +133,12 @@
                                 </dl>
                             </section>
                         </div>
+                        <p class="wc-wallet-note">Số dư ví dùng cho các lần đặt phòng sau hoặc liên hệ quầy lễ tân để được hỗ trợ hoàn về ngân hàng.</p>
                         <a class="wc-wallet-link" href="<c:url value='/wallet'/>">Xem ví của tôi <span aria-hidden="true">↗</span></a>
                     </div>
                 </div>
             </c:when>
             <c:otherwise><div class="wc-state-panel">
-                <span class="wc-eyebrow">ĐẶT PHÒNG #${checkout.bookingId}</span>
                 <c:choose>                    <c:when test="${paymentState == 'cancelled' || paymentState == 'expired'}">
                         <div class="wc-state-icon" aria-hidden="true">◷</div><h2 id="wc-payment-title">Yêu cầu thanh toán đã kết thúc</h2>
                         <p class="wc-state-copy" role="status">Yêu cầu đã hết hạn hoặc đặt phòng đã bị hủy. Nếu tiền nạp được xác minh thành công,
@@ -163,10 +171,16 @@
     </c:if>
     <c:if test="${activeQr || paymentState == 'paid'}">
         <dialog id="wallet-payment-success" class="wc-success-dialog" data-paid="${paymentState == 'paid'}" aria-labelledby="wc-success-title">
-            <span class="wc-success-icon" aria-hidden="true">✓</span>
-            <h2 id="wc-success-title">Thanh toán đặt phòng thành công</h2>
+            <div class="wc-success-seal" aria-hidden="true">
+                <svg width="42" height="42" viewBox="0 0 40 40" fill="none">
+                    <path d="m9 21 7 7 15-16" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <p class="wc-success-order">Đơn đặt phòng #${checkout.bookingId}</p>
+            <h2 id="wc-success-title">Thanh toán thành công</h2>
+            <p class="wc-success-note">Khách sạn đã xác nhận đặt phòng của bạn.</p>
             <a class="wc-button wc-button-primary" href="<c:out value='${historyUrl}'/>#paid-booking-${checkout.bookingId}" autofocus>Xem lịch sử đặt phòng</a>
-            <p class="wc-success-countdown">Tự động chuyển sang lịch sử đặt phòng sau <span>5</span> giây…</p>
+            <p class="wc-success-countdown">Tự động chuyển sau <span>5</span> giây…</p>
         </dialog>
         <c:if test="${paymentState == 'paid'}">
             <noscript>

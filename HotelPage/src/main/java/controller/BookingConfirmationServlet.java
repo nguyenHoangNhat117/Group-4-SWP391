@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.List;
 import model.BookingContact;
@@ -23,7 +24,9 @@ import model.Customer;
 import model.EquipmentRental;
 import model.OnlineBookingDraft;
 import util.AuthSupport;
+import util.HotelStayHours;
 import util.OnlineStayPolicy;
+import util.ReportPeriod;
 
 @WebServlet(OnlineBookingDraft.PATH)
 public class BookingConfirmationServlet extends HttpServlet {
@@ -166,6 +169,13 @@ public class BookingConfirmationServlet extends HttpServlet {
             } else {
                 response.sendRedirect(request.getContextPath() + "/room");
             }
+        } catch (BookingDAO.PendingOnlineBooking ex) {
+            synchronized (session) {
+                draft.rememberConflict(ex.getBookingId(), percent, voucherCode(request));
+            }
+            response.setStatus(HttpServletResponse.SC_CONFLICT);
+            request.setAttribute("pendingBookingId", ex.getBookingId());
+            show(request, response, draft, percent, customerId);
         } catch (BookingDAO.SelectionConflict ex) {
             response.setStatus(HttpServletResponse.SC_CONFLICT);
             if ("voucher".equals(ex.getReason())) {
@@ -205,7 +215,11 @@ public class BookingConfirmationServlet extends HttpServlet {
     private void show(HttpServletRequest request, HttpServletResponse response, OnlineBookingDraft draft, Integer percent, int customerId,
             List<EquipmentDAO.Offer> offers) throws ServletException, IOException {
         Map<String, BigDecimal> vouchers = new DiscountDAO().getOnlineVoucherTotals(draft, customerId);
-        String selectedVoucher = voucherCode(request);
+        boolean returning = "GET".equals(request.getMethod()) && draft.getPaymentPercent() != null;
+        String selectedVoucher = returning ? draft.getVoucherCode() : voucherCode(request);
+        if (returning) {
+            percent = draft.getPaymentPercent();
+        }
         if (selectedVoucher != null && !vouchers.containsKey(selectedVoucher)) {
             request.setAttribute("voucherError", true);
         }
@@ -214,6 +228,9 @@ public class BookingConfirmationServlet extends HttpServlet {
         boolean canDeposit = OnlineStayPolicy.canDeposit(payable);
         boolean depositSelected = canDeposit && !Integer.valueOf(OnlineStayPolicy.FULL_PERCENT).equals(percent);
         request.setAttribute("confirmationDraft", draft);
+        LocalDateTime now = LocalDateTime.now(ReportPeriod.HOTEL_ZONE);
+        request.setAttribute("sameDayAfterCheckIn", draft.getCheckIn().equals(now.toLocalDate())
+                && !now.toLocalTime().isBefore(HotelStayHours.CHECK_IN));
         Map<Integer, EquipmentRental> selectedEquipment = BookingEquipmentForm.selectedEquipment(draft);
         request.setAttribute("selectedEquipmentIds", selectedEquipment.keySet());
         request.setAttribute("equipmentOffers", BookingEquipmentForm.forDisplay(offers, selectedEquipment));

@@ -14,19 +14,14 @@
     padding-block: clamp(1.75rem, 4vw, 3.5rem) clamp(2.5rem, 5vw, 4.5rem);
 }
 
-.confirmation-title {
-    margin: 0 0 1.25rem;
-    color: var(--lx-ink);
-    font: 600 clamp(1.95rem, 4.6vw, 3.6rem)/1.12 var(--lx-serif);
-}
-
 .confirmation-stay {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .7fr) minmax(0, 1.7fr);
     margin: 0 0 1.25rem;
-    border: 1px solid var(--lx-line);
-    border-radius: var(--lx-r);
-    background: var(--lx-cream);
+    border: 1px solid var(--booking-rule);
+    border-radius: var(--booking-radius);
+    background: #fff;
+    box-shadow: var(--booking-shadow);
 }
 
 .confirmation-stay > div {
@@ -35,8 +30,8 @@
 }
 
 .confirmation-stay > div + div { border-inline-start: 1px solid var(--lx-line); }
-.confirmation-stay dt { margin-bottom: .25rem; color: var(--lx-text); font-size: .78rem; font-weight: 650; }
-.confirmation-stay dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.confirmation-stay dt { margin-bottom: .375rem; color: var(--booking-muted); font-size: .8125rem; font-weight: 650; }
+.confirmation-stay dd { margin: 0; color: var(--booking-forest); font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .confirmation-stay-guests dd {
     display: flex;
@@ -59,10 +54,12 @@
     min-width: 0;
     margin: 0;
     padding: clamp(1rem, 2.5vw, 1.55rem);
-    border: 1px solid var(--lx-line);
-    border-radius: var(--lx-r);
+    border: 1px solid var(--booking-rule);
+    border-radius: var(--booking-radius);
     background: #fff;
 }
+
+.confirmation-payment { border-top: 3px solid var(--booking-forest); box-shadow: var(--booking-shadow); }
 
 .confirmation-section-title {
     display: flex;
@@ -325,38 +322,25 @@ details[open] > .confirmation-disclosure::after { transform: translateY(.12rem) 
 .confirmation-wallet i { margin-inline-end: .25rem; }
 
 .confirmation-field-note { margin: .35rem 0 0; font-size: .82rem; }
-.confirmation-policy { margin-block: .85rem .55rem; font-size: .86rem; }
-.confirmation-policy summary { padding: .3rem .45rem; color: var(--lx-espresso); font-weight: 700; }
-.confirmation-policy ul { display: grid; gap: .25rem; margin: .5rem 0 0; padding-inline-start: 1.1rem; }
+.confirmation-policy { margin-block: .85rem .55rem; border: 1px solid var(--booking-rule); border-radius: .625rem; background: var(--booking-paper); font-size: .875rem; }
+.confirmation-policy summary { min-height: 2.75rem; padding: .625rem .75rem; color: var(--booking-forest); font-weight: 700; }
+.confirmation-policy ul { display: grid; gap: .5rem; margin: 0; padding: .25rem 1rem .85rem 1.75rem; }
 .confirmation-consent { font-size: .83rem; }
-
-.confirmation-submit {
-    --bs-btn-color: #fff;
-    --bs-btn-bg: var(--lx-espresso);
-    --bs-btn-border-color: var(--lx-espresso);
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: var(--lx-ink);
-    --bs-btn-hover-border-color: var(--lx-ink);
-    --bs-btn-disabled-color: var(--lx-text);
-    --bs-btn-disabled-bg: var(--lx-cream);
-    --bs-btn-disabled-border-color: var(--lx-line);
-    --bs-btn-disabled-opacity: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: .55rem;
-    min-height: 2.85rem;
-    border-radius: 999px;
-    font-weight: 700;
+.confirmation-consent .form-check-label {
+    display: block;
+    width: 100%;
+    text-align: justify;
+    text-wrap: pretty;
+    line-height: 1.6;
 }
-
-.confirmation-submit:not(:disabled) { background-image: var(--lx-grad-dark); }
+.confirmation-consent strong, .confirmation-policy strong { font-weight: 750; color: var(--booking-forest); }
 
 .confirmation-back {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: .45rem;
+    min-height: 2.75rem;
     margin: .35rem auto -.25rem;
     color: var(--lx-text);
     font-size: .86rem;

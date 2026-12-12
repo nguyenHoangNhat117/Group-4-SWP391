@@ -4,6 +4,7 @@
     const placeholder = document.getElementById("room-picture-placeholder");
     const error = document.getElementById("picture-error");
     const reset = document.getElementById("picture-reset");
+    const choose = document.getElementById("picture-choose");
     const originalSource = preview.getAttribute("src");
     const maxFileSize = 10 * 1024 * 1024;
     let previewUrl;
@@ -41,6 +42,9 @@
 
         const file = input.files[0];
         reset.hidden = !file;
+        if (choose) {
+            choose.textContent = file ? "Đổi ảnh khác" : "Chọn ảnh đại diện";
+        }
         if (!file) {
             return;
         }
@@ -70,6 +74,13 @@
     }
 
     input.addEventListener("change", updatePreview);
+    if (choose) {
+        input.addEventListener("invalid", () => {
+            if (input.validity.valueMissing) {
+                showError("required");
+            }
+        });
+    }
     reset.addEventListener("click", () => {
         input.value = "";
         updatePreview();

@@ -5,6 +5,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import util.OnlineStayPolicy;
 import util.ReportPeriod;
 import util.RoomOccupancySql;
 
@@ -27,7 +29,8 @@ public final class OnlineCheckInDAO {
     private static final String ELIGIBLE_ROOM = "r.RoomTypeID=? AND r.Status='available' AND r.NeedsCleaning=0 "
             + "AND NOT EXISTS (SELECT 1 FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
             + "WHERE d.RoomNumber=r.RoomNumber AND b.BookingID<>? AND (b.Status='checked_in' OR ("
-            + RoomOccupancySql.overlaps("b", "d") + ")))";
+            + RoomOccupancySql.overlaps("b", "d") + "))) AND "
+            + RoomOccupancySql.noMaintenance("r", "?", "?");
 
     private OnlineCheckInDAO() {
     }
@@ -38,6 +41,7 @@ public final class OnlineCheckInDAO {
         private final int typeId;
         private final String typeName;
         private final Integer assigned;
+        private final LocalDate checkIn;
         private final LocalDate checkOut;
         private final int capacity;
         private final int childCapacity;
@@ -51,7 +55,7 @@ public final class OnlineCheckInDAO {
         private final List<Integer> options;
         private final boolean retained;
 
-        private Slot(int id, int typeId, String typeName, Integer assigned, LocalDate checkOut, int capacity,
+        private Slot(int id, int typeId, String typeName, Integer assigned, LocalDate checkIn, LocalDate checkOut, int capacity,
                 int childCapacity, int infantCapacity, int totalCapacity, int guests,
                 Integer bookedAdults, Integer bookedChildren, Integer bookedInfants,
                 boolean provisional, List<Integer> options, boolean retained) {
@@ -59,6 +63,7 @@ public final class OnlineCheckInDAO {
             this.typeId = typeId;
             this.typeName = typeName;
             this.assigned = assigned;
+            this.checkIn = checkIn;
             this.checkOut = checkOut;
             this.capacity = capacity;
             this.childCapacity = childCapacity;
@@ -158,7 +163,7 @@ public final class OnlineCheckInDAO {
     }
 
     static Map<String, Object> preview(Connection c, int bookingId) throws SQLException {
-        List<Slot> slots = loadSlots(c, bookingId, ReportPeriod.today());
+        List<Slot> slots = loadSlots(c, bookingId);
         Map<Integer, Integer> suggested = suggest(slots);
         if (suggested.size() != slots.size()) {
             throw new IllegalArgumentException(NO_ROOM);
@@ -169,14 +174,13 @@ public final class OnlineCheckInDAO {
         return Map.of("slots", slots, "suggested", suggested, "groupedArrivals", OnlineArrivalParty.installed(c),
                 "guests", party == null ? slots.stream().mapToInt(slot -> slot.guests).sum() : party.guests,
                 "capacity", slots.stream().anyMatch(slot -> slot.bookedInfants != null)
-                        ? slots.stream().mapToInt(Slot::getArrivalLimit).sum()
-                        : checkInCapacity(party, adultCapacity, childCapacity));
+                ? slots.stream().mapToInt(Slot::getArrivalLimit).sum()
+                : checkInCapacity(party, adultCapacity, childCapacity));
     }
 
     static OnlineStayArrivals.Update assignRooms(Connection c, int bookingId, Map<String, String[]> form,
             Integer offlineGuests) throws SQLException {
-        LocalDate today = ReportPeriod.today();
-        List<Slot> slots = loadSlots(c, bookingId, today);
+        List<Slot> slots = loadSlots(c, bookingId);
         OnlineStayArrivals.Update arrivals = new OnlineStayArrivals.Update();
         if (offlineGuests == null) {
             boolean grouped = OnlineArrivalParty.installed(c);
@@ -241,7 +245,7 @@ public final class OnlineCheckInDAO {
                 + "WHERE r.RoomNumber=? AND " + ELIGIBLE_ROOM)) {
             for (Slot slot : slots) {
                 ps.setInt(1, assignments.get(slot.id));
-                bindEligibility(ps, 2, slot.typeId, bookingId, today, slot.checkOut);
+                bindEligibility(ps, 2, slot.typeId, bookingId, slot.checkIn, slot.checkOut);
                 try (ResultSet rows = ps.executeQuery()) {
                     if (!rows.next() || !slot.fitsParty(rows.getInt(1), rows.getInt(2), rows.getInt(3), rows.getInt(4))) {
                         throw new IllegalArgumentException(ROOM_CHANGED);
@@ -269,23 +273,27 @@ public final class OnlineCheckInDAO {
             throw new IllegalArgumentException("Số khách thực tế vượt sức chứa của các phòng đã chọn.");
         }
         try (PreparedStatement ps = c.prepareStatement(
-                "UPDATE BookingDetail SET RoomNumber=?,IsProvisionalRoom=0 WHERE BookingID=? AND BookingDetailID=?")) {
+                "UPDATE BookingDetail SET RoomNumber=?,AssignedRoomNumber=?,IsProvisionalRoom=0 WHERE BookingID=? AND BookingDetailID=?")) {
             for (Map.Entry<Integer, Integer> assignment : assignments.entrySet()) {
                 ps.setInt(1, assignment.getValue());
-                ps.setInt(2, bookingId);
-                ps.setInt(3, assignment.getKey());
+                ps.setInt(2, assignment.getValue());
+                ps.setInt(3, bookingId);
+                ps.setInt(4, assignment.getKey());
                 if (ps.executeUpdate() != 1) {
                     throw new SQLException("Không cập nhật được chi tiết nhận phòng.");
                 }
             }
         }
+        Map<Integer, LocalDate> checkInByType = new LinkedHashMap<>();
         Map<Integer, LocalDate> checkoutByType = new LinkedHashMap<>();
         for (Slot slot : slots) {
+            checkInByType.merge(slot.typeId, slot.checkIn, (first, second) -> first.isBefore(second) ? first : second);
             checkoutByType.merge(slot.typeId, slot.checkOut, (first, second) -> first.isAfter(second) ? first : second);
         }
         for (Map.Entry<Integer, LocalDate> group : checkoutByType.entrySet()) {
-            RoomTypeInventory inventory = RoomTypeInventory.load(c, group.getKey(), today, null);
-            if (!inventory.canKeepHolds(today, group.getValue())) {
+            LocalDate checkIn = checkInByType.get(group.getKey());
+            RoomTypeInventory inventory = RoomTypeInventory.load(c, group.getKey(), checkIn, null);
+            if (!inventory.canKeepHolds(checkIn, group.getValue())) {
                 throw new IllegalArgumentException("Phòng đã chọn cần giữ cho đơn khác. Vui lòng chọn phòng khác.");
             }
         }
@@ -330,13 +338,16 @@ public final class OnlineCheckInDAO {
         }
     }
 
-    private static List<Slot> loadSlots(Connection c, int bookingId, LocalDate today)
-            throws SQLException {
-        String sql = "SELECT d.BookingDetailID,t.RoomTypeID,t.Name,d.RoomNumber,d.CheckInDate,"
+    private static List<Slot> loadSlots(Connection c, int bookingId) throws SQLException {
+        LocalDateTime now = LocalDateTime.now(ReportPeriod.HOTEL_ZONE);
+        LocalDate today = now.toLocalDate();
+        LocalDate lastNoShow = OnlineStayPolicy.lastNoShowCheckInDate(now);
+        String sql = "SELECT d.BookingDetailID,t.RoomTypeID,d.BookedRoomTypeName,d.RoomNumber,d.CheckInDate,"
                 + "d.CheckOutDate,t.Capacity,d.GuestCount,t.MaxChildren,d.BookedAdults,d.BookedChildren,d.IsProvisionalRoom,"
-                + "t.MaxInfants,t.MaxTotalGuests,d.BookedInfants FROM BookingDetail d "
-                + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber "
-                + "LEFT JOIN RoomType t ON t.RoomTypeID=COALESCE(d.RoomTypeID,r.RoomTypeID) "
+                + "t.MaxInfants,t.MaxTotalGuests,d.BookedInfants,"
+                + "CASE WHEN b.CreatedByUserID IS NULL AND b.OnlineDepositPolicy=1 THEN 1 ELSE 0 END OnlineHold "
+                + "FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
+                + "LEFT JOIN RoomType t ON t.RoomTypeID=d.RoomTypeID "
                 + "WHERE d.BookingID=? ORDER BY d.BookingDetailID";
 
         List<Slot> slots = new ArrayList<>();
@@ -346,11 +357,15 @@ public final class OnlineCheckInDAO {
                 while (rows.next()) {
                     LocalDate checkIn = rows.getObject(5, LocalDate.class);
                     LocalDate checkOut = rows.getObject(6, LocalDate.class);
-                    if (!today.equals(checkIn)) {
+                    if (rows.getBoolean("OnlineHold")) {
+                        if (checkIn.isAfter(today) || !checkIn.isAfter(lastNoShow)) {
+                            throw new IllegalArgumentException("Nhận phòng từ ngày đã đặt đến trước 12:00 trưa hôm sau.");
+                        }
+                    } else if (!today.equals(checkIn)) {
                         throw new IllegalArgumentException("Chỉ nhận phòng vào đúng ngày đã đặt.");
                     }
                     Slot slot = new Slot(rows.getInt(1), rows.getInt(2), rows.getString(3), rows.getObject(4, Integer.class),
-                            checkOut, rows.getInt(7), rows.getInt(9), rows.getInt("MaxInfants"), rows.getInt("MaxTotalGuests"),
+                            checkIn, checkOut, rows.getInt(7), rows.getInt(9), rows.getInt("MaxInfants"), rows.getInt("MaxTotalGuests"),
                             rows.getInt(8), rows.getObject(10, Integer.class), rows.getObject(11, Integer.class),
                             rows.getObject("BookedInfants", Integer.class), rows.getBoolean(12), List.of(), false);
                     if (checkOut == null || !checkOut.isAfter(checkIn) || slot.typeId == 0
@@ -365,28 +380,27 @@ public final class OnlineCheckInDAO {
             throw new IllegalArgumentException("Đơn không có chi tiết phòng để nhận.");
         }
 
-        Map<Integer, Map<LocalDate, List<Integer>>> optionsByType = new HashMap<>();
+        Map<List<?>, List<Integer>> availableByStay = new HashMap<>();
         Set<Integer> retainedRooms = new HashSet<>();
         List<Slot> availableSlots = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement("SELECT r.RoomNumber FROM Room r WHERE "
                 + ELIGIBLE_ROOM + " ORDER BY r.RoomNumber")) {
             for (Slot slot : slots) {
-                Map<LocalDate, List<Integer>> optionsByCheckout = optionsByType.computeIfAbsent(
-                        slot.typeId, type -> new HashMap<>());
-                List<Integer> options = optionsByCheckout.get(slot.checkOut);
+                List<?> stay = List.of(slot.typeId, slot.checkIn, slot.checkOut);
+                List<Integer> options = availableByStay.get(stay);
                 if (options == null) {
                     options = new ArrayList<>();
-                    bindEligibility(ps, 1, slot.typeId, bookingId, today, slot.checkOut);
+                    bindEligibility(ps, 1, slot.typeId, bookingId, slot.checkIn, slot.checkOut);
                     try (ResultSet rows = ps.executeQuery()) {
                         while (rows.next()) {
                             options.add(rows.getInt(1));
                         }
                     }
-                    optionsByCheckout.put(slot.checkOut, options);
+                    availableByStay.put(stay, options);
                 }
                 boolean retained = !slot.provisional && slot.assigned != null && options.contains(slot.assigned)
                         && retainedRooms.add(slot.assigned);
-                availableSlots.add(new Slot(slot.id, slot.typeId, slot.typeName, slot.assigned, slot.checkOut,
+                availableSlots.add(new Slot(slot.id, slot.typeId, slot.typeName, slot.assigned, slot.checkIn, slot.checkOut,
                         slot.capacity, slot.childCapacity, slot.infantCapacity, slot.totalCapacity,
                         slot.guests, slot.bookedAdults, slot.bookedChildren, slot.bookedInfants,
                         slot.provisional, options, retained));
@@ -397,9 +411,9 @@ public final class OnlineCheckInDAO {
         for (Slot slot : availableSlots) {
             List<Integer> options = slot.retained ? List.of(slot.assigned) : slot.options.stream()
                     .filter(room -> !retainedRooms.contains(room)).collect(java.util.stream.Collectors.toList());
-            result.add(new Slot(slot.id, slot.typeId, slot.typeName, slot.assigned, slot.checkOut,
+            result.add(new Slot(slot.id, slot.typeId, slot.typeName, slot.assigned, slot.checkIn, slot.checkOut,
                     slot.capacity, slot.childCapacity, slot.infantCapacity, slot.totalCapacity,
-                        slot.guests, slot.bookedAdults, slot.bookedChildren, slot.bookedInfants,
+                    slot.guests, slot.bookedAdults, slot.bookedChildren, slot.bookedInfants,
                     slot.provisional, options, slot.retained));
         }
         return result;
@@ -411,6 +425,8 @@ public final class OnlineCheckInDAO {
         ps.setInt(start + 1, bookingId);
         ps.setObject(start + 2, to);
         ps.setObject(start + 3, from);
+        ps.setObject(start + 4, to);
+        ps.setObject(start + 5, from);
     }
 
     private static Map<Integer, Integer> suggest(List<Slot> slots) {

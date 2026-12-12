@@ -105,6 +105,24 @@ final class LateCheckoutSchedule {
         LocalDateTime ready = handover.plusMinutes(LateCheckoutPolicy.cleaningMinutes());
         Map<LocalDate, Set<Integer>> unassignedTypes = new LinkedHashMap<>();
         Set<String> messages = new LinkedHashSet<>();
+        if (ready.isAfter(date.atTime(HotelStayHours.CHECK_IN))) {
+            LocalDate until = ready.toLocalDate();
+            if (ready.toLocalTime().isAfter(HotelStayHours.CHECK_IN)) {
+                until = until.plusDays(1);
+            }
+            String maintenanceSql = "SELECT d.RoomNumber FROM BookingDetail d JOIN Room r ON r.RoomNumber=d.RoomNumber "
+                    + "WHERE d.BookingID=? AND NOT " + RoomOccupancySql.noMaintenance("r", "?", "?");
+            try (PreparedStatement ps = c.prepareStatement(maintenanceSql)) {
+                ps.setInt(1, bookingId);
+                ps.setObject(2, until);
+                ps.setObject(3, date);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        messages.add("Phòng #" + rs.getInt(1) + " có lịch tạm ngừng bán để sửa chữa.");
+                    }
+                }
+            }
+        }
         String sql = "SELECT d.RoomNumber,COALESCE(r.RoomTypeID,d.RoomTypeID),d.CheckInDate,"
                 + "CASE WHEN d.IsProvisionalRoom=1 AND b.Status IN ('pending','confirmed') THEN 1 ELSE 0 END "
                 + "FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
@@ -140,7 +158,7 @@ final class LateCheckoutSchedule {
                 Set<Integer> blocked = roomsStillUnavailable(c, type, arrival, bookingId, now);
                 blocked.addAll(rooms);
                 RoomTypeInventory inventory = RoomTypeInventory.loadForLateCheckout(c, type, arrival, blocked);
-                if (!inventory.canExtendRooms(new ArrayList<>(blocked), arrival, arrival.plusDays(1))) {
+                if (!inventory.canKeepHoldsWithBlockedRooms(new ArrayList<>(blocked), arrival, arrival.plusDays(1))) {
                     messages.add("Không đủ phòng cùng hạng với " + roomNumbers(rooms)
                             + " cho khách chưa được xếp phòng, đến lúc " + arrivalLabel(arrival) + ".");
                 }

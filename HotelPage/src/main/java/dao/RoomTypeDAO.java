@@ -19,6 +19,10 @@ import util.RoomOccupancySql;
 
 public class RoomTypeDAO extends DBContext {
 
+    private static final String HAS_OPERATING_ROOM = "EXISTS (SELECT 1 FROM Room r "
+            + "WHERE r.RoomTypeID=rt.RoomTypeID AND r.Status IN ('available','maintenance'))";
+    static final String OPEN_FOR_SALE = "rt.IsActive=1 AND " + HAS_OPERATING_ROOM;
+
     private static final String ADMIN_TYPES = "SELECT rt.*, "
             + "(SELECT COUNT(*) FROM Room WHERE RoomTypeID=rt.RoomTypeID) AS RoomCount, "
             + "usage.BookingCount,usage.ActiveBookingCount FROM RoomType rt OUTER APPLY ("
@@ -39,8 +43,8 @@ public class RoomTypeDAO extends DBContext {
 
     private List<RoomType> getAll(boolean activeOnly) {
         List<RoomType> roomTypes = new ArrayList<>();
-        String sql = "SELECT * FROM RoomType" + (activeOnly ? " WHERE IsActive=1" : "")
-                + " ORDER BY PricePerNight,RoomTypeID";
+        String sql = "SELECT rt.* FROM RoomType rt" + (activeOnly ? " WHERE " + OPEN_FOR_SALE : "")
+                + " ORDER BY rt.PricePerNight,rt.RoomTypeID";
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
                 ResultSet rows = ps.executeQuery()) {
             while (rows.next()) {
@@ -105,12 +109,45 @@ public class RoomTypeDAO extends DBContext {
         }
     }
 
-    public boolean setActive(int id, boolean active) throws SQLException {
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(
-                "UPDATE RoomType SET IsActive=? WHERE RoomTypeID=?")) {
-            ps.setBoolean(1, active);
-            ps.setInt(2, id);
-            return ps.executeUpdate() == 1;
+    public enum SaleResult { UPDATED, NO_ROOMS, NOT_FOUND }
+
+    public SaleResult setActive(int id, boolean active) throws SQLException {
+        String inspect = "SELECT CASE WHEN " + HAS_OPERATING_ROOM + " THEN 1 ELSE 0 END "
+                + "FROM RoomType rt WITH (UPDLOCK,HOLDLOCK) WHERE rt.RoomTypeID=?";
+        try (Connection conn = getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement read = conn.prepareStatement(inspect);
+                    PreparedStatement update = conn.prepareStatement(
+                            "UPDATE RoomType SET IsActive=? WHERE RoomTypeID=?")) {
+                BookingDAO.lockRoomType(conn, id);
+                read.setInt(1, id);
+                try (ResultSet rows = read.executeQuery()) {
+                    if (!rows.next()) {
+                        conn.rollback();
+                        return SaleResult.NOT_FOUND;
+                    }
+                    if (active && !rows.getBoolean(1)) {
+                        conn.rollback();
+                        return SaleResult.NO_ROOMS;
+                    }
+                }
+                update.setBoolean(1, active);
+                update.setInt(2, id);
+                update.executeUpdate();
+                conn.commit();
+                return SaleResult.UPDATED;
+            } catch (SQLException ex) {
+                conn.rollback();
+                throw ex;
+            }
+        }
+    }
+
+    static void hideIfNoOperatingRoom(Connection conn, int id) throws SQLException {
+        try (PreparedStatement update = conn.prepareStatement("UPDATE rt SET IsActive=0 FROM RoomType rt "
+                + "WHERE rt.RoomTypeID=? AND rt.IsActive=1 AND NOT " + HAS_OPERATING_ROOM)) {
+            update.setInt(1, id);
+            update.executeUpdate();
         }
     }
 
@@ -134,7 +171,8 @@ public class RoomTypeDAO extends DBContext {
         int id = roomType.getId();
         boolean creating = id == 0;
         String sql = creating
-                ? "INSERT INTO RoomType(Name,Description,PricePerNight,Beds,Capacity,MaxChildren,MaxInfants,MaxTotalGuests,ChildSurchargePerNight,Picture) VALUES(?,?,?,?,?,?,?,?,?,?)"
+                ? "INSERT INTO RoomType(Name,Description,PricePerNight,Beds,Capacity,MaxChildren,MaxInfants,"
+                + "MaxTotalGuests,ChildSurchargePerNight,Picture,IsActive) VALUES(?,?,?,?,?,?,?,?,?,?,0)"
                 : "UPDATE RoomType SET Name=?,Description=?,PricePerNight=?,Beds=?,Capacity=?,MaxChildren=?,MaxInfants=?,MaxTotalGuests=?,ChildSurchargePerNight=?,"
                 + "Picture=COALESCE(?,Picture) WHERE RoomTypeID=?";
         try (Connection conn = getConnection()) {
@@ -168,6 +206,9 @@ public class RoomTypeDAO extends DBContext {
                 return SaveResult.SAVED;
             } catch (SQLException ex) {
                 conn.rollback();
+                if (ex.getErrorCode() == 2601 || ex.getErrorCode() == 2627) {
+                    return SaveResult.DUPLICATE_NAME;
+                }
                 throw ex;
             }
         }
@@ -273,7 +314,8 @@ public class RoomTypeDAO extends DBContext {
     }
 
     private RoomType getRoomTypeById(int id, boolean activeOnly) {
-        String sql = "SELECT * FROM RoomType WHERE RoomTypeID=?" + (activeOnly ? " AND IsActive=1" : "");
+        String sql = "SELECT rt.* FROM RoomType rt WHERE rt.RoomTypeID=?"
+                + (activeOnly ? " AND " + OPEN_FOR_SALE : "");
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
             try (ResultSet rows = ps.executeQuery()) {
@@ -286,7 +328,8 @@ public class RoomTypeDAO extends DBContext {
     }
 
     private static boolean roomTypeNameExists(Connection conn, String name, int id) throws SQLException {
-        String sql = "SELECT 1 FROM RoomType WITH (UPDLOCK,HOLDLOCK) WHERE Name=? AND RoomTypeID<>?";
+        String sql = "SELECT 1 FROM RoomType WITH (UPDLOCK,HOLDLOCK) "
+                + "WHERE Name COLLATE Latin1_General_100_CI_AS=? AND RoomTypeID<>?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setNString(1, name);
             ps.setInt(2, id);

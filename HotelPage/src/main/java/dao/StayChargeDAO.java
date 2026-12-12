@@ -82,7 +82,7 @@ public class StayChargeDAO extends OfflineOperationsDAO {
     public Map<String, Object> customerStatement(int bookingId, int customerId) throws SQLException {
         try (Connection c = getConnection()) {
             if (!installed(c)) return Map.of();
-            List<Map<String, Object>> charges = rows(c, "SELECT s.Title,s.Kind,s.Amount,d.RoomNumber"
+            List<Map<String, Object>> charges = rows(c, "SELECT s.ChargeID,s.OriginalChargeID,s.Title,s.Kind,s.Amount,d.RoomNumber"
                     + " FROM StayCharge s JOIN Booking b ON b.BookingID=s.BookingID"
                     + " LEFT JOIN BookingDetail d ON d.BookingDetailID=s.BookingDetailID"
                     + " WHERE b.BookingID=? AND b.CustomerID=? AND s.Status='posted' ORDER BY s.ChargeID",
@@ -93,8 +93,27 @@ public class StayChargeDAO extends OfflineOperationsDAO {
                     bookingId, customerId);
             BigDecimal chargeTotal = charges.stream().map(row -> (BigDecimal) row.get("Amount"))
                     .reduce(ZERO, BigDecimal::add);
-            return Map.of("charges", charges, "chargeTotal", chargeTotal, "refunds", refunds);
+            return Map.of("charges", charges, "netCharges", netCharges(charges),
+                    "chargeTotal", chargeTotal, "refunds", refunds);
         }
+    }
+
+    // Preserve the original item and room, even when a rental and a damage charge share a title.
+    static List<Map<String, Object>> netCharges(List<Map<String, Object>> charges) {
+        Map<Object, Map<String, Object>> items = new LinkedHashMap<>();
+        for (Map<String, Object> row : charges) {
+            Object original = row.get("OriginalChargeID");
+            Map<String, Object> item = items.get(original);
+            if (item == null) {
+                // Rows are ordered by ChargeID, so the original precedes its adjustments.
+                items.put(row.get("ChargeID"), new LinkedHashMap<>(row));
+            } else {
+                BigDecimal previous = (BigDecimal) item.get("Amount");
+                item.put("Amount", previous.add((BigDecimal) row.get("Amount")));
+            }
+        }
+        items.values().removeIf(item -> ((BigDecimal) item.get("Amount")).signum() == 0);
+        return List.copyOf(items.values());
     }
 
     public Map<String, Object> reviewQueue() throws SQLException {

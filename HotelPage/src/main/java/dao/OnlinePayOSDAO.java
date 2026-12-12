@@ -8,6 +8,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import model.Booking;
 
 /**
  * The booking lock serializes confirmation, cancellation and wallet refunds.
@@ -123,7 +124,7 @@ public class OnlinePayOSDAO extends DBContext {
         BigDecimal total;
         Integer paymentPercent;
         String bookingSql = "SELECT CustomerID,Status,OnlineDepositPolicy,TotalPrice,OnlinePaymentPercent,CASE "
-                + "WHEN HoldExpiresAt IS NOT NULL AND HoldExpiresAt<=SYSUTCDATETIME() THEN 1 "
+                + "WHEN HoldExpiresAt IS NOT NULL AND HoldExpiresAt<SYSUTCDATETIME() THEN 1 "
                 + "WHEN HoldExpiresAt IS NULL AND OnlineDepositPolicy=1 AND "
                 + "DATEADD(MINUTE,30,BookingDate)<=SYSDATETIME() THEN 1 ELSE 0 END HoldExpired "
                 + "FROM Booking WITH(UPDLOCK,HOLDLOCK) WHERE BookingID=? AND CreatedByUserID IS NULL";
@@ -230,7 +231,7 @@ public class OnlinePayOSDAO extends DBContext {
         if (usesHold) {
             update(c, "UPDATE Booking SET Status='cancelled',CancellationDate=SYSDATETIME(),CancellationReason=? "
                     + "WHERE BookingID=? AND Status='pending'",
-                    expired ? "Expired pending booking" : CLOSED_BOOKING_REASON, bookingId);
+                    expired ? Booking.HOLD_EXPIRED_REASON : CLOSED_BOOKING_REASON, bookingId);
         }
     }
 

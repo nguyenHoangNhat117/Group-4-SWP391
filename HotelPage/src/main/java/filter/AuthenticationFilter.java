@@ -399,7 +399,11 @@ public class AuthenticationFilter implements Filter {
         return "create".equalsIgnoreCase(action)
                 || "update".equalsIgnoreCase(action)
                 || "delete".equalsIgnoreCase(action)
-                || "update-floor-settings".equalsIgnoreCase(action);
+                || "schedule-maintenance".equalsIgnoreCase(action)
+                || "cancel-maintenance".equalsIgnoreCase(action)
+                || "end-maintenance".equalsIgnoreCase(action)
+                || "retire-room".equalsIgnoreCase(action)
+                || "reopen-room".equalsIgnoreCase(action);
     }
 
     private boolean isRoomManagementView(String view) {
@@ -407,6 +411,8 @@ public class AuthenticationFilter implements Filter {
                 || "update".equalsIgnoreCase(view)
                 || "delete".equalsIgnoreCase(view)
                 || "preview".equalsIgnoreCase(view)
+                || "maintenance".equalsIgnoreCase(view)
+                || "admin-list".equalsIgnoreCase(view)
                 || "floor-settings".equalsIgnoreCase(view);
     }
 

@@ -1,0 +1,472 @@
+// HotelDB_8.12.sql converted to DBML for dbdiagram.io
+// 31 tables. SQL Server identity columns are marked [increment].
+
+// Rooms & inventory
+Table Equipment {
+  EquipmentID int [pk, not null, increment]
+  EquipmentCategoryID int [not null]
+  EquipmentBrandID int [not null]
+  Name nvarchar(150) [not null]
+  Description nvarchar(500)
+  StockQuantity int [not null]
+  DailyRentalPrice decimal(18,2) [not null]
+  IsActive bit [not null]
+  PhotoSlot tinyint
+  PhotoData varbinary(max)
+}
+
+Table EquipmentBrand {
+  EquipmentBrandID int [pk, not null, increment]
+  Name nvarchar(100) [not null]
+}
+
+Table EquipmentCategory {
+  EquipmentCategoryID int [pk, not null, increment]
+  Name nvarchar(100) [not null]
+  PhotoSlot tinyint
+}
+
+Table Room {
+  RoomTypeID int [not null]
+  Status nvarchar(20) [not null]
+  NeedsCleaning bit [not null]
+  FloorNumber tinyint [not null]
+  RoomNumber int [pk, not null]
+}
+
+Table RoomFloor {
+  FloorNumber tinyint [pk, not null]
+  MaxRooms int [not null]
+  RequiredRoomTypeID int
+}
+
+Table RoomType {
+  RoomTypeID int [pk, not null, increment]
+  Name nvarchar(50) [not null]
+  Description nvarchar(500)
+  PricePerNight decimal(18,2) [not null]
+  Beds int [not null]
+  Capacity int [not null]
+  Picture nvarchar(255)
+  IsActive bit [not null]
+  MaxChildren int [not null]
+  MaxInfants int [not null]
+  ChildSurchargePerNight decimal(18,2) [not null]
+  MaxTotalGuests int [not null]
+}
+
+// Booking
+Table Booking {
+  BookingID int [pk, not null, increment]
+  CustomerID int [not null]
+  BookingDate datetime2(7) [not null]
+  Status nvarchar(20) [not null]
+  TotalPrice decimal(18,2) [not null]
+  SpecialRequest nvarchar(500)
+  CancellationDate datetime2(7)
+  CancellationReason nvarchar(255)
+  CreatedByUserID int
+  OfflineRequestKey uniqueidentifier
+  OfflinePromotionCode nvarchar(50)
+  HoldExpiresAt datetime2(7)
+  OfflineDepositPercent int
+  ContactName nvarchar(120)
+  ContactPhone nvarchar(32)
+  ContactEmail nvarchar(254)
+  ContactCountry nvarchar(80)
+  OnlineDepositPolicy bit [not null]
+  ActualCheckInAt datetime2(7)
+  ActualCheckOutAt datetime2(7)
+  IdentityVerifiedBy int
+  ActualGuestCount int
+  OnlineRequestKey varchar(36)
+  Adults int
+  Children int
+  OnlinePaymentPercent tinyint
+  Infants int
+  BookingConsentAt datetime2(7)
+  StayExtensionKey varchar(36)
+  StayExtensionFrom date
+  StayExtensionTo date
+  StayExtensionAmount decimal(18,2)
+  StayExtensionExpiresAt datetime2(7)
+}
+
+Table BookingDepartureFollowUp {
+  BookingID int [not null]
+  CheckoutDate date [not null]
+  Finding varchar(16) [not null]
+  Note nvarchar(500) [not null]
+  ObservedAt datetime2(7) [not null]
+  ObservedBy int [not null]
+  CheckedAt datetime2(7)
+  RequestKey varchar(36) [not null]
+  ReviewedAt datetime2(7)
+  ReviewedBy int
+  ReviewNote nvarchar(500)
+
+  indexes {
+    (BookingID, CheckoutDate) [pk]
+  }
+}
+
+Table BookingDetail {
+  BookingDetailID int [pk, not null, increment]
+  BookingID int [not null]
+  RoomNumber int
+  CheckInDate date [not null]
+  CheckOutDate date [not null]
+  PricePerNight decimal(18,2) [not null]
+  GuestCount int [not null]
+  SpecialRequest nvarchar(500)
+  RoomTypeID int
+  GuestName nvarchar(120)
+  BookedAdults int
+  BookedChildren int
+  IsProvisionalRoom bit [not null]
+  ActualGuestCount int
+  BookedInfants int
+  ChargedChildren int
+  ChildSurchargePerNight decimal(18,2)
+  ActualAdults int
+  ActualChildren int
+  ActualInfants int
+}
+
+Table BookingEquipment {
+  BookingDetailID int [not null]
+  EquipmentID int [not null]
+  EquipmentName nvarchar(150) [not null]
+  Quantity int [not null]
+  DailyRentalPrice decimal(18,2) [not null]
+  RentalStartDate date [not null]
+  RentalEndDate date [not null]
+
+  indexes {
+    (BookingDetailID, EquipmentID) [pk]
+  }
+}
+
+Table BookingLateCheckout {
+  BookingID int [not null]
+  CheckoutDate date [not null]
+  ApprovedTime time(0)
+  HandedOverAt datetime2(7)
+  Fee decimal(18,2)
+
+  indexes {
+    (BookingID, CheckoutDate) [pk]
+  }
+}
+
+Table Review {
+  ReviewID int [pk, not null, increment]
+  BookingID int [not null]
+  Comment nvarchar(1000)
+  Star decimal(2, 1) [not null]
+  ReviewDate datetime2(7) [not null]
+  ReviewStatus nvarchar(20) [not null]
+}
+
+// Payments
+Table CounterQrCheckout {
+  OrderCode bigint [pk, not null]
+  BookingID int [not null]
+  PaymentID int [not null]
+  StaffID int [not null]
+  RequestKey uniqueidentifier [not null]
+  OriginalTotal decimal(18,2) [not null]
+  Payable decimal(18,2) [not null]
+  PreviouslyPaid decimal(18,2) [not null]
+  ActualReceived bigint
+  ExpiresEpoch bigint [not null]
+  Active bit [not null]
+  State varchar(20) [not null]
+  CheckoutUrl nvarchar(500)
+  LinkAttempted bit [not null]
+  CreatedAt datetime2(7) [not null]
+  CheckedAt datetime2(7)
+}
+
+Table Discount {
+  DiscountID int [pk, not null, increment]
+  Code nvarchar(50) [not null]
+  Quantity int [not null]
+  SaleOff decimal(5, 2) [not null]
+  StartDate date
+  EndDate date
+  MinimumAmount decimal(18,2)
+  MaximumDiscount decimal(18,2)
+  IsActive bit [not null]
+  Campaign varchar(20) [not null]
+}
+
+Table OfflineRefund {
+  RefundID int [pk, not null, increment]
+  BookingID int [not null]
+  Amount decimal(18,2) [not null]
+  Fee decimal(18,2) [not null]
+  Status nvarchar(20) [not null]
+  Method nvarchar(30)
+  Reference nvarchar(100)
+  PaidByUserID int
+  CreatedAt datetime2(7) [not null]
+  CompletedAt datetime2(7)
+}
+
+Table Payment {
+  PaymentID int [pk, not null, increment]
+  BookingID int [not null]
+  PaymentDate datetime2(7)
+  Amount decimal(18,2) [not null]
+  PaymentMethod nvarchar(30) [not null]
+  PaymentStatus nvarchar(20) [not null]
+  TransactionCode nvarchar(100)
+  DiscountID int
+  DiscountAmount decimal(18,2)
+  RefundedAmount decimal(18, 0) [not null]
+  CollectedByUserID int
+  CounterRequestKey uniqueidentifier
+  CounterReference nvarchar(100)
+  PayOSNextCheckAt datetime2(7)
+  PayOSCreateLeaseUntil datetime2(7)
+  PayOSReceivedAmount decimal(18, 0)
+  PayOSExpectedAmount decimal(18,2)
+  WalletExpiresAt datetime2(7)
+}
+
+// Accounts
+Table AccountContact {
+  UserID int [pk, not null]
+  FirstName nvarchar(50)
+  LastName nvarchar(50)
+  Email nvarchar(100)
+  Phone nvarchar(20)
+  Country nvarchar(50)
+  City nvarchar(50)
+  Street nvarchar(100)
+  ContactVersion timestamp [not null]
+}
+
+Table Customer {
+  CustomerID int [pk, not null, increment]
+  FirstName nvarchar(50)
+  LastName nvarchar(50)
+  Email nvarchar(100)
+  Phone nvarchar(20)
+  UserID int
+  Country nvarchar(50)
+  Street nvarchar(100)
+  City nvarchar(50)
+  Avatar nvarchar(255)
+}
+
+Table User {
+  UserID int [pk, not null, increment]
+  Username nvarchar(50) [not null]
+  Password nvarchar(255) [not null]
+  Role nvarchar(20) [not null]
+  DisplayName nvarchar(100) [not null]
+  AccountStatus nvarchar(20) [not null]
+  CreatedAt datetime2(7) [not null]
+  AccountVersion timestamp [not null]
+}
+
+// Stay operations
+Table OfflineBookingEvent {
+  EventID bigint [pk, not null, increment]
+  BookingID int [not null]
+  ActorUserID int [not null]
+  RequestKey uniqueidentifier [not null]
+  Action nvarchar(30) [not null]
+  Note nvarchar(500)
+  Amount decimal(18,2) [not null]
+  CreatedAt datetime2(7) [not null]
+}
+
+Table OfflineCharge {
+  ChargeID int [pk, not null, increment]
+  BookingID int [not null]
+  Description nvarchar(500) [not null]
+  Amount decimal(18,2) [not null]
+  CreatedByUserID int [not null]
+  RequestKey uniqueidentifier [not null]
+  CreatedAt datetime2(7) [not null]
+}
+
+Table RoomServiceEvent {
+  EventID bigint [pk, not null, increment]
+  RoomNumber int [not null]
+  ActorUserID int [not null]
+  CreatedAt datetime2(7) [not null]
+}
+
+Table StayCharge {
+  ChargeID int [pk, not null, increment]
+  BookingID int [not null]
+  BookingDetailID int
+  EquipmentID int
+  OriginalChargeID int
+  Kind varchar(12) [not null]
+  Status varchar(10) [not null]
+  Title nvarchar(250) [not null]
+  Note nvarchar(500)
+  Quantity int [not null]
+  UnitPrice decimal(18,2) [not null]
+  Amount decimal(18,2) [not null]
+  RentalStart date
+  RentalEnd date
+  StockReleased bit [not null]
+  PostedAfterCheckout bit [not null]
+  RefundCredit decimal(18,2) [not null]
+  CreditUsed decimal(18,2) [not null]
+  CreatedBy int [not null]
+  CreatedAt datetime2(7) [not null]
+  ReviewedBy int
+  ReviewedAt datetime2(7)
+  ReviewNote nvarchar(500)
+  RequestKey uniqueidentifier [not null]
+  DamageRateID int
+}
+
+Table StayChargeRefund {
+  RefundID int [pk, not null, increment]
+  BookingID int [not null]
+  Amount decimal(18,2) [not null]
+  Method varchar(20) [not null]
+  Reference nvarchar(100)
+  CreatedBy int [not null]
+  CreatedAt datetime2(7) [not null]
+  RequestKey uniqueidentifier [not null]
+}
+
+Table StayDamageRate {
+  RateID int [pk, not null, increment]
+  ItemName nvarchar(250) [not null]
+  UnitPrice decimal(18,2) [not null]
+  Active bit [not null]
+}
+
+// Wallet
+Table Wallet {
+  WalletID int [pk, not null, increment]
+  CustomerID int [not null]
+  Balance decimal(18, 0) [not null]
+}
+
+Table WalletTopUp {
+  TopUpID int [pk, not null, increment]
+  WalletID int [not null]
+  Amount decimal(18, 0) [not null]
+  Status varchar(20) [not null]
+  OrderCode bigint [not null]
+  CheckoutUrl nvarchar(2048)
+  PaymentLinkId nvarchar(100)
+  CreatedAt datetime2(7) [not null]
+  ExpiredAt datetime2(7) [not null]
+  PaidAt datetime2(7)
+  FailureReason nvarchar(500)
+  PaymentID int
+}
+
+Table WalletTransaction {
+  WalletTransactionID int [pk, not null, increment]
+  WalletID int [not null]
+  BookingID int
+  Amount decimal(18, 0) [not null]
+  TransactionType nvarchar(30) [not null]
+  Description nvarchar(500)
+  CreatedAt datetime2(7) [not null]
+  TopUpID int
+}
+
+// Notifications
+Table Notification {
+  NotificationID bigint [pk, not null, increment]
+  Source varchar(10) [not null]
+  Category varchar(30) [not null]
+  Title nvarchar(200) [not null]
+  Body nvarchar(2000) [not null]
+  ActionPath nvarchar(300)
+  CreatedByUserID int
+  Status varchar(12) [not null]
+  CreatedAt datetime2(3) [not null]
+  PublishedAt datetime2(3)
+  EventKey varchar(160)
+}
+
+Table NotificationEventState {
+  EntityType varchar(20) [not null]
+  EntityID bigint [not null]
+  LastState nvarchar(200) [not null]
+  ObservedAt datetime2(3) [not null]
+
+  indexes {
+    (EntityType, EntityID) [pk]
+  }
+}
+
+Table NotificationRecipient {
+  NotificationID bigint [not null]
+  UserID int [not null]
+  ReadAt datetime2(3)
+  HiddenAt datetime2(3)
+
+  indexes {
+    (NotificationID, UserID) [pk]
+  }
+}
+
+Ref: AccountContact.UserID > User.UserID
+Ref: Booking.IdentityVerifiedBy >? User.UserID
+Ref: Booking.CreatedByUserID >? User.UserID
+Ref: Booking.CustomerID > Customer.CustomerID
+Ref: BookingDepartureFollowUp.BookingID > Booking.BookingID
+Ref: BookingDepartureFollowUp.ObservedBy > User.UserID
+Ref: BookingDepartureFollowUp.ReviewedBy >? User.UserID
+Ref: BookingDetail.RoomTypeID >? RoomType.RoomTypeID
+Ref: BookingDetail.BookingID > Booking.BookingID
+Ref: BookingDetail.RoomNumber >? Room.RoomNumber
+Ref: BookingEquipment.BookingDetailID > BookingDetail.BookingDetailID
+Ref: BookingEquipment.EquipmentID > Equipment.EquipmentID
+Ref: BookingLateCheckout.BookingID > Booking.BookingID
+Ref: CounterQrCheckout.BookingID > Booking.BookingID
+Ref: CounterQrCheckout.PaymentID > Payment.PaymentID
+Ref: CounterQrCheckout.StaffID > User.UserID
+Ref: Customer.UserID >? User.UserID
+Ref: Equipment.EquipmentBrandID > EquipmentBrand.EquipmentBrandID
+Ref: Equipment.EquipmentCategoryID > EquipmentCategory.EquipmentCategoryID
+Ref: Notification.CreatedByUserID >? User.UserID
+Ref: NotificationRecipient.NotificationID > Notification.NotificationID
+Ref: NotificationRecipient.UserID > User.UserID
+Ref: OfflineBookingEvent.ActorUserID > User.UserID
+Ref: OfflineBookingEvent.BookingID > Booking.BookingID
+Ref: OfflineCharge.BookingID > Booking.BookingID
+Ref: OfflineCharge.CreatedByUserID > User.UserID
+Ref: OfflineRefund.BookingID > Booking.BookingID
+Ref: OfflineRefund.PaidByUserID >? User.UserID
+Ref: Payment.CollectedByUserID >? User.UserID
+Ref: Payment.BookingID > Booking.BookingID
+Ref: Payment.DiscountID >? Discount.DiscountID
+Ref: Review.BookingID > Booking.BookingID
+Ref: Room.FloorNumber > RoomFloor.FloorNumber
+Ref: Room.RoomTypeID > RoomType.RoomTypeID
+Ref: RoomFloor.RequiredRoomTypeID >? RoomType.RoomTypeID
+Ref: RoomServiceEvent.ActorUserID > User.UserID
+Ref: RoomServiceEvent.RoomNumber > Room.RoomNumber
+Ref: StayCharge.BookingID > Booking.BookingID
+Ref: StayCharge.BookingDetailID >? BookingDetail.BookingDetailID
+Ref: StayCharge.CreatedBy > User.UserID
+Ref: StayCharge.EquipmentID >? Equipment.EquipmentID
+Ref: StayCharge.OriginalChargeID >? StayCharge.ChargeID
+Ref: StayCharge.ReviewedBy >? User.UserID
+Ref: StayCharge.DamageRateID >? StayDamageRate.RateID
+Ref: StayChargeRefund.BookingID > Booking.BookingID
+Ref: StayChargeRefund.CreatedBy > User.UserID
+Ref: Wallet.CustomerID > Customer.CustomerID
+Ref: WalletTopUp.PaymentID >? Payment.PaymentID
+Ref: WalletTopUp.WalletID > Wallet.WalletID
+Ref: WalletTransaction.BookingID >? Booking.BookingID
+Ref: WalletTransaction.WalletID > Wallet.WalletID
+Ref: WalletTransaction.(TopUpID, WalletID) >? WalletTopUp.(TopUpID, WalletID)
+

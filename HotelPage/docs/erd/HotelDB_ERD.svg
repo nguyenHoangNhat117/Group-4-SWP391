@@ -1,0 +1,852 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="5400" height="2954" viewBox="0 0 5400 2954">
+<rect width="100%" height="100%" fill="#f7f9fc"/>
+<text x="65" y="57" font-family="Arial, Helvetica, sans-serif" font-size="36" font-weight="600" fill="#10253f" text-anchor="start">HotelDB · ERD</text>
+<text x="65" y="94" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#53657a" text-anchor="start">Sơ đồ cấu trúc từ HotelDB_8.12.sql · 31 bảng · thông tin PK/FK và kiểu dữ liệu</text>
+<rect x="65" y="124" width="19" height="19" rx="4" fill="#fff0cc" stroke="#ddb75e"/>
+<text x="93" y="140" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" fill="#526174" text-anchor="start">PK khóa chính</text>
+<rect x="245" y="124" width="19" height="19" rx="4" fill="#e5f1ff" stroke="#77a9da"/>
+<text x="273" y="140" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" fill="#526174" text-anchor="start">FK khóa ngoại (ghi rõ bảng/cột đích)</text>
+<text x="625" y="140" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" fill="#718096" text-anchor="start">NOT NULL / NULL · IDENTITY = tự tăng</text>
+<rect x="65" y="166" width="700" height="30" rx="8" fill="#e8f0fb"/>
+<text x="78" y="187" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="600" fill="#42566e" text-anchor="start">ROOMS &amp; INVENTORY</text>
+<rect x="803" y="166" width="700" height="30" rx="8" fill="#e7f4f1"/>
+<text x="816" y="187" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="600" fill="#42566e" text-anchor="start">BOOKING</text>
+<rect x="1541" y="166" width="700" height="30" rx="8" fill="#f3edf9"/>
+<text x="1554" y="187" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="600" fill="#42566e" text-anchor="start">PAYMENTS</text>
+<rect x="2279" y="166" width="700" height="30" rx="8" fill="#fff2df"/>
+<text x="2292" y="187" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="600" fill="#42566e" text-anchor="start">ACCOUNTS</text>
+<rect x="3017" y="166" width="700" height="30" rx="8" fill="#e9f3f8"/>
+<text x="3030" y="187" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="600" fill="#42566e" text-anchor="start">STAY OPERATIONS</text>
+<rect x="3755" y="166" width="700" height="30" rx="8" fill="#eef2ff"/>
+<text x="3768" y="187" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="600" fill="#42566e" text-anchor="start">WALLET</text>
+<rect x="4493" y="166" width="700" height="30" rx="8" fill="#f1f5f9"/>
+<text x="4506" y="187" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="600" fill="#42566e" text-anchor="start">NOTIFICATIONS</text>
+<rect x="67" y="208" width="700" height="374" rx="10" fill="#e6ebf1"/>
+<rect x="65" y="205" width="700" height="374" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M75,205 H755 Q765,205 765,215 V253 H65 V215 Q65,205 75,205" fill="#e8f0fb"/>
+<text x="80" y="236" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">RoomType</text>
+<text x="751" y="234" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">12 cols</text>
+<rect x="75" y="251" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="83" y="267" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="115" y="267" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RoomTypeID  ·  int IDENTITY  NOT NULL</text>
+<rect x="75" y="277" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="293" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Name  ·  nvarchar(50)  NOT NULL</text>
+<rect x="75" y="303" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="319" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Description  ·  nvarchar(500)  NULL</text>
+<rect x="75" y="329" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="345" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PricePerNight  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="75" y="355" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="371" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Beds  ·  int  NOT NULL</text>
+<rect x="75" y="381" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="397" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Capacity  ·  int  NOT NULL</text>
+<rect x="75" y="407" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="423" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Picture  ·  nvarchar(255)  NULL</text>
+<rect x="75" y="433" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="449" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">IsActive  ·  bit  NOT NULL</text>
+<rect x="75" y="459" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="475" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">MaxChildren  ·  int  NOT NULL</text>
+<rect x="75" y="485" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="501" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">MaxInfants  ·  int  NOT NULL</text>
+<rect x="75" y="511" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="527" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ChildSurchargePerNight  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="75" y="537" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="553" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">MaxTotalGuests  ·  int  NOT NULL</text>
+<rect x="67" y="612" width="700" height="140" rx="10" fill="#e6ebf1"/>
+<rect x="65" y="609" width="700" height="140" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M75,609 H755 Q765,609 765,619 V657 H65 V619 Q65,609 75,609" fill="#e8f0fb"/>
+<text x="80" y="640" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">RoomFloor</text>
+<text x="751" y="638" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">3 cols</text>
+<rect x="75" y="655" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="83" y="671" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="115" y="671" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">FloorNumber  ·  tinyint  NOT NULL</text>
+<rect x="75" y="681" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="697" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">MaxRooms  ·  int  NOT NULL</text>
+<rect x="75" y="707" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="83" y="723" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="115" y="723" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RequiredRoomTypeID  → RoomType.RoomTypeID  ·  int  NULL</text>
+<rect x="67" y="782" width="700" height="192" rx="10" fill="#e6ebf1"/>
+<rect x="65" y="779" width="700" height="192" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M75,779 H755 Q765,779 765,789 V827 H65 V789 Q65,779 75,779" fill="#e8f0fb"/>
+<text x="80" y="810" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">Room</text>
+<text x="751" y="808" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">5 cols</text>
+<rect x="75" y="825" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="83" y="841" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="115" y="841" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RoomTypeID  → RoomType.RoomTypeID  ·  int  NOT NULL</text>
+<rect x="75" y="851" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="867" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Status  ·  nvarchar(20)  NOT NULL</text>
+<rect x="75" y="877" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="893" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">NeedsCleaning  ·  bit  NOT NULL</text>
+<rect x="75" y="903" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="83" y="919" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="115" y="919" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">FloorNumber  → RoomFloor.FloorNumber  ·  tinyint  NOT NULL</text>
+<rect x="75" y="929" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="83" y="945" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="115" y="945" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RoomNumber  ·  int  NOT NULL</text>
+<rect x="67" y="1004" width="700" height="140" rx="10" fill="#e6ebf1"/>
+<rect x="65" y="1001" width="700" height="140" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M75,1001 H755 Q765,1001 765,1011 V1049 H65 V1011 Q65,1001 75,1001" fill="#e8f0fb"/>
+<text x="80" y="1032" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">EquipmentCategory</text>
+<text x="751" y="1030" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">3 cols</text>
+<rect x="75" y="1047" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="83" y="1063" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="115" y="1063" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">EquipmentCategoryID  ·  int IDENTITY  NOT NULL</text>
+<rect x="75" y="1073" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="1089" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Name  ·  nvarchar(100)  NOT NULL</text>
+<rect x="75" y="1099" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="1115" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PhotoSlot  ·  tinyint  NULL</text>
+<rect x="67" y="1174" width="700" height="114" rx="10" fill="#e6ebf1"/>
+<rect x="65" y="1171" width="700" height="114" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M75,1171 H755 Q765,1171 765,1181 V1219 H65 V1181 Q65,1171 75,1171" fill="#e8f0fb"/>
+<text x="80" y="1202" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">EquipmentBrand</text>
+<text x="751" y="1200" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">2 cols</text>
+<rect x="75" y="1217" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="83" y="1233" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="115" y="1233" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">EquipmentBrandID  ·  int IDENTITY  NOT NULL</text>
+<rect x="75" y="1243" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="1259" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Name  ·  nvarchar(100)  NOT NULL</text>
+<rect x="67" y="1318" width="700" height="322" rx="10" fill="#e6ebf1"/>
+<rect x="65" y="1315" width="700" height="322" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M75,1315 H755 Q765,1315 765,1325 V1363 H65 V1325 Q65,1315 75,1315" fill="#e8f0fb"/>
+<text x="80" y="1346" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">Equipment</text>
+<text x="751" y="1344" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">10 cols</text>
+<rect x="75" y="1361" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="83" y="1377" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="115" y="1377" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">EquipmentID  ·  int IDENTITY  NOT NULL</text>
+<rect x="75" y="1387" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="83" y="1403" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="115" y="1403" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">EquipmentCategoryID  → EquipmentCategory.EquipmentCategoryID  ·  int  NOT NULL</text>
+<rect x="75" y="1413" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="83" y="1429" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="115" y="1429" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">EquipmentBrandID  → EquipmentBrand.EquipmentBrandID  ·  int  NOT NULL</text>
+<rect x="75" y="1439" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="1455" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Name  ·  nvarchar(150)  NOT NULL</text>
+<rect x="75" y="1465" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="1481" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Description  ·  nvarchar(500)  NULL</text>
+<rect x="75" y="1491" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="1507" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">StockQuantity  ·  int  NOT NULL</text>
+<rect x="75" y="1517" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="1533" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">DailyRentalPrice  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="75" y="1543" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="1559" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">IsActive  ·  bit  NOT NULL</text>
+<rect x="75" y="1569" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="1585" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PhotoSlot  ·  tinyint  NULL</text>
+<rect x="75" y="1595" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="83" y="1611" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PhotoData  ·  varbinary(max)  NULL</text>
+<rect x="805" y="208" width="700" height="920" rx="10" fill="#e6ebf1"/>
+<rect x="803" y="205" width="700" height="920" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M813,205 H1493 Q1503,205 1503,215 V253 H803 V215 Q803,205 813,205" fill="#e7f4f1"/>
+<text x="818" y="236" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">Booking</text>
+<text x="1489" y="234" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">33 cols</text>
+<rect x="813" y="251" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="821" y="267" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="853" y="267" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookingID  ·  int IDENTITY  NOT NULL</text>
+<rect x="813" y="277" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="821" y="293" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="853" y="293" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CustomerID  → Customer.CustomerID  ·  int  NOT NULL</text>
+<rect x="813" y="303" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="319" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookingDate  ·  datetime2(7)  NOT NULL</text>
+<rect x="813" y="329" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="345" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Status  ·  nvarchar(20)  NOT NULL</text>
+<rect x="813" y="355" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="371" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">TotalPrice  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="813" y="381" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="397" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">SpecialRequest  ·  nvarchar(500)  NULL</text>
+<rect x="813" y="407" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="423" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CancellationDate  ·  datetime2(7)  NULL</text>
+<rect x="813" y="433" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="449" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CancellationReason  ·  nvarchar(255)  NULL</text>
+<rect x="813" y="459" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="821" y="475" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="853" y="475" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CreatedByUserID  → User.UserID  ·  int  NULL</text>
+<rect x="813" y="485" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="501" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">OfflineRequestKey  ·  uniqueidentifier  NULL</text>
+<rect x="813" y="511" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="527" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">OfflinePromotionCode  ·  nvarchar(50)  NULL</text>
+<rect x="813" y="537" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="553" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">HoldExpiresAt  ·  datetime2(7)  NULL</text>
+<rect x="813" y="563" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="579" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">OfflineDepositPercent  ·  int  NULL</text>
+<rect x="813" y="589" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="605" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ContactName  ·  nvarchar(120)  NULL</text>
+<rect x="813" y="615" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="631" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ContactPhone  ·  nvarchar(32)  NULL</text>
+<rect x="813" y="641" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="657" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ContactEmail  ·  nvarchar(254)  NULL</text>
+<rect x="813" y="667" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="683" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ContactCountry  ·  nvarchar(80)  NULL</text>
+<rect x="813" y="693" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="709" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">OnlineDepositPolicy  ·  bit  NOT NULL</text>
+<rect x="813" y="719" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="735" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ActualCheckInAt  ·  datetime2(7)  NULL</text>
+<rect x="813" y="745" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="761" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ActualCheckOutAt  ·  datetime2(7)  NULL</text>
+<rect x="813" y="771" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="821" y="787" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="853" y="787" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">IdentityVerifiedBy  → User.UserID  ·  int  NULL</text>
+<rect x="813" y="797" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="813" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ActualGuestCount  ·  int  NULL</text>
+<rect x="813" y="823" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="839" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">OnlineRequestKey  ·  varchar(36)  NULL</text>
+<rect x="813" y="849" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="865" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Adults  ·  int  NULL</text>
+<rect x="813" y="875" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="891" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Children  ·  int  NULL</text>
+<rect x="813" y="901" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="917" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">OnlinePaymentPercent  ·  tinyint  NULL</text>
+<rect x="813" y="927" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="943" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Infants  ·  int  NULL</text>
+<rect x="813" y="953" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="969" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookingConsentAt  ·  datetime2(7)  NULL</text>
+<rect x="813" y="979" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="995" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">StayExtensionKey  ·  varchar(36)  NULL</text>
+<rect x="813" y="1005" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1021" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">StayExtensionFrom  ·  date  NULL</text>
+<rect x="813" y="1031" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1047" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">StayExtensionTo  ·  date  NULL</text>
+<rect x="813" y="1057" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1073" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">StayExtensionAmount  ·  decimal(18, 2)  NULL</text>
+<rect x="813" y="1083" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1099" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">StayExtensionExpiresAt  ·  datetime2(7)  NULL</text>
+<rect x="805" y="1158" width="700" height="582" rx="10" fill="#e6ebf1"/>
+<rect x="803" y="1155" width="700" height="582" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M813,1155 H1493 Q1503,1155 1503,1165 V1203 H803 V1165 Q803,1155 813,1155" fill="#e7f4f1"/>
+<text x="818" y="1186" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">BookingDetail</text>
+<text x="1489" y="1184" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">20 cols</text>
+<rect x="813" y="1201" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="821" y="1217" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="853" y="1217" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookingDetailID  ·  int IDENTITY  NOT NULL</text>
+<rect x="813" y="1227" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="821" y="1243" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="853" y="1243" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookingID  → Booking.BookingID  ·  int  NOT NULL</text>
+<rect x="813" y="1253" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="821" y="1269" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="853" y="1269" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RoomNumber  → Room.RoomNumber  ·  int  NULL</text>
+<rect x="813" y="1279" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1295" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CheckInDate  ·  date  NOT NULL</text>
+<rect x="813" y="1305" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1321" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CheckOutDate  ·  date  NOT NULL</text>
+<rect x="813" y="1331" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1347" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PricePerNight  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="813" y="1357" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1373" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">GuestCount  ·  int  NOT NULL</text>
+<rect x="813" y="1383" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1399" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">SpecialRequest  ·  nvarchar(500)  NULL</text>
+<rect x="813" y="1409" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="821" y="1425" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="853" y="1425" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RoomTypeID  → RoomType.RoomTypeID  ·  int  NULL</text>
+<rect x="813" y="1435" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1451" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">GuestName  ·  nvarchar(120)  NULL</text>
+<rect x="813" y="1461" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1477" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookedAdults  ·  int  NULL</text>
+<rect x="813" y="1487" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1503" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookedChildren  ·  int  NULL</text>
+<rect x="813" y="1513" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1529" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">IsProvisionalRoom  ·  bit  NOT NULL</text>
+<rect x="813" y="1539" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1555" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ActualGuestCount  ·  int  NULL</text>
+<rect x="813" y="1565" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1581" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookedInfants  ·  int  NULL</text>
+<rect x="813" y="1591" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1607" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ChargedChildren  ·  int  NULL</text>
+<rect x="813" y="1617" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1633" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ChildSurchargePerNight  ·  decimal(18, 2)  NULL</text>
+<rect x="813" y="1643" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1659" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ActualAdults  ·  int  NULL</text>
+<rect x="813" y="1669" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1685" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ActualChildren  ·  int  NULL</text>
+<rect x="813" y="1695" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1711" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ActualInfants  ·  int  NULL</text>
+<rect x="805" y="1770" width="700" height="244" rx="10" fill="#e6ebf1"/>
+<rect x="803" y="1767" width="700" height="244" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M813,1767 H1493 Q1503,1767 1503,1777 V1815 H803 V1777 Q803,1767 813,1767" fill="#e7f4f1"/>
+<text x="818" y="1798" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">BookingEquipment</text>
+<text x="1489" y="1796" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">7 cols</text>
+<rect x="813" y="1813" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="821" y="1829" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK/FK</text>
+<text x="867" y="1829" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookingDetailID  → BookingDetail.BookingDetailID  ·  int  NOT NULL</text>
+<rect x="813" y="1839" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="821" y="1855" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK/FK</text>
+<text x="867" y="1855" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">EquipmentID  → Equipment.EquipmentID  ·  int  NOT NULL</text>
+<rect x="813" y="1865" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1881" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">EquipmentName  ·  nvarchar(150)  NOT NULL</text>
+<rect x="813" y="1891" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1907" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Quantity  ·  int  NOT NULL</text>
+<rect x="813" y="1917" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1933" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">DailyRentalPrice  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="813" y="1943" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1959" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RentalStartDate  ·  date  NOT NULL</text>
+<rect x="813" y="1969" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="1985" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RentalEndDate  ·  date  NOT NULL</text>
+<rect x="805" y="2044" width="700" height="218" rx="10" fill="#e6ebf1"/>
+<rect x="803" y="2041" width="700" height="218" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M813,2041 H1493 Q1503,2041 1503,2051 V2089 H803 V2051 Q803,2041 813,2041" fill="#e7f4f1"/>
+<text x="818" y="2072" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">Review</text>
+<text x="1489" y="2070" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">6 cols</text>
+<rect x="813" y="2087" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="821" y="2103" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="853" y="2103" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ReviewID  ·  int IDENTITY  NOT NULL</text>
+<rect x="813" y="2113" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="821" y="2129" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="853" y="2129" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookingID  → Booking.BookingID  ·  int  NOT NULL</text>
+<rect x="813" y="2139" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="2155" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Comment  ·  nvarchar(1000)  NULL</text>
+<rect x="813" y="2165" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="2181" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Star  ·  decimal(2, 1)  NOT NULL</text>
+<rect x="813" y="2191" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="2207" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ReviewDate  ·  datetime2(7)  NOT NULL</text>
+<rect x="813" y="2217" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="2233" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ReviewStatus  ·  nvarchar(20)  NOT NULL</text>
+<rect x="805" y="2292" width="700" height="348" rx="10" fill="#e6ebf1"/>
+<rect x="803" y="2289" width="700" height="348" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M813,2289 H1493 Q1503,2289 1503,2299 V2337 H803 V2299 Q803,2289 813,2289" fill="#e7f4f1"/>
+<text x="818" y="2320" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">BookingDepartureFollowUp</text>
+<text x="1489" y="2318" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">11 cols</text>
+<rect x="813" y="2335" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="821" y="2351" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK/FK</text>
+<text x="867" y="2351" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookingID  → Booking.BookingID  ·  int  NOT NULL</text>
+<rect x="813" y="2361" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="821" y="2377" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="853" y="2377" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CheckoutDate  ·  date  NOT NULL</text>
+<rect x="813" y="2387" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="2403" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Finding  ·  varchar(16)  NOT NULL</text>
+<rect x="813" y="2413" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="2429" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Note  ·  nvarchar(500)  NOT NULL</text>
+<rect x="813" y="2439" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="2455" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ObservedAt  ·  datetime2(7)  NOT NULL</text>
+<rect x="813" y="2465" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="821" y="2481" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="853" y="2481" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ObservedBy  → User.UserID  ·  int  NOT NULL</text>
+<rect x="813" y="2491" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="2507" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CheckedAt  ·  datetime2(7)  NULL</text>
+<rect x="813" y="2517" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="2533" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RequestKey  ·  varchar(36)  NOT NULL</text>
+<rect x="813" y="2543" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="2559" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ReviewedAt  ·  datetime2(7)  NULL</text>
+<rect x="813" y="2569" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="821" y="2585" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="853" y="2585" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ReviewedBy  → User.UserID  ·  int  NULL</text>
+<rect x="813" y="2595" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="2611" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ReviewNote  ·  nvarchar(500)  NULL</text>
+<rect x="805" y="2670" width="700" height="192" rx="10" fill="#e6ebf1"/>
+<rect x="803" y="2667" width="700" height="192" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M813,2667 H1493 Q1503,2667 1503,2677 V2715 H803 V2677 Q803,2667 813,2667" fill="#e7f4f1"/>
+<text x="818" y="2698" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">BookingLateCheckout</text>
+<text x="1489" y="2696" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">5 cols</text>
+<rect x="813" y="2713" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="821" y="2729" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK/FK</text>
+<text x="867" y="2729" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookingID  → Booking.BookingID  ·  int  NOT NULL</text>
+<rect x="813" y="2739" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="821" y="2755" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="853" y="2755" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CheckoutDate  ·  date  NOT NULL</text>
+<rect x="813" y="2765" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="2781" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ApprovedTime  ·  time(0)  NULL</text>
+<rect x="813" y="2791" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="2807" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">HandedOverAt  ·  datetime2(7)  NULL</text>
+<rect x="813" y="2817" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="821" y="2833" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Fee  ·  decimal(18, 2)  NULL</text>
+<rect x="1543" y="208" width="700" height="530" rx="10" fill="#e6ebf1"/>
+<rect x="1541" y="205" width="700" height="530" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M1551,205 H2231 Q2241,205 2241,215 V253 H1541 V215 Q1541,205 1551,205" fill="#f3edf9"/>
+<text x="1556" y="236" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">Payment</text>
+<text x="2227" y="234" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">18 cols</text>
+<rect x="1551" y="251" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="1559" y="267" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="1591" y="267" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PaymentID  ·  int IDENTITY  NOT NULL</text>
+<rect x="1551" y="277" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="1559" y="293" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="1591" y="293" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookingID  → Booking.BookingID  ·  int  NOT NULL</text>
+<rect x="1551" y="303" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="319" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PaymentDate  ·  datetime2(7)  NULL</text>
+<rect x="1551" y="329" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="345" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Amount  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="1551" y="355" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="371" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PaymentMethod  ·  nvarchar(30)  NOT NULL</text>
+<rect x="1551" y="381" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="397" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PaymentStatus  ·  nvarchar(20)  NOT NULL</text>
+<rect x="1551" y="407" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="423" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">TransactionCode  ·  nvarchar(100)  NULL</text>
+<rect x="1551" y="433" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="1559" y="449" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="1591" y="449" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">DiscountID  → Discount.DiscountID  ·  int  NULL</text>
+<rect x="1551" y="459" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="475" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">DiscountAmount  ·  decimal(18, 2)  NULL</text>
+<rect x="1551" y="485" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="501" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RefundedAmount  ·  decimal(18, 0)  NOT NULL</text>
+<rect x="1551" y="511" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="1559" y="527" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="1591" y="527" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CollectedByUserID  → User.UserID  ·  int  NULL</text>
+<rect x="1551" y="537" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="553" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CounterRequestKey  ·  uniqueidentifier  NULL</text>
+<rect x="1551" y="563" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="579" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CounterReference  ·  nvarchar(100)  NULL</text>
+<rect x="1551" y="589" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="605" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PayOSNextCheckAt  ·  datetime2(7)  NULL</text>
+<rect x="1551" y="615" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="631" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PayOSCreateLeaseUntil  ·  datetime2(7)  NULL</text>
+<rect x="1551" y="641" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="657" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PayOSReceivedAmount  ·  decimal(18, 0)  NULL</text>
+<rect x="1551" y="667" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="683" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PayOSExpectedAmount  ·  decimal(18, 2)  NULL</text>
+<rect x="1551" y="693" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="709" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">WalletExpiresAt  ·  datetime2(7)  NULL</text>
+<rect x="1543" y="768" width="700" height="322" rx="10" fill="#e6ebf1"/>
+<rect x="1541" y="765" width="700" height="322" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M1551,765 H2231 Q2241,765 2241,775 V813 H1541 V775 Q1541,765 1551,765" fill="#f3edf9"/>
+<text x="1556" y="796" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">Discount</text>
+<text x="2227" y="794" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">10 cols</text>
+<rect x="1551" y="811" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="1559" y="827" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="1591" y="827" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">DiscountID  ·  int IDENTITY  NOT NULL</text>
+<rect x="1551" y="837" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="853" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Code  ·  nvarchar(50)  NOT NULL</text>
+<rect x="1551" y="863" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="879" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Quantity  ·  int  NOT NULL</text>
+<rect x="1551" y="889" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="905" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">SaleOff  ·  decimal(5, 2)  NOT NULL</text>
+<rect x="1551" y="915" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="931" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">StartDate  ·  date  NULL</text>
+<rect x="1551" y="941" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="957" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">EndDate  ·  date  NULL</text>
+<rect x="1551" y="967" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="983" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">MinimumAmount  ·  decimal(18, 2)  NULL</text>
+<rect x="1551" y="993" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1009" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">MaximumDiscount  ·  decimal(18, 2)  NULL</text>
+<rect x="1551" y="1019" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1035" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">IsActive  ·  bit  NOT NULL</text>
+<rect x="1551" y="1045" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1061" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Campaign  ·  varchar(20)  NOT NULL</text>
+<rect x="1543" y="1120" width="700" height="478" rx="10" fill="#e6ebf1"/>
+<rect x="1541" y="1117" width="700" height="478" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M1551,1117 H2231 Q2241,1117 2241,1127 V1165 H1541 V1127 Q1541,1117 1551,1117" fill="#f3edf9"/>
+<text x="1556" y="1148" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">CounterQrCheckout</text>
+<text x="2227" y="1146" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">16 cols</text>
+<rect x="1551" y="1163" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="1559" y="1179" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="1591" y="1179" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">OrderCode  ·  bigint  NOT NULL</text>
+<rect x="1551" y="1189" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="1559" y="1205" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="1591" y="1205" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookingID  → Booking.BookingID  ·  int  NOT NULL</text>
+<rect x="1551" y="1215" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="1559" y="1231" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="1591" y="1231" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PaymentID  → Payment.PaymentID  ·  int  NOT NULL</text>
+<rect x="1551" y="1241" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="1559" y="1257" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="1591" y="1257" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">StaffID  → User.UserID  ·  int  NOT NULL</text>
+<rect x="1551" y="1267" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1283" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RequestKey  ·  uniqueidentifier  NOT NULL</text>
+<rect x="1551" y="1293" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1309" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">OriginalTotal  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="1551" y="1319" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1335" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Payable  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="1551" y="1345" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1361" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PreviouslyPaid  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="1551" y="1371" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1387" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ActualReceived  ·  bigint  NULL</text>
+<rect x="1551" y="1397" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1413" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ExpiresEpoch  ·  bigint  NOT NULL</text>
+<rect x="1551" y="1423" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1439" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Active  ·  bit  NOT NULL</text>
+<rect x="1551" y="1449" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1465" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">State  ·  varchar(20)  NOT NULL</text>
+<rect x="1551" y="1475" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1491" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CheckoutUrl  ·  nvarchar(500)  NULL</text>
+<rect x="1551" y="1501" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1517" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">LinkAttempted  ·  bit  NOT NULL</text>
+<rect x="1551" y="1527" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1543" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CreatedAt  ·  datetime2(7)  NOT NULL</text>
+<rect x="1551" y="1553" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1569" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CheckedAt  ·  datetime2(7)  NULL</text>
+<rect x="1543" y="1628" width="700" height="322" rx="10" fill="#e6ebf1"/>
+<rect x="1541" y="1625" width="700" height="322" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M1551,1625 H2231 Q2241,1625 2241,1635 V1673 H1541 V1635 Q1541,1625 1551,1625" fill="#f3edf9"/>
+<text x="1556" y="1656" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">OfflineRefund</text>
+<text x="2227" y="1654" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">10 cols</text>
+<rect x="1551" y="1671" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="1559" y="1687" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="1591" y="1687" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RefundID  ·  int IDENTITY  NOT NULL</text>
+<rect x="1551" y="1697" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="1559" y="1713" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="1591" y="1713" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookingID  → Booking.BookingID  ·  int  NOT NULL</text>
+<rect x="1551" y="1723" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1739" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Amount  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="1551" y="1749" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1765" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Fee  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="1551" y="1775" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1791" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Status  ·  nvarchar(20)  NOT NULL</text>
+<rect x="1551" y="1801" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1817" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Method  ·  nvarchar(30)  NULL</text>
+<rect x="1551" y="1827" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1843" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Reference  ·  nvarchar(100)  NULL</text>
+<rect x="1551" y="1853" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="1559" y="1869" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="1591" y="1869" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PaidByUserID  → User.UserID  ·  int  NULL</text>
+<rect x="1551" y="1879" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1895" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CreatedAt  ·  datetime2(7)  NOT NULL</text>
+<rect x="1551" y="1905" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="1559" y="1921" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CompletedAt  ·  datetime2(7)  NULL</text>
+<rect x="2281" y="208" width="700" height="270" rx="10" fill="#e6ebf1"/>
+<rect x="2279" y="205" width="700" height="270" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M2289,205 H2969 Q2979,205 2979,215 V253 H2279 V215 Q2279,205 2289,205" fill="#fff2df"/>
+<text x="2294" y="236" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">User</text>
+<text x="2965" y="234" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">8 cols</text>
+<rect x="2289" y="251" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="2297" y="267" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="2329" y="267" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">UserID  ·  int IDENTITY  NOT NULL</text>
+<rect x="2289" y="277" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="293" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Username  ·  nvarchar(50)  NOT NULL</text>
+<rect x="2289" y="303" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="319" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Password  ·  nvarchar(255)  NOT NULL</text>
+<rect x="2289" y="329" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="345" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Role  ·  nvarchar(20)  NOT NULL</text>
+<rect x="2289" y="355" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="371" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">DisplayName  ·  nvarchar(100)  NOT NULL</text>
+<rect x="2289" y="381" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="397" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">AccountStatus  ·  nvarchar(20)  NOT NULL</text>
+<rect x="2289" y="407" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="423" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CreatedAt  ·  datetime2(7)  NOT NULL</text>
+<rect x="2289" y="433" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="449" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">AccountVersion  ·  timestamp  NOT NULL</text>
+<rect x="2281" y="508" width="700" height="296" rx="10" fill="#e6ebf1"/>
+<rect x="2279" y="505" width="700" height="296" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M2289,505 H2969 Q2979,505 2979,515 V553 H2279 V515 Q2279,505 2289,505" fill="#fff2df"/>
+<text x="2294" y="536" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">AccountContact</text>
+<text x="2965" y="534" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">9 cols</text>
+<rect x="2289" y="551" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="2297" y="567" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK/FK</text>
+<text x="2343" y="567" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">UserID  → User.UserID  ·  int  NOT NULL</text>
+<rect x="2289" y="577" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="593" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">FirstName  ·  nvarchar(50)  NULL</text>
+<rect x="2289" y="603" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="619" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">LastName  ·  nvarchar(50)  NULL</text>
+<rect x="2289" y="629" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="645" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Email  ·  nvarchar(100)  NULL</text>
+<rect x="2289" y="655" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="671" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Phone  ·  nvarchar(20)  NULL</text>
+<rect x="2289" y="681" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="697" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Country  ·  nvarchar(50)  NULL</text>
+<rect x="2289" y="707" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="723" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">City  ·  nvarchar(50)  NULL</text>
+<rect x="2289" y="733" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="749" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Street  ·  nvarchar(100)  NULL</text>
+<rect x="2289" y="759" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="775" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ContactVersion  ·  timestamp  NOT NULL</text>
+<rect x="2281" y="834" width="700" height="322" rx="10" fill="#e6ebf1"/>
+<rect x="2279" y="831" width="700" height="322" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M2289,831 H2969 Q2979,831 2979,841 V879 H2279 V841 Q2279,831 2289,831" fill="#fff2df"/>
+<text x="2294" y="862" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">Customer</text>
+<text x="2965" y="860" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">10 cols</text>
+<rect x="2289" y="877" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="2297" y="893" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="2329" y="893" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CustomerID  ·  int IDENTITY  NOT NULL</text>
+<rect x="2289" y="903" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="919" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">FirstName  ·  nvarchar(50)  NULL</text>
+<rect x="2289" y="929" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="945" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">LastName  ·  nvarchar(50)  NULL</text>
+<rect x="2289" y="955" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="971" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Email  ·  nvarchar(100)  NULL</text>
+<rect x="2289" y="981" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="997" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Phone  ·  nvarchar(20)  NULL</text>
+<rect x="2289" y="1007" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="2297" y="1023" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="2329" y="1023" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">UserID  → User.UserID  ·  int  NULL</text>
+<rect x="2289" y="1033" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="1049" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Country  ·  nvarchar(50)  NULL</text>
+<rect x="2289" y="1059" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="1075" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Street  ·  nvarchar(100)  NULL</text>
+<rect x="2289" y="1085" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="1101" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">City  ·  nvarchar(50)  NULL</text>
+<rect x="2289" y="1111" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="2297" y="1127" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Avatar  ·  nvarchar(255)  NULL</text>
+<rect x="3019" y="208" width="700" height="270" rx="10" fill="#e6ebf1"/>
+<rect x="3017" y="205" width="700" height="270" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M3027,205 H3707 Q3717,205 3717,215 V253 H3017 V215 Q3017,205 3027,205" fill="#e9f3f8"/>
+<text x="3032" y="236" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">OfflineBookingEvent</text>
+<text x="3703" y="234" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">8 cols</text>
+<rect x="3027" y="251" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="3035" y="267" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="3067" y="267" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">EventID  ·  bigint IDENTITY  NOT NULL</text>
+<rect x="3027" y="277" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3035" y="293" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3067" y="293" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookingID  → Booking.BookingID  ·  int  NOT NULL</text>
+<rect x="3027" y="303" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3035" y="319" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3067" y="319" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ActorUserID  → User.UserID  ·  int  NOT NULL</text>
+<rect x="3027" y="329" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="345" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RequestKey  ·  uniqueidentifier  NOT NULL</text>
+<rect x="3027" y="355" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="371" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Action  ·  nvarchar(30)  NOT NULL</text>
+<rect x="3027" y="381" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="397" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Note  ·  nvarchar(500)  NULL</text>
+<rect x="3027" y="407" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="423" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Amount  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="3027" y="433" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="449" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CreatedAt  ·  datetime2(7)  NOT NULL</text>
+<rect x="3019" y="508" width="700" height="244" rx="10" fill="#e6ebf1"/>
+<rect x="3017" y="505" width="700" height="244" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M3027,505 H3707 Q3717,505 3717,515 V553 H3017 V515 Q3017,505 3027,505" fill="#e9f3f8"/>
+<text x="3032" y="536" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">OfflineCharge</text>
+<text x="3703" y="534" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">7 cols</text>
+<rect x="3027" y="551" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="3035" y="567" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="3067" y="567" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ChargeID  ·  int IDENTITY  NOT NULL</text>
+<rect x="3027" y="577" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3035" y="593" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3067" y="593" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookingID  → Booking.BookingID  ·  int  NOT NULL</text>
+<rect x="3027" y="603" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="619" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Description  ·  nvarchar(500)  NOT NULL</text>
+<rect x="3027" y="629" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="645" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Amount  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="3027" y="655" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3035" y="671" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3067" y="671" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CreatedByUserID  → User.UserID  ·  int  NOT NULL</text>
+<rect x="3027" y="681" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="697" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RequestKey  ·  uniqueidentifier  NOT NULL</text>
+<rect x="3027" y="707" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="723" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CreatedAt  ·  datetime2(7)  NOT NULL</text>
+<rect x="3019" y="782" width="700" height="166" rx="10" fill="#e6ebf1"/>
+<rect x="3017" y="779" width="700" height="166" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M3027,779 H3707 Q3717,779 3717,789 V827 H3017 V789 Q3017,779 3027,779" fill="#e9f3f8"/>
+<text x="3032" y="810" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">RoomServiceEvent</text>
+<text x="3703" y="808" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">4 cols</text>
+<rect x="3027" y="825" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="3035" y="841" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="3067" y="841" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">EventID  ·  bigint IDENTITY  NOT NULL</text>
+<rect x="3027" y="851" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3035" y="867" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3067" y="867" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RoomNumber  → Room.RoomNumber  ·  int  NOT NULL</text>
+<rect x="3027" y="877" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3035" y="893" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3067" y="893" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ActorUserID  → User.UserID  ·  int  NOT NULL</text>
+<rect x="3027" y="903" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="919" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CreatedAt  ·  datetime2(7)  NOT NULL</text>
+<rect x="3019" y="978" width="700" height="712" rx="10" fill="#e6ebf1"/>
+<rect x="3017" y="975" width="700" height="712" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M3027,975 H3707 Q3717,975 3717,985 V1023 H3017 V985 Q3017,975 3027,975" fill="#e9f3f8"/>
+<text x="3032" y="1006" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">StayCharge</text>
+<text x="3703" y="1004" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">25 cols</text>
+<rect x="3027" y="1021" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="3035" y="1037" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="3067" y="1037" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ChargeID  ·  int IDENTITY  NOT NULL</text>
+<rect x="3027" y="1047" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3035" y="1063" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3067" y="1063" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookingID  → Booking.BookingID  ·  int  NOT NULL</text>
+<rect x="3027" y="1073" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3035" y="1089" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3067" y="1089" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookingDetailID  → BookingDetail.BookingDetailID  ·  int  NULL</text>
+<rect x="3027" y="1099" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3035" y="1115" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3067" y="1115" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">EquipmentID  → Equipment.EquipmentID  ·  int  NULL</text>
+<rect x="3027" y="1125" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3035" y="1141" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3067" y="1141" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">OriginalChargeID  → StayCharge.ChargeID  ·  int  NULL</text>
+<rect x="3027" y="1151" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1167" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Kind  ·  varchar(12)  NOT NULL</text>
+<rect x="3027" y="1177" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1193" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Status  ·  varchar(10)  NOT NULL</text>
+<rect x="3027" y="1203" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1219" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Title  ·  nvarchar(250)  NOT NULL</text>
+<rect x="3027" y="1229" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1245" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Note  ·  nvarchar(500)  NULL</text>
+<rect x="3027" y="1255" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1271" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Quantity  ·  int  NOT NULL</text>
+<rect x="3027" y="1281" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1297" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">UnitPrice  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="3027" y="1307" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1323" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Amount  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="3027" y="1333" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1349" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RentalStart  ·  date  NULL</text>
+<rect x="3027" y="1359" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1375" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RentalEnd  ·  date  NULL</text>
+<rect x="3027" y="1385" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1401" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">StockReleased  ·  bit  NOT NULL</text>
+<rect x="3027" y="1411" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1427" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PostedAfterCheckout  ·  bit  NOT NULL</text>
+<rect x="3027" y="1437" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1453" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RefundCredit  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="3027" y="1463" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1479" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CreditUsed  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="3027" y="1489" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3035" y="1505" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3067" y="1505" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CreatedBy  → User.UserID  ·  int  NOT NULL</text>
+<rect x="3027" y="1515" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1531" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CreatedAt  ·  datetime2(7)  NOT NULL</text>
+<rect x="3027" y="1541" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3035" y="1557" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3067" y="1557" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ReviewedBy  → User.UserID  ·  int  NULL</text>
+<rect x="3027" y="1567" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1583" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ReviewedAt  ·  datetime2(7)  NULL</text>
+<rect x="3027" y="1593" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1609" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ReviewNote  ·  nvarchar(500)  NULL</text>
+<rect x="3027" y="1619" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1635" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RequestKey  ·  uniqueidentifier  NOT NULL</text>
+<rect x="3027" y="1645" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3035" y="1661" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3067" y="1661" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">DamageRateID  → StayDamageRate.RateID  ·  int  NULL</text>
+<rect x="3019" y="1720" width="700" height="270" rx="10" fill="#e6ebf1"/>
+<rect x="3017" y="1717" width="700" height="270" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M3027,1717 H3707 Q3717,1717 3717,1727 V1765 H3017 V1727 Q3017,1717 3027,1717" fill="#e9f3f8"/>
+<text x="3032" y="1748" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">StayChargeRefund</text>
+<text x="3703" y="1746" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">8 cols</text>
+<rect x="3027" y="1763" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="3035" y="1779" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="3067" y="1779" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RefundID  ·  int IDENTITY  NOT NULL</text>
+<rect x="3027" y="1789" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3035" y="1805" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3067" y="1805" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookingID  → Booking.BookingID  ·  int  NOT NULL</text>
+<rect x="3027" y="1815" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1831" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Amount  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="3027" y="1841" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1857" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Method  ·  varchar(20)  NOT NULL</text>
+<rect x="3027" y="1867" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1883" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Reference  ·  nvarchar(100)  NULL</text>
+<rect x="3027" y="1893" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3035" y="1909" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3067" y="1909" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CreatedBy  → User.UserID  ·  int  NOT NULL</text>
+<rect x="3027" y="1919" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1935" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CreatedAt  ·  datetime2(7)  NOT NULL</text>
+<rect x="3027" y="1945" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="1961" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RequestKey  ·  uniqueidentifier  NOT NULL</text>
+<rect x="3019" y="2020" width="700" height="166" rx="10" fill="#e6ebf1"/>
+<rect x="3017" y="2017" width="700" height="166" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M3027,2017 H3707 Q3717,2017 3717,2027 V2065 H3017 V2027 Q3017,2017 3027,2017" fill="#e9f3f8"/>
+<text x="3032" y="2048" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">StayDamageRate</text>
+<text x="3703" y="2046" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">4 cols</text>
+<rect x="3027" y="2063" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="3035" y="2079" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="3067" y="2079" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">RateID  ·  int IDENTITY  NOT NULL</text>
+<rect x="3027" y="2089" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="2105" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ItemName  ·  nvarchar(250)  NOT NULL</text>
+<rect x="3027" y="2115" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="2131" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">UnitPrice  ·  decimal(18, 2)  NOT NULL</text>
+<rect x="3027" y="2141" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3035" y="2157" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Active  ·  bit  NOT NULL</text>
+<rect x="3757" y="208" width="700" height="140" rx="10" fill="#e6ebf1"/>
+<rect x="3755" y="205" width="700" height="140" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M3765,205 H4445 Q4455,205 4455,215 V253 H3755 V215 Q3755,205 3765,205" fill="#eef2ff"/>
+<text x="3770" y="236" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">Wallet</text>
+<text x="4441" y="234" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">3 cols</text>
+<rect x="3765" y="251" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="3773" y="267" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="3805" y="267" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">WalletID  ·  int IDENTITY  NOT NULL</text>
+<rect x="3765" y="277" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3773" y="293" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3805" y="293" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CustomerID  → Customer.CustomerID  ·  int  NOT NULL</text>
+<rect x="3765" y="303" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3773" y="319" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Balance  ·  decimal(18, 0)  NOT NULL</text>
+<rect x="3757" y="378" width="700" height="374" rx="10" fill="#e6ebf1"/>
+<rect x="3755" y="375" width="700" height="374" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M3765,375 H4445 Q4455,375 4455,385 V423 H3755 V385 Q3755,375 3765,375" fill="#eef2ff"/>
+<text x="3770" y="406" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">WalletTopUp</text>
+<text x="4441" y="404" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">12 cols</text>
+<rect x="3765" y="421" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="3773" y="437" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="3805" y="437" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">TopUpID  ·  int IDENTITY  NOT NULL</text>
+<rect x="3765" y="447" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3773" y="463" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3805" y="463" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">WalletID  → Wallet.WalletID  ·  int  NOT NULL</text>
+<rect x="3765" y="473" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3773" y="489" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Amount  ·  decimal(18, 0)  NOT NULL</text>
+<rect x="3765" y="499" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3773" y="515" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Status  ·  varchar(20)  NOT NULL</text>
+<rect x="3765" y="525" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3773" y="541" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">OrderCode  ·  bigint  NOT NULL</text>
+<rect x="3765" y="551" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3773" y="567" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CheckoutUrl  ·  nvarchar(2048)  NULL</text>
+<rect x="3765" y="577" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3773" y="593" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PaymentLinkId  ·  nvarchar(100)  NULL</text>
+<rect x="3765" y="603" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3773" y="619" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CreatedAt  ·  datetime2(7)  NOT NULL</text>
+<rect x="3765" y="629" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3773" y="645" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ExpiredAt  ·  datetime2(7)  NOT NULL</text>
+<rect x="3765" y="655" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3773" y="671" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PaidAt  ·  datetime2(7)  NULL</text>
+<rect x="3765" y="681" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3773" y="697" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">FailureReason  ·  nvarchar(500)  NULL</text>
+<rect x="3765" y="707" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3773" y="723" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3805" y="723" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PaymentID  → Payment.PaymentID  ·  int  NULL</text>
+<rect x="3757" y="782" width="700" height="270" rx="10" fill="#e6ebf1"/>
+<rect x="3755" y="779" width="700" height="270" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M3765,779 H4445 Q4455,779 4455,789 V827 H3755 V789 Q3755,779 3765,779" fill="#eef2ff"/>
+<text x="3770" y="810" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">WalletTransaction</text>
+<text x="4441" y="808" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">8 cols</text>
+<rect x="3765" y="825" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="3773" y="841" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="3805" y="841" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">WalletTransactionID  ·  int IDENTITY  NOT NULL</text>
+<rect x="3765" y="851" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3773" y="867" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3805" y="867" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">WalletID  → Wallet.WalletID; WalletTopUp.WalletID  ·  int  NOT NULL</text>
+<rect x="3765" y="877" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3773" y="893" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3805" y="893" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">BookingID  → Booking.BookingID  ·  int  NULL</text>
+<rect x="3765" y="903" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3773" y="919" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Amount  ·  decimal(18, 0)  NOT NULL</text>
+<rect x="3765" y="929" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3773" y="945" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">TransactionType  ·  nvarchar(30)  NOT NULL</text>
+<rect x="3765" y="955" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3773" y="971" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Description  ·  nvarchar(500)  NULL</text>
+<rect x="3765" y="981" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="3773" y="997" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CreatedAt  ·  datetime2(7)  NOT NULL</text>
+<rect x="3765" y="1007" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="3773" y="1023" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="3805" y="1023" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">TopUpID  → WalletTopUp.TopUpID  ·  int  NULL</text>
+<rect x="4495" y="208" width="700" height="348" rx="10" fill="#e6ebf1"/>
+<rect x="4493" y="205" width="700" height="348" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M4503,205 H5183 Q5193,205 5193,215 V253 H4493 V215 Q4493,205 4503,205" fill="#f1f5f9"/>
+<text x="4508" y="236" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">Notification</text>
+<text x="5179" y="234" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">11 cols</text>
+<rect x="4503" y="251" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="4511" y="267" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="4543" y="267" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">NotificationID  ·  bigint IDENTITY  NOT NULL</text>
+<rect x="4503" y="277" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="4511" y="293" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Source  ·  varchar(10)  NOT NULL</text>
+<rect x="4503" y="303" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="4511" y="319" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Category  ·  varchar(30)  NOT NULL</text>
+<rect x="4503" y="329" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="4511" y="345" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Title  ·  nvarchar(200)  NOT NULL</text>
+<rect x="4503" y="355" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="4511" y="371" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Body  ·  nvarchar(2000)  NOT NULL</text>
+<rect x="4503" y="381" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="4511" y="397" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ActionPath  ·  nvarchar(300)  NULL</text>
+<rect x="4503" y="407" width="680" height="23" rx="4" fill="#e5f1ff" stroke="#77a9da" stroke-width=".7"/>
+<text x="4511" y="423" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#2f628e" text-anchor="start">FK</text>
+<text x="4543" y="423" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CreatedByUserID  → User.UserID  ·  int  NULL</text>
+<rect x="4503" y="433" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="4511" y="449" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">Status  ·  varchar(12)  NOT NULL</text>
+<rect x="4503" y="459" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="4511" y="475" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">CreatedAt  ·  datetime2(3)  NOT NULL</text>
+<rect x="4503" y="485" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="4511" y="501" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">PublishedAt  ·  datetime2(3)  NULL</text>
+<rect x="4503" y="511" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="4511" y="527" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">EventKey  ·  varchar(160)  NULL</text>
+<rect x="4495" y="586" width="700" height="166" rx="10" fill="#e6ebf1"/>
+<rect x="4493" y="583" width="700" height="166" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M4503,583 H5183 Q5193,583 5193,593 V631 H4493 V593 Q4493,583 4503,583" fill="#f1f5f9"/>
+<text x="4508" y="614" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">NotificationRecipient</text>
+<text x="5179" y="612" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">4 cols</text>
+<rect x="4503" y="629" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="4511" y="645" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK/FK</text>
+<text x="4557" y="645" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">NotificationID  → Notification.NotificationID  ·  bigint  NOT NULL</text>
+<rect x="4503" y="655" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="4511" y="671" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK/FK</text>
+<text x="4557" y="671" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">UserID  → User.UserID  ·  int  NOT NULL</text>
+<rect x="4503" y="681" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="4511" y="697" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ReadAt  ·  datetime2(3)  NULL</text>
+<rect x="4503" y="707" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="4511" y="723" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">HiddenAt  ·  datetime2(3)  NULL</text>
+<rect x="4495" y="782" width="700" height="166" rx="10" fill="#e6ebf1"/>
+<rect x="4493" y="779" width="700" height="166" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+<path d="M4503,779 H5183 Q5193,779 5193,789 V827 H4493 V789 Q4493,779 4503,779" fill="#f1f5f9"/>
+<text x="4508" y="810" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" fill="#172b45" text-anchor="start">NotificationEventState</text>
+<text x="5179" y="808" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#61748a" text-anchor="end">4 cols</text>
+<rect x="4503" y="825" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="4511" y="841" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="4543" y="841" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">EntityType  ·  varchar(20)  NOT NULL</text>
+<rect x="4503" y="851" width="680" height="23" rx="4" fill="#fff0cc" stroke="#ddb75e" stroke-width=".7"/>
+<text x="4511" y="867" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#8a6417" text-anchor="start">PK</text>
+<text x="4543" y="867" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">EntityID  ·  bigint  NOT NULL</text>
+<rect x="4503" y="877" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="4511" y="893" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">LastState  ·  nvarchar(200)  NOT NULL</text>
+<rect x="4503" y="903" width="680" height="23" rx="4" fill="#f8fafc" stroke="#edf1f5" stroke-width=".7"/>
+<text x="4511" y="919" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#26384c" text-anchor="start">ObservedAt  ·  datetime2(3)  NOT NULL</text>
+</svg>

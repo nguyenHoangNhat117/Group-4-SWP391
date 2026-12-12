@@ -35,11 +35,16 @@ public final class RoomOccupancySql {
                 + " AND " + d + ".CheckInDate<? AND " + end + ">?";
     }
 
+    public static String noMaintenance(String roomAlias, String to, String from) {
+        return "NOT EXISTS (SELECT 1 FROM RoomMaintenance m WHERE m.RoomNumber=" + alias(roomAlias)
+                + ".RoomNumber AND m.CancelledAt IS NULL AND m.EndedAt IS NULL AND m.StartsOn<" + to + " AND m.ReopensOn>" + from + ")";
+    }
+
     public static String active(String bookingAlias) {
         String b = alias(bookingAlias);
         return b + ".Status<>'cancelled' AND (" + b + ".Status<>'pending' OR "
                 + b + ".CreatedByUserID IS NOT NULL OR (" + b + ".HoldExpiresAt IS NULL AND "
                 + b + ".BookingDate>DATEADD(MINUTE,-30,SYSDATETIME())) OR "
-                + b + ".HoldExpiresAt>SYSUTCDATETIME())";
+                + b + ".HoldExpiresAt>=SYSUTCDATETIME())";
     }
 }

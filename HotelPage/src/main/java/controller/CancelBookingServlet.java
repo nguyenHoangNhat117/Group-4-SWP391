@@ -12,6 +12,7 @@ import java.io.IOException;
 
 import model.Booking;
 import model.Customer;
+import model.OnlineBookingDraft;
 import model.User;
 
 @WebServlet(
@@ -143,6 +144,10 @@ public class CancelBookingServlet
             return;
         }
 
+        OnlineBookingDraft draft = returnDraft(request, session, customer, bookingId);
+        if (draft != null && "pending".equals(booking.getStatus())) {
+            request.setAttribute("returnDraft", draft.getToken());
+        }
         request.setAttribute("refundAmount", bookingDAO.getCancellationRefund(booking));
         request.setAttribute(
                 "booking",
@@ -302,6 +307,12 @@ public class CancelBookingServlet
             return;
         }
 
+        OnlineBookingDraft draft = returnDraft(request, session, customer, bookingId);
+        if (draft != null) {
+            response.setStatus(HttpServletResponse.SC_SEE_OTHER);
+            response.setHeader("Location", request.getContextPath() + draft.getPath());
+            return;
+        }
         redirectHistory(
                 request,
                 response,
@@ -310,11 +321,21 @@ public class CancelBookingServlet
         );
     }
 
-    /*
-     * =========================================================
-     * PARSE BOOKING ID
-     * =========================================================
-     */
+    // Resume only the matching draft from the current customer session.
+    private OnlineBookingDraft returnDraft(HttpServletRequest request, HttpSession session,
+            Customer customer, int bookingId) {
+        synchronized (session) {
+            Object stored = session.getAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE);
+            if (stored instanceof OnlineBookingDraft) {
+                OnlineBookingDraft draft = (OnlineBookingDraft) stored;
+                if (draft.matchesConflict(customer.getCustomerID(), bookingId, request.getParameter("returnDraft"))) {
+                    return draft;
+                }
+            }
+            return null;
+        }
+    }
+
     private Integer parseBookingId(
             String idParam) {
 

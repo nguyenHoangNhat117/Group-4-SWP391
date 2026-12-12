@@ -23,6 +23,22 @@ public final class OnlineBookingDraft {
     private Map<String, String> contactFields = Map.of();
     private BookingContact contact;
     private Map<String, List<EquipmentRental>> equipmentByRoom = Map.of();
+    private int blockingBookingId;
+    private Integer paymentPercent;
+    private String voucherCode;
+
+    public void rememberConflict(int bookingId, Integer percent, String voucher) {
+        blockingBookingId = bookingId;
+        paymentPercent = percent;
+        voucherCode = voucher;
+    }
+
+    public boolean matchesConflict(int owner, int bookingId, String draftToken) {
+        return customerId == owner && blockingBookingId == bookingId && token.equals(draftToken);
+    }
+
+    public Integer getPaymentPercent() { return paymentPercent; }
+    public String getVoucherCode() { return voucherCode; }
 
     public OnlineBookingDraft(LocalDate checkIn, LocalDate checkOut, List<RoomLine> rooms) {
         this.checkIn = checkIn;

@@ -10,6 +10,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -26,6 +28,7 @@ import model.OnlineBookingDraft;
 import model.RoomType;
 import model.User;
 import util.OnlineStayPolicy;
+import util.ReportPeriod;
 
 public class BookingDAO extends DBContext {
 
@@ -232,7 +235,8 @@ public class BookingDAO extends DBContext {
     private void insertBookingDetails(Connection conn, int id, int typeId, LocalDate checkIn,
             LocalDate checkOut, BigDecimal nightly, List<Integer> rooms, int guests, String specialRequest) throws SQLException {
         String sql = "INSERT BookingDetail(BookingID,RoomTypeID,RoomNumber,CheckInDate,CheckOutDate,"
-                + "PricePerNight,GuestCount,SpecialRequest,IsProvisionalRoom) VALUES(?,?,?,?,?,?,?,?,?)";
+                + "PricePerNight,GuestCount,SpecialRequest,IsProvisionalRoom,BookedRoomTypeName) "
+                + "VALUES(?,?,?,?,?,?,?,?,?,(SELECT Name FROM RoomType WHERE RoomTypeID=?))";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
             ps.setInt(2, typeId);
@@ -245,6 +249,7 @@ public class BookingDAO extends DBContext {
                 ps.setObject(3, rooms.get(i), java.sql.Types.INTEGER);
                 ps.setInt(7, guests / quantity + (i < guests % quantity ? 1 : 0));
                 ps.setBoolean(9, rooms.get(i) != null);
+                ps.setInt(10, typeId);
                 ps.addBatch();
             }
             ps.executeBatch();
@@ -269,6 +274,8 @@ public class BookingDAO extends DBContext {
         try (Connection conn = getConnection()) {
             conn.setAutoCommit(false);
             try {
+                lockOnlineCustomer(conn, customerId);
+                requireNoPendingOnlineBooking(conn, customerId);
                 BigDecimal currentPrice = lockAvailableRoomType(conn, typeId, checkIn, checkOut, quantity, guests, false);
                 if (currentPrice.compareTo(nightly) != 0) {
                     throw new IllegalArgumentException("Giá phòng đã thay đổi. Vui lòng xem lại tóm tắt.");
@@ -320,6 +327,46 @@ public class BookingDAO extends DBContext {
         }
     }
 
+    public static final class PendingOnlineBooking extends IllegalStateException {
+        private final int bookingId;
+
+        private PendingOnlineBooking(int bookingId) {
+            super("Customer already has a pending online booking");
+            this.bookingId = bookingId;
+        }
+
+        public int getBookingId() {
+            return bookingId;
+        }
+    }
+
+    private static void lockOnlineCustomer(Connection conn, int customerId) throws SQLException {
+        // Serialize booking creation across sessions, including requests for different room types.
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT CustomerID FROM Customer WITH (UPDLOCK,HOLDLOCK) WHERE CustomerID=?")) {
+            ps.setInt(1, customerId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    throw new SQLException("Customer does not exist");
+                }
+            }
+        }
+    }
+
+    private static void requireNoPendingOnlineBooking(Connection conn, int customerId) throws SQLException {
+        String sql = "SELECT TOP(1) b.BookingID FROM Booking b WHERE b.CustomerID=? "
+                + "AND b.CreatedByUserID IS NULL AND b.Status='pending' AND "
+                + RoomOccupancySql.active("b") + " ORDER BY b.BookingID DESC";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, customerId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    throw new PendingOnlineBooking(rs.getInt(1));
+                }
+            }
+        }
+    }
+
     public int confirmOnlineSelection(int customerId, OnlineBookingDraft draft, int percent,
             String voucherCode, BigDecimal payable)
             throws SQLException, SelectionConflict {
@@ -328,13 +375,15 @@ public class BookingDAO extends DBContext {
         try (Connection conn = getConnection()) {
             conn.setAutoCommit(false);
             try {
-                for (OnlineBookingDraft.RoomLine line : lines) {
-                    lockRoomType(conn, line.getTypeId());
-                }
+                lockOnlineCustomer(conn, customerId);
                 int previous = findOnlineBooking(conn, customerId, draft.getToken());
                 if (previous > 0) {
                     conn.commit();
                     return previous;
+                }
+                requireNoPendingOnlineBooking(conn, customerId);
+                for (OnlineBookingDraft.RoomLine line : lines) {
+                    lockRoomType(conn, line.getTypeId());
                 }
                 Map<Integer, List<Integer>> rooms = validateOnlineSelection(conn, draft, lines, percent, payable);
                 List<EquipmentRental> rentals = draft.getEquipmentByRoom().values().stream()
@@ -347,8 +396,8 @@ public class BookingDAO extends DBContext {
                 String sql = "SET NOCOUNT ON; DECLARE @details TABLE(ID INT); "
                         + "INSERT BookingDetail(BookingID,RoomTypeID,RoomNumber,CheckInDate,CheckOutDate,"
                         + "PricePerNight,GuestCount,BookedAdults,BookedChildren,BookedInfants,ChargedChildren,"
-                        + "ChildSurchargePerNight,IsProvisionalRoom) OUTPUT INSERTED.BookingDetailID INTO @details "
-                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1); SELECT ID FROM @details;";
+                        + "ChildSurchargePerNight,IsProvisionalRoom,BookedRoomTypeName) OUTPUT INSERTED.BookingDetailID INTO @details "
+                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,(SELECT Name FROM RoomType WHERE RoomTypeID=?)); SELECT ID FROM @details;";
                 try (PreparedStatement ps = conn.prepareStatement(sql)) {
                     for (OnlineBookingDraft.RoomLine line : lines) {
                         ps.setInt(1, bookingId);
@@ -366,6 +415,7 @@ public class BookingDAO extends DBContext {
                             ps.setInt(10, party.getInfants());
                             ps.setInt(11, line.extraChildren(party));
                             ps.setBigDecimal(12, line.surcharge(party));
+                            ps.setInt(13, line.getTypeId());
                             int detailId;
                             try (ResultSet row = ps.executeQuery()) {
                                 if (!row.next()) {
@@ -404,7 +454,7 @@ public class BookingDAO extends DBContext {
         }
         Map<Integer, List<Integer>> rooms = new java.util.HashMap<>();
         try (PreparedStatement ps = conn.prepareStatement(
-                "SELECT * FROM RoomType WHERE RoomTypeID=? AND IsActive=1")) {
+                "SELECT rt.* FROM RoomType rt WHERE rt.RoomTypeID=? AND " + RoomTypeDAO.OPEN_FOR_SALE)) {
             for (OnlineBookingDraft.RoomLine line : lines) {
                 if (line.getQuantity() < 1 || rooms.containsKey(line.getTypeId())) {
                     throw new SelectionConflict("criteria", null, 0);
@@ -599,11 +649,10 @@ public class BookingDAO extends DBContext {
         List<BookingDetail> details
                 = new ArrayList<>();
 
-        String sql = "SELECT d.BookingDetailID,d.BookingID,CASE WHEN d.IsProvisionalRoom=0 THEN d.RoomNumber END AS RoomNumber,"
+        String sql = "SELECT d.BookingDetailID,d.BookingID,CASE WHEN d.IsProvisionalRoom=0 THEN COALESCE(d.AssignedRoomNumber,d.RoomNumber) END AS RoomNumber,"
                 + "d.CheckInDate,d.CheckOutDate,d.PricePerNight,d.GuestCount,d.BookedAdults,d.BookedChildren,d.BookedInfants,"
-                + "d.SpecialRequest,t.Name AS RoomTypeName "
-                + "FROM BookingDetail d LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber "
-                + "LEFT JOIN RoomType t ON t.RoomTypeID=COALESCE(d.RoomTypeID,r.RoomTypeID) "
+                + "d.SpecialRequest,d.BookedRoomTypeName AS RoomTypeName "
+                + "FROM BookingDetail d "
                 + "WHERE d.BookingID=? ORDER BY d.BookingDetailID";
 
         try (PreparedStatement ps
@@ -698,7 +747,7 @@ public class BookingDAO extends DBContext {
                 + "b.CancellationDate, "
                 + "b.CancellationReason, "
                 + "b.ContactName, b.ContactPhone, b.ContactEmail, b.ContactCountry, b.OnlineDepositPolicy, "
-                + "b.OnlineRequestKey,b.OnlinePaymentPercent, "
+                + "b.OnlineRequestKey,b.OnlinePaymentPercent,b.HoldExpiresAt, "
                 + "c.CustomerID, "
                 + "c.FirstName, "
                 + "c.LastName, "
@@ -761,8 +810,7 @@ public class BookingDAO extends DBContext {
                 booking.setCustomer(customer);
                 booking.setOnlineDepositPolicy(rs.getBoolean("OnlineDepositPolicy"));
                 booking.setOnlineRequestKey(rs.getString("OnlineRequestKey"));
-                Number percent = (Number) rs.getObject("OnlinePaymentPercent");
-                booking.setOnlinePaymentPercent(percent == null ? null : percent.intValue());
+                readOnlinePaymentTerms(rs, booking);
                 if (rs.getString("ContactName") != null) {
                     booking.setContact(new model.BookingContact(rs.getString("ContactName"), rs.getString("ContactPhone"),
                             rs.getString("ContactEmail"), rs.getString("ContactCountry")));
@@ -872,9 +920,16 @@ public class BookingDAO extends DBContext {
             int customerId,
             int page,
             int pageSize) {
+        return getBookingsByCustomerID(customerId, null, page, pageSize);
+    }
 
-        List<Booking> bookings
-                = new ArrayList<>();
+    public List<Booking> getBookingsByCustomerID(
+            int customerId,
+            List<String> statuses,
+            int page,
+            int pageSize) {
+
+        List<Booking> bookings = new ArrayList<>();
 
         if (page < 1) {
             page = 1;
@@ -884,68 +939,82 @@ public class BookingDAO extends DBContext {
             pageSize = 5;
         }
 
-        String sql
-                = "SELECT "
-                + "BookingID, "
-                + "BookingDate, "
-                + "Status, "
-                + "TotalPrice, "
-                + "SpecialRequest, "
-                + "CancellationDate, "
-                + "CancellationReason, OnlineDepositPolicy, Adults, Children, "
-                + "ContactName, ContactPhone, ContactEmail, ContactCountry "
-                + "FROM Booking "
-                + "WHERE CustomerID = ? "
-                + "ORDER BY BookingDate DESC, "
-                + "BookingID DESC "
-                + "OFFSET ? ROWS "
-                + "FETCH NEXT ? ROWS ONLY";
+        List<String> validStatuses = new ArrayList<>();
+        if (statuses != null) {
+            for (String status : statuses) {
+                if (isValidBookingStatus(status)) {
+                    validStatuses.add(status);
+                }
+            }
+        }
 
-        try (Connection conn = getConnection(); PreparedStatement ps
-                = conn.prepareStatement(sql)) {
+        StringBuilder sql = new StringBuilder();
+        sql.append("SELECT ")
+                .append("BookingID, ")
+                .append("BookingDate, ")
+                .append("Status, ")
+                .append("TotalPrice, ")
+                .append("SpecialRequest, ")
+                .append("CancellationDate, ")
+                .append("CancellationReason, OnlineDepositPolicy, Adults, Children, OnlinePaymentPercent, HoldExpiresAt, ")
+                .append("ContactName, ContactPhone, ContactEmail, ContactCountry ")
+                .append("FROM Booking ")
+                .append("WHERE CustomerID = ? ");
 
-            ps.setInt(1, customerId);
-            ps.setInt(
-                    2,
-                    (page - 1) * pageSize
-            );
-            ps.setInt(3, pageSize);
+        if (!validStatuses.isEmpty()) {
+            sql.append("AND Status IN (");
+            for (int i = 0; i < validStatuses.size(); i++) {
+                if (i > 0) {
+                    sql.append(", ");
+                }
+                sql.append("?");
+            }
+            sql.append(") ");
+        }
 
-            try (ResultSet rs
-                    = ps.executeQuery()) {
+        sql.append("ORDER BY BookingDate DESC, BookingID DESC ")
+                .append("OFFSET ? ROWS ")
+                .append("FETCH NEXT ? ROWS ONLY");
 
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+
+            int index = 1;
+            ps.setInt(index++, customerId);
+            for (String status : validStatuses) {
+                ps.setString(index++, status);
+            }
+            ps.setInt(index++, (page - 1) * pageSize);
+            ps.setInt(index, pageSize);
+
+            try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-
-                    Booking booking
-                            = mapBooking(rs);
+                    Booking booking = mapBooking(rs);
                     booking.setOnlineDepositPolicy(rs.getBoolean("OnlineDepositPolicy"));
                     booking.setAdults(rs.getObject("Adults", Integer.class));
                     booking.setChildren(rs.getObject("Children", Integer.class));
+                    readOnlinePaymentTerms(rs, booking);
                     if (rs.getString("ContactName") != null) {
                         try {
-                            booking.setContact(new model.BookingContact(rs.getString("ContactName"), rs.getString("ContactPhone"),
-                                    rs.getString("ContactEmail"), rs.getString("ContactCountry")));
+                            booking.setContact(new model.BookingContact(
+                                    rs.getString("ContactName"),
+                                    rs.getString("ContactPhone"),
+                                    rs.getString("ContactEmail"),
+                                    rs.getString("ContactCountry")
+                            ));
                         } catch (IllegalArgumentException incompleteHistoricalContact) {
                             // Older walk-in bookings can lack the contact fields required for online booking.
                         }
                     }
 
-                    booking.setDetails(
-                            getBookingDetails(
-                                    conn,
-                                    booking.getId()
-                            )
-                    );
-
+                    booking.setDetails(getBookingDetails(conn, booking.getId()));
                     bookings.add(booking);
                 }
             }
 
         } catch (SQLException ex) {
-
-            Logger.getLogger(
-                    BookingDAO.class.getName()
-            ).log(Level.SEVERE, "Operation failed", ex);
+            Logger.getLogger(BookingDAO.class.getName())
+                    .log(Level.SEVERE, "Operation failed", ex);
         }
 
         return bookings;
@@ -956,35 +1025,92 @@ public class BookingDAO extends DBContext {
      * 8. COUNT CUSTOMER BOOKINGS
      * =========================================================
      */
-    public int countBookingsByCustomerID(
-            int customerId) {
+    public int countBookingsByCustomerID(int customerId) {
+        return countBookingsByCustomerID(customerId, null);
+    }
 
-        String sql
-                = "SELECT COUNT(*) AS Total "
-                + "FROM Booking "
-                + "WHERE CustomerID = ?";
+    public int countBookingsByCustomerID(int customerId, List<String> statuses) {
+        List<String> validStatuses = new ArrayList<>();
+        if (statuses != null) {
+            for (String status : statuses) {
+                if (isValidBookingStatus(status)) {
+                    validStatuses.add(status);
+                }
+            }
+        }
 
-        try (Connection conn = getConnection(); PreparedStatement ps
-                = conn.prepareStatement(sql)) {
+        StringBuilder sql = new StringBuilder("SELECT COUNT(*) AS Total FROM Booking WHERE CustomerID = ? ");
+        if (!validStatuses.isEmpty()) {
+            sql.append("AND Status IN (");
+            for (int i = 0; i < validStatuses.size(); i++) {
+                if (i > 0) {
+                    sql.append(", ");
+                }
+                sql.append("?");
+            }
+            sql.append(")");
+        }
 
-            ps.setInt(1, customerId);
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
 
-            try (ResultSet rs
-                    = ps.executeQuery()) {
+            int index = 1;
+            ps.setInt(index++, customerId);
+            for (String status : validStatuses) {
+                ps.setString(index++, status);
+            }
 
+            try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return rs.getInt("Total");
                 }
             }
 
         } catch (SQLException ex) {
-
-            Logger.getLogger(
-                    BookingDAO.class.getName()
-            ).log(Level.SEVERE, "Operation failed", ex);
+            Logger.getLogger(BookingDAO.class.getName())
+                    .log(Level.SEVERE, "Operation failed", ex);
         }
 
         return 0;
+    }
+
+    public Map<String, Integer> countCustomerBookingsByStatusTab(int customerId) {
+        Map<String, Integer> counts = new java.util.LinkedHashMap<>();
+        counts.put("all", 0);
+        counts.put("pending", 0);
+        counts.put("active", 0);
+        counts.put("completed", 0);
+        counts.put("cancelled", 0);
+
+        String sql = "SELECT Status, COUNT(*) AS Total FROM Booking WHERE CustomerID = ? GROUP BY Status";
+
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, customerId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String status = rs.getString("Status");
+                    int total = rs.getInt("Total");
+                    counts.put("all", counts.get("all") + total);
+
+                    if ("pending".equals(status)) {
+                        counts.put("pending", counts.get("pending") + total);
+                    } else if ("confirmed".equals(status) || "checked_in".equals(status)) {
+                        counts.put("active", counts.get("active") + total);
+                    } else if ("checked_out".equals(status) || "completed".equals(status)) {
+                        counts.put("completed", counts.get("completed") + total);
+                    } else if ("cancelled".equals(status)) {
+                        counts.put("cancelled", counts.get("cancelled") + total);
+                    }
+                }
+            }
+        } catch (SQLException ex) {
+            Logger.getLogger(BookingDAO.class.getName())
+                    .log(Level.SEVERE, "Operation failed", ex);
+        }
+
+        return counts;
     }
 
     /*
@@ -1017,9 +1143,12 @@ public class BookingDAO extends DBContext {
 
     private boolean cancelBookingInternal(int bookingId, Integer customerId, String reason, boolean noShow,
             Integer staffId, BigDecimal expectedPaid, BigDecimal expectedRefund) {
-        if (!noShow && Booking.NO_SHOW_REASON.equals(reason)) return false;
-        String lockSql = "SELECT Status, OnlineDepositPolicy, TotalPrice, CustomerID FROM Booking WITH (UPDLOCK, HOLDLOCK) "
-                + "WHERE BookingID = ? AND CreatedByUserID IS NULL" + (customerId == null ? "" : " AND CustomerID = ?");
+        if (!noShow && (Booking.NO_SHOW_REASON.equals(reason) || Booking.HOLD_EXPIRED_REASON.equals(reason))) {
+            return false;
+        }
+        String lockSql = "SELECT Status, OnlineDepositPolicy, TotalPrice, CustomerID FROM Booking b WITH (UPDLOCK, HOLDLOCK) "
+                + "WHERE BookingID = ? AND CreatedByUserID IS NULL AND " + RoomOccupancySql.active("b")
+                + (customerId == null ? "" : " AND CustomerID = ?");
         String checkSql = "SELECT MIN(CheckInDate) AS FirstCheckIn FROM BookingDetail WHERE BookingID = ?";
         String updateSql = "UPDATE Booking SET Status = 'cancelled', "
                 + "CancellationDate = SYSDATETIME(), CancellationReason = ? "
@@ -1064,9 +1193,11 @@ public class BookingDAO extends DBContext {
                     }
                 }
             }
-            LocalDate today = util.ReportPeriod.today();
+            LocalDateTime now = LocalDateTime.now(ReportPeriod.HOTEL_ZONE);
+            LocalDate today = now.toLocalDate();
             LocalDate checkIn = firstCheckIn.toLocalDate();
-            if (noShow ? !checkIn.isBefore(today) : onlinePolicy ? today.isAfter(checkIn) : !today.isBefore(checkIn)) {
+            boolean noShowDeadlineReached = !checkIn.isAfter(OnlineStayPolicy.lastNoShowCheckInDate(now));
+            if (noShow ? !noShowDeadlineReached : onlinePolicy ? noShowDeadlineReached : !today.isBefore(checkIn)) {
                 conn.rollback();
                 return false;
             }
@@ -1232,10 +1363,11 @@ public class BookingDAO extends DBContext {
 
     public void expireOnlineNoShows() throws SQLException {
         String sql = "SELECT b.BookingID FROM Booking b JOIN BookingDetail d ON d.BookingID=b.BookingID "
-                + "WHERE b.OnlineDepositPolicy=1 AND b.Status='confirmed' GROUP BY b.BookingID HAVING MIN(d.CheckInDate)<?";
+                + "WHERE b.CreatedByUserID IS NULL AND b.OnlineDepositPolicy=1 AND b.Status='confirmed' "
+                + "GROUP BY b.BookingID HAVING MIN(d.CheckInDate)<=?";
         List<Integer> ids = new ArrayList<>();
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setObject(1, util.ReportPeriod.today());
+            ps.setObject(1, OnlineStayPolicy.lastNoShowCheckInDate(LocalDateTime.now(ReportPeriod.HOTEL_ZONE)));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     ids.add(rs.getInt(1));
@@ -1328,14 +1460,15 @@ public class BookingDAO extends DBContext {
     public boolean canCustomerCancelBooking(int bookingId, int customerId) {
         String sql = "SELECT 1 FROM Booking b CROSS APPLY (SELECT MIN(bd.CheckInDate) AS FirstCheckIn "
                 + "FROM BookingDetail bd WHERE bd.BookingID=b.BookingID) stay "
-                + "WHERE b.BookingID=? AND b.CustomerID=? AND b.Status IN ('pending', 'confirmed') "
-                + "AND (stay.FirstCheckIn>? OR (b.OnlineDepositPolicy=1 AND stay.FirstCheckIn=?))";
+                + "WHERE b.BookingID=? AND b.CustomerID=? AND b.CreatedByUserID IS NULL AND b.Status IN ('pending', 'confirmed') AND "
+                + RoomOccupancySql.active("b") + " "
+                + "AND (stay.FirstCheckIn>? OR (b.OnlineDepositPolicy=1 AND stay.FirstCheckIn>?))";
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, bookingId);
             ps.setInt(2, customerId);
-            LocalDate today = util.ReportPeriod.today();
-            ps.setObject(3, today);
-            ps.setObject(4, today);
+            LocalDateTime now = LocalDateTime.now(ReportPeriod.HOTEL_ZONE);
+            ps.setObject(3, now.toLocalDate());
+            ps.setObject(4, OnlineStayPolicy.lastNoShowCheckInDate(now));
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
             }
@@ -1513,10 +1646,10 @@ public class BookingDAO extends DBContext {
                 + "SET Status = 'cancelled', "
                 + "CancellationDate = SYSDATETIME(), "
                 + "CancellationReason = "
-                + "'Expired pending booking' "
+                + "'" + Booking.HOLD_EXPIRED_REASON + "' "
                 + "WHERE Status = 'pending' "
                 + "AND CreatedByUserID IS NULL "
-                + "AND ((HoldExpiresAt IS NOT NULL AND HoldExpiresAt<=SYSUTCDATETIME()) "
+                + "AND ((HoldExpiresAt IS NOT NULL AND HoldExpiresAt<SYSUTCDATETIME()) "
                 + "OR (HoldExpiresAt IS NULL AND BookingDate<=DATEADD(MINUTE,-30,SYSDATETIME())))";
 
         String releaseVouchers = "DECLARE @released TABLE(DiscountID INT NOT NULL); "
@@ -2082,6 +2215,13 @@ public class BookingDAO extends DBContext {
      * 15. MAP COMMON BOOKING FIELDS
      * =========================================================
      */
+    private static void readOnlinePaymentTerms(ResultSet rs, Booking booking) throws SQLException {
+        Number percent = (Number) rs.getObject("OnlinePaymentPercent");
+        booking.setOnlinePaymentPercent(percent == null ? null : percent.intValue());
+        LocalDateTime expiry = rs.getObject("HoldExpiresAt", LocalDateTime.class);
+        booking.setHoldExpiresAt(expiry == null ? null : expiry.toInstant(ZoneOffset.UTC));
+    }
+
     private Booking mapBooking(
             ResultSet rs)
             throws SQLException {

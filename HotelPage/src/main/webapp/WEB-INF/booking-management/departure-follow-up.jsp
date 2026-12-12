@@ -40,9 +40,10 @@
                             <div class="card-body departure-card-body">
                                 <div class="departure-card-heading">
                                     <h2 id="departure-title-${entry.id}">
-                                        Đơn #${entry.id} <span>· Phòng <c:out value="${entry.rooms}"/></span>
+                                        Đơn #${entry.id} <c:if test="${not empty entry.rooms}"><span>· Phòng <c:out value="${entry.rooms}"/></span></c:if>
                                     </h2>
                                     <c:choose>
+                                        <c:when test="${entry.missingRooms > 0}"><span class="departure-status departure-status--late">Thiếu số phòng</span></c:when>
                                         <c:when test="${entry.reviewed}"><span class="departure-status departure-status--done">Đã duyệt bỏ phụ phí</span></c:when>
                                         <c:when test="${not empty entry.handover}"><span class="departure-status departure-status--done">Đã bàn giao · chờ trả phòng</span></c:when>
                                         <c:when test="${entry.finding eq 'vacant_unknown'}"><span class="departure-status departure-status--pending">Chờ duyệt phụ phí</span></c:when>
@@ -79,7 +80,10 @@
                                     </c:choose>
                                     <a class="btn btn-outline-primary departure-details-link" href="${details}">Mở chi tiết đơn</a>
                                 </c:if>
-                                <c:if test="${review or (empty entry.handover and not entry.reviewed)}">
+                                <c:if test="${entry.missingRooms > 0}">
+                                    <p class="departure-note">Cần đối chiếu số phòng trong hồ sơ lưu trú trước khi xác minh bàn giao.</p>
+                                </c:if>
+                                <c:if test="${entry.missingRooms == 0 and (review or (empty entry.handover and not entry.reviewed))}">
                                     <details class="departure-disclosure">
                                         <summary>${review ? 'Xem xét bỏ phụ phí' : 'Ghi kết quả xác minh'}</summary>
                                         <form class="departure-form" method="post" action="<c:url value='/departure-follow-up'/>" ${review ? '' : 'data-departure-record'}>
