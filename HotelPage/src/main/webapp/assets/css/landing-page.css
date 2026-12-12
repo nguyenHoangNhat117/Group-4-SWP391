@@ -1,581 +1,277 @@
-img,
-.img-wrapper {
-    border-radius: 1rem;
+/* Home only. Keep shared navigation, booking dialogs and carousel behavior. */
+body.luxe-home {
+    --espresso: #482e1e;
+    --champagne: #edd2a2;
+    --home-width: min(1480px, 88%);
+    --home-space: clamp(48px, 5vw, 86px);
 }
-
-.main-wrapper {
-    padding: 0 8.5%;
+body.luxe-home .main-wrapper {
+    max-width: none;
+    width: var(--home-width);
+    padding: 0;
+    margin: 28px auto 0;
 }
+.luxe-home main section { scroll-margin-top: 100px; }
+.luxe-home.modal-open :is(.lx-top, header.luxe-shared-header) { visibility: hidden; }
 
-.cta-button {
-    text-decoration: none;
-    background-color: black;
-    color: white;
-    border: none;
-    padding: 1rem 5rem;
-    font-size: 0.85rem;
-    border-radius: 5rem;
-    transition: background-color 0.25s, color 0.25s;
-}
-
-.cta-button:hover {
-    background-color: rgba(0, 0, 0, 0.6);
-    color: #edeae7;
-}
-
-.cta-button:active {
-    background-color: rgba(0, 0, 0, 0.3);
-    color: #edeae7;
-}
-
-section#hero {
-    width: 100%;
-    margin: 0rem 0;
-    padding-bottom: 3rem;
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-
-.hero-wrapper {
-    margin: 2.5rem 0 2.5rem 35%;
-    width: 60%;
-    margin-bottom: 3.5rem;
-}
-
-#hero-content {
-    display: flex;
-    justify-content: space-between;
+/* Lobby */
+.luxe-home section#hero {
+    isolation: isolate;
+    display: grid;
     align-items: center;
-    font-size: calc(0.3rem + 0.5vw);
-    color: rgb(112, 112, 112);
-    width: 80%;
-    font-weight: 600;
-}
-
-#hero-text {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-
-#hero-heading {
-    font-size: calc(1rem + 5vw);
-    font-weight: normal;
-}
-
-#hero-heading span {
-    display: block;
-    color: #b29a7b;
-}
-
-#hero-img {
-    width: 100%;
-    height: 20rem;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
-}
-
-section#rooms {
-    margin: 2.5rem 0;
-    width: 100%;
-    display: grid;
-    margin-top: 2rem;
-    margin-bottom: 7.5rem;
-}
-
-#rooms-heading {
-    font-size: calc(1rem + 2.5vw);
-    font-weight: normal;
-    margin-bottom: 1rem;
-}
-
-#room-container {
-    display: grid;
-    grid-template-columns: repeat(4, 24%);
-    grid-template-rows: 48% 48%;
-    column-gap: 1.25%;
-    row-gap: 4%;
-    height: 38vw;
-}
-
-#room-container img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    margin-bottom: 0.25rem;
-    transition: all 0.3s ease-out;
-}
-
-#room-container img:hover {
-    opacity: 0.7;
-}
-
-.room-card {
-    position: relative;
-    display: block;
-    border: none;
-}
-
-#room-container .room-description img.arrow-up-right {
-    position: absolute;
-    width: 2rem;
-    height: 2rem;
-    bottom: -2.5rem;
-    right: -0.35rem;
-}
-
-.view-room {
-    cursor: pointer;
-}
-
-.room-description p:nth-child(1) {
-    font-weight: 600;
-    margin-bottom: 0.25rem;
-    font-size: 0.95rem;
-}
-
-.room-description p:nth-child(2) {
-    font-size: 0.95rem;
-    color: rgb(87, 87, 87);
-    font-size: 0.9rem;
-}
-
-#room-container .room-card:nth-child(1) {
-    grid-area: 1 / 1 / -1 / span 2;
-}
-
-#room-container .room-card:nth-child(3) {
-    grid-area: 2 / -2 / 3 / -1;
-}
-
-#rooms-content {
-    background-color: #edeae7;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 1.25rem;
-    font-size: 1.125rem;
-    text-wrap: pretty;
-    border: none;
-    border-radius: 1rem;
-}
-
-#rooms-cta {
-    padding: 1rem;
-    text-align: center;
-    font-size: 1rem;
-}
-
-section#restaurant {
-    margin: 2.5rem 0;
-}
-
-.restaurant-grid {
-    display: grid;
-    grid-template-columns: 49.125% 49.125%;
-    gap: 1.25%;
-    grid-template-rows: 35rem;
-}
-
-.img-wrapper {
+    min-height: clamp(455px, 36vw, 600px);
+    padding: clamp(38px, 6vw, 108px);
+    border-radius: 22px;
     overflow: hidden;
+    background: var(--espresso);
+    box-shadow: 0 16px 38px #3726131c;
 }
-
-section#restaurant img {
-    width: 100%;
+.luxe-home #hero #hero-img {
+    position: absolute;
+    inset: 0;
     height: 100%;
-    object-fit: cover;
-    object-position: center;
-    transition: all 0.35s 0.15s;
+    z-index: -2;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: var(--espresso);
 }
-
-section#restaurant img:hover {
-    transform: scale(1.15);
+.luxe-home #hero-img .lobby-photo { border-radius: 0; }
+.luxe-home section#hero::before,
+.luxe-home section#hero::after {
+    inset: 0;
+    width: auto;
+    height: auto;
+    filter: none;
+    animation: none;
+    border-radius: 0;
 }
-
-#restaurant-leap {
-    margin-bottom: 2rem;
-    height: 3.5rem;
+.luxe-home section#hero::before {
+    background: linear-gradient(90deg, #231308ef, #36200fbd 33%, #38200e36 68%, #1d181009);
 }
-
-.restaurant-wrap {
-    background-color: #edeae7;
+.luxe-home section#hero::after {
+    inset: 14px;
+    border: 1px solid #f7dcab77;
+    border-radius: 13px;
+    background: none;
+}
+.home-location, .luxe-home #rooms-heading::before, .luxe-home #restaurant-heading::before {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    margin: 0;
+    color: var(--champagne);
+    font: 650 .8rem/1.5 var(--lx-sans);
+    letter-spacing: .22em;
+    text-transform: uppercase;
+}
+.home-location::before { content: ""; width: 48px; height: 1px; background: currentColor; }
+.luxe-home #hero-heading { font-size: clamp(4rem, 6.8vw, 7rem); line-height: 1.16; }
+.luxe-home #hero-heading .hero-brand {
+    display: inline-block;
+    padding: .08em .08em .15em 0;
+    margin: -.08em 0 -.15em;
+    background: none;
+    -webkit-text-fill-color: #f5d6a3;
+}
+@supports (background-clip: text) {
+    .luxe-home #hero-heading .hero-brand {
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-image: linear-gradient(115deg, #c39354, #fff0c9 26%, #d4a464 47%, #ffe6b1 68%, #bb8548 95%);
+        filter: drop-shadow(0 3px 6px #160e0855);
+    }
+}
+.luxe-home #hero-content { flex-direction: column; align-items: flex-start; gap: 36px; }
+.luxe-home #hero-text p { color: #fffaf0; font-size: 1.22rem; }
+.home-actions { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; }
+.luxe-home .home-book {
+    display: inline-flex;
+    align-items: center;
     justify-content: center;
-    align-items: start;
-    padding: 2.5rem;
-    font-size: 1.25rem;
-    border: none;
-    border-radius: 1rem;
+    gap: 24px;
+    padding: 0 26px;
+    min-height: 54px;
+    background: linear-gradient(115deg, #e1b974, #ffebbe 41%, #edca8f 72%, #d8ad67);
+    color: #321d0e;
+    box-shadow: inset 0 0 0 1px #ffedc58c, 0 4px 15px #1c0d0533;
+    font-weight: 700;
+    border-radius: 9px;
+    text-decoration: none;
 }
-
-#restaurant-heading {
-    font-size: calc(1rem + 2.5vw);
-    font-weight: normal;
-    text-wrap: pretty;
-    margin-bottom: 1rem;
-    width: 90%;
+.home-book span { font-size: 1.45rem; }
+.luxe-home .home-book:hover { background: #ffebc6; }
+/* Room gallery */
+.luxe-home #rooms { margin-block: var(--home-space); }
+.rooms-header, .rooms-navigation:not([hidden]) { display: flex; align-items: center; gap: 12px; }
+.rooms-header { justify-content: space-between; margin-bottom: 22px; }
+.luxe-home #rooms-heading, .luxe-home #restaurant-heading {
+    margin: 0;
+    color: var(--espresso);
+    font-size: clamp(2.2rem, 3.35vw, 3.6rem);
+    line-height: 1.22;
 }
-
-.restaurant-content p {
-    font-size: 0.95rem;
-    text-wrap: pretty;
-    width: 80%;
+.luxe-home #rooms-heading::before, .luxe-home #restaurant-heading::before {
+    margin-bottom: 10px;
+    color: #886334;
 }
-
-.restaurant-content::after {
-    content: "";
-    display: block;
-    inline-size: 7rem;
-    block-size: .7rem;
-    margin-block-start: 1.75rem;
-    background:
-        linear-gradient(currentColor, currentColor) left center / 3rem 1px,
-        linear-gradient(currentColor, currentColor) right center / 3rem 1px,
-        radial-gradient(circle closest-side, currentColor 90%, transparent) center / .36rem .36rem;
-    background-repeat: no-repeat;
-    color: #9b784e;
-}
-
-section#call-to-action {
-    margin: 5rem 0 2.5rem 0;
-    position: relative;
-    height: 20rem;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-section#call-to-action img {
-    width: 100%;
-    height: 100%;
-    z-index: -1;
-}
-
-section#call-to-action h2 {
-    margin-top: 5%;
-    font-size: calc(1rem + 2.5vw);
-    font-weight: normal;
-    text-align: center;
-    margin-bottom: 2rem;
-}
-
-#cta-button {
-    margin: 0 auto;
-    text-align: center;
-    font-size: 1.25rem;
-}
-
-.card {
-    transition: all 0.5s ease-out 0.15s;
-}
-
-.text {
-    transition: all 0.75s ease-out 0.15s;
-}
-
-.card.hidden {
-    opacity: 0;
-    transform: scale(0.4);
-}
-
-#hero .text.hidden.left {
-    opacity: 0;
-    transform: translateX(-50%);
-}
-
-.text.hidden.left {
-    transition: all 0.5 ease-out 0.15s;
-    opacity: 0;
-    transform: translateX(-25%);
-}
-
-.text.hidden.right {
-    opacity: 0;
-    transform: translateX(25%);
-}
-
-.text.hidden.bottom {
-    opacity: 0;
-    transform: translateY(50%);
-}
-
-#hero .card.hidden {
-    transition: all 1s ease-out 0.15s;
-    opacity: 0;
-    transform: scale(1);
-}
-
-#restaurant .card.hidden:nth-child(1) {
-    opacity: 0;
-    transform: translateX(-5rem);
-}
-
-#restaurant .card.hidden:nth-child(2) {
-    opacity: 0;
-    transform: translateX(5rem);
-}
-
-#restaurant .card {
-    transition: all 0.5s ease-out;
-}
-
-body.disable-animation {
-    scroll-behavior: auto;
-    scroll-snap-type: none;
-}
-
-body.disable-animation *{
-    transition-duration: 0s;
-    animation-duration: 0s;
-    animation-iteration-count: 0;
-}
-
-/* Bố cục tiêu đề và nút CTA của phần Rooms */
-.rooms-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 16px;
-    margin-bottom: 20px;
-}
-
-.rooms-header #rooms-heading {
-    margin-bottom: 0;
-}
-
-.rooms-navigation:not([hidden]) {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
 .rooms-navigation button {
-    min-height: 44px;
-    padding: 8px 16px;
-    border: 1px solid #b29a7b;
-    border-radius: 999px;
-    background: transparent;
-    color: #2d2319;
+    padding: 10px 18px;
+    color: var(--espresso);
+    border: 1px solid #cfbfa9;
+    background: #fffdf9;
+    border-radius: 30px;
+    font-weight: 600;
 }
-
-.rooms-navigation button:hover:not([aria-disabled="true"]) {
-    background: #ede5d8;
-}
-
-.rooms-navigation button[aria-disabled="true"] {
-    opacity: 0.5;
-    cursor: default;
-}
-
-.rooms-navigation button:focus-visible,
-#room-container.rooms-carousel:focus-visible {
-    outline: 2px solid #795d3c;
-    outline-offset: 2px;
-}
-
-#rooms-content {
-    max-width: 480px;
-}
-
-#room-container.rooms-carousel {
-    --room-gap: 20px;
+.rooms-navigation button[aria-disabled=true] { opacity: .55; cursor: default; }
+.rooms-navigation button:hover:not([aria-disabled=true]) { background: var(--espresso); color: white; }
+.luxe-home #room-container {
+    display: grid;
     grid-template-columns: none;
-    grid-template-rows: auto;
     grid-auto-flow: column;
-    grid-auto-columns: calc((100% - 2 * var(--room-gap)) / 3);
-    gap: var(--room-gap);
-    min-width: 0;
+    grid-auto-columns: calc((100% - 48px) / 3);
     overflow-x: auto;
     scroll-snap-type: x mandatory;
-    padding-block: 8px 12px;
-}
-
-#room-container.rooms-carousel > .room-card {
-    scroll-snap-align: start;
-}
-
-#room-container.rooms-carousel .room-img-wrap {
-    height: auto;
-    aspect-ratio: 4 / 3;
-}
-
-/* Định dạng thẻ phòng & khóa khung ảnh để khi zoom không bị tràn viền */
-.room-card {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    border-radius: 12px;
-    transition: transform 0.35s ease, box-shadow 0.35s ease;
-}
-
-.room-img-wrap {
-    width: 100%;
-    height: 260px;
-    overflow: hidden;
-}
-
-.room-img-wrap img.zoom-in-hover {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
-}
-
-/* Đồng bộ hiệu ứng Hover cho cả 5 thẻ phòng */
-.room-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.15);
-}
-
-.room-card:hover .room-img-wrap img.zoom-in-hover {
-    transform: scale(1.08);
-}
-
-.room-card:hover .arrow-up-right {
-    transform: translate(3px, -3px);
-    transition: transform 0.3s ease;
-}
-
-/* Tinh chỉnh chữ tên phòng và mô tả ngắn */
-.room-description {
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    flex-grow: 1;
-    position: relative;
-}
-
-.room-name {
-    font-size: 1.1rem;
-    font-weight: 600;
-    margin-bottom: 6px;
-}
-
-.room-short-desc {
-    font-size: 0.88rem;
-    opacity: 0.8;
-    line-height: 1.45;
-    margin-bottom: 0;
-    padding-right: 32px; /* Chừa khoảng trống cho icon mũi tên */
-}
-
-@media (max-width: 900px) {
-    #room-container.rooms-carousel {
-        grid-auto-columns: calc((100% - var(--room-gap)) / 2);
-    }
-}
-
-@media (max-width: 620px) {
-    #room-container.rooms-carousel {
-        grid-auto-columns: 100%;
-    }
-}
-
-/* Bố cục chính của khu vực */
-.our-rooms-section {
-    padding: 60px 0;
-    text-align: center;
-    overflow-x: hidden; /* Ngăn scrollbar ngang của toàn trang */
-    width: 100%;
-}
-
-.rooms-title {
-    font-size: 2.2rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin-bottom: 40px;
-    color: #111; /* Đổi màu theo theme của bạn nếu cần */
-}
-
-/* Kỹ thuật Full-bleed: Ép container tràn viền màn hình dù nằm trong box giới hạn */
-.rooms-slider-container {
-    width: 100vw;
-    margin-left: calc(-50vw + 50%);
-    position: relative;
-}
-
-/* Thanh trượt ngang */
-.rooms-track {
-    display: flex;
-    gap: 2vw; /* Khoảng cách giữa các thẻ */
-    padding: 0 8vw; /* Tạo khoảng trống ở hai đầu để hiển thị 1 nửa thẻ bên ngoài */
-    overflow-x: auto;
-    scroll-snap-type: x mandatory; /* Bắt thẻ tự động khựng lại khi cuộn */
-    scroll-behavior: smooth;
-
-    /* Ẩn thanh cuộn mặc định cho mượt mắt */
-    -ms-overflow-style: none;
     scrollbar-width: none;
+    padding: 9px 0 22px;
 }
-
-.rooms-track::-webkit-scrollbar {
-    display: none;
+.luxe-home #room-container .room-card {
+    cursor: pointer;
+    scroll-snap-align: start;
+    justify-content: flex-end;
+    min-height: clamp(410px, 34vw, 550px);
+    background: #302219;
+    box-shadow: 0 8px 16px #4026101a;
 }
-
-/* Thiết kế thẻ phòng */
-.room-slide-card {
-    flex: 0 0 26vw; /* Tính toán kích thước để hiển thị 3 thẻ giữa và 2 thẻ rìa */
-    min-width: 280px; /* Chống méo trên màn hình nhỏ */
-    scroll-snap-align: center; /* Luôn căn giữa thẻ khi người dùng dừng cuộn */
-    display: block;
-    text-decoration: none; /* Bỏ gạch chân của thẻ <a> */
-    color: inherit;
-    transition: transform 0.3s ease;
+.luxe-home #room-container .room-card,
+.luxe-home section#call-to-action {
+    position: relative;
+    border: 1px solid #c8a978;
+    border-radius: 14px;
 }
-
-/* Hộp chứa ảnh (tỷ lệ 3:2 tương đương khối chữ nhật đen) */
-.room-img-box {
+.room-img-wrap, .room-img-wrap::after {
+    position: absolute;
+    inset: 0;
+}
+.room-img-wrap {
+    background: radial-gradient(ellipse at top right, #946e48, #37261b 80%);
+}
+.room-img-wrap.standard-photo:not(:has(img)) { background: url("../img/roomType/standard-room.jpeg") center / cover; }
+.room-img-wrap img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.room-img-wrap::after {
+    content: "";
+    background: linear-gradient(transparent 25%, #20150e36 46%, #1d130bea 78%, #170f0afc);
+}
+.luxe-home .room-card::before,
+.luxe-home section#call-to-action::before {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    z-index: 1;
+    border: 1px solid #f3d3a473;
+    border-radius: 7px;
+    pointer-events: none;
+}
+.luxe-home #room-container .room-description {
+    padding: clamp(26px, 2.4vw, 40px);
+    background: transparent;
+}
+.luxe-home #room-container .room-description .room-name {
+    color: #fff4df;
+    margin: 0 0 10px;
+    font-size: clamp(1.9rem, 2.5vw, 2.7rem);
+    line-height: 1.18;
+    overflow-wrap: anywhere;
+}
+.luxe-home #room-container .room-description .room-specs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    color: #f7ecdf;
+    gap: 12px;
+    margin: 0 0 18px;
+}
+.room-specs span + span { padding-left: 12px; border-left: 1px solid #d7b88a99; }
+.luxe-home .view-room {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #e4c28d66 !important;
+    border-radius: 0;
+    padding-top: 12px !important;
     width: 100%;
-    aspect-ratio: 3 / 2;
-    background-color: #000; /* Màu nền đen hiển thị lúc chưa tải ảnh xong giống thiết kế */
-    overflow: hidden;
-    margin-bottom: 16px;
+    color: var(--champagne);
+    font-weight: 600;
+}
+.luxe-home .view-room [aria-hidden] { font-size: 1.6rem; line-height: 1.2; }
+.luxe-home .view-room:focus-visible { outline: 2px solid var(--champagne); outline-offset: 4px; }
+.luxe-home .room-card:hover .view-room { color: white; }
+@media (prefers-reduced-motion: no-preference) {
+    .room-img-wrap img { transition: transform .6s ease; }
+    .room-card:hover .room-img-wrap img { transform: scale(1.045); }
 }
 
-.room-img-box img {
+/* Dining and reservations */
+.luxe-home section#restaurant { margin-block: var(--home-space); }
+.restaurant-grid {
+    display: grid;
+    grid-template-columns: 1.12fr 1fr;
+    gap: 0;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid #dbccb5;
+}
+.restaurant-grid .img-wrapper {
+    order: -1;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+.restaurant-grid .img-wrapper img {
+    position: absolute;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+    border-radius: 0;
 }
-
-/* Hiệu ứng Hover */
-.room-slide-card:hover .room-img-box img {
-    transform: scale(1.08);
+.restaurant-grid .restaurant-wrap {
+    justify-content: center;
+    padding: clamp(36px, 5vw, 90px);
+    background: #fffdf8 !important;
+    border: none !important;
+    border-radius: 0;
 }
-
-.room-slide-card .room-name {
-    font-size: 1.15rem;
-    font-weight: 500;
-    color: #222;
-    margin: 0;
-    text-align: center;
-    transition: color 0.3s ease;
+.restaurant-content p { margin: 22px 0 0; line-height: 1.85; color: #584f45; font-size: 1.08rem; }
+.luxe-home section#call-to-action {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    width: var(--home-width);
+    margin: 0 auto var(--home-space);
+    padding: 56px 7%;
+    background:
+        url("champagne-arches.svg") center / 100% 100% padding-box,
+        linear-gradient(112deg, #392214, #674329 42%, #895e35 62%, #55331c 89%) padding-box;
+    box-shadow: 0 14px 32px #502c151c;
 }
+.luxe-home #call-to-action h2 { font-family: "Playfair Display", "Times New Roman", serif; font-size: clamp(2rem, 3vw, 3.25rem); margin: 0; }
 
-.room-slide-card:hover .room-name {
-    color: #c5a880; /* Đổi màu chữ sang vàng sang trọng khi hover */
+@media (max-width: 960px) {
+    .luxe-home #room-container { grid-auto-columns: calc((100% - 24px) / 2); }
 }
-
-/* Responsive: Điều chỉnh số lượng thẻ hiển thị trên màn hình nhỏ */
-@media (max-width: 1024px) {
-    .room-slide-card {
-        flex: 0 0 40vw; /* Hiển thị khoảng 2 thẻ chính trên Tablet */
-    }
+@media (max-width: 680px) {
+    .luxe-home #room-container { grid-auto-columns: 100%; }
+    .rooms-header { align-items: start; flex-direction: column; }
+    .restaurant-grid { grid-template-columns: 1fr; }
+    .restaurant-grid .img-wrapper { min-height: 240px; }
+    .luxe-home #hero-heading { font-size: 3rem; }
 }
-
-@media (max-width: 768px) {
-    .room-slide-card {
-        flex: 0 0 75vw; /* Hiển thị 1 thẻ chính giữa và 2 mép thẻ bên cạnh trên Mobile */
-    }
-    .rooms-track {
-        padding: 0 12.5vw;
-        gap: 16px;
-    }
+.luxe-home.disable-animation * {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
 }
-
+@media (prefers-reduced-motion: reduce) {
+    .luxe-home #room-container .room-card:hover, .luxe-home section#restaurant img:hover { transform: none !important; }
+}

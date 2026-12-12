@@ -30,8 +30,12 @@
             </div>
         </div>
     </div>
+<<<<<<< Updated upstream
     </c:if>
     <div class="luxe-footer-bottom"><span>© 2026 Đại học FPT SE2001 Nhóm 4. Bảo lưu mọi quyền.</span></div>
+=======
+    <div class="luxe-footer-bottom"><span>© 2026 Đại học FPT Nhóm 4. All Rights Reserved.</span></div>
+>>>>>>> Stashed changes
 </footer>
 <script src="${pageContext.request.contextPath}/assets/js/luxe-ui.js" defer></script>
 

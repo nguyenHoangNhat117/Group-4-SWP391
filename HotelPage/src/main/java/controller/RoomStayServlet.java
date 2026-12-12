@@ -190,6 +190,10 @@ public class RoomStayServlet extends HttpServlet {
                 try {
                     draft.bookingId = new BookingDAO().createRoomTypeBooking(customer.getCustomerID(), draft.type.getId(),
                             draft.from, draft.to, draft.quantity, draft.guests, draft.type.getPricePerNight(), contact);
+                } catch (BookingDAO.PendingOnlineBooking ex) {
+                    redirect(request, response, "/history?view=bookings&message=pending-booking&openBookingId="
+                            + ex.getBookingId());
+                    return;
                 } catch (IllegalArgumentException ex) {
                     redirect(request, response, detailsPath(draft.type.getId(), draft.from, draft.to,
                             draft.quantity, draft.guests) + "&error=availability");

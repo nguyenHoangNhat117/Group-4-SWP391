@@ -5,6 +5,7 @@
     const voucher = form.elements.namedItem('discount-code');
     const plan = form.elements.namedItem('payment-plan');
     const deposit = plan.querySelector('[value="deposit"]');
+    const policyPlans = document.querySelectorAll('[data-policy-plan]');
     const money = new Intl.NumberFormat('vi-VN', {style: 'currency', currency: 'VND'});
 
     function updateSummary() {
@@ -22,6 +23,7 @@
         } else {
             plan.setAttribute('aria-describedby', 'deposit-note');
         }
+        policyPlans.forEach(policy => { policy.hidden = policy.dataset.policyPlan !== plan.value; });
         const due = plan.value === 'deposit' ? (total + 1n) / 2n : total;
         document.getElementById('checkout-due').textContent = money.format(due);
         document.getElementById('checkout-balance').textContent = money.format(total - due);

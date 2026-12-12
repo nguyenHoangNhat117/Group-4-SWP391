@@ -20,22 +20,20 @@
     <link rel="stylesheet" href="${ctx}/assets/css/luxe-shared-shell.css">
     <link rel="stylesheet" href="${ctx}/assets/css/luxe-ui.css">
     <link rel="stylesheet" href="${ctx}/assets/css/management.css">
-    <link rel="stylesheet" href="${ctx}/assets/css/customer-bookings.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/booking-journey.css?v=2">
+    <link rel="stylesheet" href="${ctx}/assets/css/customer-bookings.css?v=20">
 </head>
-<body class="customer-bookings-page">
+<body class="customer-bookings-page booking-journey">
 <div class="body-wrapper">
     <%@include file="/WEB-INF/include/header.jsp" %>
 
-    <main class="container py-4 py-lg-5">
-        <div class="management-hero customer-bookings-heading">
-            <div>
-                <div class="eyebrow"><span>Đặt phòng</span> #${booking.id}</div>
-                <h1><span>Hủy đặt phòng</span></h1>
-            </div>
+    <main class="booking-shell">
+        <header class="booking-page-header">
+            <h1 class="booking-page-title">Hủy đặt phòng #${booking.id}</h1>
             <a class="btn btn-light" href="<c:out value='${bookingHistoryUrl}'/>">
                 <span>Quay lại lịch sử đặt phòng</span>
             </a>
-        </div>
+        </header>
 
         <div class="booking-cancel-grid">
             <section class="booking-cancel-panel" aria-labelledby="booking-cancel-summary">
@@ -43,7 +41,7 @@
                 <dl class="booking-cancel-facts">
                     <div>
                         <dt><span>Trạng thái:</span></dt>
-                        <dd><ui:displayLabel value="${booking.status}"/></dd>
+                        <dd><%@ include file="../booking-status.jspf" %></dd>
                     </div>
                     <div>
                         <dt><span>Tổng cộng</span></dt>
@@ -69,9 +67,17 @@
                                         <dt><span>Trả phòng:</span></dt>
                                         <dd><time datetime="${detail.checkOutDate}">${fn:substring(detail.checkOutDate, 8, 10)}/${fn:substring(detail.checkOutDate, 5, 7)}/${fn:substring(detail.checkOutDate, 0, 4)}</time></dd>
                                     </div>
-                                    <div>
-                                        <dt><span>Số khách:</span></dt>
-                                        <dd>${detail.guestCount}</dd>
+                                    <div class="cancel-party">
+                                        <dt>Số khách</dt>
+                                        <dd>
+                                            <c:choose>
+                                                <c:when test="${detail.bookedAdults ne null and detail.bookedChildren ne null}">
+                                                    <span>${detail.bookedAdults} người lớn,</span>
+                                                    <span>${detail.bookedChildren} trẻ em</span><c:if test="${detail.bookedInfants ne null}">, <span>${detail.bookedInfants} bé dưới 2 tuổi</span></c:if>
+                                                </c:when>
+                                                <c:otherwise>${detail.guestCount} khách</c:otherwise>
+                                            </c:choose>
+                                        </dd>
                                     </div>
                                 </dl>
                             </article>
@@ -82,6 +88,9 @@
 
             <section class="booking-cancel-panel" aria-labelledby="booking-cancel-confirm">
                 <h2 id="booking-cancel-confirm"><span>Xác nhận hủy</span></h2>
+                <c:if test="${fn:length(booking.details) > 1}">
+                    <p class="alert alert-warning">Thao tác này sẽ hủy toàn bộ ${fn:length(booking.details)} phòng trong đơn.</p>
+                </c:if>
                 <div class="booking-cancel-refund ${refundAmount > 0 ? 'has-refund' : ''}">
                     <c:choose>
                         <c:when test="${refundAmount > 0}">
@@ -96,6 +105,9 @@
 
                 <form action="${ctx}/history/cancel-booking" method="post">
                     <input type="hidden" name="id" value="${booking.id}">
+                    <c:if test="${not empty returnDraft}">
+                        <input type="hidden" name="returnDraft" value="<c:out value='${returnDraft}'/>">
+                    </c:if>
                     <label for="reason" class="form-label fw-semibold">
                         <span>Lý do hủy</span>
                         <span class="text-muted fw-normal"><span>(không bắt buộc)</span></span>

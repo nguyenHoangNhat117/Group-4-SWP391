@@ -2,14 +2,20 @@ package model;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import util.OnlineStayPolicy;
+import util.ReportPeriod;
 
 public final class BookingHistoryDetails {
+    private static final DateTimeFormatter HOLD_TIME = DateTimeFormatter.ofPattern("HH:mm · dd/MM/yyyy")
+            .withZone(ReportPeriod.HOTEL_ZONE);
     private final List<RoomLine> rooms;
     private final LocalDate checkIn;
     private final LocalDate checkOut;
@@ -26,6 +32,10 @@ public final class BookingHistoryDetails {
     private final BigDecimal cancellationRetained;
     private final BigDecimal discountAmount;
     private final String discountCode;
+    private final BigDecimal requiredNowAmount;
+    private final BigDecimal remainingAtCheckInAmount;
+    private final Instant holdExpiresAt;
+    private final String paymentState;
 
     public BookingHistoryDetails(Booking booking, List<Payment> payments) {
         Map<List<?>, RoomLine> grouped = new LinkedHashMap<>();
@@ -75,11 +85,15 @@ public final class BookingHistoryDetails {
         BigDecimal retained = BigDecimal.ZERO;
         BigDecimal savedDiscount = BigDecimal.ZERO;
         BigDecimal pendingDiscount = BigDecimal.ZERO;
+        BigDecimal pendingAmount = null;
         String code = null;
         for (Payment payment : payments) {
             boolean received = "paid".equals(payment.getPaymentStatus()) || "refunded".equals(payment.getPaymentStatus());
             boolean reserved = "pending".equals(booking.getStatus()) && booking.isOnlineDepositPolicy()
                     && "pending".equals(payment.getPaymentStatus());
+            if (reserved) {
+                pendingAmount = payment.getAmount();
+            }
             if (received) {
                 paidTotal = paidTotal.add(payment.getAmount());
                 refunds = refunds.add(payment.getRefundedAmount());
@@ -109,7 +123,45 @@ public final class BookingHistoryDetails {
         discountCode = code;
         // The reserved discount is only deducted from Booking.TotalPrice after payment is verified.
         orderTotal = booking.getTotalPrice().subtract(pendingDiscount).max(BigDecimal.ZERO);
+        holdExpiresAt = booking.getHoldExpiresAt();
+        if ("pending".equals(booking.getStatus()) && booking.isOnlineDepositPolicy()) {
+            Integer percent = booking.getOnlinePaymentPercent();
+            requiredNowAmount = percent != null ? OnlineStayPolicy.paymentAmount(orderTotal, percent)
+                    : pendingAmount != null ? pendingAmount : OnlineStayPolicy.deposit(orderTotal);
+            remainingAtCheckInAmount = orderTotal.subtract(requiredNowAmount).max(BigDecimal.ZERO);
+        } else {
+            requiredNowAmount = BigDecimal.ZERO;
+            remainingAtCheckInAmount = BigDecimal.ZERO;
+        }
+        paymentState = paymentState(booking);
     }
+
+    private String paymentState(Booking booking) {
+        if ("cancelled".equals(booking.getStatus())) {
+            if (refunded.signum() > 0) {
+                return cancellationRetained.signum() > 0 ? "partially_refunded" : "refunded";
+            }
+            if (booking.isHoldExpired() && paid.signum() == 0) {
+                return "expired";
+            }
+            return booking.isOnlineDepositPolicy() && cancellationRetained.signum() > 0
+                    ? "deposit_retained" : paid.signum() > 0 ? "paid_without_refund" : "unpaid";
+        }
+        if (getNetPaid().signum() <= 0) {
+            return "unpaid";
+        }
+        if (getRemaining().signum() == 0) {
+            return "paid";
+        }
+        return booking.isOnlineDepositPolicy() && getNetPaid().compareTo(OnlineStayPolicy.deposit(orderTotal)) == 0
+                ? "deposit" : "partial";
+    }
+
+    public BigDecimal getRequiredNowAmount() { return requiredNowAmount; }
+    public BigDecimal getRemainingAtCheckInAmount() { return remainingAtCheckInAmount; }
+    public Instant getHoldExpiresAt() { return holdExpiresAt; }
+    public String getHoldExpiresLabel() { return holdExpiresAt == null ? null : HOLD_TIME.format(holdExpiresAt); }
+    public String getPaymentState() { return paymentState; }
 
     public List<RoomLine> getRooms() { return rooms; }
     public LocalDate getCheckIn() { return checkIn; }

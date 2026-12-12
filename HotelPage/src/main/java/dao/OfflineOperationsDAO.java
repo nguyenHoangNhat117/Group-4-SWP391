@@ -758,15 +758,16 @@ public class OfflineOperationsDAO extends DBContext {
             LocalDateTime now = lateCheckoutNow().toLocalDateTime();
             String sql = "WITH Due AS ( "
                     + "SELECT b.BookingID, b.CreatedByUserID, MAX(d.CheckOutDate) AS CheckoutDate, "
+                    + "COUNT(*)-COUNT(d.RoomNumber) AS MissingRooms, "
                     + "STRING_AGG(CONVERT(varchar(max), d.RoomNumber), ', ') "
                     + "WITHIN GROUP (ORDER BY d.RoomNumber) AS RoomNumbers "
                     + "FROM Booking b JOIN BookingDetail d ON d.BookingID=b.BookingID "
                     + "WHERE b.Status='checked_in' AND (b.CreatedByUserID IS NOT NULL OR b.OnlineDepositPolicy=1) "
                     + "GROUP BY b.BookingID, b.CreatedByUserID "
                     + "HAVING MAX(d.CheckOutDate)<=? AND MIN(d.CheckOutDate)=MAX(d.CheckOutDate) "
-                    + "AND COUNT(*)=COUNT(d.RoomNumber) "
+                    + "AND (COUNT(*)=COUNT(d.RoomNumber) OR ?=0) "
                     + ") "
-                    + "SELECT d.BookingID, d.CreatedByUserID, d.CheckoutDate, d.RoomNumbers, "
+                    + "SELECT d.BookingID, d.CreatedByUserID, d.CheckoutDate, d.RoomNumbers, d.MissingRooms, "
                     + "COALESCE(l.ApprovedTime, CAST('12:00' AS time)) AS Deadline, "
                     + "l.HandedOverAt, f.Finding, f.Note, f.ObservedAt, f.CheckedAt, f.RequestKey, "
                     + "f.ReviewedAt, f.ReviewNote, n.NextArrival "
@@ -795,7 +796,7 @@ public class OfflineOperationsDAO extends DBContext {
                     + "ORDER BY d.CheckoutDate, Deadline, d.BookingID ";
             List<Map<String, Object>> queue = new ArrayList<>();
             try (PreparedStatement ps = c.prepareStatement(sql)) {
-                bind(ps, now.toLocalDate(), now.toLocalDate(), now.toLocalTime().toString(), reviewOnly ? 1 : 0);
+                bind(ps, now.toLocalDate(), reviewOnly ? 1 : 0, now.toLocalDate(), now.toLocalTime().toString(), reviewOnly ? 1 : 0);
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         LocalDate date = rs.getObject("CheckoutDate", LocalDate.class);
@@ -805,6 +806,7 @@ public class OfflineOperationsDAO extends DBContext {
                         row.put("id", rs.getInt("BookingID"));
                         row.put("offline", rs.getObject("CreatedByUserID") != null);
                         row.put("rooms", rs.getString("RoomNumbers"));
+                        row.put("missingRooms", rs.getInt("MissingRooms"));
                         row.put("deadline", followUpTime(date.atTime(deadline)));
                         row.put("overdueMinutes", ChronoUnit.MINUTES.between(date.atTime(deadline), now));
                         row.put("nextArrival", arrival == null ? "" : followUpTime(arrival.atTime(util.HotelStayHours.CHECK_IN)));

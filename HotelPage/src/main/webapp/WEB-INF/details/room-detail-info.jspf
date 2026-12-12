@@ -1,7 +1,11 @@
 <%@ page pageEncoding="UTF-8" %>
 <c:url var="pictureUrl" value="/assets/img/${empty roomType.picture ? 'avatar.jpg' : roomType.picture}"/>
+<c:if test="${roomType.name eq 'Standard' and (empty roomType.picture or roomType.picture eq 'avatar.jpg')}">
+    <c:url var="pictureUrl" value="/assets/img/roomType/standard-room.jpeg"/>
+</c:if>
 <c:if test="${inRoomPreview}"><div class="room-preview-column"></c:if>
 <img src="<c:out value='${pictureUrl}'/>"
+     <c:if test="${roomType.name eq 'Standard'}">onerror="this.onerror=null;this.src='${pageContext.request.contextPath}/assets/img/roomType/standard-room.jpeg';"</c:if>
      class="img-fluid w-100 rounded-4 shadow-sm ${inRoomPreview ? '' : 'mb-4'}"
      style="max-height: 480px; object-fit: cover;"
      alt="<c:out value='${roomType.name}'/>"/>

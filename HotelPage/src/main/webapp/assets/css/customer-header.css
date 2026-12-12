@@ -1,0 +1,71 @@
+/* Loaded by header.jsp only for guests and customers. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+
+body header.luxe-shared-header.luxe-header-v4.luxe-header-v5 {
+    --header-ink: #482e1e;
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    background: #fcfaf6 !important;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    transition: none;
+    font-family: Inter, "Segoe UI", system-ui, sans-serif;
+}
+.lx-progress { display: none; }
+
+body header.luxe-shared-header.luxe-header-v4.luxe-header-v5 > nav {
+    min-height: 78px !important;
+    padding-block: 14px !important;
+    transition: none !important;
+}
+@media (min-width: 1024px) {
+    body header.luxe-shared-header.luxe-header-v4.luxe-header-v5 > nav {
+        width: min(1480px, 88%);
+        max-width: none;
+        justify-items: stretch;
+        padding-inline: 0 !important;
+        grid-template-columns: 1fr auto 1fr !important;
+    }
+}
+
+body header.luxe-shared-header.luxe-header-v4.luxe-header-v5 #nav-heading > a {
+    gap: .55rem;
+    font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+    font-weight: 700;
+    letter-spacing: .01em;
+    color: var(--header-ink);
+}
+body header.luxe-shared-header #nav-heading a::before {
+    content: "";
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    background: var(--lx-grad, linear-gradient(135deg, #c9b08a, #b29a7b 48%, #8f7654));
+    transform: rotate(45deg);
+    box-shadow: none;
+}
+@supports (background-clip: text) {
+    body header.luxe-header-v5 #nav-heading :is(.luxe-brand-full, .luxe-brand-short) {
+        background: linear-gradient(115deg, #785020, #b47f37 26%, #875620 47%, #ac702d 68%, #704317 95%);
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+}
+body header.luxe-shared-header.luxe-header-v5 #navbar.luxe-guest-nav > li > a {
+    font-size: 1rem;
+    letter-spacing: .01em;
+    color: var(--header-ink);
+}
+body header.luxe-shared-header #navbar.luxe-guest-nav > li > a:hover { color: #89582e; }
+body header.luxe-shared-header .auth-nav #login::before { content: none; }
+body header.luxe-shared-header .auth-nav #login {
+    font: 700 .91rem/1.2 Inter, "Segoe UI", system-ui, sans-serif;
+    letter-spacing: .01em;
+    background: var(--header-ink) !important;
+    border: 0;
+    border-radius: 7px;
+    box-shadow: none;
+}
+body header.luxe-shared-header .auth-nav #login:hover { background: #684529 !important; }

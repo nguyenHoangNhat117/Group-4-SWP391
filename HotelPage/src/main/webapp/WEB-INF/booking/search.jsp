@@ -24,91 +24,31 @@
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-shared-shell.css" />
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css" />
 
-        <style>
-            /* Hero Section Styles */
-            .hero-section {
-                position: relative;
-                min-height: clamp(320px, 50vh, 540px);
-                padding: 3rem 1rem 5rem;
-                background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.5)),
-                    url('<%= request.getContextPath()%>/assets/img/lobby.jpg') center/cover no-repeat;
-                background-color: #2c3e50; /* Fallback color */
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                text-align: center;
-            }
-
-            .hero-content h1 {
-                font-family: 'Playfair Display', serif;
-                font-size: clamp(2rem, 4.5vw, 3.5rem);
-                font-weight: 700;
-                color: #ffffff;
-                text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
-                margin-bottom: 1rem;
-            }
-
-            .hero-content p {
-                color: #f8f9fa;
-                font-size: 1.2rem;
-                margin-bottom: 2rem;
-            }
-
-            /* Search Bar Styles */
-            .search-container {
-                position: relative;
-                margin-top: -60px; /* Pull up over the hero section */
-                z-index: 10;
-                padding: 0 15px;
-            }
-
-            .search-bar {
-                background: #ffffff;
-                border-radius: 12px;
-                box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
-                margin-inline: auto;
-                max-width: 1200px;
-            }
-
-            /* Extra Info Section */
-            .benefits-section {
-                padding: 80px 0 60px;
-                background-color: #fdfbf9;
-            }
-
-            .benefit-card {
-                text-align: center;
-                padding: 20px;
-            }
-
-            .benefit-icon {
-                font-size: 2.5rem;
-                color: #b29575;
-                margin-bottom: 15px;
-            }
-        </style>
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/search-calendar.css">
-        <link rel="stylesheet" href="<c:url value='/assets/css/room-search-form.css?v=2'/>">
-        <script src="<c:url value='/assets/js/search-calendar.js?v=2'/>" defer></script>
+        <link rel="stylesheet" href="<c:url value='/assets/css/room-search-form.css?v=4'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=6'/>">
+        <script src="<c:url value='/assets/js/search-calendar.js?v=3'/>" defer></script>
         <script src="<c:url value='/assets/js/room-guest-picker.js?v=1'/>" defer></script>
     </head>
 
-    <body class="booking-search-page">
+    <body class="booking-search-page booking-journey">
         <div class="body-wrapper">    
             <%@include file="../include/header.jsp" %>
 
-            <main>
-                <!-- Hero Section (Bức ảnh lớn và Câu chào) -->
-                <section class="hero-section">
-                    <div class="container hero-content">
-                        <h1><span>Trải nghiệm sang trọng và thoải mái</span></h1>
-                        <p><span>Tìm phòng phù hợp cho kỳ nghỉ đáng nhớ của bạn.</span></p>
+            <main class="booking-shell">
+                <div class="booking-page-header">
+                    <c:set var="bookingStep" value="rooms"/>
+                    <%@ include file="booking-progress.jspf" %>
+                </div>
+                <section class="booking-search-hero" aria-labelledby="booking-search-title">
+                    <div class="booking-search-intro">
+                        <h1 class="booking-page-title" id="booking-search-title">Tìm phòng cho kỳ nghỉ của bạn</h1>
+                        <p>Chọn ngày lưu trú và số khách để xem các hạng phòng còn trống.</p>
                     </div>
+                    <div class="booking-search-photo" aria-hidden="true"></div>
                 </section>
 
-                <!-- Thanh Tìm kiếm ngang (Horizontal Search Bar - UC06) -->
-                <section class="search-container container">
-                    <div class="search-bar">
+                <section class="booking-search-panel" aria-label="Thông tin tìm phòng">
                         <c:if test="${param.error == 'missing-dates' || param.error == 'invalid-dates'}">
                             <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
                                 <i class="bi bi-exclamation-triangle-fill me-2"></i>
@@ -135,64 +75,9 @@
 
                         <form class="room-search-form" method="post" action="${pageContext.request.contextPath}/room?action=search">
                             <input type="hidden" name="source" value="search">
-                            <div class="room-search-form__dates">
-                                <label for="floatingBookingDate"><span>Ngày nhận và trả phòng</span> <span class="text-danger">*</span></label>
-                                <div class="room-search-form__date-control">
-                                    <i class="bi bi-calendar3" aria-hidden="true"></i>
-                                    <input type="text"
-                                           class="form-control ${param.error == 'missing-dates' || param.error == 'invalid-dates' ? 'is-invalid border-danger' : ''}"
-                                           id="floatingBookingDate"
-                                           placeholder="Chọn ngày"
-                                           name="booking-dates"
-                                           value="<c:out value='${sessionScope.dates}'/>"
-                                           aria-describedby="search-calendar-status"
-                                           readonly required>
-                                    <small id="search-calendar-status" class="visually-hidden" aria-live="polite"
-                                       data-loading="Đang kiểm tra ngày còn phòng…"
-                                       data-error="Chưa tải được lịch phòng trống. Bạn vẫn có thể tìm theo ngày."
-                                       data-unavailable="Ngày gạch chéo không thể chọn với bộ lọc hiện tại."
-                                       data-changed="Khoảng ngày vừa chọn đã hết phòng phù hợp. Vui lòng chọn ngày khác."></small>
-                                </div>
-                            </div>
-
-                            <%@ include file="search-guests.jspf" %>
-
-                            <button class="btn room-search-form__submit" type="submit" id="find-rooms-button">
-                                <i class="bi bi-search me-1" aria-hidden="true"></i> <span>Tìm kiếm</span>
-                            </button>
+                            <%@ include file="/WEB-INF/booking/room-search-fields.jspf" %>
                         </form>
-                    </div>
                 </section>
-
-                <!-- Section: Lợi ích khi đặt phòng (Tạo cảm giác chân thực) -->
-                <section class="benefits-section">
-                    <div class="container">
-                        <div class="row">
-                            <div class="col-md-4">
-                                <div class="benefit-card">
-                                    <i class="bi bi-shield-check benefit-icon"></i>
-                                    <h5 class="fw-bold"><span>Đặt phòng an toàn</span></h5>
-                                    <p class="text-muted"><span>Thông tin đặt phòng được bảo vệ bằng mã hóa 256-bit.</span></p>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="benefit-card">
-                                    <i class="bi bi-tag benefit-icon"></i>
-                                    <h5 class="fw-bold"><span>Cam kết giá tốt</span></h5>
-                                    <p class="text-muted"><span>Tận hưởng mức giá ưu đãi cho kỳ nghỉ của bạn.</span></p>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="benefit-card">
-                                    <i class="bi bi-cup-hot benefit-icon"></i>
-                                    <h5 class="fw-bold"><span>Tiện nghi cao cấp</span></h5>
-                                    <p class="text-muted"><span>Tận hưởng Wi-Fi miễn phí, bữa sáng và hồ bơi.</span></p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
             </main>
 
             <%@include file="../include/footer.jsp" %>

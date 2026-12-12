@@ -14,14 +14,31 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/online-booking-select.css?v=4'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/booking-confirmation.css?v=6'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-confirmation.css?v=9'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/equipment.css?v=5'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=2'/>">
     </head>
     <body class="body-wrapper">
         <%@ include file="../include/header.jsp" %>
-        <main class="confirmation-content">
+        <main class="confirmation-content booking-journey">
             <div class="confirmation-shell container">
-                <h1 class="confirmation-title"><span>Xác nhận đặt phòng</span></h1>
+                <header class="booking-page-header">
+                    <h1 class="booking-page-title">Xác nhận đặt phòng</h1>
+                    <c:set var="bookingStep" value="confirm"/>
+                    <%@ include file="booking-progress.jspf" %>
+                </header>
+                <c:if test="${not empty pendingBookingId}">
+                    <c:url var="pendingPaymentUrl" value="/payment"><c:param name="bookingId" value="${pendingBookingId}"/></c:url>
+                    <c:url var="pendingCancellationUrl" value="/history/cancel-booking">
+                        <c:param name="id" value="${pendingBookingId}"/>
+                        <c:param name="returnDraft" value="${confirmationDraft.token}"/>
+                    </c:url>
+                    <div class="alert alert-warning" role="alert">
+                        Đơn #${pendingBookingId} đang chờ thanh toán. Vui lòng thanh toán hoặc hủy đơn này trước khi đặt thêm.
+                        <a class="alert-link ms-2" href="<c:out value='${pendingPaymentUrl}'/>">Quay lại thanh toán</a>
+                        <a class="alert-link ms-2" href="<c:out value='${pendingCancellationUrl}'/>">Hủy đơn đang chờ</a>
+                    </div>
+                </c:if>
                 <c:if test="${not empty selectionConflict}">
                     <div class="alert alert-warning" role="alert">
                         <c:choose>
@@ -44,7 +61,17 @@
                 <dl class="confirmation-stay" aria-label="Thông tin kỳ lưu trú">
                     <div>
                         <dt><span>Nhận phòng</span></dt>
-                        <dd><ui:stayDateTime date="${confirmationDraft.checkIn}" arrival="${true}"/></dd>
+                        <dd>
+                            <c:choose>
+                                <c:when test="${sameDayAfterCheckIn}">
+                                    <time datetime="${confirmationDraft.checkIn}T${HotelStayHours.checkInLabel()}">
+                                        ${confirmationDraft.checkIn.format(DateTimeFormatter.ofPattern('dd/MM/uuuu'))}
+                                        &middot; Từ ${HotelStayHours.checkInLabel()}
+                                    </time>
+                                </c:when>
+                                <c:otherwise><ui:stayDateTime date="${confirmationDraft.checkIn}" arrival="${true}"/></c:otherwise>
+                            </c:choose>
+                        </dd>
                     </div>
                     <div>
                         <dt><span>Trả phòng</span></dt>
@@ -150,8 +177,8 @@
                                 <label class="form-label booking-select-label" for="payment-plan"><span>Phương thức thanh toán</span></label>
                                 <select id="payment-plan" name="payment-plan" class="form-select booking-select"
                                         aria-invalid="${paymentChoiceError eq true}" required>
-                                    <option value="deposit" ${canDeposit ? '' : 'disabled'} ${selectedPlan == 'deposit' ? 'selected' : ''}><span>Đặt cọc bằng ví (50%)</span></option>
-                                    <option value="transfer" ${selectedPlan == 'transfer' ? 'selected' : ''}><span>Thanh toán bằng ví (100%)</span></option>
+                                    <option value="deposit" ${canDeposit ? '' : 'disabled'} ${selectedPlan == 'deposit' ? 'selected' : ''}>Đặt cọc 50% (qua ví)</option>
+                                    <option value="transfer" ${selectedPlan == 'transfer' ? 'selected' : ''}>Thanh toán toàn bộ 100% (qua ví)</option>
                                 </select>
                                 <c:if test="${paymentChoiceError}"><p class="confirmation-field-note text-danger" role="alert"><span>Phương thức hoặc voucher vừa chọn không khả dụng. Vui lòng chọn lại.</span></p></c:if>
                             </div>
@@ -238,7 +265,7 @@
                         <c:if test="${equipmentReviewRequired}">
                             <p class="alert alert-warning" role="alert">Tiền thuê thiết bị đã được cập nhật. Vui lòng kiểm tra tổng tiền và xác nhận lại.</p>
                         </c:if>
-                        <button class="btn confirmation-submit w-100" id="confirm-booking" type="submit" ${not empty selectionConflict ? 'disabled' : ''}>
+                        <button class="btn booking-primary w-100" id="confirm-booking" type="submit" ${not empty selectionConflict ? 'disabled' : ''}>
                             <span data-confirm-label>
                                 <c:choose>
                                     <c:when test="${confirmationWalletShortfall > 0}">Xác nhận &amp; tạo mã QR</c:when>
@@ -255,6 +282,6 @@
         </main>
         <%@ include file="../include/footer.jsp" %>
         <script src="<c:url value='/assets/js/bootstrap.bundle.min.js'/>"></script>
-        <script type="module" src="<c:url value='/assets/js/booking-confirmation.js?v=11'/>"></script>
+        <script type="module" src="<c:url value='/assets/js/booking-confirmation.js?v=12'/>"></script>
     </body>
 </html>

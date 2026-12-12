@@ -13,8 +13,9 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/luxe-shared-shell.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/room-checkout.css">
     <link rel="stylesheet" href="<c:url value='/assets/css/online-booking-select.css?v=2'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=2'/>">
 </head>
-<body class="body-wrapper">
+<body class="body-wrapper booking-journey">
     <%@ include file="../include/header.jsp" %>
     <main class="stay-content">
       <div class="container stay-shell">
@@ -26,7 +27,11 @@
             <c:param name="guests" value="${guests}"/>
         </c:url>
         <a href="${stayUrl}" class="stay-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> <span>Quay lại chi tiết hạng phòng</span></a>
-        <div class="stay-heading"><div class="stay-brand">Luxe Escape</div><h1><span>Xác nhận đặt phòng</span></h1></div>
+        <header class="booking-page-header">
+            <h1 class="booking-page-title">Xác nhận đặt phòng</h1>
+            <c:set var="bookingStep" value="confirm"/>
+            <%@ include file="booking-progress.jspf" %>
+        </header>
         <div class="row g-4">
             <aside class="col-lg-5 order-lg-2">
                 <div class="stay-panel stay-summary p-3 p-md-4">
@@ -102,7 +107,7 @@
                         </div>
                     </fieldset>
                     <%@ include file="booking-consent.jspf" %>
-                    <button class="btn stay-action w-100" type="submit"><span>Xác nhận thanh toán</span></button>
+                    <button class="btn booking-primary w-100" type="submit"><span>Xác nhận thanh toán</span></button>
                 </form>
                 </c:if>
                 <div class="stay-panel stay-policy p-3 p-md-4 mt-4">
@@ -119,6 +124,6 @@
     </main>
     <%@ include file="../include/footer.jsp" %>
     <script src="${pageContext.request.contextPath}/assets/js/bootstrap.bundle.min.js"></script>
-    <script src="<c:url value='/assets/js/room-checkout.js?v=3'/>" defer></script>
+    <script src="<c:url value='/assets/js/room-checkout.js?v=4'/>" defer></script>
 </body>
 </html>

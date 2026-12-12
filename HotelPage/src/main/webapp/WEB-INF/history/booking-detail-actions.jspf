@@ -1,0 +1,32 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:set var="summary" value="${bookingDetailsMap[booking.id]}"/>
+<c:if test="${cancellableMap[booking.id]}">
+    <a class="btn luxe-btn-cancel" href="${pageContext.request.contextPath}/history/cancel-booking?id=${booking.id}"
+       <c:if test="${fn:length(booking.details) > 1 and not empty cancellationRefundMap[booking.id]}">
+           data-cancel-rooms="${fn:length(booking.details)}"
+           data-cancel-refund="<ui:money amount='${cancellationRefundMap[booking.id]}'/>"
+       </c:if>>Hủy đặt phòng</a>
+    <c:set var="refundNow" value="${cancellationRefundMap[booking.id]}"/>
+    <c:if test="${refundNow ne null}">
+        <p class="stay-cancel-terms" id="cancel-terms-${booking.id}">
+            <c:choose>
+                <c:when test="${summary.netPaid <= 0}">Hủy lúc này không mất phí.</c:when>
+                <c:when test="${refundNow <= 0}">Hủy lúc này không được hoàn cọc.</c:when>
+                <c:when test="${refundNow < summary.netPaid}">
+                    Hủy lúc này, bạn được hoàn <ui:money amount="${refundNow}"/> vào ví.
+                    Khách sạn giữ lại <ui:money amount="${summary.netPaid - refundNow}"/> tiền cọc.
+                </c:when>
+                <c:otherwise>
+                    <c:choose>
+                        <c:when test="${not empty freeCancellationThrough}">Hủy miễn phí đến hết ngày ${freeCancellationThrough.format(historyDayFormat)}.</c:when>
+                        <c:otherwise>Hủy lúc này không mất phí.</c:otherwise>
+                    </c:choose>
+                    Bạn được hoàn toàn bộ <ui:money amount="${refundNow}"/> vào ví.
+                </c:otherwise>
+            </c:choose>
+        </p>
+    </c:if>
+</c:if>
+<c:if test="${reviewActions[booking.id] != null}">
+    <%@ include file="booking-review-link.jspf" %>
+</c:if>

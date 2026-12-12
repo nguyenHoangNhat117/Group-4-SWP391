@@ -80,25 +80,6 @@
                 font-weight: 700;
                 color: #b29575;
             }
-            .btn-book {
-                background-color: #b29575;
-                border: none;
-                color: white;
-                padding: 10px 24px;
-                border-radius: 50px;
-                font-weight: 600;
-                transition: all 0.3s;
-            }
-            .btn-book:hover {
-                background-color: #9a7f60;
-                color: white;
-            }
-            .search-bar-wrapper {
-                background: #fff;
-                border-radius: 12px;
-                box-shadow: 0 5px 20px rgba(0,0,0,0.05);
-                margin-bottom: 30px;
-            }
             .room-selection-layout {
                 display: grid;
                 grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
@@ -122,23 +103,50 @@
                     max-height: none;
                 }
             }
+            .room-selection-page .room-action-link {
+                --bs-btn-color: #67472d;
+                --bs-btn-hover-color: #38281b;
+                --bs-btn-active-color: #38281b;
+                text-underline-offset: .2em;
+            }
             .room-cart-party {
-                display: flex;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
                 align-items: center;
-                justify-content: space-between;
-                gap: .5rem;
+                gap: .25rem .5rem;
                 padding: .375rem .5rem .375rem .625rem;
                 border-radius: .5rem;
                 background: #f7f4ef;
                 color: #51473e;
                 font-size: .875rem;
             }
-            .room-cart-remove {
-                flex: none;
-                width: 2rem;
-                height: 2rem;
+            .cart-room-info { overflow-wrap: anywhere; }
+            .room-cart-party form { grid-area: 1 / 2; margin: 0; }
+            .cart-party-count {
+                grid-column: 1 / -1;
+                display: flex;
+                flex-wrap: wrap;
+                gap: .2rem .55rem;
+                font-size: .8125rem;
+            }
+            .cart-party-count span { white-space: nowrap; }
+            .room-cart-party .room-cart-remove {
+                display: grid;
+                place-items: center;
+                width: 44px;
+                height: 44px;
                 padding: 0;
-                line-height: 1;
+                border: 0;
+                border-radius: 50%;
+                background: transparent;
+                color: #d32f2f;
+            }
+            .room-cart-remove:is(:hover, :focus-visible, :active) svg {
+                color: #932f32;
+            }
+            .room-cart-remove:focus-visible {
+                outline: 2px solid #80433b;
+                outline-offset: 1px;
             }
             html.room-selection-page body.modal-open .lx-top {
                 visibility: hidden;
@@ -152,27 +160,31 @@
             }
         </style>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/search-calendar.css">
-        <script src="<c:url value='/assets/js/search-calendar.js?v=2'/>" defer></script>
+        <script src="<c:url value='/assets/js/search-calendar.js?v=3'/>" defer></script>
         <script src="<c:url value='/assets/js/room-guest-picker.js?v=1'/>" defer></script>
         <c:choose>
             <c:when test="${sessionScope.loggedUser.role == 'admin'}">
                 <script type="module" src="<c:url value='/assets/js/admin-room-controls.js?v=2'/>"></script>
             </c:when>
             <c:otherwise>
-                <script type="module" src="<c:url value='/assets/js/room-selection.js?v=12'/>"></script>
+                <script type="module" src="<c:url value='/assets/js/room-selection.js?v=14'/>"></script>
             </c:otherwise>
         </c:choose>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
     <link rel="stylesheet" href="<c:url value='/assets/css/online-booking-select.css?v=4'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/room-search-form.css?v=3'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/room-search-form.css?v=4'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=6'/>">
     <c:if test="${sessionScope.loggedUser.role == 'admin'}">
         <link rel="stylesheet" href="<c:url value='/assets/css/room-admin.css?v=2'/>">
     </c:if>
     <link rel="stylesheet" href="<c:url value='/assets/css/equipment.css?v=6'/>">
     <script type="module" src="<c:url value='/assets/js/equipment-browser.js?v=3'/>"></script>
+    <c:if test="${empty sessionScope.loggedUser or sessionScope.loggedUser.role == 'customer'}">
+        <link rel="stylesheet" href="<c:url value='/assets/css/customer-room-preview.css?v=1'/>">
+    </c:if>
 </head>
 
-    <body class="management-page bg-light ${sessionScope.loggedUser.role == 'admin' ? '' : 'disable-animation'}">
+    <body class="management-page ${sessionScope.loggedUser.role == 'admin' ? 'bg-light' : 'disable-animation booking-journey'}">
         <div class="body-wrapper">
             <%@include file="../include/header.jsp" %>
 
@@ -565,7 +577,12 @@
                      CUSTOMER / GUEST / STAFF VIEW: DANH SÁCH THẺ PHÒNG (UC06)
                      ========================================== --%>
                 <c:otherwise>
-                    <main class="container py-5">
+                    <main class="booking-shell booking-journey">
+                        <header class="booking-page-header">
+                            <h1 class="booking-page-title">Chọn phòng</h1>
+                            <c:set var="bookingStep" value="rooms"/>
+                            <%@ include file="../booking/booking-progress.jspf" %>
+                        </header>
 
                         <!-- Validation Alerts (Exception 4a & 4b) -->
                         <c:if test="${param.error == 'missing-dates' || param.error == 'invalid-dates'}">
@@ -587,7 +604,7 @@
                         <c:if test="${not empty param.cartError}">
                             <div class="alert alert-warning" role="alert">
                                 <c:choose>
-                                    <c:when test="${param.cartError == 'dates'}"><span>Các phòng trong giỏ phải dùng chung ngày lưu trú. Xóa giỏ để tìm phòng cho ngày khác.</span></c:when>
+                                    <c:when test="${param.cartError == 'dates'}"><span>Các phòng trong giỏ phải dùng chung ngày lưu trú. Hãy xác nhận đổi ngày để tìm phòng theo khoảng ngày mới.</span></c:when>
                                     <c:when test="${param.cartError == 'stock'}"><span>Số phòng còn trống đã thay đổi. Vui lòng kiểm tra lại giỏ.</span></c:when>
                                     <c:when test="${param.cartError == 'equipment'}"><span>Giá thuê hoặc tồn kho vừa thay đổi. Vui lòng chọn lại thiết bị.</span></c:when>
                                     <c:when test="${param.cartError == 'capacity'}"><span>Số khách vượt sức chứa. Vui lòng kiểm tra phòng và số khách trong giỏ.</span></c:when>
@@ -596,34 +613,16 @@
                             </div>
                         </c:if>
 
-                        <div class="search-bar-wrapper mx-auto">
+                        <div class="booking-search-filter">
                             <form class="room-search-form" method="post" action="${pageContext.request.contextPath}/room?action=search">
                                 <input type="hidden" name="source" value="room">
+                                <c:if test="${not empty cart}">
+                                    <input type="hidden" name="csrfToken" value="${selectionCsrfToken}">
+                                    <input type="hidden" name="confirmResetCart" value="false"
+                                           data-cart-dates="<c:out value='${sessionScope.dates}'/>">
+                                </c:if>
 
-                                <div class="room-search-form__dates">
-                                    <label for="floatingBookingDate"><span>Ngày nhận và trả phòng</span></label>
-                                    <div class="room-search-form__date-control">
-                                        <i class="bi bi-calendar-range" aria-hidden="true"></i>
-                                        <input type="text"
-                                               class="form-control ${param.error == 'missing-dates' || param.error == 'invalid-dates' ? 'is-invalid' : ''}"
-                                               id="floatingBookingDate"
-                                               value="${sessionScope.dates}"
-                                               placeholder="${sessionScope.dates}"
-                                               name="booking-dates" aria-describedby="search-calendar-status"
-                                               readonly required>
-                                        <small id="search-calendar-status" class="visually-hidden" aria-live="polite"
-                                           data-loading="Đang kiểm tra ngày còn phòng…"
-                                           data-error="Chưa tải được lịch phòng trống. Bạn vẫn có thể tìm theo ngày."
-                                           data-unavailable="Ngày gạch chéo không thể chọn với bộ lọc hiện tại."
-                                           data-changed="Khoảng ngày vừa chọn đã hết phòng phù hợp. Vui lòng chọn ngày khác."></small>
-                                    </div>
-                                </div>
-
-                                <%@ include file="../booking/search-guests.jspf" %>
-
-                                <button class="btn room-search-form__submit" type="submit">
-                                    <i class="bi bi-search me-1" aria-hidden="true"></i><span>Tìm kiếm</span>
-                                </button>
+                                <%@ include file="/WEB-INF/booking/room-search-fields.jspf" %>
                             </form>
                         </div>
 
@@ -642,7 +641,7 @@
                                         <button type="button" class="room-img-wrap d-block w-100 p-0 border-0"
                                                 data-preview-open aria-haspopup="dialog"
                                                 aria-label="<c:out value="${'Xem chi tiết phòng'} ${type.name}"/>">
-                                            <img src="<c:out value='${pictureUrl}'/>" alt="<c:out value='${type.name}'/>">
+                                            <img src="<c:out value='${pictureUrl}'/>" alt="<c:out value='${type.name}'/>" loading="lazy" decoding="async">
                                             <span class="room-badge" data-room-badge>
                                                 <c:choose>
                                                     <c:when test="${result.available > 0}">${result.available} <span>phòng còn trống</span></c:when>
@@ -651,10 +650,10 @@
                                             </span>
                                         </button>
                                         <div class="card-body d-flex flex-column p-3 p-sm-4">
-                                            <h5 class="fw-bold">
-                                                <button type="button" class="btn btn-link p-0 text-dark text-start text-decoration-none fw-bold"
+                                            <h2 class="booking-room-title">
+                                                <button type="button" class="btn btn-link room-action-link p-0 text-start text-decoration-none fw-bold"
                                                         data-room-name data-preview-open aria-haspopup="dialog"><c:out value="${type.name}"/></button>
-                                            </h5>
+                                            </h2>
                                             <div class="small mb-2">
                                                 <c:choose>
                                                     <c:when test="${result.reviewCount > 0}">
@@ -674,12 +673,20 @@
                                                     <ui:roomCapacity type="${type}"/>
                                                 </span>
                                             </div>
-                                            <c:if test="${searchParty.extraChildren(type.capacity) > 0}">
-                                                <p class="small text-muted">
-                                                    <span>Phụ thu suất trẻ em mỗi đêm</span>
-                                                    <ui:money amount="${nightlyPrices[type.id] - type.pricePerNight}"/>
-                                                </p>
-                                            </c:if>
+                                            <c:choose>
+                                                <c:when test="${nightlyPrices[type.id] > type.pricePerNight}">
+                                                    <p class="small text-muted">
+                                                        <span>Phụ thu trẻ em đã tính vào giá mỗi đêm</span>
+                                                        <ui:money amount="${nightlyPrices[type.id] - type.pricePerNight}"/>
+                                                    </p>
+                                                </c:when>
+                                                <c:when test="${type.maxChildren > 0 and type.childSurchargePerNight > 0}">
+                                                    <p class="small text-muted">
+                                                        <span>Suất trẻ em bổ sung</span>
+                                                        <ui:money amount="${type.childSurchargePerNight}"/> / <span>bé / đêm</span>
+                                                    </p>
+                                                </c:when>
+                                            </c:choose>
                                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top pt-3">
                                                 <span><strong class="room-price"><ui:money amount="${nightlyPrices[type.id]}"/></strong> <span>/đêm</span></span>
                                                 <form method="post" action="<c:url value='/room?action=cart'/>">
@@ -688,13 +695,13 @@
                                                     <input type="hidden" name="roomTypeId" value="${type.id}">
                                                     <input type="hidden" name="cartVersion" value="${cart.token}">
                                                     <input type="hidden" name="criteria" value="<c:out value='${searchCriteria}'/>">
-                                                    <button type="submit" class="btn btn-book" data-add-room
+                                                    <button type="submit" class="btn booking-primary" data-add-room
                                                             ${cartQuantities[type.id] >= result.available ? 'disabled' : ''}>
                                                         <span>Thêm vào giỏ</span>
                                                     </button>
                                                 </form>
                                             </div>
-                                            <button type="button" class="btn btn-link align-self-start p-0 mt-3"
+                                            <button type="button" class="btn btn-link room-action-link align-self-start p-0 mt-3"
                                                     data-preview-open aria-haspopup="dialog"><span>Xem chi tiết phòng</span></button>
                                         </div>
                                     </article>
@@ -704,15 +711,33 @@
                             <!-- Exception 6b: No Available Rooms Found -->
                             <c:if test="${empty availableTypes}">
                                 <div class="col-12 text-center py-5">
-                                    <i class="bi bi-calendar-x display-1 text-muted mb-3"></i>
-                                    <h4 class="fw-bold text-dark"><span>Không tìm thấy phòng trống</span></h4>
-                                    <p class="text-muted"><span>Không có phòng trống phù hợp với kỳ lưu trú và số khách đã nhập. Nếu đi theo nhóm, hãy chia khách thành nhiều phòng và tìm lại.</span></p>
+                                    <div class="booking-room-empty">
+                                        <h2 class="h5">Không tìm thấy phòng trống</h2>
+                                        <p class="mb-0">Thử đổi ngày lưu trú hoặc chia khách thành nhiều phòng.</p>
+                                    </div>
                                 </div>
                             </c:if>
                             </section>
 
                             <%@ include file="customer-room-cart.jspf" %>
                         </div>
+                        <c:if test="${not empty cart}">
+                            <dialog class="booking-dialog" id="change-stay-dialog"
+                                    aria-labelledby="change-stay-title" aria-describedby="change-stay-message">
+                                <div class="booking-dialog-body">
+                                    <h2 id="change-stay-title" class="booking-dialog-title">Đổi ngày lưu trú?</h2>
+                                    <p id="change-stay-message">Các phòng đã chọn sẽ được xóa khỏi giỏ khi bạn tìm theo ngày mới.</p>
+                                    <dl class="booking-dialog-summary">
+                                        <dt>Ngày lưu trú mới</dt>
+                                        <dd data-new-stay-dates></dd>
+                                    </dl>
+                                </div>
+                                <form class="booking-dialog-actions" method="dialog">
+                                    <button type="submit" value="keep" autofocus>Giữ giỏ phòng</button>
+                                    <button type="submit" value="continue">Đổi ngày và tìm</button>
+                                </form>
+                            </dialog>
+                        </c:if>
                     </main>
                 </c:otherwise>
             </c:choose>

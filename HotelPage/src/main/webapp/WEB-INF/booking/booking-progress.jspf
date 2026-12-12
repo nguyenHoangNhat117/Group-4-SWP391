@@ -1,0 +1,6 @@
+<%@ page pageEncoding="UTF-8" %>
+<ol class="booking-progress" aria-label="Tiến trình đặt phòng">
+    <li aria-current="${bookingStep eq 'rooms' ? 'step' : 'false'}">Chọn phòng</li>
+    <li aria-current="${bookingStep eq 'confirm' ? 'step' : 'false'}">Xác nhận</li>
+    <li aria-current="${bookingStep eq 'pay' ? 'step' : 'false'}">Thanh toán</li>
+</ol>

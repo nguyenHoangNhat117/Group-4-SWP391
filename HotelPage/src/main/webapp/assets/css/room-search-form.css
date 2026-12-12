@@ -74,13 +74,13 @@
 
 .room-search-form .is-invalid { border-color: var(--bs-danger); }
 .room-search-form__date-control { position: relative; }
-.room-search-form__date-control i {
+.room-search-form__date-control .search-date-icon {
     position: absolute;
-    inset-inline-start: .85rem;
+    inset-inline-start: 0;
     top: 50%;
     transform: translateY(-50%);
     pointer-events: none;
-    color: #795636;
+    color: var(--booking-forest);
 }
 
 .room-search-form__date-control .form-control { padding-inline-start: 2.4rem; }

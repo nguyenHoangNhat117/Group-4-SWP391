@@ -9,6 +9,9 @@
     <time datetime="${policyCheckOut}T${HotelStayHours.checkOutLabel()}"><strong>${HotelStayHours.checkOutLabel()}</strong>
         <span>ngày</span> ${policyCheckOut.format(policyDateFormat)}</time>
 </li>
-<li><span>Thanh toán trước 50% giá trị đơn sau voucher để giữ phòng. Phần còn lại thanh toán tại quầy lễ tân khi nhận phòng.</span></li>
-<li><span>Hủy miễn phí nếu hủy ít nhất 7 ngày trước ngày nhận phòng, tính theo ngày Việt Nam. Toàn bộ số tiền đã trả được hoàn vào ví nội bộ.</span></li>
-<li><span>Không hoàn cọc nếu hủy muộn hoặc không đến nhận phòng trước khi kết thúc ngày check-in (23:59). Nếu đã trả toàn bộ, phần vượt mức cọc được hoàn vào ví nội bộ.</span></li>
+<li aria-live="polite">
+    <span data-policy-plan="deposit" ${selectedPlan == 'transfer' ? 'hidden' : ''}><strong>Đặt cọc 50%</strong> giá trị đơn sau voucher qua ví để giữ phòng. Phần còn lại thanh toán tại quầy lễ tân khi nhận phòng.</span>
+    <span data-policy-plan="transfer" ${selectedPlan == 'transfer' ? '' : 'hidden'}><strong>Thanh toán toàn bộ 100%</strong> giá trị đơn sau voucher qua ví để giữ phòng.</span>
+</li>
+<li><span><strong>Hủy miễn phí</strong> nếu hủy ít nhất 7 ngày trước ngày nhận phòng, tính theo ngày Việt Nam. Toàn bộ số tiền đã trả được hoàn vào ví nội bộ.</span></li>
+<li><span><strong>Không hoàn cọc</strong> nếu hủy muộn hoặc không đến nhận phòng trước <strong>12:00 trưa ngày hôm sau</strong>. Nếu đã trả toàn bộ, phần vượt mức cọc được hoàn vào ví nội bộ.</span></li>

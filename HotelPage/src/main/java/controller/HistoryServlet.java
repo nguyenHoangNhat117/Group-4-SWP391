@@ -29,6 +29,8 @@ import model.BookingHistoryDetails;
 import model.Customer;
 import model.Payment;
 import model.User;
+import util.OnlineStayPolicy;
+import util.ReportPeriod;
 
 @WebServlet(name = "HistoryServlet", urlPatterns = {"/history"})
 public class HistoryServlet extends HttpServlet {
@@ -44,7 +46,14 @@ public class HistoryServlet extends HttpServlet {
             "paid", "Đã thanh toán", "partial", "Đã thanh toán một phần",
             "pending", "Chờ xử lý", "failed", "Thất bại",
             "refunded", "Đã hoàn tiền");
-
+    private static final String DEFAULT_BOOKING_STATUS_FILTER = "all";
+    private static final Map<String, List<String>> BOOKING_STATUS_FILTERS = Map.of(
+            "all", List.of(),
+            "pending", List.of("pending"),
+            "active", List.of("confirmed", "checked_in"),
+            "completed", List.of("checked_out", "completed"),
+            "cancelled", List.of("cancelled")
+    );
     @Override
     protected void doGet(
             HttpServletRequest request,
@@ -172,81 +181,65 @@ public class HistoryServlet extends HttpServlet {
         }
     }
 
-    /*
-     * =========================================================
-     * BOOKING HISTORY
-     * =========================================================
-     */
     private void showBookingHistory(
             HttpServletRequest request,
             HttpServletResponse response,
             int customerId)
             throws ServletException, IOException {
 
-        BookingDAO bookingDAO
-                = new BookingDAO();
+        BookingDAO bookingDAO = new BookingDAO();
+        PaymentDAO paymentDAO = new PaymentDAO();
+        ReviewDAO reviewDAO = new ReviewDAO();
 
-        PaymentDAO paymentDAO
-                = new PaymentDAO();
-
-        ReviewDAO reviewDAO
-                = new ReviewDAO();
-
-        /*
-         * DO NOT call the old:
-         *
-         * deleteUnpaidOverdueBookings()
-         *
-         * because RDS requires historical bookings
-         * to remain stored.
-         *
-         * Use status update instead.
-         */
         bookingDAO.expirePendingBookings();
 
-        int currentPage
-                = parsePage(
-                        request.getParameter("page")
-                );
+        int currentPage = parsePage(request.getParameter("page"));
 
+        String statusParam = request.getParameter("status");
+        String statusFilter = (statusParam != null && BOOKING_STATUS_FILTERS.containsKey(statusParam.trim()))
+                ? statusParam.trim()
+                : DEFAULT_BOOKING_STATUS_FILTER;
+
+        String returnFilter = statusFilter;
+        int returnPage = currentPage;
         String paidBookingId = request.getParameter("paidBookingId");
-        if (Boolean.TRUE.equals(request.getAttribute("ownHistory")) && paidBookingId != null) {
+        String openBookingId = request.getParameter("openBookingId");
+        Integer requestedBookingId = null;
+        String focusedBooking = openBookingId == null ? paidBookingId : openBookingId;
+        if (Boolean.TRUE.equals(request.getAttribute("ownHistory")) && focusedBooking != null) {
             try {
-                int bookingId = Integer.parseInt(paidBookingId);
-                if (bookingId > 0) currentPage = bookingDAO.findCustomerBookingPage(customerId, bookingId, PAGE_SIZE);
+                int bookingId = Integer.parseInt(focusedBooking);
+                if (bookingId > 0) {
+                    requestedBookingId = bookingId;
+                    statusFilter = DEFAULT_BOOKING_STATUS_FILTER;
+                    currentPage = bookingDAO.findCustomerBookingPage(customerId, bookingId, PAGE_SIZE);
+                }
             } catch (NumberFormatException ignored) {
                 // Keep the requested history page if the booking ID is invalid.
             }
         }
 
-        int totalBookings
-                = bookingDAO.countBookingsByCustomerID(
-                        customerId
-                );
+        Map<String, Integer> statusTabCounts = bookingDAO.countCustomerBookingsByStatusTab(customerId);
+        List<String> filteredStatuses = BOOKING_STATUS_FILTERS.get(statusFilter);
+        int totalCustomerBookings = statusTabCounts.getOrDefault("all", 0);
+        int totalBookings = filteredStatuses.isEmpty()
+                ? totalCustomerBookings
+                : bookingDAO.countBookingsByCustomerID(customerId, filteredStatuses);
 
-        int totalPages
-                = totalBookings == 0
-                        ? 0
-                        : (int) Math.ceil(
-                                totalBookings
-                                / (double) PAGE_SIZE
-                        );
+        int totalPages = totalBookings == 0
+                ? 0
+                : (int) Math.ceil(totalBookings / (double) PAGE_SIZE);
 
-        /*
-         * Avoid requesting pages outside the valid range.
-         */
-        if (totalPages > 0
-                && currentPage > totalPages) {
-
+        if (totalPages > 0 && currentPage > totalPages) {
             currentPage = totalPages;
         }
 
-        List<Booking> bookings
-                = bookingDAO.getBookingsByCustomerID(
-                        customerId,
-                        currentPage,
-                        PAGE_SIZE
-                );
+        List<Booking> bookings = bookingDAO.getBookingsByCustomerID(
+                customerId,
+                filteredStatuses,
+                currentPage,
+                PAGE_SIZE
+        );
 
         Map<Integer, BigDecimal> paidAmountMap = new HashMap<>();
         Map<Integer, BigDecimal> remainingAmountMap = new HashMap<>();
@@ -255,6 +248,7 @@ public class HistoryServlet extends HttpServlet {
         Map<Integer, Boolean> lateRefundPendingMap = new HashMap<>();
 
         Map<Integer, Boolean> cancellableMap = new HashMap<>();
+        Map<Integer, BigDecimal> cancellationRefundMap = new HashMap<>();
         Map<Integer, BookingHistoryDetails> bookingDetailsMap = new HashMap<>();
         Map<Integer, Map<String, Object>> stayStatements = new HashMap<>();
         boolean ownHistory = Boolean.TRUE.equals(request.getAttribute("ownHistory"));
@@ -265,13 +259,26 @@ public class HistoryServlet extends HttpServlet {
             refundedMap.put(booking.getId(), refunded);
             boolean checkLateRefund = booking.isOnlineDepositPolicy() && "cancelled".equals(booking.getStatus())
                     && booking.getCancellationDate() != null;
-            List<Payment> payments = ownHistory || checkLateRefund
+            List<Payment> payments = ownHistory || booking.isOnlineDepositPolicy()
                     ? paymentDAO.getPaymentsByBookingId(booking.getId()) : List.of();
-            if (ownHistory) {
+            if (ownHistory || booking.isOnlineDepositPolicy()) {
                 BookingHistoryDetails details = new BookingHistoryDetails(booking, payments);
                 bookingDetailsMap.put(booking.getId(), details);
                 paidAmountMap.put(booking.getId(), details.getNetPaid());
                 remainingAmountMap.put(booking.getId(), details.getRemaining());
+            } else {
+                BigDecimal paidAmount = paymentDAO.getTotalPaidAmount(booking.getId());
+                paidAmountMap.put(booking.getId(), paidAmount);
+                remainingAmountMap.put(booking.getId(), booking.getTotalPrice().subtract(paidAmount).max(BigDecimal.ZERO));
+            }
+            if (ownHistory) {
+                BookingHistoryDetails details = bookingDetailsMap.get(booking.getId());
+                if (openBookingId != null && requestedBookingId != null && booking.getId() == requestedBookingId) {
+                    request.setAttribute("openBookingId", booking.getId());
+                    request.setAttribute("selectedBooking", booking);
+                    request.setAttribute("returnFilter", returnFilter);
+                    request.setAttribute("returnPage", request.getParameter("page") == null ? currentPage : returnPage);
+                }
                 boolean reviewed = reviewDAO.isBookingReviewed(booking.getId());
                 if (reviewed || (ReviewDAO.isReviewableStatus(booking.getStatus())
                         && details.getRemaining().signum() == 0)) {
@@ -285,25 +292,34 @@ public class HistoryServlet extends HttpServlet {
                         LOGGER.log(Level.WARNING, "Could not load stay charges for booking " + booking.getId(), ex);
                     }
                 }
-            } else {
-                BigDecimal paidAmount = paymentDAO.getTotalPaidAmount(booking.getId());
-                paidAmountMap.put(booking.getId(), paidAmount);
-                remainingAmountMap.put(booking.getId(), booking.getTotalPrice().subtract(paidAmount).max(BigDecimal.ZERO));
             }
             Boolean lateRefundPending = checkLateRefund ? lateRefundPending(booking, payments, refunded) : null;
             if (lateRefundPending != null) {
                 lateRefundPendingMap.put(booking.getId(), lateRefundPending);
             }
-            cancellableMap.put(
-                    booking.getId(),
-                    bookingDAO.canCustomerCancelBooking(booking.getId(), customerId)
-            );
+            boolean cancellable = bookingDAO.canCustomerCancelBooking(booking.getId(), customerId);
+            cancellableMap.put(booking.getId(), cancellable);
+            if (ownHistory && cancellable && openBookingId != null && requestedBookingId != null
+                    && booking.getId() == requestedBookingId) {
+                BookingHistoryDetails details = bookingDetailsMap.get(booking.getId());
+                BigDecimal paid = details.getNetPaid();
+                LocalDate arrival = details.getCheckIn();
+                if (arrival != null) {
+                    LocalDate today = ReportPeriod.today();
+                    BigDecimal refund = booking.isOnlineDepositPolicy()
+                            ? OnlineStayPolicy.refund(booking.getTotalPrice(), paid, arrival, today) : paid;
+                    cancellationRefundMap.put(booking.getId(), refund);
+                    if (booking.isOnlineDepositPolicy() && OnlineStayPolicy.freeCancellation(arrival, today)) {
+                        request.setAttribute("freeCancellationThrough", OnlineStayPolicy.freeCancellationThrough(arrival));
+                    }
+                }
+            }
         }
 
-        request.setAttribute(
-                "bookings",
-                bookings
-        );
+        request.setAttribute("bookings", bookings);
+        request.setAttribute("statusFilter", statusFilter);
+        request.setAttribute("statusTabCounts", statusTabCounts);
+        request.setAttribute("totalCustomerBookings", totalCustomerBookings);
 
         request.setAttribute("paidAmountMap", paidAmountMap);
         request.setAttribute("bookingDetailsMap", bookingDetailsMap);
@@ -311,28 +327,14 @@ public class HistoryServlet extends HttpServlet {
         request.setAttribute("historyDayFormat", DateTimeFormatter.ofPattern("dd/MM/yyyy"));
         request.setAttribute("refundedMap", refundedMap);
         request.setAttribute("lateRefundPendingMap", lateRefundPendingMap);
+        request.setAttribute("cancellationRefundMap", cancellationRefundMap);
         request.setAttribute("remainingAmountMap", remainingAmountMap);
-
         request.setAttribute("reviewActions", reviewActions);
+        request.setAttribute("cancellableMap", cancellableMap);
+        request.setAttribute("totalPages", totalPages);
+        request.setAttribute("currentPage", currentPage);
 
-        request.setAttribute(
-                "cancellableMap",
-                cancellableMap
-        );
-
-        request.setAttribute(
-                "totalPages",
-                totalPages
-        );
-
-        request.setAttribute(
-                "currentPage",
-                currentPage
-        );
-
-        request.getRequestDispatcher(
-                "/WEB-INF/history/books.jsp"
-        ).forward(request, response);
+        request.getRequestDispatcher("/WEB-INF/history/books.jsp").forward(request, response);
     }
 
     // Null means there is no late refund to display.

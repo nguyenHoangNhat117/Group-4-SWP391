@@ -34,7 +34,7 @@ public class WalletBookingPaymentDAO extends DBContext {
         public BigDecimal getPaid() { return paid; }
         public boolean isPaid() { return "paid".equals(status); }
         public boolean isOpen() {
-            return "pending".equals(status) && expiresAt != null && expiresAt.isAfter(Instant.now())
+            return "pending".equals(status) && expiresAt != null && !expiresAt.isBefore(Instant.now())
                     && ("pending".equals(bookingStatus) || "confirmed".equals(bookingStatus));
         }
     }
@@ -154,8 +154,8 @@ public class WalletBookingPaymentDAO extends DBContext {
         BigDecimal amount, discount;
         boolean valid;
         try (PreparedStatement ps = query(c, "SELECT p.Amount,COALESCE(p.DiscountAmount,0),CASE WHEN "
-                + "p.WalletExpiresAt>SYSUTCDATETIME() AND b.Status IN ('pending','confirmed') "
-                + "AND (b.Status<>'pending' OR b.HoldExpiresAt IS NULL OR b.HoldExpiresAt>SYSUTCDATETIME()) "
+                + "p.WalletExpiresAt>=SYSUTCDATETIME() AND b.Status IN ('pending','confirmed') "
+                + "AND (b.Status<>'pending' OR b.HoldExpiresAt IS NULL OR b.HoldExpiresAt>=SYSUTCDATETIME()) "
                 + "THEN 1 ELSE 0 END Valid FROM Payment p WITH(UPDLOCK,HOLDLOCK) JOIN Booking b ON b.BookingID=p.BookingID "
                 + "WHERE p.PaymentID=? AND p.PaymentStatus='pending'", paymentId); ResultSet rs = ps.executeQuery()) {
             if (!rs.next()) return;

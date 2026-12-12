@@ -125,6 +125,11 @@ function initLobbyParallax(frame) {
 
 function initRoomsCarousel(main, instantScroll) {
     const track = main.querySelector(".rooms-carousel");
+    // Reveal the local cover even if an image failed before this module loaded.
+    track?.querySelectorAll(".room-img-wrap img").forEach((photo) => {
+        photo.addEventListener("error", () => photo.remove(), { once: true });
+        if (photo.complete && !photo.naturalWidth) photo.remove();
+    });
     const navigation = main.querySelector(".rooms-navigation");
     if (!track || !navigation) {
         return;

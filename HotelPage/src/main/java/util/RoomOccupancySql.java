@@ -40,6 +40,6 @@ public final class RoomOccupancySql {
         return b + ".Status<>'cancelled' AND (" + b + ".Status<>'pending' OR "
                 + b + ".CreatedByUserID IS NOT NULL OR (" + b + ".HoldExpiresAt IS NULL AND "
                 + b + ".BookingDate>DATEADD(MINUTE,-30,SYSDATETIME())) OR "
-                + b + ".HoldExpiresAt>SYSUTCDATETIME())";
+                + b + ".HoldExpiresAt>=SYSUTCDATETIME())";
     }
 }

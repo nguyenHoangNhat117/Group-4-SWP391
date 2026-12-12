@@ -839,8 +839,14 @@ public class RoomServlet extends HttpServlet {
             if (draft != null && !OnlineStayDates.isValid(draft.getCheckIn(), draft.getCheckOut(), ReportPeriod.today())) {
                 session.removeAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE);
             } else if (draft != null && !draft.hasDates(checkIn, checkOut)) {
-                redirect(request, response, "/room?cartError=dates");
-                return;
+                if (!"true".equals(request.getParameter("confirmResetCart"))) {
+                    redirect(request, response, "/room?cartError=dates");
+                    return;
+                }
+                if (!util.AuthSupport.checkCsrf(request, response)) {
+                    return;
+                }
+                session.removeAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE);
             }
             session.setAttribute("dates", OnlineStayDates.formatSearchRange(checkIn, checkOut));
             session.setAttribute("checkInDate", checkIn);

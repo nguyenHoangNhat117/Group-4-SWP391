@@ -1,6 +1,7 @@
 package model;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,6 +14,7 @@ public class Booking {
     private boolean onlineDepositPolicy;
     private String onlineRequestKey;
     private Integer onlinePaymentPercent;
+    private Instant holdExpiresAt;
     private Integer adults;
     private Integer children;
 
@@ -25,6 +27,8 @@ public class Booking {
     public void setOnlineRequestKey(String value) { onlineRequestKey = value; }
     public Integer getOnlinePaymentPercent() { return onlinePaymentPercent; }
     public void setOnlinePaymentPercent(Integer value) { onlinePaymentPercent = value; }
+    public Instant getHoldExpiresAt() { return holdExpiresAt; }
+    public void setHoldExpiresAt(Instant value) { holdExpiresAt = value; }
     private boolean offline;
 
     public boolean isOffline() {
@@ -140,6 +144,11 @@ public class Booking {
     }
 
     public static final String NO_SHOW_REASON = "No-show after check-in day";
+    public static final String HOLD_EXPIRED_REASON = "Expired pending booking";
+
+    public boolean isHoldExpired() {
+        return "cancelled".equals(status) && HOLD_EXPIRED_REASON.equals(cancellationReason);
+    }
 
     public boolean isNoShow() {
         return onlineDepositPolicy && "cancelled".equals(status) && NO_SHOW_REASON.equals(cancellationReason);
