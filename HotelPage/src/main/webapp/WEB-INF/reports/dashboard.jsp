@@ -6,6 +6,7 @@
 
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <fmt:setLocale value="vi_VN"/>
+<c:if test="${empty vi}"><c:set var="vi" value="${true}"/></c:if>
 
 <c:set var="recordsView" value="${not empty reportView}"/>
 <c:set var="revenueView" value="${not recordsView and not empty view}"/>
@@ -230,7 +231,7 @@
 
 <%@ include file="/WEB-INF/include/header.jsp" %>
 
-<main class="hotel-reports">
+<main class="hotel-reports ${not recordsView and not revenueView ? 'admin-overview' : ''}">
 
     <c:choose>
         <c:when test="${recordsView}">
@@ -403,6 +404,9 @@
                     </p>
                 </div>
 
+                <c:if test="${not revenueView}">
+                    <a class="report-button primary" href="${ctx}/room">Quản lý phòng <span aria-hidden="true">→</span></a>
+                </c:if>
                 <c:if test="${revenueView}">
                     <a class="btn btn-light" href="${ctx}/dashboard">Tổng quan</a>
                 </c:if>
@@ -585,6 +589,41 @@
 
         <c:otherwise>
 
+            <c:if test="${not recordsView or reportView == 'payments'}">
+                <section class="uc23-cards uc23-money">
+                    <div>
+                        <span>Tổng đã thu</span>
+                        <strong>
+                            <fmt:formatNumber
+                                value="${gross}"
+                                pattern="#,##0.##"/> ₫
+                        </strong>
+                    </div>
+
+                    <div>
+                        <span>Đã hoàn</span>
+                        <strong>
+                            <fmt:formatNumber
+                                value="${refund}"
+                                pattern="#,##0.##"/> ₫
+                        </strong>
+                    </div>
+
+                    <div>
+                        <span>
+                            ${reportView == 'payments' ? 'Thực thu sau hoàn' : 'Còn lại sau hoàn'}
+                        </span>
+                        <strong>
+                            <fmt:formatNumber
+                                value="${net}"
+                                pattern="#,##0.##"/> ₫
+                        </strong>
+                    </div>
+                </section>
+
+
+            </c:if>
+
             <c:if test="${not recordsView}">
 
                 <section class="report-panel revenue-feature" data-revenue-chart>
@@ -659,41 +698,6 @@
 
             </c:if>
 
-            <c:if test="${not recordsView or reportView == 'payments'}">
-                <section class="uc23-cards uc23-money">
-                    <div>
-                        <span>Tổng đã thu</span>
-                        <strong>
-                            <fmt:formatNumber
-                                value="${gross}"
-                                pattern="#,##0.##"/> ₫
-                        </strong>
-                    </div>
-
-                    <div>
-                        <span>Đã hoàn</span>
-                        <strong>
-                            <fmt:formatNumber
-                                value="${refund}"
-                                pattern="#,##0.##"/> ₫
-                        </strong>
-                    </div>
-
-                    <div>
-                        <span>
-                            ${reportView == 'payments' ? 'Thực thu sau hoàn' : 'Còn lại sau hoàn'}
-                        </span>
-                        <strong>
-                            <fmt:formatNumber
-                                value="${net}"
-                                pattern="#,##0.##"/> ₫
-                        </strong>
-                    </div>
-                </section>
-
-
-            </c:if>
-
             <c:if test="${not recordsView and not revenueView}">
 
                 <section class="uc23-cards">
@@ -759,11 +763,17 @@
                             </h2>
                         </div>
 
-                        <ul>
+                        <c:set var="statusTotal" value="${0}"/>
+                        <c:forEach var="item" items="${bookingStatistics}">
+                            <c:set var="statusTotal" value="${statusTotal + item.totalCount}"/>
+                        </c:forEach>
+                        <ul class="status-distribution">
+                            <c:if test="${empty bookingStatistics}"><li>Chưa có dữ liệu</li></c:if>
                             <c:forEach var="r" items="${bookingStatistics}">
                                 <li>
                                     <span><ui:displayLabel value="${r.status}"/></span>
                                     <strong>${r.totalCount}</strong>
+                                    <progress aria-hidden="true" max="${statusTotal > 0 ? statusTotal : 1}" value="${r.totalCount}"></progress>
                                 </li>
                             </c:forEach>
                         </ul>
@@ -778,11 +788,17 @@
                             </h2>
                         </div>
 
-                        <ul>
+                        <c:set var="statusTotal" value="${0}"/>
+                        <c:forEach var="item" items="${roomStatistics}">
+                            <c:set var="statusTotal" value="${statusTotal + item.totalCount}"/>
+                        </c:forEach>
+                        <ul class="status-distribution">
+                            <c:if test="${empty roomStatistics}"><li>Chưa có dữ liệu</li></c:if>
                             <c:forEach var="r" items="${roomStatistics}">
                                 <li>
                                     <span><ui:displayLabel value="${r.status}"/></span>
                                     <strong>${r.totalCount}</strong>
+                                    <progress aria-hidden="true" max="${statusTotal > 0 ? statusTotal : 1}" value="${r.totalCount}"></progress>
                                 </li>
                             </c:forEach>
                         </ul>

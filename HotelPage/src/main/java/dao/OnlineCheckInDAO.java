@@ -370,7 +370,7 @@ public final class OnlineCheckInDAO {
                             rows.getObject("BookedInfants", Integer.class), rows.getBoolean(12), List.of(), false);
                     if (checkOut == null || !checkOut.isAfter(checkIn) || slot.typeId == 0
                             || !slot.fitsParty(slot.capacity, slot.childCapacity, slot.infantCapacity, slot.totalCapacity)) {
-                        throw new IllegalArgumentException("Chi tiết thiếu loại phòng, vượt sức chứa hoặc có lịch không hợp lệ.");
+                        throw new IllegalArgumentException("Chi tiết thiếu hạng phòng, vượt sức chứa hoặc có lịch không hợp lệ.");
                     }
                     slots.add(slot);
                 }

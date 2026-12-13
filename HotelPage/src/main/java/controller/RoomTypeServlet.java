@@ -202,11 +202,11 @@ public class RoomTypeServlet extends HttpServlet {
         values.put("maxTotalGuests", String.valueOf(type.getMaxTotalGuests()));
 
         if (existing == null && !hasImage) {
-            showError(request, response, existing, values, false, "Ảnh đại diện là bắt buộc khi tạo hạng phòng.");
+            showError(request, response, existing, values, false, "Ảnh Hạng Phòng là bắt buộc khi tạo hạng phòng.");
             return;
         }
         if (hasImage && image.getSize() > MAX_IMAGE_BYTES) {
-            showError(request, response, existing, values, true, "Ảnh đại diện phải có dung lượng tối đa 10 MB.");
+            showError(request, response, existing, values, true, "Ảnh Hạng Phòng phải có dung lượng tối đa 10 MB.");
             return;
         }
         if (hasImage && !isValidImage(image)) {

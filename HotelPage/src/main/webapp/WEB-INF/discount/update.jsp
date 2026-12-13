@@ -109,7 +109,7 @@
                 <div class="form-text mb-3" id="voucher-date-help">Có hiệu lực từ 00:00:00 ngày bắt đầu đến hết 23:59:59 ngày kết thúc theo giờ Việt Nam.</div>
 
                 <fieldset class="mb-3" aria-describedby="room-type-help room-type-error">
-                    <legend class="form-label fs-6">Loại phòng áp dụng</legend>
+                    <legend class="form-label fs-6">Hạng phòng áp dụng</legend>
                     <details id="room-type-picker" class="position-relative" ${voucherError == 'invalid-room-types' ? 'open' : ''}>
                         <summary class="form-control dropdown-toggle d-flex align-items-center justify-content-between">
                             <span id="room-type-selection">Chọn hạng phòng</span>

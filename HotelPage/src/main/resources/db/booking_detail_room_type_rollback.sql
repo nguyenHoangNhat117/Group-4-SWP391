@@ -13,7 +13,7 @@ BEGIN TRY
       AND name = N'BookingDetailRoomTypeSchemaBefore';
 
     IF @schemaBefore IS NULL OR @schemaBefore NOT IN (N'legacy', N'main')
-        THROW 51108, N'Không tìm thấy dấu vết migration đặt theo loại phòng.', 1;
+        THROW 51108, N'Không tìm thấy dấu vết migration đặt theo hạng phòng.', 1;
 
     IF EXISTS (SELECT 1 FROM dbo.BookingDetail WITH (TABLOCKX,HOLDLOCK) WHERE RoomNumber IS NULL)
         THROW 51109, N'Còn chi tiết chưa gán phòng. Dừng quay lui để bảo toàn các đơn.', 1;
@@ -25,7 +25,7 @@ BEGIN TRY
                 SELECT 1 FROM dbo.BookingDetail d JOIN dbo.Room r ON r.RoomNumber = d.RoomNumber
                 WHERE d.RoomTypeID <> r.RoomTypeID
             )
-                THROW 51110, N''Có loại phòng đã lưu không suy lại được từ số phòng. Dừng quay lui để giữ dữ liệu.'', 1;';
+                THROW 51110, N''Có hạng phòng đã lưu không suy lại được từ số phòng. Dừng quay lui để giữ dữ liệu.'', 1;';
     END;
 
     ALTER TABLE dbo.BookingDetail DROP CONSTRAINT CK_BookingDetail_RoomOrType;

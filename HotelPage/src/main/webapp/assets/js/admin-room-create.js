@@ -8,6 +8,7 @@ if (form && !saveButton.disabled) {
         quantity: row.querySelector('[data-floor-quantity]'),
         preview: row.querySelector('[data-floor-preview]')
     }));
+    const floorSelection = form.querySelector('[data-floor-selection]');
     const selection = form.querySelector('#room-create-selection');
     const validation = form.querySelector('#room-create-validation');
     const overrides = form.querySelector('#room-create-overrides');
@@ -35,12 +36,23 @@ if (form && !saveButton.disabled) {
     }
 
     function refresh() {
+        const summaries = [];
         const selectedRows = floors.flatMap(floor => {
             if (!floor.quantity) return [];
             const numbers = floor.numbers.slice(0, Number(floor.quantity.value));
+            floor.preview.closest('[data-room-floor]').classList.toggle('is-selected', numbers.length > 0);
+            if (numbers.length) {
+                const line = document.createElement('p');
+                const label = document.createElement('strong');
+                label.textContent = 'Tầng ' + floor.number;
+                line.append(label, numbers.map(number => '#' + number).join(', '));
+                summaries.push(line);
+            }
             floor.preview.textContent = numbers.length ? numbers.join(', ') : 'Chưa chọn';
             return numbers.map((number, index) => assignment(floor, number, index));
         });
+        floorSelection.replaceChildren(...summaries);
+        floorSelection.hidden = !summaries.length;
         list.replaceChildren(...selectedRows);
         selectedCount = selectedRows.length;
         overrides.hidden = selectedCount === 0;

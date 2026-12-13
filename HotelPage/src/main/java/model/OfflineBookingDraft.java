@@ -74,7 +74,7 @@ public final class OfflineBookingDraft implements Serializable {
 
         if (customerId != null && customerId <= 0) {
             throw new IllegalArgumentException(
-                    "Vui lòng chọn loại phòng, số lượng và khách hàng hợp lệ."
+                    "Vui lòng chọn hạng phòng, số lượng và khách hàng hợp lệ."
             );
         }
 

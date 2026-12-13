@@ -152,6 +152,6 @@
     <%@ include file="/WEB-INF/include/footer.jsp" %>
 </div>
 <script src="<%= request.getContextPath()%>/assets/js/bootstrap.bundle.min.js"></script>
-<script src="${pageContext.request.contextPath}/assets/js/voucher-create.js?v=2" defer></script>
+<script src="${pageContext.request.contextPath}/assets/js/voucher-create.js?v=3" defer></script>
 </body>
 </html>

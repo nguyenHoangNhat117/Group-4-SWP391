@@ -13,28 +13,101 @@ if (dialog) {
     let room;
     let dirty = false;
     let busy = false;
+    // Keep one inline picker inside the modal so it stays in the dialog's top layer.
+    const panel = document.createElement('div');
+    panel.className = 'maintenance-picker';
+    panel.id = 'maintenance-picker';
+    panel.hidden = true;
+    let picker;
+    let activeField;
+
+    function readDate(input) {
+        const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(input.value.trim());
+        if (!match) return null;
+        const date = new Date(+match[3], +match[2] - 1, +match[1]);
+        return date.getDate() === +match[1] && date.getMonth() === +match[2] - 1 ? date : null;
+    }
+
+    function closeCalendar() {
+        panel.hidden = true;
+        activeField?.querySelector('button').setAttribute('aria-expanded', 'false');
+        activeField = null;
+    }
+
+    function openCalendar(field) {
+        closeCalendar();
+        activeField = field;
+        const start = content.querySelector('#room-maintenance-start');
+        const input = field.querySelector('input');
+        const today = dialog.dataset.today || new Date().toLocaleDateString('sv-SE', {timeZone: 'Asia/Ho_Chi_Minh'});
+        const minDate = new Date(today + 'T00:00:00');
+        const from = readDate(start);
+        if (input !== start) {
+            if (from && from > minDate) minDate.setTime(from.getTime());
+            minDate.setDate(minDate.getDate() + 1);
+        }
+        const selected = readDate(input);
+        const months = panel.parentElement.clientWidth >= 590 ? 2 : 1;
+        panel.hidden = false;
+        field.querySelector('button').setAttribute('aria-expanded', 'true');
+        picker.setOptions({
+            minDate, startDate: selected && selected >= minDate ? selected : null,
+            numberOfMonths: months, numberOfColumns: months
+        });
+        if (!selected || selected < minDate) picker.gotoDate(minDate);
+        panel.scrollIntoView({block: 'nearest'});
+    }
+
     function setupMaintenanceCalendars() {
-        for (const field of content.querySelectorAll('.room-maintenance-date-input')) {
-            const input = field.querySelector('input');
-            const button = field.querySelector('button');
-            const calendar = document.createElement('input');
-            calendar.type = 'date';
-            if (typeof calendar.showPicker !== 'function') continue;
-            calendar.className = 'room-calendar-anchor';
-            calendar.tabIndex = -1;
-            calendar.setAttribute('aria-hidden', 'true');
-            field.append(calendar);
-            button.hidden = false;
-            button.addEventListener('click', () => {
-                const date = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(input.value.trim());
-                calendar.value = date ? date[3] + '-' + date[2] + '-' + date[1] : '';
-                calendar.showPicker();
-            });
-            calendar.addEventListener('change', () => {
-                input.value = calendar.value ? calendar.value.split('-').reverse().join('/') : '';
+        if (!window.Litepicker) return;
+        closeCalendar();
+        const dates = content.querySelector('.room-maintenance-dates');
+        dates.after(panel);
+        if (!picker) {
+            picker = new Litepicker({
+                element: panel, inlineMode: true, singleMode: true,
+                lang: 'vi-VN', format: 'DD/MM/YYYY',
+                setup(calendar) {
+                    calendar.on('selected', date => {
+                        if (!activeField) return;
+                        const input = activeField.querySelector('input');
+                        input.value = date.format('DD/MM/YYYY');
+                        const reopen = content.querySelector('#room-maintenance-reopen');
+                        if (input !== reopen) {
+                            if (readDate(reopen) <= readDate(input)) reopen.value = '';
+                            openCalendar(reopen.parentElement);
+                        } else {
+                            closeCalendar();
+                            input.focus({preventScroll: true});
+                        }
+                    });
+                }
             });
         }
+        for (const field of dates.querySelectorAll('.room-maintenance-date-input')) {
+            const button = field.querySelector('button');
+            button.hidden = false;
+            button.setAttribute('aria-controls', panel.id);
+            button.setAttribute('aria-expanded', 'false');
+            button.addEventListener('click', () => activeField === field ? closeCalendar() : openCalendar(field));
+            field.querySelector('input').addEventListener('click', () => openCalendar(field));
+        }
+        dates.closest('form').addEventListener('reset', closeCalendar);
     }
+
+    dialog.addEventListener('click', event => {
+        if (!event.composedPath().includes(panel) && !event.target.closest('.room-maintenance-date-input')) closeCalendar();
+    }, true);
+    dialog.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && activeField) {
+            event.preventDefault();
+            activeField.querySelector('button').focus();
+            closeCalendar();
+        }
+    });
+    dialog.addEventListener('close', closeCalendar);
+
+
 
     function url(key, action) {
         const address = new URL(dialog.dataset.endpoint, window.location.href);
@@ -93,7 +166,9 @@ if (dialog) {
         try {
             const response = await fetch(url('view', 'maintenance'), {headers: {Accept: 'application/json'}});
             if (!response.ok) throw new Error('Không thể tải lịch bảo trì.');
-            const {periods} = await response.json();
+            const {periods, today} = await response.json();
+            if (!region.isConnected) return;
+            dialog.dataset.today = today;
             region.replaceChildren();
             if (!periods.length) {
                 region.textContent = 'Chưa có lịch bảo trì.';
@@ -125,7 +200,7 @@ if (dialog) {
     }
 
     function openAction(trigger) {
-        opener = trigger;
+        opener = trigger.closest('.dropdown')?.querySelector('[data-bs-toggle="dropdown"]') ?? trigger;
         room = trigger.closest('[data-room-actions]').dataset;
         const action = trigger.dataset.roomAction;
         status('');

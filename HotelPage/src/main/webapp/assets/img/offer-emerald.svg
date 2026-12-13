@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 810 420" preserveAspectRatio="none">
+  <defs>
+    <radialGradient id="green" cx="48%" cy="30%" r="77%">
+      <stop stop-color="#134c37"/><stop offset=".55" stop-color="#063323"/><stop offset="1" stop-color="#001d14"/>
+    </radialGradient>
+    <linearGradient id="brass" x2=".16" y2="1">
+      <stop stop-color="#ffe595"/><stop offset=".42" stop-color="#c89a3e"/><stop offset=".72" stop-color="#fff0ac"/><stop offset="1" stop-color="#d49932"/>
+    </linearGradient>
+    <linearGradient id="ripple">
+      <stop stop-color="#cfaa53" stop-opacity=".6"/><stop offset=".31" stop-color="#398363"/>
+      <stop offset=".68" stop-color="#f2c564"/><stop offset="1" stop-color="#f1d386" stop-opacity=".36"/>
+    </linearGradient>
+    <path id="panel" d="M0 0H802Q630 123 598 420H0Z"/>
+    <clipPath id="edge"><use href="#panel"/></clipPath>
+    <g id="corner" fill="none" stroke="url(#brass)" stroke-width="1.4">
+      <path d="M12 120V5H263M12 46H57V5M20 110V74Q20 46 57 46Q57 12 93 12H227"/>
+      <path d="M12 5L57 46L29 5M42 5L57 46L51 5M12 20L57 46L12 34M12 41L57 46"/>
+    </g>
+    <path id="wave" d="M-10 329C125 358 217 454 378 380S512 241 738 310"/>
+    <g id="bundle">
+      <use href="#wave"/><use href="#wave" transform="translate(0 4) rotate(.8 370 410)"/>
+      <use href="#wave" transform="translate(0 8) rotate(1.6 370 410)"/>
+      <use href="#wave" transform="translate(0 12) rotate(2.4 370 410)"/>
+      <use href="#wave" transform="translate(0 16) rotate(3.2 370 410)"/>
+    </g>
+  </defs>
+  <use href="#panel" fill="url(#green)"/>
+  <g clip-path="url(#edge)">
+    <g stroke="url(#ripple)" fill="none" stroke-width=".75" opacity=".67">
+      <use href="#bundle"/><use href="#bundle" transform="translate(0 20) rotate(4 370 410)"/>
+      <use href="#bundle" transform="translate(0 40) rotate(8 370 410)"/>
+      <use href="#bundle" transform="translate(0 60) rotate(12 370 410)"/>
+      <use href="#bundle" transform="translate(0 80) rotate(16 370 410)"/>
+      <use href="#bundle" transform="translate(0 19) scale(.95 1) rotate(-6 370 410)"/>
+      <use href="#bundle" transform="translate(0 44) scale(.95 1) rotate(-10 370 410)"/>
+    </g>
+    <use href="#corner"/><use href="#corner" transform="translate(0 420) scale(1 -1)"/>
+    <path d="M12 112V308M20 90V202L12 210L20 218V330M20 202L28 210L20 218" stroke="url(#brass)" fill="none"/>
+    <path d="M802 0Q630 123 598 420" stroke="url(#brass)" stroke-width="9" fill="none"/>
+    <path d="M786 0Q622 123 589 420" stroke="url(#brass)" stroke-width="2" fill="none"/>
+  </g>
+</svg>
