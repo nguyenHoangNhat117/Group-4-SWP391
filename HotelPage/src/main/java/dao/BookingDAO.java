@@ -142,7 +142,7 @@ public class BookingDAO extends DBContext {
             ps.setInt(2, guestsPerRoom);
             try (ResultSet rows = ps.executeQuery()) {
                 if (!rows.next()) {
-                    throw new IllegalArgumentException("Loại phòng không khả dụng hoặc vượt sức chứa.");
+                    throw new IllegalArgumentException("Hạng phòng không khả dụng hoặc vượt sức chứa.");
                 }
                 nightly = rows.getBigDecimal(1);
             }
@@ -158,7 +158,7 @@ public class BookingDAO extends DBContext {
         return nightly;
     }
 
-    // Caller phải khóa và kiểm tra kho của loại phòng trên cùng connection trước khi ghi.
+    // Caller phải khóa và kiểm tra kho của hạng phòng trên cùng connection trước khi ghi.
     int insertRoomTypeBooking(Connection conn, int customerId, int typeId, LocalDate from,
             LocalDate to, int quantity, int guests, BigDecimal nightly, String specialRequest,
             Integer actor, String requestKey, String promotionCode) throws SQLException {

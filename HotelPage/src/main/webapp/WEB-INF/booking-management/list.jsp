@@ -30,24 +30,30 @@
         </c:url>
         <link rel="stylesheet" href="${bookingListStyles}">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
+    <link rel="stylesheet" href="<c:url value='/assets/css/staff-desk.css?v=1'/>">
 </head>
 
     <body class="management-page luxe-admin-suite luxe-admin-bookings">
         <div class="body-wrapper">
             <%@include file="/WEB-INF/include/header.jsp"%>
 
-            <main><div class="container booking-list-shell py-4 py-lg-5">
-                <div class="luxe-admin-banner flex-sm-row align-items-start align-items-sm-center justify-content-sm-between gap-3" aria-label="Quản lý đặt phòng">
-                    <div class="d-flex flex-column">
-                        <span class="luxe-admin-banner-eyebrow">
-                            LUXE ESCAPE
-                            <span aria-hidden="true">/</span>
-                            <span>ĐẶT PHÒNG VÀ LƯU TRÚ</span>
-                        </span>
-                        <span class="luxe-admin-banner-title">Quản lý đặt phòng</span>
+            <main class="staff-desk"><div class="booking-list-shell">
+                <header class="desk-heading">
+                    <div>
+                        <p>Lễ tân · Lưu trú</p>
+                        <h1>Quản lý đặt phòng</h1>
                     </div>
-                    <a class="btn btn-light" href="<c:url value='/departure-follow-up'/>">Quá hạn chưa bàn giao</a>
-                </div>
+                    <a class="btn btn-primary" href="<c:url value='/departure-follow-up'/>">
+                        <i class="bi bi-clock-history" aria-hidden="true"></i> Quá hạn chưa bàn giao
+                    </a>
+                </header>
+                <c:set var="deskToday" value="<%= util.ReportPeriod.today().toString() %>"/>
+                <nav class="desk-shortcuts" aria-label="Tra cứu nhanh đơn đặt phòng">
+                    <a href="<c:url value='/booking-management'/>"><i class="bi bi-list-ul" aria-hidden="true"></i>Tất cả đơn</a>
+                    <a href="<c:url value='/booking-management?from-date=${deskToday}&amp;to-date=${deskToday}'/>"><i class="bi bi-calendar4-week" aria-hidden="true"></i>Lưu trú hôm nay</a>
+                    <a href="<c:url value='/booking-management?status=pending'/>"><i class="bi bi-hourglass-split" aria-hidden="true"></i>Chờ xử lý</a>
+                    <a href="<c:url value='/booking-management?status=checked_in'/>"><i class="bi bi-key" aria-hidden="true"></i>Đã nhận phòng</a>
+                </nav>
 
                     <c:if test="${param.message == 'invalid-data'}">
                         <div class="alert alert-danger">
@@ -198,14 +204,15 @@
 
                     <c:choose>
                         <c:when test="${not empty bookings}">
-                            <div class="table-responsive booking-results">
+                            <div class="desk-results-title"><h2>Danh sách đặt phòng</h2><span>${totalBookings} đơn</span></div>
+                            <div class="table-responsive booking-results" tabindex="0" role="region" aria-label="Kết quả đặt phòng">
                                 <table class="table table-hover align-middle mb-0">
                                     <thead>
                                         <tr>
-                                            <th><span>Mã đặt phòng</span></th>
-                                            <th scope="col"><span>Nguồn đặt phòng</span></th>
+                                            <th><span>Mã đơn</span></th>
+                                            <th scope="col"><span>Nguồn</span></th>
                                             <th><span>Khách hàng</span></th>
-                                            <th><span>Ngày đặt phòng</span></th>
+                                            <th><span>Ngày đặt</span></th>
                                             <th><span>Phòng / Lưu trú</span></th>
                                             <th><button type="button" class="management-sort" data-sort><span>Tổng tiền</span></button></th>
                                             <th><span>Trạng thái</span></th>
@@ -217,7 +224,7 @@
                                         <c:forEach var="booking" items="${bookings}">
                                             <tr>
                                                 <td class="fw-semibold">#${booking.id}</td>
-                                                <td><span class="badge rounded-pill ${booking.offline ? 'text-bg-secondary' : 'text-bg-primary'}">${booking.offline ? 'Offline' : 'Online'}</span></td>
+                                                <td><span class="badge rounded-pill ${booking.offline ? 'text-bg-secondary' : 'text-bg-primary'}">${booking.offline ? 'Tại quầy' : 'Trực tuyến'}</span></td>
 
                                                 <td>
                                                     <c:choose>

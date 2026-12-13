@@ -45,7 +45,7 @@
 
     function refreshRoomSelection() {
         const selected = roomTypes.filter(roomType => roomType.checked).length;
-        roomSelection.textContent = selected && selected === roomTypes.length ? 'Tất cả loại phòng'
+        roomSelection.textContent = selected && selected === roomTypes.length ? 'Tất cả hạng phòng'
             : selected > 0 ? `Đã chọn ${selected} hạng phòng` : 'Chọn hạng phòng';
         if (selected > 0) {
             roomTypeError.hidden = true;

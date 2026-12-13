@@ -617,7 +617,7 @@ public class OfflineOperationsDAO extends DBContext {
         for (Map.Entry<Integer, List<Integer>> entry : roomsByType.entrySet()) {
             RoomTypeInventory inventory = RoomTypeInventory.load(c, entry.getKey(), from, null);
             require(inventory.canExtendRooms(entry.getValue(), from, to), "Không thể giữ các phòng "
-                    + entry.getValue() + " từ " + from + " đến " + to + " vì loại phòng đã có đơn chờ phân phòng.");
+                    + entry.getValue() + " từ " + from + " đến " + to + " vì hạng phòng đã có đơn chờ phân phòng.");
         }
     }
 

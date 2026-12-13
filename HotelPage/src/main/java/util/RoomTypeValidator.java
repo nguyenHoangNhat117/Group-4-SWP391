@@ -21,7 +21,7 @@ public final class RoomTypeValidator {
             throw new IllegalArgumentException("Nhập mô tả từ 1 đến 250 ký tự.");
         }
 
-        int price = integer(values, "pricePerNight", "Giá mỗi đêm (VND)", 1, MAX_VND);
+        int price = integer(values, "pricePerNight", "Giá mỗi đêm (VND)", 1_000, MAX_VND);
         int beds = integer(values, "beds", "Số giường", 1, 10);
         int standard = integer(values, "capacity", "Số khách tiêu chuẩn", 1, 10);
         int additionalChildren = integer(values, "maxChildren", "Số trẻ em bổ sung (2–11 tuổi)", 0, 5);

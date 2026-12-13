@@ -43,7 +43,7 @@
         const file = input.files[0];
         reset.hidden = !file;
         if (choose) {
-            choose.textContent = file ? "Đổi ảnh khác" : "Chọn ảnh đại diện";
+            choose.textContent = file ? "Đổi ảnh khác" : "Chọn ảnh hạng phòng";
         }
         if (!file) {
             return;

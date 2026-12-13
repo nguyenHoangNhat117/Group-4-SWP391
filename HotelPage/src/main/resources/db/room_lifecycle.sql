@@ -1,10 +1,12 @@
 SET XACT_ABORT ON;
 
+IF COL_LENGTH(N'dbo.RoomFloor', N'IsActive') IS NULL
+   OR OBJECT_ID(N'dbo.RoomMaintenance', N'U') IS NULL
+    THROW 51042, N'Run room_operations.sql in the application database before room_lifecycle.sql.', 1;
+
 IF COL_LENGTH(N'dbo.BookingDetail', N'RoomTypeID') IS NULL
    OR COL_LENGTH(N'dbo.BookingDetail', N'IsProvisionalRoom') IS NULL
-   OR COL_LENGTH(N'dbo.RoomFloor', N'IsActive') IS NULL
-   OR OBJECT_ID(N'dbo.RoomMaintenance', N'U') IS NULL
-    THROW 51042, N'Apply the booking and room operations migrations before room_lifecycle.sql.', 1;
+    THROW 51043, N'Apply the booking detail and online room reservation migrations before room_lifecycle.sql.', 1;
 
 BEGIN TRY
     BEGIN TRANSACTION;
@@ -28,11 +30,13 @@ BEGIN TRY
            OR (d.BookedRoomTypeName IS NULL AND t.Name IS NOT NULL)
            OR (d.AssignedRoomNumber IS NULL AND d.IsProvisionalRoom=0 AND d.RoomNumber IS NOT NULL);';
 
-    INSERT dbo.RoomFloor(FloorNumber, MaxRooms, IsActive)
-    SELECT v.FloorNumber, 10, 1 FROM (VALUES(1),(2),(3),(4),(5),(6)) v(FloorNumber)
-    WHERE NOT EXISTS (SELECT 1 FROM dbo.RoomFloor f WHERE f.FloorNumber=v.FloorNumber);
+    -- Compile these statements only after the prerequisite column has been checked.
+    EXEC sys.sp_executesql N'
+        INSERT dbo.RoomFloor(FloorNumber, MaxRooms, IsActive)
+        SELECT v.FloorNumber, 10, 1 FROM (VALUES(1),(2),(3),(4),(5),(6)) v(FloorNumber)
+        WHERE NOT EXISTS (SELECT 1 FROM dbo.RoomFloor f WHERE f.FloorNumber=v.FloorNumber);
 
-    UPDATE dbo.RoomFloor SET IsActive=1 WHERE FloorNumber BETWEEN 1 AND 6 AND IsActive=0;
+        UPDATE dbo.RoomFloor SET IsActive=1 WHERE FloorNumber BETWEEN 1 AND 6 AND IsActive=0;';
 
     COMMIT;
 END TRY

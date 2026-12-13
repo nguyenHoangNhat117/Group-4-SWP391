@@ -151,7 +151,7 @@ public class BookingServlet extends HttpServlet {
             response.sendRedirect(bookingPath + "&error=already-booked");
             return;
         } catch (SQLException ex) {
-            log("Không thể tạo đơn theo loại phòng.", ex);
+            log("Không thể tạo đơn theo hạng phòng.", ex);
             response.sendRedirect(bookingPath + "&error=create-failed");
             return;
         }

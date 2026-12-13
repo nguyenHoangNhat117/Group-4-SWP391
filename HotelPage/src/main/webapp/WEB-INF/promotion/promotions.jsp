@@ -1,160 +1,143 @@
+<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<%@ page contentType="text/html" pageEncoding="UTF-8" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<%@ page import="java.time.format.DateTimeFormatter" %>
+<fmt:setLocale value="vi_VN"/>
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" class="offers-page">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta charset="UTF-8">
-    <title>Ưu đãi - Luxe Escape</title>
-    <link href="<%= request.getContextPath()%>/assets/css/bootstrap.min.css" rel="stylesheet">
-    <link href="<%= request.getContextPath()%>/assets/css/general.css" rel="stylesheet">
-    <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-modern.css" />
-    <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-promotions.css" />
-    <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-shared-shell.css" />
-        <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css" />
+    <title>Ưu đãi nghỉ dưỡng | Luxe Escape</title>
+    <c:forEach var="sheet" items="bootstrap.min,general,luxe-modern,luxe-shared-shell,luxe-ui">
+        <link rel="stylesheet" href="<c:url value='/assets/css/${sheet}.css'/>">
+    </c:forEach>
+    <link rel="stylesheet" href="<c:url value='/assets/css/luxe-promotions.css?v=emerald-6'/>">
 </head>
-<body class="bg-light">
-<div class="body-wrapper promotions-page">
+<body>
+<div class="body-wrapper">
     <%@ include file="/WEB-INF/include/header.jsp" %>
-
-    <main class="promo-main">
-        <section class="promo-hero container-xl">
-            <div class="promo-hero__content">
-                <div class="promo-eyebrow"><span>ƯU ĐÃI LUXE ESCAPE</span></div>
-                <h1><span>Ưu đãi dành cho kỳ nghỉ tiếp theo</span></h1>
-                <p>
-                    <span>Khám phá ưu đãi cho phòng nghỉ cao cấp và kỳ nghỉ đáng nhớ. Mỗi ưu đãi áp dụng theo số lượng và điều kiện đặt phòng thực tế.</span>
-                </p>
-                <div class="promo-hero__highlights">
-                    <span><span>Giá ưu đãi</span></span>
-                    <span><span>Điều kiện đặt phòng linh hoạt</span></span>
-                    <span><span>Nghỉ dưỡng sang trọng, giá trị vượt trội</span></span>
-                </div>
+    <main class="offers">
+        <section class="offers-collection" id="offers-list" aria-labelledby="offers-heading">
+            <div class="offers-intro">
+                <nav aria-label="Đường dẫn">
+                    <a href="<c:url value='/'/>">Trang chủ</a>
+                    <span aria-hidden="true">/</span>
+                    <span aria-current="page">Ưu đãi</span>
+                </nav>
+                <h1 id="offers-heading">Ưu đãi nghỉ dưỡng</h1>
+                <p>Khám phá các chương trình ưu đãi cho kỳ nghỉ của bạn.</p>
             </div>
-            <div class="promo-hero__panel">
-                <div class="promo-hero__panel-label"><span>Ưu đãi nổi bật</span></div>
-                <div class="promo-hero__panel-number">
-                    <c:choose>
-                        <c:when test="${not empty promotions}">
-                            <span>lên đến</span> <strong>${promotions[0].applicableSaleOff}%</strong>
-                        </c:when>
-                        <c:otherwise>
-                            <span>theo mùa</span>
-                        </c:otherwise>
-                    </c:choose>
-                </div>
-                <div class="promo-hero__panel-text">
-                    <span>Ưu đãi được cập nhật từ dữ liệu khuyến mãi thực tế trên hệ thống.</span>
-                </div>
-            </div>
-        </section>
-
-        <section class="container-xl promo-section">
-            <div class="promo-section__heading">
-                <div>
-                    <h2><span>Ưu đãi hiện có</span></h2>
-                    <p><span>Các ưu đãi kèm điều kiện áp dụng được hiển thị rõ ràng.</span></p>
-                </div>
-                <c:if test="${not empty promotions}">
-                    <div class="promo-count-badge">${promotions.size()} <span>ưu đãi hiện có</span></div>
+            <div class="offers-toolbar">
+                <h2 id="offers-title">Mã ưu đãi hiện có <span>(${fn:length(promotions)})</span></h2>
+                <c:if test="${fn:length(promotions) > 1}">
+                    <label class="offers-sort" hidden>Sắp xếp
+                        <select aria-label="Sắp xếp ưu đãi">
+                            <option value="rate">Mức giảm cao nhất</option>
+                            <option value="expiry">Sắp hết hạn</option>
+                            <option value="minimum">Đơn tối thiểu thấp nhất</option>
+                        </select>
+                    </label>
                 </c:if>
             </div>
-
-            <c:choose>
-                <c:when test="${empty promotions}">
-                    <div class="promo-empty-state">
-                        <div class="promo-empty-state__icon">✦</div>
-                        <h3><span>Hiện chưa có ưu đãi đang áp dụng</span></h3>
-                        <p><span>Vui lòng quay lại để xem ưu đãi mới và chương trình theo mùa.</span></p>
-                    </div>
-                </c:when>
-                <c:otherwise>
-                    <div class="promo-grid">
-                        <c:forEach var="promotion" items="${promotions}">
-                            <article class="promo-card">
-                                <div class="promo-card__topbar">
-                                    <span class="promo-code-pill"><c:out value="${promotion.code}"/></span>
-                                    <span class="promo-tag">
-                                        <c:choose>
-                                            <c:when test="${promotion.applicableSaleOff >= 20}"><span>Ưu đãi phổ biến</span></c:when>
-                                            <c:otherwise><span>Ưu đãi đặc biệt</span></c:otherwise>
-                                        </c:choose>
-                                    </span>
-                                </div>
-
-                                <c:if test="${not empty promotion.programName}">
-                                    <h3 class="h6 mt-2"><c:out value="${promotion.programName}"/></h3>
-                                    <div class="small">Tối đa ${promotion.perCustomerLimit} lượt mỗi tài khoản. Áp dụng theo hạng phòng.</div>
-                                </c:if>
-                                <div class="promo-card__discount-row">
-                                    <div>
-                                        <div class="promo-card__discount-value">${promotion.applicableSaleOff}%</div>
-                                        <div class="promo-card__discount-label"><span>GIẢM GIÁ ĐẶT PHÒNG</span></div>
-                                    </div>
-                                    <div class="promo-card__badge">
-                                        <span><span>Còn trống</span></span>
-                                        <strong>${promotion.quantity}</strong>
-                                    </div>
-                                </div>
-
-                                <div class="promo-card__divider"></div>
-
-                                <div class="promo-card__details">
-                                    <div class="promo-detail-item">
-                                        <span class="promo-detail-label"><span>Có hiệu lực từ</span></span>
-                                        <strong>
-                                            <c:choose>
-                                                <c:when test="${not empty promotion.startDate}">${promotion.startDate}</c:when>
-                                                <c:otherwise><span>Không giới hạn ngày bắt đầu</span></c:otherwise>
-                                            </c:choose>
-                                        </strong>
-                                    </div>
-
-                                    <div class="promo-detail-item">
-                                        <span class="promo-detail-label"><span>Có hiệu lực đến</span></span>
-                                        <strong>
-                                            <c:choose>
-                                                <c:when test="${not empty promotion.endDate}">${promotion.endDate}</c:when>
-                                                <c:otherwise><span>Không giới hạn ngày kết thúc</span></c:otherwise>
-                                            </c:choose>
-                                        </strong>
-                                    </div>
-
-                                    <div class="promo-detail-item">
-                                        <span class="promo-detail-label"><span>Đặt phòng tối thiểu</span></span>
-                                        <strong>
-                                            <c:choose>
-                                                <c:when test="${not empty promotion.minimumAmount}"><ui:money amount="${promotion.minimumAmount}"/></c:when>
-                                                <c:otherwise><span>Không có</span></c:otherwise>
-                                            </c:choose>
-                                        </strong>
-                                    </div>
-
-                                    <div class="promo-detail-item">
-                                        <span class="promo-detail-label"><span>Giảm tối đa</span></span>
-                                        <strong>
-                                            <c:choose>
-                                                <c:when test="${not empty promotion.maximumDiscount}"><ui:money amount="${promotion.maximumDiscount}"/></c:when>
-                                                <c:otherwise><span>Không giới hạn</span></c:otherwise>
-                                            </c:choose>
-                                        </strong>
-                                    </div>
-                                </div>
-
-                                <div class="promo-card__footer">
-                                    <span class="promo-card__footer-note"><span>Sử dụng mã</span> <strong><c:out value="${promotion.code}"/></strong> <span>khi đặt phòng đáp ứng điều kiện.</span></span>
-                                </div>
-                            </article>
-                        </c:forEach>
-                    </div>
-                </c:otherwise>
-            </c:choose>
+            <c:if test="${empty promotions}">
+                <div class="offers-empty">
+                    <h3>Hiện chưa có ưu đãi nào</h3>
+                    <p>Vui lòng quay lại sau để khám phá các chương trình ưu đãi mới.</p>
+                    <a href="<c:url value='/booking'/>">Tìm phòng <span aria-hidden="true">→</span></a>
+                </div>
+            </c:if>
+            <div class="offers-grid">
+                <c:forEach var="offer" items="${promotions}">
+                    <article class="offer" data-rate="${offer.applicableSaleOff}" data-expiry="${offer.endDate}" data-minimum="${offer.minimumAmount}">
+                        <div class="offer-art">
+                            <svg class="offer-jewel" width="66" height="22" viewBox="0 0 66 22" aria-hidden="true" fill="none" stroke="currentColor">
+                                <path d="M0 11h21m24 0h21M33 1l10 10-10 10-10-10z"/><path d="M33 5q0 6 6 6-6 0-6 6 0-6-6-6 6 0 6-6" fill="currentColor"/>
+                            </svg>
+                            <span>Giảm</span>
+                            <strong><fmt:formatNumber value="${offer.applicableSaleOff}" maxFractionDigits="2"/><small>%</small></strong>
+                            <svg class="offer-landscape" viewBox="0 0 200 120" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width=".8" aria-hidden="true">
+                                <circle cx="108" cy="55" r="25"/>
+                                <path d="M108 2v20m-17-17 7 19m-22-10 13 14M64 26l19 10M57 41l20 5m48-41-7 19m22-10-13 14m25-2-19 10m26 5-20 5"/>
+                                <path fill="var(--art-base)" d="M-3 42Q26 28 66 59T160 76L205 38V125H-3Z"/>
+                                <path fill="var(--art-base)" d="M205 36Q174 41 142 62T39 85L-5 82V125H205Z"/>
+                                <g opacity=".8">
+                                    <c:forEach begin="0" end="12" var="line">
+                                        <path transform="translate(0 ${line * 4})" d="M-5 62 Q24 44 71 76 T205 69"/>
+                                        <path transform="translate(0 ${line * 4})" d="M205 46 Q176 52 154 66 T112 85"/>
+                                    </c:forEach>
+                                </g>
+                            </svg>
+                        </div>
+                        <div class="offer-info">
+                            <div class="offer-heading">
+                                <h3><c:out value="${empty offer.programName ? offer.code : offer.programName}"/></h3>
+                                <span class="offer-stock">Còn ${offer.quantity} lượt</span>
+                            </div>
+                            <c:if test="${not empty offer.programName}">
+                                <p class="offer-policy">Mã <b><c:out value="${offer.code}"/></b> · Áp dụng theo hạng phòng<c:if test="${not empty offer.perCustomerLimit}"> · Tối đa ${offer.perCustomerLimit} lượt mỗi tài khoản</c:if></p>
+                            </c:if>
+                        <dl class="offer-terms">
+                            <div>
+                                <dt><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 5h16v15l-4-2-4 2-4-2-4 2z M8 10h8m-8 4h5"/></svg>Đơn tối thiểu</dt>
+                                <dd><c:choose>
+                                    <c:when test="${offer.minimumAmount gt 0}"><ui:money amount="${offer.minimumAmount}"/></c:when>
+                                    <c:otherwise>Không yêu cầu</c:otherwise>
+                                </c:choose></dd>
+                            </div>
+                            <div>
+                                <dt><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 3h10l9 9-10 10-9-9z M9 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/></svg>Giảm tối đa</dt>
+                                <dd><c:choose>
+                                    <c:when test="${not empty offer.maximumDiscount}"><ui:money amount="${offer.maximumDiscount}"/></c:when>
+                                    <c:otherwise>Không giới hạn</c:otherwise>
+                                </c:choose></dd>
+                            </div>
+                            <div>
+                                <dt><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 5h18v16H3z M7 3v5m10-5v5M3 11h18M7 16h3m4 0h3"/></svg>Hiệu lực</dt>
+                                <dd>
+                                    <c:if test="${not empty offer.startDate}">
+                                        <c:if test="${empty offer.endDate}">Từ </c:if>
+                                        <time datetime="${offer.startDate}">${offer.startDate.format(DateTimeFormatter.ofPattern('dd/MM/yyyy'))}</time>
+                                    </c:if>
+                                    <c:if test="${not empty offer.endDate}">
+                                        ${empty offer.startDate ? 'Đến ' : ' – '}
+                                        <time datetime="${offer.endDate}">${offer.endDate.format(DateTimeFormatter.ofPattern('dd/MM/yyyy'))}</time>
+                                    </c:if>
+                                    <c:if test="${empty offer.startDate and empty offer.endDate}">Không giới hạn</c:if>
+                                </dd>
+                            </div>
+                        </dl>
+                        <div class="offer-code-row">
+                            <button type="button" hidden data-code="${fn:escapeXml(offer.code)}" aria-label="Sao chép mã ${fn:escapeXml(offer.code)}">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                    <rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/>
+                                </svg>
+                                <span>Sao chép mã</span>
+                            </button>
+                            <a href="<c:url value='/booking'/>">Đặt phòng <span aria-hidden="true">↗</span></a>
+                        </div>
+                        </div>
+                    </article>
+                </c:forEach>
+            </div>
+            <c:if test="${not empty promotions}">
+                <details class="offer-guide">
+                    <summary>Cách áp dụng mã giảm giá</summary>
+                    <ol>
+                        <li>Chọn ngày lưu trú, số khách và phòng bạn muốn đặt.</li>
+                        <li>Ở bước xác nhận, chọn mã trong mục <strong>Mã giảm giá</strong>. Chỉ các mã phù hợp với đơn và tài khoản của bạn mới xuất hiện.</li>
+                        <li>Kiểm tra số tiền được giảm và tổng thanh toán trước khi xác nhận.</li>
+                    </ol>
+                </details>
+            </c:if>
+            <p class="offers-notice" role="status"></p>
         </section>
     </main>
-
     <%@ include file="/WEB-INF/include/footer.jsp" %>
 </div>
-<script src="<%= request.getContextPath()%>/assets/js/bootstrap.bundle.min.js"></script>
+<script src="<c:url value='/assets/js/bootstrap.bundle.min.js'/>"></script>
+<script src="<c:url value='/assets/js/customer-offers.js?v=5'/>"></script>
 </body>
 </html>

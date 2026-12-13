@@ -74,7 +74,7 @@ BEGIN TRY
         SELECT 1 FROM sys.indexes WHERE object_id = @detailId AND name = N'IX_BookingDetail_TypeStay'
           AND is_unique = 0 AND is_disabled = 0
     )
-        THROW 51104, N'Thiếu FK hoặc index loại phòng của schema NewDB.sql.', 1;
+        THROW 51104, N'Thiếu FK hoặc index hạng phòng của schema NewDB.sql.', 1;
 
     -- SQL động để biên dịch sau khi RoomTypeID được thêm ở schema cũ.
     EXEC sys.sp_executesql N'
@@ -83,14 +83,14 @@ BEGIN TRY
         WHERE d.RoomTypeID IS NULL;
 
         IF EXISTS (SELECT 1 FROM dbo.BookingDetail WHERE RoomTypeID IS NULL)
-            THROW 51105, N''Có chi tiết không xác định được loại phòng. Cần kiểm tra dữ liệu.'', 1;
+            THROW 51105, N''Có chi tiết không xác định được hạng phòng. Cần kiểm tra dữ liệu.'', 1;
 
         IF EXISTS (
             SELECT 1 FROM dbo.BookingDetail d
             JOIN dbo.Room r ON r.RoomNumber = d.RoomNumber
             WHERE d.RoomTypeID <> r.RoomTypeID
         )
-            THROW 51106, N''Có chi tiết mà loại phòng đã lưu khác với phòng được gán.'', 1;
+            THROW 51106, N''Có chi tiết mà hạng phòng đã lưu khác với phòng được gán.'', 1;
 
         IF EXISTS (
             SELECT 1 FROM dbo.Booking b

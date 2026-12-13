@@ -913,7 +913,7 @@ public class RoomServlet extends HttpServlet {
             case "operation-failed":
                 return "Không thể lưu thay đổi vận hành. Vui lòng tải lại và thử lại.";
             case "invalid-room-type":
-                return "Vui lòng chọn một loại phòng hợp lệ.";
+                return "Vui lòng chọn một hạng phòng hợp lệ.";
             case "create-failed":
                 return "Không thể tạo phòng. Vui lòng thử lại.";
             case "update-failed":

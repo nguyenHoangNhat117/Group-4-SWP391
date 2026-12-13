@@ -7,7 +7,8 @@
 <c:set var="managementUser" value="${headerRole == 'admin' or headerRole == 'staff'}"/>
 <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/form-controls.css">
 <c:if test="${managementUser}">
-    <link rel="stylesheet" href="<c:url value='/assets/css/dashboard-layout.css?v=role-menu-3'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/dashboard-layout.css?v=role-menu-4'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/admin-workspace.css?v=4'/>">
 </c:if>
 <c:choose>
     <c:when test="${managementUser and headerPath == '/profile'}">

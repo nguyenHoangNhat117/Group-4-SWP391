@@ -34,7 +34,7 @@ BEGIN TRY
 
     INSERT @SampleRooms (RoomTypeID, RoomTypeName, RoomNumber, PricePerNight, BookingMarker)
     SELECT rt.RoomTypeID, rt.Name, MIN(r.RoomNumber), rt.PricePerNight,
-           CONCAT(N'[DEMO] Review loại phòng ', rt.RoomTypeID)
+           CONCAT(N'[DEMO] Review hạng phòng ', rt.RoomTypeID)
     FROM dbo.RoomType AS rt
     LEFT JOIN dbo.Room AS r ON r.RoomTypeID = rt.RoomTypeID
     GROUP BY rt.RoomTypeID, rt.Name, rt.PricePerNight;

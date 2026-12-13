@@ -267,15 +267,21 @@
 
 .room-maintenance-date-input { position: relative; display: flex; gap: 6px; }
 .room-maintenance-date-input input { min-width: 0; }
-.room-calendar-anchor {
-    position: absolute;
-    inset-inline-end: 0;
-    inset-block-end: 0;
-    width: 44px;
-    height: 44px;
-    opacity: 0;
-    pointer-events: none;
+.maintenance-picker:not([hidden]) {
+    display: flex;
+    justify-content: center;
+    margin: 8px 0 18px;
+    container-type: inline-size;
 }
+.maintenance-picker .litepicker {
+    --litepicker-day-width: min(38px, calc((100cqw - 32px) / 7));
+    font-family: var(--lx-sans, "Segoe UI", sans-serif);
+}
+.room-lifecycle .room-calendar-toggle[aria-expanded="true"] {
+    background: #185744;
+    color: #fff;
+}
+.room-maintenance-date-input:has([aria-expanded="true"]) input { border-color: #185744; }
 .room-lifecycle .room-calendar-toggle {
     flex: 0 0 44px;
     padding: 0;

@@ -270,7 +270,7 @@
                                             <tr>
                                                 <th scope="col">
                                                     <span>Phòng</span> /
-                                                    <span>Loại phòng</span>
+                                                    <span>Hạng phòng</span>
                                                 </th>
                                                 <th scope="col"><span>Nhận phòng</span></th>
                                                 <th scope="col"><span>Trả phòng</span></th>

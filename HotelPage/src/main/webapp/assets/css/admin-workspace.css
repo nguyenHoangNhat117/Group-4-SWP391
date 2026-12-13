@@ -1,0 +1,344 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&display=swap');
+
+/* Shared admin and staff navigation */
+body:has([data-management-role]) {
+    --management-ink: #102f2c;
+    --management-muted: #c1d3cb;
+    --management-tint: #f4e5c5;
+    --ops-line: #dfe6e2;
+    --ops-muted: #536861;
+    --ops-shadow: 0 4px 14px #16352e06;
+}
+.dashboard-sidebar[data-management-role] {
+    background: linear-gradient(155deg,#183f38,#0d2928 74%);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #53746a transparent;
+    max-height: 100dvh;
+}
+[data-management-role] .dashboard-brand-row {
+    background: transparent;
+    border-bottom: 0;
+    padding-inline: 12px;
+    justify-content: space-between;
+}
+[data-management-role] .dashboard-brand {
+    gap: .55rem;
+    font: 700 clamp(21px,1.6vw,28px)/1.2 "Playfair Display", Georgia, "Times New Roman", serif;
+    letter-spacing: .01em;
+    color: #f5d799;
+    white-space: nowrap;
+}
+[data-management-role] .dashboard-brand::before {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    background: var(--lx-grad, linear-gradient(135deg,#c9b08a,#b29a7b 48%,#8f7654));
+    transition: transform .5s ease;
+}
+[data-management-role] .dashboard-brand:hover::before { transform: rotate(225deg); }
+@supports (background-clip: text) {
+    [data-management-role] .dashboard-brand span {
+        background: linear-gradient(115deg,#e9bd75,#fff0c5 26%,#e8be7b 47%,#ffe8b2 68%,#e0b36c 95%);
+        background-clip: text;
+        color: transparent;
+    }
+}
+[data-management-role] .dashboard-menu-toggle:not([hidden]) { color: #fff1ce; border-color: #ffffff66; }
+[data-management-role] .dashboard-identity { padding: 16px 20px 10px; }
+.nav-section {
+    margin: 16px 12px 5px;
+    color: #d9be8e;
+    font-size: 10px;
+    letter-spacing: .11em;
+    font-weight: 700;
+    text-transform: uppercase;
+    grid-column: 1 / -1;
+}
+[data-management-role] .dashboard-links a,
+[data-management-role] .dashboard-logout button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 39px;
+    border-radius: 9px;
+}
+[data-management-role] .dashboard-links a[aria-current] {
+    background: #ffffff17;
+    color: #ffe4ac;
+    box-shadow: inset 3px 0 #dbb776;
+}
+[data-management-role] .dashboard-logout button {
+    background: #9c2635;
+    border: 1px solid #c84b57;
+    color: white;
+    font-weight: 600;
+    justify-content: center;
+}
+[data-management-role] .dashboard-logout button::before { content: "↪"; font-size: 20px; }
+[data-management-role] .dashboard-logout button:hover { background: #b72f40; color: white; }
+@media (min-width: 901px) and (min-height: 571px) {
+    .dashboard-sidebar[data-management-role], [data-management-role] #dashboard-navigation {
+        display: flex;
+        flex-direction: column;
+    }
+    [data-management-role] #dashboard-navigation { flex: 1 0 auto; }
+    [data-management-role] .dashboard-logout { margin-top: auto; }
+}
+@media (max-height: 760px) {
+    .nav-section { margin-block: 8px 2px; }
+    [data-management-role] .dashboard-links a { min-height: 34px; padding-block: 6px; }
+}
+
+/* Shared workspace */
+body:has(.admin-overview), html.room-admin-page body { background: #f4f6f5; }
+main.room-admin, main.admin-overview {
+    width: min(100%, 1520px);
+    padding: clamp(18px,2.4vw,36px);
+    margin: auto;
+    color: #153831;
+    font-family: Inter, "Segoe UI", sans-serif;
+    font-variant-numeric: tabular-nums;
+    --room-border: var(--ops-line);
+    --room-muted: var(--ops-muted);
+    --room-surface: white;
+    --room-wash: #f4f7f6;
+    --room-accent: #185744;
+}
+.room-admin .room-admin-hero, .admin-overview .report-heading.management-hero {
+    padding: 0;
+    margin: 0 0 21px;
+    background: none;
+    color: inherit;
+    box-shadow: none;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+.room-admin .room-admin-hero h1, .admin-overview .report-heading h1 {
+    font: 600 clamp(28px,2.6vw,38px)/1.2 var(--lx-serif, Georgia, serif);
+    letter-spacing: -.03em;
+    margin: 0;
+    color: #12382f !important;
+}
+.room-admin .ops-caption, .admin-overview .report-heading .eyebrow {
+    font: 700 11px/1.4 Inter, "Segoe UI", sans-serif;
+    text-transform: uppercase;
+    letter-spacing: .14em;
+    color: #886531 !important;
+    margin: 0 0 6px;
+}
+.admin-overview .report-heading .report-description { color: var(--ops-muted) !important; margin: 5px 0 0; }
+.room-admin .room-admin-hero-actions .btn, .admin-overview .report-button {
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid #ccd9d2;
+    background: white;
+    color: #184d3c;
+    padding: 10px 16px;
+}
+.room-admin .room-admin-hero-actions .room-admin-hero-primary, .admin-overview .report-button.primary {
+    background: #185744;
+    border-color: #185744;
+    color: white;
+}
+.room-admin .room-admin-hero-actions .btn:hover, .admin-overview .report-button:hover {
+    background: #113e32;
+    color: white;
+}
+:is(.admin-overview,.room-admin) :is(a,button,input,select):focus-visible {
+    outline: 3px solid #aa792f;
+    outline-offset: 2px;
+}
+.ops-counts, .admin-overview .uc23-cards {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 14px;
+    margin: 0 0 18px;
+}
+.ops-counts > div, .admin-overview .uc23-cards > div,
+.room-admin .room-admin-search, .room-admin .room-admin-group, .admin-overview .uc23-period {
+    border: 1px solid var(--ops-line);
+    border-radius: 14px;
+    box-shadow: var(--ops-shadow);
+    background: white;
+    padding: 17px 20px;
+}
+.ops-counts > div { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px; }
+.ops-counts i {
+    grid-area: 1 / 2 / 3;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: #e3f3ec;
+    color: #18664c;
+    font-size: 19px;
+}
+.ops-counts > div:nth-child(2) i { color: #295d93; background: #eaf2fc; }
+.ops-counts > div:nth-child(3) i { color: #98610f; background: #fff3dc; }
+.ops-counts > div:nth-child(4) i { color: #95463a; background: #fbece9; }
+.ops-counts span, .admin-overview .uc23-cards span, .admin-overview .uc23-period label {
+    color: var(--ops-muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+.ops-counts strong { font-size: 28px; line-height: 1.2; }
+
+/* Room inventory */
+.room-admin .room-admin-group { padding: 0; margin-bottom: 20px; }
+.room-admin .room-admin-group-summary img { width: 94px; height: 74px; border-radius: 10px; object-fit: cover; }
+.room-admin .room-admin-group h3 { font-size: 19px; }
+.room-admin .room-admin-table-wrap { overflow: visible; }
+.room-admin .room-admin-table tbody tr:hover { background: #f4faf7; }
+.room-admin .room-admin-table thead { font-size: 12px; }
+.room-admin .room-admin-tag { border-radius: 20px; padding: 4px 9px; }
+.room-admin-tag::before {
+    display: inline-block;
+    content: "";
+    width: 6px;
+    height: 6px;
+    margin: 0 6px 2px 0;
+    border-radius: 50%;
+    background: currentColor;
+}
+.room-admin .room-admin-row-buttons { flex-wrap: nowrap; }
+.room-admin .room-admin-row-buttons [data-admin-room-preview] { border-color: transparent; }
+.room-admin .dropdown-menu {
+    border: 1px solid var(--ops-line);
+    border-radius: 12px;
+    box-shadow: 0 12px 35px #0c332623;
+    padding: 5px;
+}
+.room-admin-row-buttons .dropdown-item { padding: 10px 14px; font-size: 14px; border-radius: 7px; }
+.room-admin-row-buttons .dropdown-item:is(:hover,:focus) { background: #edf5f1; color: #16493b; }
+.room-admin-row-buttons .room-admin-delete { color: #a22e28; }
+.room-admin-row-buttons .room-admin-delete[aria-disabled="true"] { color: #6b7471; cursor: not-allowed; }
+
+/* Overview */
+.admin-overview .uc23-cards { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.admin-overview .uc23-cards strong { font-size: clamp(21px,1.8vw,30px); color: #153831; margin: 6px 0 0; }
+.admin-overview .uc23-cards small { color: var(--ops-muted); }
+.admin-overview .uc23-money > div:last-child { background: #e1f2ea; border-color: #c2dfd1; }
+.admin-overview .uc23-money > div:last-child strong { color: #11553e; }
+.admin-overview .report-tabs {
+    padding: 0;
+    background: none;
+    border: 0;
+    margin: 0 0 14px;
+}
+.admin-overview .report-tabs a { font-size: 14px; color: #275649; padding: 8px 13px; background: #e5ece8; }
+.admin-overview .report-tabs a:hover { background: #d1e4db; }
+.admin-overview .uc23-period { margin: 0 0 18px; }
+.admin-overview .uc23-period input { min-height: 42px; border-color: #cedad4; font-size: 14px; }
+.admin-overview .report-panel.revenue-feature { border-radius: 16px; margin-bottom: 18px; }
+
+@media (min-width: 641px) and (max-width: 1340px) {
+    .room-admin .room-admin-filters {
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        grid-template-areas: "number type floor" "status sort actions";
+    }
+    .room-admin .room-admin-table :is(th,td) { padding-inline: 9px; }
+}
+@media (max-width: 1150px) {
+    .ops-counts > div { padding: 13px; }
+    .ops-counts i { width: 30px; height: 30px; font-size: 16px; }
+}
+@media (max-width: 1020px) {
+    .ops-counts { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+}
+@media (max-width: 767px) {
+    .admin-overview .uc23-cards { grid-template-columns: 1fr; gap: 9px; }
+    .admin-overview .report-heading.management-hero, .room-admin .room-admin-hero { align-items: flex-start; }
+    .admin-overview .uc23-period > * { flex: 1 1 140px; min-width: 0; }
+    .admin-overview .uc23-period input { width: 100%; }
+}
+@media (max-width: 640px) {
+    main.room-admin, main.admin-overview { padding: 18px 12px; }
+    .room-admin .room-admin-hero-actions .btn { font-size: 13px; padding-inline: 10px; }
+    .room-admin .room-admin-search { padding: 13px; }
+    .room-admin .room-admin-filters {
+        grid-template-areas: "number floor" "type type" "status status" "sort sort" "actions actions";
+    }
+    .room-admin .room-admin-group-summary img { width: 52px; height: 54px; }
+    .room-admin .room-admin-table tbody tr {
+        grid-template-columns: auto 1fr auto;
+        grid-template-areas: "number floor actions" "operational operational stay";
+    }
+    .room-admin .room-admin-tag { font-size: 11px; padding-inline: 6px; }
+    .ops-counts span { font-size: 12px; }
+    .ops-counts strong { font-size: 24px; }
+}
+@media (max-width: 400px) {
+    .ops-counts i { display: none; }
+    .ops-counts > div { grid-template-columns: 1fr; }
+    .room-admin .room-admin-table tbody tr {
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas: "number floor" "operational stay" "actions actions";
+    }
+}
+
+.admin-overview .status-distribution { padding: 6px 20px 16px; margin: 0; list-style: none; }
+.admin-overview .status-distribution li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    padding: 10px 0;
+    color: #28463e;
+    font-size: 14px;
+}
+.status-distribution progress {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 6px;
+    border-radius: 5px;
+    overflow: hidden;
+    border: none;
+    background: #edf2ef;
+    accent-color: #35836b;
+}
+.status-distribution progress::-webkit-progress-bar { background: #edf2ef; }
+.status-distribution progress::-webkit-progress-value { background: #35836b; border-radius: 5px; }
+
+/* Room category summary */
+.room-admin .room-admin-group { container: inventory / inline-size; }
+.room-admin .room-admin-group-heading { padding: 18px 20px; gap: 18px; }
+.room-admin .room-admin-group-summary {
+    flex: 1;
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr) auto;
+    gap: 18px;
+}
+.room-admin .room-admin-group-summary img { width: 116px; height: 82px; }
+.category-title, .category-specs { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.room-admin .category-title h3 { font-size: 21px; margin: 0; }
+.category-specs { margin-top: 9px; color: #50655d; font-size: 13px; }
+.category-specs i { color: #447364; margin-right: 3px; }
+.category-metrics { display: flex; margin: 0; }
+.category-metrics > div { padding-inline: clamp(14px,1.5vw,26px); border-left: 1px solid #e0e8e4; }
+.category-metrics dt { color: #536861; font-size: 12px; font-weight: 500; }
+.category-metrics dd { margin: 4px 0 0; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+.category-metrics > div:last-child dd { color: #176149; }
+.category-metrics .category-match { font-size: 12px; color: #536861; font-weight: 500; }
+@container inventory (max-width: 940px) {
+    .room-admin .room-admin-group-summary { grid-template-columns: auto minmax(0,1fr); gap: 14px; }
+    .category-metrics { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr 1.25fr; }
+    .category-metrics > div:first-child { border: 0; padding-left: 0; }
+    .category-metrics > div:last-child { padding-right: 0; }
+}
+@container inventory (max-width: 600px) {
+    .room-admin .room-admin-group-heading { position: relative; padding: 14px; }
+    .room-admin-group-actions { position: absolute; right: 12px; top: 12px; }
+    .room-admin .room-admin-group-summary img { width: 66px; height: 66px; }
+    .category-info { padding-right: 36px; }
+    .category-title, .category-specs { gap: 4px 8px; }
+    .category-specs { font-size: 12px; }
+    .category-specs i { display: none; }
+    .category-metrics > div { padding-inline: 8px; }
+    .category-metrics dd { font-size: 14px; }
+    .room-admin .category-title h3 { font-size: 18px; }
+}
+
+
+[data-management-role] .dashboard-links svg { flex: none; }
