@@ -1565,3 +1565,23 @@ html.hotel-reports-page {
         gap: 16px;
     }
 }
+
+/* Compact booking stays; individual rooms are available on demand. */
+.hotel-reports .report-stay-cell { min-width: 230px; }
+.hotel-reports .report-stay-overview { display: grid; gap: 5px; }
+.hotel-reports .report-stay-overview > strong { color: #245940; }
+.hotel-reports .report-stay-period { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 6px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.hotel-reports .report-stay-period time { white-space: nowrap; }
+.hotel-reports .report-stay-muted { color: #746b61; font-size: 14px; }
+.hotel-reports .report-stay-details { margin-top: 8px; }
+.hotel-reports .report-stay-details > summary { width: fit-content; padding: 3px 0; color: #245940; font-size: 14px; font-weight: 600; cursor: pointer; }
+.hotel-reports .report-stay-details > summary:hover { text-decoration: underline; }
+.hotel-reports .report-stay-details > summary:focus-visible { outline: 2px solid #245940; outline-offset: 3px; border-radius: 3px; }
+.hotel-reports .report-stay-list { display: grid; gap: 12px; margin: 10px 0 0; padding: 0; list-style: none; }
+.hotel-reports .report-stay-list li { min-width: 0; }
+.hotel-reports .report-stay-list strong { font-size: 14px; }
+
+.hotel-reports .report-stay-dates { display: grid; gap: 4px; margin: 10px 0; }
+
+.hotel-reports .report-stay-type { font-size: 14px; font-weight: 400; }
+.hotel-reports .report-stay-label { font-size: 14px; font-weight: 700; }

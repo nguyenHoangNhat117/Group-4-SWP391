@@ -1,0 +1,149 @@
+.hotel-reports .review-metrics {
+    --review-approved: #13865f;
+    --review-pending: #d48a09;
+    --review-rejected: #cc405a;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin: 24px 0;
+    color: #382e26;
+    font-variant-numeric: tabular-nums;
+}
+.hotel-reports .review-metrics-total,
+.hotel-reports .review-metrics-status {
+    min-width: 0;
+    border: 1px solid #e5d8c5;
+    border-radius: 18px;
+    box-shadow: 0 3px 12px #49382b05;
+}
+.hotel-reports .review-metrics-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 28px;
+    background: linear-gradient(120deg, #fffdfa 45%, #f9f3e8);
+}
+.hotel-reports .review-metrics-copy { flex: 1; min-width: 0; }
+.hotel-reports .review-metrics h2 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 18px;
+    font-size: clamp(19px, 1.8vw, 26px);
+    font-weight: 700;
+    line-height: 1.25;
+    font-family: inherit;
+}
+.hotel-reports .review-metrics-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    color: #83623c;
+    background: #efe5d5;
+    font-size: 24px;
+}
+.hotel-reports .review-metrics-legend {
+    display: grid;
+    gap: 10px;
+    max-width: 300px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: #746859;
+}
+.hotel-reports .review-metrics-legend li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+}
+.hotel-reports .review-metrics-approved { --review-color: var(--review-approved); --review-wash: #e7f3e9; }
+.hotel-reports .review-metrics-pending { --review-color: var(--review-pending); --review-wash: #faf1da; }
+.hotel-reports .review-metrics-rejected { --review-color: var(--review-rejected); --review-wash: #f8e8eb; }
+.hotel-reports .review-metrics-dot {
+    display: inline-block;
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--review-color);
+}
+.hotel-reports .review-metrics-average {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin: 18px 0 0;
+    color: #746859;
+    font-size: 14px;
+}
+.hotel-reports .review-metrics-average strong { color: #245940; }
+.hotel-reports .review-metrics-ring {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    flex: 0 0 clamp(140px, 13vw, 208px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: conic-gradient(var(--review-approved) 0 var(--review-approved-end), var(--review-pending) var(--review-approved-end) var(--review-pending-end), var(--review-rejected) var(--review-pending-end) 100%);
+}
+.hotel-reports .review-metrics-ring.is-empty { background: #e9e4db; }
+.hotel-reports .review-metrics-ring::before {
+    content: '';
+    position: absolute;
+    inset: 12%;
+    border-radius: inherit;
+    background: #fffdfa;
+    z-index: -1;
+}
+.hotel-reports .review-metrics-ring strong {
+    max-width: 72%;
+    font-size: clamp(28px, 3.4vw, 56px);
+    line-height: 1;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+.hotel-reports .review-metrics-statuses { display: grid; gap: 10px; }
+.hotel-reports .review-metrics-status {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px;
+    background: #fffdfa;
+}
+.hotel-reports .review-metrics-marker {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: var(--review-wash);
+}
+.hotel-reports .review-metrics-status-content { flex: 1; min-width: 0; }
+.hotel-reports .review-metrics-status-content > span { color: #746859; font-size: 14px; font-weight: 600; }
+.hotel-reports .review-metrics-status-value { display: flex; align-items: center; gap: 18px; }
+.hotel-reports .review-metrics-status-value strong { min-width: 2ch; font-size: 28px; line-height: 1.2; color: var(--review-color); }
+.hotel-reports .review-metrics-track { flex: 1; height: 8px; border-radius: 10px; overflow: hidden; background: var(--review-wash); }
+.hotel-reports .review-metrics-track > span { display: block; height: 100%; border-radius: inherit; background: var(--review-color); }
+@media (max-width: 1100px) {
+    .hotel-reports .review-metrics { grid-template-columns: 1fr; }
+    .hotel-reports .review-metrics-ring { flex-basis: 180px; }
+    .hotel-reports .review-metrics-total { gap: 20px; }
+}
+@media (max-width: 540px) {
+    .hotel-reports .review-metrics-total { flex-direction: column; align-items: stretch; padding: 20px; }
+    .hotel-reports .review-metrics-ring { flex: none; width: 160px; align-self: center; }
+    .hotel-reports .review-metrics-ring strong { font-size: 40px; }
+    .hotel-reports .review-metrics-status { padding: 14px; gap: 12px; }
+}
+
+.hotel-reports .report-table .review-score {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+}

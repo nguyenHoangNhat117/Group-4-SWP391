@@ -96,7 +96,7 @@
     <link rel="stylesheet" href="${ctx}/assets/css/luxe-modern.css">
     <link rel="stylesheet" href="${ctx}/assets/css/luxe-shared-shell.css">
     <link rel="stylesheet" href="${ctx}/assets/css/luxe-ui.css">
-    <link rel="stylesheet" href="${ctx}/assets/css/hotel-reports.css?v=payment-layout-5">
+    <link rel="stylesheet" href="${ctx}/assets/css/hotel-reports.css?v=booking-details-9">
     <link rel="stylesheet" href="${ctx}/assets/css/management.css">
     <link rel="stylesheet" href="${ctx}/assets/css/hotel-revenue-chart.css?v=feature-1">
 
@@ -129,13 +129,6 @@
             margin: 8px 0;
             overflow-wrap: anywhere;
             font-variant-numeric: tabular-nums;
-        }
-
-        .uc23-scope {
-            color: #807365;
-            font-size: 14px;
-            line-height: 1.65;
-            margin: 12px 0 22px;
         }
 
         .uc23-period {
@@ -189,19 +182,6 @@
             border-bottom: 1px solid #f0e9df;
         }
 
-        .uc23-rating-row {
-            display: grid;
-            grid-template-columns: 60px minmax(0, 1fr) 45px;
-            gap: 14px;
-            align-items: center;
-            margin: 12px 0;
-        }
-
-        .uc23-rating-row meter {
-            width: 100%;
-            accent-color: #b29a7b;
-        }
-
         .hotel-reports .report-status.partially_refunded {
             background: #f2e7d8;
             color: #805b28;
@@ -223,6 +203,9 @@
             }
         }
     </style>
+    <c:if test="${reportView == 'reviews'}">
+        <link rel="stylesheet" href="${ctx}/assets/css/review-report.css?v=2">
+    </c:if>
     <%@ include file="/WEB-INF/include/date-picker.jsp" %>
 </head>
 
@@ -373,18 +356,6 @@
                 </a>
             </form>
 
-            <c:if test="${reportView == 'reviews'}">
-            <p class="uc23-scope">
-                ${filterActive
-                  ? 'Kỳ: '
-                  : 'Toàn bộ thời gian'}
-
-                <c:if test="${filterActive}">
-                    ${fromDate} → ${toDate}
-                </c:if>
-            </p>
-            </c:if>
-
         </c:when>
 
         <c:otherwise>
@@ -501,24 +472,6 @@
                             So sánh các năm
                         </a>
                     </form>
-
-                    <p class="uc23-scope">
-                        ${view == 'year'
-                          ? (vi
-                              ? 'Toàn bộ các năm. Tab chi tiết mở toàn thời gian.'
-                              : 'All years. Detail tabs open all periods.')
-                          : view == 'month'
-                          ? 'Theo năm: '
-                          : 'Theo kỳ: '}
-
-                        <c:if test="${view == 'month'}">
-                            ${selectedYear}
-                        </c:if>
-
-                        <c:if test="${view == 'period'}">
-                            ${fromDate} → ${toDate}
-                        </c:if>
-                    </p>
 
                 </c:when>
 
@@ -878,113 +831,53 @@
 
                 <section class="uc23-review-summary">
 
-                    <p class="uc23-scope">
-                        ${vi
-                          ? 'Thống kê toàn bộ kết quả theo bộ lọc, không đổi khi chuyển trang.'
-                          : 'Totals cover all filtered results, independent of pagination.'}
-                    </p>
-
-                    <div class="uc23-cards uc23-money">
-                        <div>
-                            <span>
-                                Tổng đánh giá
-                            </span>
-
-                            <strong>${reviewSummary.total}</strong>
-
-                            <small>
-                                ${vi
-                                  ? 'Chờ / Từ chối'
-                                  : 'Pending / Rejected'}:
-                                ${reviewSummary.pending}
-                                /
-                                ${reviewSummary.rejected}
-                            </small>
+                    <c:set var="approvedPercent" value="${reviewSummary.total > 0 ? reviewSummary.approved * 100.0 / reviewSummary.total : 0}"/>
+                    <c:set var="pendingPercent" value="${reviewSummary.total > 0 ? reviewSummary.pending * 100.0 / reviewSummary.total : 0}"/>
+                    <div class="review-metrics" aria-label="Thống kê đánh giá">
+                        <div class="review-metrics-total">
+                            <div class="review-metrics-copy">
+                                <h2><span class="review-metrics-icon" aria-hidden="true">★</span> Tổng đánh giá</h2>
+                                <ul class="review-metrics-legend">
+                                    <c:forEach var="status" items="${fn:split('approved,pending,rejected', ',')}">
+                                        <c:set var="reviewPercent" value="${reviewSummary.total > 0 ? reviewSummary[status] * 100.0 / reviewSummary.total : 0}"/>
+                                        <li class="review-metrics-${status}">
+                                            <span class="review-metrics-dot" aria-hidden="true"></span>
+                                            <span>${status == 'approved' ? 'Đã duyệt' : status == 'pending' ? 'Chờ duyệt' : 'Từ chối'}</span>
+                                            <strong><fmt:formatNumber value="${reviewPercent}" maxFractionDigits="1"/>%</strong>
+                                        </li>
+                                    </c:forEach>
+                                </ul>
+                                <p class="review-metrics-average">Trung bình đã duyệt
+                                    <strong><c:choose>
+                                        <c:when test="${reviewSummary.approved > 0}"><fmt:formatNumber value="${reviewSummary.average}" pattern="0.00"/> / 5</c:when>
+                                        <c:otherwise>—</c:otherwise>
+                                    </c:choose></strong>
+                                </p>
+                            </div>
+                            <div class="review-metrics-ring ${reviewSummary.total == 0 ? 'is-empty' : ''}"
+                                 style="--review-approved-end: ${approvedPercent}%; --review-pending-end: ${approvedPercent + pendingPercent}%"
+                                 role="img" aria-label="Tổng ${reviewSummary.total} đánh giá: ${reviewSummary.approved} đã duyệt, ${reviewSummary.pending} chờ duyệt, ${reviewSummary.rejected} từ chối">
+                                <strong aria-hidden="true">${reviewSummary.total}</strong>
+                            </div>
                         </div>
-
-                        <div>
-                            <span>Đã duyệt</span>
-                            <strong>${reviewSummary.approved}</strong>
-                        </div>
-
-                        <div>
-                            <span>
-                                ${vi
-                                  ? 'Trung bình đã duyệt'
-                                  : 'Approved average'}
-                            </span>
-
-                            <strong>
-                                <c:choose>
-                                    <c:when test="${reviewSummary.approved > 0}">
-                                        <fmt:formatNumber
-                                            value="${reviewSummary.average}"
-                                            pattern="0.00"/> / 5
-                                    </c:when>
-
-                                    <c:otherwise>N/A</c:otherwise>
-                                </c:choose>
-                            </strong>
+                        <div class="review-metrics-statuses">
+                            <c:forEach var="status" items="${fn:split('approved,pending,rejected', ',')}">
+                                <c:set var="reviewPercent" value="${reviewSummary.total > 0 ? reviewSummary[status] * 100.0 / reviewSummary.total : 0}"/>
+                                <div class="review-metrics-status review-metrics-${status}">
+                                    <span class="review-metrics-marker" aria-hidden="true"><span class="review-metrics-dot"></span></span>
+                                    <div class="review-metrics-status-content">
+                                        <span>${status == 'approved' ? 'Đã duyệt' : status == 'pending' ? 'Chờ duyệt' : 'Từ chối'}</span>
+                                        <div class="review-metrics-status-value">
+                                            <strong>${reviewSummary[status]}</strong>
+                                            <span class="review-metrics-track" aria-hidden="true"><span style="width: ${reviewPercent}%"></span></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </c:forEach>
                         </div>
                     </div>
 
-                    <section class="report-panel">
-                        <div class="report-panel-heading">
-                            <h2>
-                                ${vi
-                                  ? 'Phân bố sao đã duyệt'
-                                  : 'Approved rating distribution'}
-                            </h2>
-                        </div>
 
-                        <div style="padding:22px">
-
-                            <c:forEach var="i" begin="2" end="10">
-                                <c:set var="idx" value="${12-i}"/>
-
-                                <c:set var="count"
-                                       value="${reviewSummary.ratingCounts[idx]}"/>
-
-                                <c:if test="${count > 0}">
-                                    <div class="uc23-rating-row">
-                                        <span>
-                                            <fmt:formatNumber
-                                                value="${idx/2.0}"
-                                                pattern="0.0"/> ★
-                                        </span>
-
-                                        <meter class="rating-distribution-fill"
-                                               min="0"
-                                               max="${reviewSummary.approved}"
-                                               value="${count}"
-                                               aria-label="${idx/2.0} stars">
-                                            <c:out value="${count}"/>
-                                        </meter>
-
-                                        <strong>${count}</strong>
-                                    </div>
-                                </c:if>
-                            </c:forEach>
-
-                            <c:if test="${reviewSummary.approved == 0}">
-                                <p>
-                                    ${vi
-                                      ? 'Chưa có đánh giá đã duyệt.'
-                                      : 'No approved reviews.'}
-                                </p>
-                            </c:if>
-
-                            <c:if test="${reviewSummary.ratingCounts[0] > 0}">
-                                <p>
-                                    ${vi
-                                      ? 'Mức sao khác (dữ liệu cũ)'
-                                      : 'Other ratings (legacy data)'}:
-                                    ${reviewSummary.ratingCounts[0]}
-                                </p>
-                            </c:if>
-
-                        </div>
-                    </section>
 
                 </section>
 
@@ -1046,21 +939,21 @@
                                     </c:when>
 
                                     <c:otherwise>
-                                        <th>Mã</th>
-                                        <th>Khách</th>
-                                        <th>Ngày tạo</th>
+                                        <th class="report-center">Mã</th>
+                                        <th class="report-center">Khách</th>
+                                        <th class="report-center">Ngày tạo</th>
                                         <th>
                                             ${vi
                                               ? 'Phòng / Lưu trú'
                                               : 'Rooms / Stay'}
                                         </th>
                                         <th class="report-center">Trạng thái</th>
-                                        <th class="numeric">
+                                        <th class="numeric report-center">
                                             ${vi
                                               ? 'Tổng đơn'
                                               : 'Booking total'}
                                         </th>
-                                        <th>
+                                        <th class="report-center">
                                             ${vi
                                               ? 'Ghi chú / Hủy'
                                               : 'Notes / Cancellation'}
@@ -1170,7 +1063,7 @@
                                                 <c:out value="${fn:replace(r.reviewDate,'T',' ')}"/>
                                             </td>
 
-                                            <td>
+                                            <td class="review-score">
                                                 <fmt:formatNumber
                                                     value="${r.star}"
                                                     pattern="0.0"/> / 5
@@ -1192,9 +1085,9 @@
                                 <c:otherwise>
                                     <c:forEach var="b" items="${bookings}">
                                         <tr>
-                                            <td>#${b.id}</td>
+                                            <td class="report-center">#${b.id}</td>
 
-                                            <td>
+                                            <td class="report-center">
                                                 <c:out value="${b.customer.firstName}"/>
                                                 <c:out value="${b.customer.lastName}"/>
 
@@ -1203,22 +1096,12 @@
                                                 </div>
                                             </td>
 
-                                            <td>
+                                            <td class="report-center">
                                                 <ui:reportTimestamp value="${b.bookingDate}"/>
                                             </td>
 
-                                            <td>
-                                                <c:forEach var="d"
-                                                           items="${b.details}">
-                                                    <div>
-                                                        <strong>${d.roomNumber}</strong>:
-                                                        ${d.checkInDate}
-                                                        →
-                                                        ${d.checkOutDate};
-                                                        ${d.guestCount}
-                                                        khách
-                                                    </div>
-                                                </c:forEach>
+                                            <td class="report-stay-cell">
+                                                <ui:reportStay details="${b.details}"/>
                                             </td>
 
                                             <td class="report-center">
@@ -1227,13 +1110,13 @@
                                                 </span>
                                             </td>
 
-                                            <td class="numeric">
+                                            <td class="numeric report-center">
                                                 <fmt:formatNumber
                                                     value="${b.totalPrice}"
                                                     pattern="#,##0.##"/> ₫
                                             </td>
 
-                                            <td>
+                                            <td class="report-center">
                                                 <c:out value="${b.specialRequest}"/>
 
                                                 <c:if test="${not empty b.cancellationReason}">
