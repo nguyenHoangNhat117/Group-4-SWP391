@@ -23,30 +23,24 @@
         <nav class="dashboard-links" aria-label="Điều hướng ${roleLabel}">
             <c:choose>
                 <c:when test="${user.role == 'admin'}">
-                    <span class="nav-section">Điều hành</span>
                     <ui:dashboardLink path="/dashboard" label="Tổng quan"/>
                     <ui:dashboardLink path="/users" label="Tài khoản"/>
-                    <span class="nav-section">Vận hành khách sạn</span>
                     <ui:dashboardLink path="/room" label="Quản lý phòng"/>
                     <ui:dashboardLink path="/equipment" label="Trang thiết bị"/>
                     <ui:dashboardLink path="/stay-charges" label="Phụ phí lưu trú"/>
                     <ui:dashboardLink path="/departure-follow-up" label="Duyệt phụ phí"/>
-                    <span class="nav-section">Kinh doanh &amp; tài chính</span>
                     <ui:dashboardLink path="/reports" query="?view=bookings" label="Báo cáo"/>
                     <ui:dashboardLink path="/discounts" label="Khuyến mãi"/>
                     <ui:dashboardLink path="/hotel-wallet" label="Ví khách sạn"/>
                     <ui:dashboardLink path="/wallet-management" label="Quản lý ví"/>
                 </c:when>
                 <c:when test="${user.role == 'staff'}">
-                    <span class="nav-section">Lễ tân</span>
                     <ui:dashboardLink path="/booking-management" label="Đơn đặt phòng"/>
                     <ui:dashboardLink path="/customers" label="Khách hàng"/>
                     <ui:dashboardLink path="/departure-follow-up" label="Quá hạn chưa bàn giao"/>
-                    <span class="nav-section">Dịch vụ</span>
                     <ui:dashboardLink path="/equipment" label="Trang thiết bị"/>
                     <ui:dashboardLink path="/staff/reviews" label="Đánh giá"/>
                     <ui:dashboardLink path="/discounts" label="Tra cứu voucher"/>
-                    <span class="nav-section">Thông tin</span>
                     <ui:dashboardLink path="/staff/notifications" label="Thông báo"/>
                 </c:when>
             </c:choose>

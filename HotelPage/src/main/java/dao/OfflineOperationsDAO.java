@@ -1179,7 +1179,7 @@ public class OfflineOperationsDAO extends DBContext {
     }
 
     private static List<Map<String, Object>> departureRooms(Connection c, int id, Integer roomNumber) throws SQLException {
-        String sql = "SELECT r.RoomNumber,r.Status,r.NeedsCleaning,"
+        String sql = "SELECT r.RoomNumber," + RoomDAO.effectiveStatusSql() + " AS Status,r.NeedsCleaning,"
                 + " CAST(CASE WHEN nextStay.CheckoutAt IS NULL THEN 0 ELSE 1 END AS bit) AS NewerStay,"
                 + " CAST(CASE WHEN EXISTS(SELECT 1 FROM BookingDetail od JOIN Booking ob ON ob.BookingID=od.BookingID"
                 + " WHERE od.RoomNumber=r.RoomNumber AND od.IsProvisionalRoom=0 AND ob.Status='checked_in')"

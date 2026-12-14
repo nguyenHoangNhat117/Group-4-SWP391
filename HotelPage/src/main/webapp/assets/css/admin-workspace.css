@@ -46,15 +46,6 @@ body:has([data-management-role]) {
 }
 [data-management-role] .dashboard-menu-toggle:not([hidden]) { color: #fff1ce; border-color: #ffffff66; }
 [data-management-role] .dashboard-identity { padding: 16px 20px 10px; }
-.nav-section {
-    margin: 16px 12px 5px;
-    color: #d9be8e;
-    font-size: 10px;
-    letter-spacing: .11em;
-    font-weight: 700;
-    text-transform: uppercase;
-    grid-column: 1 / -1;
-}
 [data-management-role] .dashboard-links a,
 [data-management-role] .dashboard-logout button {
     display: flex;
@@ -86,7 +77,6 @@ body:has([data-management-role]) {
     [data-management-role] .dashboard-logout { margin-top: auto; }
 }
 @media (max-height: 760px) {
-    .nav-section { margin-block: 8px 2px; }
     [data-management-role] .dashboard-links a { min-height: 34px; padding-block: 6px; }
 }
 

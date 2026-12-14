@@ -37,7 +37,7 @@ public final class LateCheckoutIntegrationCheck {
             try (Connection c = connection(name)) {
                 createSchema(c);
                 for (int i = 0; i < 2; i++) {
-                    for (String file : new String[]{"late_checkout.sql", "departure_follow_up.sql", "room_operations.sql", "room_lifecycle.sql"}) {
+                    for (String file : new String[]{"late_checkout.sql", "departure_follow_up.sql", "room_operations.sql", "room_lifecycle.sql", "admin_room_management.sql"}) {
                         String migration = Files.readString(Path.of("src/main/resources/db", file));
                         for (String batch : migration.split("(?im)^GO\\s*$")) execute(c, batch);
                     }
@@ -221,11 +221,13 @@ public final class LateCheckoutIntegrationCheck {
                 && value(c, "SELECT COUNT(*) FROM OfflineBookingEvent WHERE BookingID=1 AND Action='complete' AND ActorUserID=4") == 1
                 && value(c, "SELECT COUNT(*) FROM Room WHERE RoomNumber=102 AND NeedsCleaning=1") == 1,
                 "Closing the folio records an audit event and leaves cleaning independent");
-        execute(c, "UPDATE Room SET Status='maintenance' WHERE RoomNumber=102");
+        execute(c, "INSERT RoomMaintenance(RoomNumber,StartsOn,ReopensOn,Reason) VALUES(102,'"
+                + TODAY + "','" + TODAY.plusDays(1) + "',N'Test')");
         staffDesk.clean(1, STAFF, key(), 102);
-        expect(value(c, "SELECT COUNT(*) FROM Room WHERE RoomNumber=102 AND NeedsCleaning=0 AND Status='maintenance'") == 1,
+        expect(value(c, "SELECT COUNT(*) FROM Room WHERE RoomNumber=102 AND NeedsCleaning=0 AND Status='available' AND EXISTS (SELECT 1 FROM RoomMaintenance WHERE RoomNumber=102 AND EndedAt IS NULL)") == 1,
                 "Cleaning does not change the maintenance status");
 
+        execute(c, "UPDATE RoomMaintenance SET EndedAt=SYSUTCDATETIME() WHERE RoomNumber=102");
         execute(c, "UPDATE Booking SET Status='checked_in' WHERE BookingID=2;"
                 + "UPDATE BookingDetail SET IsProvisionalRoom=0 WHERE BookingID=2");
         rejected(() -> staffDesk.clean(1, STAFF, key(), 101), "đang có khách");
@@ -241,12 +243,11 @@ public final class LateCheckoutIntegrationCheck {
         execute(c, "ALTER TABLE Booking ADD ActualGuestCount int, Adults int, Children int, Infants int,"
                 + " ActualCheckInAt datetime2, IdentityVerifiedBy int;"
                 + "ALTER TABLE BookingDetail ADD ActualGuestCount int CHECK(ActualGuestCount BETWEEN 1 AND 1000),"
-                + " GuestCount int, BookedAdults int, BookedChildren int, BookedInfants int, SpecialRequest nvarchar(250);"
-                + "ALTER TABLE RoomType ADD Capacity int,MaxChildren int,MaxInfants int,MaxTotalGuests int;");
+                + " GuestCount int, BookedAdults int, BookedChildren int, BookedInfants int, SpecialRequest nvarchar(250);");
         String migration = Files.readString(Path.of("src/main/resources/db/online_arrival_party.sql"));
         execute(c, migration);
         execute(c, migration);
-        execute(c, "INSERT RoomType VALUES(60,'Family',2,2,1,3);"
+        execute(c, "INSERT RoomType(RoomTypeID,Name,Capacity,MaxChildren,MaxInfants,MaxTotalGuests) VALUES(60,'Family',2,2,1,3);"
                 + "INSERT Room(RoomNumber,RoomTypeID,Status) VALUES(901,60,'available'),(902,60,'available'),(903,60,'available');"
                 + "INSERT Booking(BookingID,Status,TotalPrice,OnlineDepositPolicy,Adults,Children,Infants,ActualGuestCount)"
                 + " VALUES(20,'confirmed',800000,1,2,1,1,NULL),(21,'checked_in',400000,1,1,1,0,2);"
@@ -321,6 +322,11 @@ public final class LateCheckoutIntegrationCheck {
         execute(c, "INSERT RoomType(RoomTypeID,Name) VALUES(77,N'Standard'),(78,N'Deluxe');"
                 + "INSERT Room(RoomNumber,RoomTypeID,Status,FloorNumber) VALUES(605,77,'available',6);");
         RoomDAO.FloorPlan six = rooms.listFloorPlans().get(6);
+        expect(six.getMaxRooms() == 10, "Migration corrects the seed");
+        execute(c, "UPDATE RoomFloor SET MaxRooms=2 WHERE FloorNumber=6");
+        expect(rooms.listFloorPlans().get(6).getAvailableNumbers().size() == 1, "Use database floor capacity");
+        rejected(() -> rooms.create(Map.of(6, List.of(77)), Map.of(6, six.getVersion())), "floor-changed");
+        execute(c, "UPDATE RoomFloor SET MaxRooms=10 WHERE FloorNumber=6");
         int nextSix = six.getAvailableNumbers().get(0);
         int nextOne = rooms.listFloorPlans().get(1).getAvailableNumbers().get(0);
         Map<Integer, List<Integer>> input = new java.util.LinkedHashMap<>();
@@ -346,19 +352,54 @@ public final class LateCheckoutIntegrationCheck {
                 + "IsProvisionalRoom,PricePerNight,BookedRoomTypeName,AssignedRoomNumber) "
                 + "VALUES(77,77,605,77,'" + start + "','" + reopen + "',1,400000,N'Standard',NULL),"
                 + "(78,78,605,77,'" + TODAY.minusDays(5) + "','" + TODAY.minusDays(4) + "',0,350000,N'Standard',605);");
-        rooms.scheduleMaintenance(605, start, reopen, "Sửa điều hòa");
+        rejected(() -> rooms.scheduleMaintenance(605, start, TODAY.plusYears(1).plusDays(1), "Test"), "maintenance-input");
+        rooms.scheduleMaintenance(605, start.minusDays(1), start, "Test");
+        int editId = rooms.listMaintenance(605).get(0).getId();
+        rooms.scheduleMaintenance(605, reopen, reopen.plusDays(1), "Next");
+        rejected(() -> rooms.updateMaintenance(605, editId, reopen.plusDays(1), "Overlap"), "maintenance-unavailable");
+        expect(rooms.closeMaintenance(605, rooms.listMaintenance(605).get(1).getId(), false), "Cancel next period");
+        rooms.updateMaintenance(605, editId, reopen, "Sửa điều hòa");
+        expect(rooms.listMaintenance(605).get(0).getId() == editId
+                && "Sửa điều hòa".equals(rooms.listMaintenance(605).get(0).getReason()), "BT13 edits in place");
         expect(value(c, "SELECT RoomNumber FROM BookingDetail WHERE BookingDetailID=77") == nextSix,
                 "An overlapping provisional hold moves to a room of the same type");
         expect(RoomTypeInventory.load(c, 77, start, null).available(start, reopen) == 0,
                 "Repair blocks availability only for the selected nights");
         rejected(() -> rooms.setOperating(605, false), "maintenance-open");
         int period = rooms.listMaintenance(605).get(0).getId();
-        expect(!rooms.closeMaintenance(605, period, true) && rooms.closeMaintenance(605, period, false),
-                "Only future maintenance can be cancelled");
+        expect(!rooms.closeMaintenance(605, period, true)
+                && value(c, "SELECT NeedsCleaning FROM Room WHERE RoomNumber=605") == 0,
+                "BT12 rejected early completion leaves the room clean");
+        expect(rooms.closeMaintenance(605, period, false)
+                && value(c, "SELECT NeedsCleaning FROM Room WHERE RoomNumber=605") == 0,
+                "BT11 cancelling future maintenance leaves the room clean");
+        rejected(() -> rooms.updateMaintenance(605, editId, reopen, "Closed"), "maintenance-changed");
         rooms.scheduleMaintenance(605, TODAY, TODAY.plusDays(2), "Kiểm tra cửa");
         period = rooms.listMaintenance(605).get(0).getId();
-        expect(!rooms.closeMaintenance(605, period, false) && rooms.closeMaintenance(605, period, true),
-                "Current maintenance uses early completion instead of cancellation");
+        rooms.updateMaintenance(605, period, TODAY.plusYears(1), "BT03");
+        expect(rooms.listMaintenance(605).get(0).getReopen().equals(TODAY.plusYears(1)), "Inclusive limit");
+        expect(!rooms.closeMaintenance(605, period, false), "Current maintenance cannot be cancelled");
+        // Force the second write to fail in the disposable database and verify both writes roll back.
+        execute(c, "ALTER TABLE Room ADD CONSTRAINT TestClean605 CHECK (RoomNumber<>605 OR NeedsCleaning=0)");
+        try {
+            rooms.closeMaintenance(605, period, true);
+            throw new AssertionError("Expected the cleaning update to fail");
+        } catch (java.sql.SQLException ex) {
+            expect(ex.getErrorCode() == 547 && value(c, "SELECT COUNT(*) FROM RoomMaintenance WHERE MaintenanceID="
+                    + period + " AND EndedAt IS NULL") == 1, "BT12 cleaning failure rolls back EndedAt");
+        } finally {
+            execute(c, "ALTER TABLE Room DROP CONSTRAINT TestClean605");
+        }
+        expect(rooms.closeMaintenance(605, period, true)
+                && value(c, "SELECT NeedsCleaning FROM Room WHERE RoomNumber=605") == 1
+                && value(c, "SELECT COUNT(*) FROM RoomMaintenance WHERE MaintenanceID=" + period + " AND EndedAt IS NOT NULL") == 1,
+                "BT12 early completion marks the room for cleaning");
+        expect(value(c, "SELECT RoomNumber FROM BookingDetail WHERE BookingDetailID=77") == nextSix,
+                "Closing maintenance keeps the relocated provisional booking in place");
+        execute(c, "UPDATE Room SET NeedsCleaning=0 WHERE RoomNumber=605");
+        expect(!rooms.closeMaintenance(605, period, true)
+                && value(c, "SELECT NeedsCleaning FROM Room WHERE RoomNumber=605") == 0,
+                "BT12 duplicate request does not mark a cleaned room dirty again");
         execute(c, "UPDATE BookingDetail SET RoomTypeID=NULL,BookedRoomTypeName=NULL,AssignedRoomNumber=NULL "
                 + "WHERE BookingDetailID=78");
         execute(c, Files.readString(Path.of("src/main/resources/db/room_lifecycle.sql")));
@@ -369,13 +410,13 @@ public final class LateCheckoutIntegrationCheck {
                 "Completed booking keeps the assigned number, booked type and price");
         RoomDAO.AdminRoom protectedRoom = rooms.findAdminRooms(null, 605, null, null).get(0);
         expect(!protectedRoom.isCanDelete() && protectedRoom.getBookingCount() == 1
-                && protectedRoom.getMaintenanceCount() == 2, "History includes cancelled and ended maintenance");
+                && protectedRoom.getMaintenanceCount() == 3, "History includes cancelled and ended maintenance");
         execute(c, "UPDATE BookingDetail SET IsProvisionalRoom=0,AssignedRoomNumber=RoomNumber WHERE BookingDetailID=77;");
         try {
             rooms.updateType(nextSix, 78);
             throw new AssertionError("A fixed future reservation must block reclassification");
         } catch (RoomDAO.InventoryConflict expected) {
-            expect(start.equals(expected.getFrom()), "The conflict points to the affected reservation");
+            expect(expected.getBookingIds().equals(List.of(77)) && start.equals(expected.getFrom()), "The conflict points to the affected reservation");
         }
         try {
             rooms.delete(605);
@@ -395,7 +436,59 @@ public final class LateCheckoutIntegrationCheck {
         RoomDAO.FloorPlan retired = rooms.listFloorPlans().get(2);
         expect(retired.getRegistered() == 10 && retired.getRetired() == 1, "Retired rooms still consume physical capacity");
         rejected(() -> rooms.create(Map.of(2, List.of(78)), Map.of(2, retired.getVersion())), "floor-full");
-        expect(rooms.setOperating(last, true) == 1, "A retired room can reopen on a full floor");
+        execute(c, "UPDATE RoomType SET IsActive=0 WHERE RoomTypeID=78");
+        RoomDAO.RoomChange reopened = rooms.changeOperating(last, true);
+        expect(reopened.count == 1 && reopened.roomTypeInactive
+                && value(c, "SELECT COUNT(*) FROM Room WHERE RoomNumber=210 AND NeedsCleaning=1 AND Status='available'") == 1,
+                "V07 marks reopened rooms dirty and reports hidden type");
+
+        execute(c, "UPDATE BookingDetail SET RoomNumber=NULL,AssignedRoomNumber=210 WHERE BookingDetailID=78");
+        expect(!rooms.findAdminRooms(null, 210, null, null).get(0).isCanDelete(), "Snapshot blocks delete button");
+        try {
+            rooms.delete(210);
+            throw new AssertionError("Snapshot must prevent deletion");
+        } catch (RoomDAO.RoomHistoryConflict expected) {
+            // Only AssignedRoomNumber still points at this room.
+        }
+
+        execute(c, "UPDATE BookingDetail SET IsProvisionalRoom=1,AssignedRoomNumber=NULL WHERE BookingDetailID=77");
+        rooms.scheduleMaintenance(nextSix, start.minusDays(1), start, "Original");
+        int blocked = rooms.listMaintenance(nextSix).get(0).getId();
+        try {
+            rooms.updateMaintenance(nextSix, blocked, reopen, "Fail");
+            throw new AssertionError("No second room for hold");
+        } catch (RoomDAO.InventoryConflict expected) {
+            expect(expected.getBookingIds().equals(List.of(77)), "K07 reports booking IDs");
+            expect(rooms.listMaintenance(nextSix).get(0).getReopen().equals(start), "BT13 rolls back extension");
+        }
+        execute(c, "UPDATE Booking SET Status='checked_in' WHERE BookingID=77;"
+                + "UPDATE BookingDetail SET BookedAdults=2,BookedChildren=0,BookedInfants=0,IsProvisionalRoom=0,"
+                + "CheckInDate='" + TODAY.minusDays(1) + "',CheckOutDate='" + TODAY + "' WHERE BookingDetailID=77");
+        RoomTypeDAO types = new RoomTypeDAO() {
+            @Override public Connection getConnection() throws java.sql.SQLException { return connection(name); }
+        };
+        expect(types.getAdminRoomType(77).getActiveBookingCount() == 1, "H19 agrees with the admin list");
+        model.RoomType proposed = new model.RoomType(77, "Standard", "Test", BigDecimal.valueOf(100000), 1, 1);
+        proposed.setMaxTotalGuests(1);
+        proposed.setChildSurchargePerNight(BigDecimal.ZERO);
+        try {
+            types.saveRoomType(proposed);
+            throw new AssertionError("H19 must check occupied rooms on departure day");
+        } catch (RoomTypeDAO.CapacityConflict expected) {
+            expect(expected.getBookingIds().equals(List.of(77)), "H19 lists checked-in booking");
+        }
+
+        execute(c, "INSERT RoomType(RoomTypeID,Name,Picture) VALUES(79,N'Photo',N'roomType/room-type-1.jpg')");
+        model.RoomType photo = types.getAdminRoomType(79);
+        expect(types.setActive(79, true) == RoomTypeDAO.SaleResult.NO_ROOMS, "No operating room to sell");
+        photo.setPicture("roomType/room-type-2.jpg");
+        List<String> replaced = new java.util.ArrayList<>();
+        expect(types.saveRoomType(photo, replaced::add) == RoomTypeDAO.SaveResult.SAVED
+                && replaced.equals(List.of("roomType/room-type-1.jpg"))
+                && !types.pictureInUse(replaced.get(0)), "H15 returns the replaced picture");
+        expect(types.deleteRoomType(79, replaced::add) == RoomTypeDAO.DeleteResult.DELETED
+                && replaced.get(1).equals(photo.getPicture()) && !types.pictureInUse(photo.getPicture()),
+                "H15 delete returns the last picture");
     }
 
     private static void createSchema(Connection c) throws Exception {
@@ -404,7 +497,10 @@ public final class LateCheckoutIntegrationCheck {
                 + "OfflineDepositPercent int, OfflinePromotionCode varchar(50), CreatedByUserID int, HoldExpiresAt datetime2,"
                 + "OnlineDepositPolicy bit, BookingDate datetime2 DEFAULT SYSDATETIME(), ActualCheckOutAt datetime2,"
                 + "StayExtensionExpiresAt datetime2, StayExtensionFrom date, StayExtensionTo date);"
-                + "CREATE TABLE RoomType(RoomTypeID int PRIMARY KEY,Name nvarchar(50));"
+                + "CREATE TABLE RoomType(RoomTypeID int PRIMARY KEY,Name nvarchar(50),IsActive bit DEFAULT 1,"
+                + "Description nvarchar(250),Picture nvarchar(250),PricePerNight decimal(18,2) DEFAULT 100000,"
+                + "Beds int DEFAULT 1,Capacity int DEFAULT 2,MaxChildren int DEFAULT 0,MaxInfants int DEFAULT 0,"
+                + "MaxTotalGuests int DEFAULT 2,ChildSurchargePerNight decimal(18,2) DEFAULT 0);"
                 + "CREATE TABLE RoomFloor(FloorNumber int PRIMARY KEY, MaxRooms int NOT NULL);"
                 + "INSERT RoomFloor VALUES(6,1),(7,0);"
                 + "CREATE TABLE Room(RoomNumber int PRIMARY KEY, RoomTypeID int, Status varchar(20), NeedsCleaning bit DEFAULT 0,"

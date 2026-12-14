@@ -39,6 +39,7 @@ if (dialog) {
         activeField = field;
         const start = content.querySelector('#room-maintenance-start');
         const input = field.querySelector('input');
+        if (input.readOnly) return;
         const today = dialog.dataset.today || new Date().toLocaleDateString('sv-SE', {timeZone: 'Asia/Ho_Chi_Minh'});
         const minDate = new Date(today + 'T00:00:00');
         const from = readDate(start);
@@ -51,7 +52,7 @@ if (dialog) {
         panel.hidden = false;
         field.querySelector('button').setAttribute('aria-expanded', 'true');
         picker.setOptions({
-            minDate, startDate: selected && selected >= minDate ? selected : null,
+            minDate, maxDate: dialog.dataset.latestReopen || null, startDate: selected && selected >= minDate ? selected : null,
             numberOfMonths: months, numberOfColumns: months
         });
         if (!selected || selected < minDate) picker.gotoDate(minDate);
@@ -160,15 +161,39 @@ if (dialog) {
         }
     }
 
+    function editPeriod(period) {
+        if (busy && period) return;
+        const form = content.querySelector('form');
+        form.reset();
+        form.dataset.roomForm = period ? 'update-maintenance' : 'schedule-maintenance';
+        const id = form.elements.namedItem('maintenance-id');
+        id.disabled = !period;
+        id.value = period?.id ?? '';
+        const start = form.elements.namedItem('starts-on');
+        start.readOnly = Boolean(period);
+        start.parentElement.querySelector('button').disabled = Boolean(period);
+        form.querySelector('[data-cancel-edit]').hidden = !period;
+        form.querySelector('[type=submit]').textContent = period ? 'Cập nhật lịch' : 'Lưu lịch';
+        if (period) {
+            const format = value => value.split('-').reverse().join('/');
+            start.value = format(period.start);
+            const reopen = form.elements.namedItem('reopens-on');
+            reopen.value = format(period.reopen);
+            form.elements.reason.value = period.reason;
+            reopen.focus();
+        }
+    }
+
     async function loadMaintenance() {
         const region = content.querySelector('[data-room-maintenance-list]');
         region.textContent = 'Đang tải lịch…';
         try {
             const response = await fetch(url('view', 'maintenance'), {headers: {Accept: 'application/json'}});
             if (!response.ok) throw new Error('Không thể tải lịch bảo trì.');
-            const {periods, today} = await response.json();
+            const {periods, today, latestReopen} = await response.json();
             if (!region.isConnected) return;
             dialog.dataset.today = today;
+            dialog.dataset.latestReopen = latestReopen;
             region.replaceChildren();
             if (!periods.length) {
                 region.textContent = 'Chưa có lịch bảo trì.';
@@ -191,7 +216,12 @@ if (dialog) {
                 button.type = 'submit';
                 button.className = 'btn btn-outline-secondary';
                 button.textContent = period.inProgress ? 'Kết thúc sớm' : 'Hủy lịch';
-                row.append(detail, id, button);
+                const edit = document.createElement('button');
+                edit.type = 'button';
+                edit.className = 'btn btn-outline-secondary';
+                edit.textContent = 'Sửa lịch';
+                edit.addEventListener('click', () => editPeriod(period));
+                row.append(detail, id, edit, button);
                 region.append(row);
             }
         } catch (error) {
@@ -217,6 +247,9 @@ if (dialog) {
         } else if (action === 'maintenance') {
             title.textContent = 'Bảo trì phòng #' + room.number + (room.floor ? ' · Tầng ' + room.floor : '');
             useTemplate('room-maintenance-template');
+            content.querySelector('[data-cancel-edit]').addEventListener('click', () => {
+                if (!busy) editPeriod(null);
+            });
             loadMaintenance();
         } else {
             confirmAction(action);
@@ -252,8 +285,10 @@ if (dialog) {
         const action = form.dataset.roomForm;
         if (!action || busy) return;
         const params = new URLSearchParams(new FormData(form));
-        if (action === 'schedule-maintenance') {
+        if (action === 'schedule-maintenance' || action === 'update-maintenance') {
+            if (action === 'update-maintenance') params.delete('starts-on');
             for (const name of ['starts-on', 'reopens-on']) {
+                if (!params.has(name)) continue;
                 const date = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(params.get(name).trim());
                 if (!date) {
                     status('Nhập ngày theo định dạng dd/mm/yyyy.', true);
@@ -277,11 +312,17 @@ if (dialog) {
                 throw new Error('Phiên đăng nhập có thể đã hết hạn. Hãy tải lại trang.');
             }
             const result = await response.json();
-            if (!response.ok) throw new Error(result.message);
+            if (!response.ok) {
+                const ids = result.bookingIds?.map(id => '#' + id).join(', ');
+                throw new Error(result.message + (ids ? ' Đơn liên quan: ' + ids : ''));
+            }
+            if (result.roomTypeInactive) {
+                result.message += ' Hạng phòng đang tạm ẩn. Hãy mở bán lại hạng khi sẵn sàng nhận khách.';
+            }
             dirty = true;
             status(result.message);
             if (action.endsWith('maintenance')) {
-                if (action === 'schedule-maintenance') form.reset();
+                editPeriod(null);
                 await loadMaintenance();
                 content.querySelector('#room-maintenance-start').focus();
             } else {

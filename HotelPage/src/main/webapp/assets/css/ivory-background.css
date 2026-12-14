@@ -1,0 +1,22 @@
+@media screen and (forced-colors: none) {
+    body {
+        isolation: isolate;
+    }
+
+    body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+            radial-gradient(ellipse, #fbf8f3ed 0%, #fbf8f3aa 48%, #faf5eb55 100%),
+            #faf6ef url("../img/ivory-marble.webp") center / cover no-repeat;
+    }
+
+    @media (max-width: 767px) {
+        body::before {
+            opacity: .7;
+        }
+    }
+}
