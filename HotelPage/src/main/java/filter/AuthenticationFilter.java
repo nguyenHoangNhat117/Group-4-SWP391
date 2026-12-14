@@ -378,7 +378,7 @@ public class AuthenticationFilter implements Filter {
         }
 
         return "POST".equalsIgnoreCase(req.getMethod())
-                && ("search".equalsIgnoreCase(action) || "cart".equals(action) || "equipment-selection".equals(action));
+                && ("search".equalsIgnoreCase(action) || "cart".equals(action));
     }
 
     private boolean isCustomerPath(String path) {

@@ -46,7 +46,10 @@ public class RoomTypeImageServlet extends HttpServlet {
             }
         }
 
-        try (InputStream placeholder = getServletContext().getResourceAsStream("/assets/img/avatar.jpg")) {
+        // The original Standard upload may not have been deployed with older databases.
+        String fallback = "room-type-6623793268496453823.jpeg".equalsIgnoreCase(filename)
+                ? ASSET_DIRECTORY + "standard-room.jpeg" : "/assets/img/avatar.jpg";
+        try (InputStream placeholder = getServletContext().getResourceAsStream(fallback)) {
             if (placeholder == null) {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND);
                 return;

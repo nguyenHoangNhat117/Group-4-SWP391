@@ -29,7 +29,7 @@ body.luxe-admin-suite .desk-heading {
     margin: 0 0 6px;
 }
 .staff-desk .desk-heading h1 {
-    font: 600 clamp(28px,2.6vw,38px)/1.2 var(--lx-serif,Georgia,serif);
+    font: 600 clamp(28px,2.6vw,38px)/1.2 var(--lx-sans);
     color: #12382f;
     letter-spacing: -.03em;
     margin: 0;
@@ -90,7 +90,7 @@ body.luxe-admin-suite .staff-desk .booking-filter-grid :is(.form-control,.form-s
 .staff-desk .booking-filter-actions { flex-wrap: wrap; }
 .staff-desk :focus-visible { outline: 3px solid #b88b49; outline-offset: 2px; }
 .desk-results-title { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-.staff-desk .desk-results-title h2 { font: 700 18px/1.4 Inter,"Segoe UI",sans-serif; color: #153831; margin: 0; }
+.staff-desk .desk-results-title h2 { font: 700 18px/1.4 var(--lx-sans); color: #153831; margin: 0; }
 .desk-results-title span { background: #dfece6; color: #245846; font-size: 13px; font-weight: 650; padding: 4px 10px; border-radius: 16px; }
 body.luxe-admin-suite .staff-desk .table thead th {
     background: #f0f5f2 !important;
@@ -101,6 +101,8 @@ body.luxe-admin-suite .staff-desk .table thead th {
     padding: 14px 10px;
 }
 body.luxe-admin-suite .staff-desk .table tbody td { font-size: 13px; padding: 14px 10px; color: #183b31; }
+.staff-desk .booking-results thead th { text-align: left; }
+.staff-desk .booking-results .management-sort > [aria-hidden="true"] { display: none; }
 .staff-desk .booking-results td:nth-child(3) { min-width: 130px; }
 .staff-desk .booking-results td:first-child { white-space: nowrap; }
 .staff-desk .booking-results .badge { font-size: 12px; padding: 6px 9px; border-radius: 20px; }

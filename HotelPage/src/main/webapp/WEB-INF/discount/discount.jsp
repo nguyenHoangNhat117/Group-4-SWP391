@@ -1,3 +1,4 @@
+<%@ page import="java.time.format.DateTimeFormatter" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ page contentType="text/html" pageEncoding="UTF-8" %>
 <!DOCTYPE html>
@@ -53,7 +54,6 @@
                     <th><span>ID</span></th>
                     <th><span>Mã</span></th>
                     <th><span>Chương trình</span></th>
-                    <th><span>Nhóm</span></th>
                     <th><span>Còn lại / Tổng</span></th>
                     <th><span>Giảm giá</span></th>
                     <th><span>Bắt đầu</span></th>
@@ -70,11 +70,10 @@
                         <td>${discount.id}</td>
                         <td><c:out value="${discount.code}"/></td>
                         <td><c:out value="${empty discount.programName ? '—' : discount.programName}"/></td>
-                        <td><c:out value="${discount.campaign.label}"/></td>
                         <td>${discount.quantity} / ${discount.totalQuantity}</td>
                         <td>${discount.applicableSaleOff}%</td>
-                        <td>${discount.startDate}</td>
-                        <td>${discount.endDate}</td>
+                        <td class="text-nowrap">${empty discount.startDate ? '—' : discount.startDate.format(DateTimeFormatter.ofPattern('dd/MM/yyyy'))}</td>
+                        <td class="text-nowrap">${empty discount.endDate ? '—' : discount.endDate.format(DateTimeFormatter.ofPattern('dd/MM/yyyy'))}</td>
                         <td>${discount.minimumAmount}</td>
                         <td>${discount.maximumDiscount}</td>
                         <td>

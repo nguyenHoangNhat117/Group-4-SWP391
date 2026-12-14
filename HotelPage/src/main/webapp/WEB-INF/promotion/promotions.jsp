@@ -14,7 +14,7 @@
     <c:forEach var="sheet" items="bootstrap.min,general,luxe-modern,luxe-shared-shell,luxe-ui">
         <link rel="stylesheet" href="<c:url value='/assets/css/${sheet}.css'/>">
     </c:forEach>
-    <link rel="stylesheet" href="<c:url value='/assets/css/luxe-promotions.css?v=emerald-6'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/luxe-promotions.css?v=emerald-7'/>">
 </head>
 <body>
 <div class="body-wrapper">
@@ -30,6 +30,8 @@
                 <h1 id="offers-heading">Ưu đãi nghỉ dưỡng</h1>
                 <p>Khám phá các chương trình ưu đãi cho kỳ nghỉ của bạn.</p>
             </div>
+            <c:if test="${promotionLoadFailed}"><div class="offers-empty" role="alert">Không thể tải ưu đãi. <a href="promotions">Thử lại</a></div></c:if>
+            <c:if test="${not promotionLoadFailed}">
             <div class="offers-toolbar">
                 <h2 id="offers-title">Mã ưu đãi hiện có <span>(${fn:length(promotions)})</span></h2>
                 <c:if test="${fn:length(promotions) > 1}">
@@ -56,8 +58,8 @@
                             <svg class="offer-jewel" width="66" height="22" viewBox="0 0 66 22" aria-hidden="true" fill="none" stroke="currentColor">
                                 <path d="M0 11h21m24 0h21M33 1l10 10-10 10-10-10z"/><path d="M33 5q0 6 6 6-6 0-6 6 0-6-6-6 6 0 6-6" fill="currentColor"/>
                             </svg>
-                            <span>Giảm</span>
-                            <strong><fmt:formatNumber value="${offer.applicableSaleOff}" maxFractionDigits="2"/><small>%</small></strong>
+                            <span>Luxe</span>
+                            <strong>Escape</strong>
                             <svg class="offer-landscape" viewBox="0 0 200 120" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width=".8" aria-hidden="true">
                                 <circle cx="108" cy="55" r="25"/>
                                 <path d="M108 2v20m-17-17 7 19m-22-10 13 14M64 26l19 10M57 41l20 5m48-41-7 19m22-10-13 14m25-2-19 10m26 5-20 5"/>
@@ -73,12 +75,41 @@
                         </div>
                         <div class="offer-info">
                             <div class="offer-heading">
-                                <h3><c:out value="${empty offer.programName ? offer.code : offer.programName}"/></h3>
+                                <h3>Giảm <fmt:formatNumber value="${offer.applicableSaleOff}" maxFractionDigits="2"/>%</h3>
                                 <span class="offer-stock">Còn ${offer.quantity} lượt</span>
                             </div>
-                            <c:if test="${not empty offer.programName}">
-                                <p class="offer-policy">Mã <b><c:out value="${offer.code}"/></b> · Áp dụng theo hạng phòng<c:if test="${not empty offer.perCustomerLimit}"> · Tối đa ${offer.perCustomerLimit} lượt mỗi tài khoản</c:if></p>
-                            </c:if>
+                            <p class="offer-summary">
+                                <c:choose>
+                                    <c:when test="${not empty offer.maximumDiscount}">Tối đa <ui:money amount="${offer.maximumDiscount}"/></c:when>
+                                    <c:otherwise>Không giới hạn mức giảm</c:otherwise>
+                                </c:choose>
+                                · <c:choose>
+                                    <c:when test="${offer.minimumAmount gt 0}">Đơn từ <ui:money amount="${offer.minimumAmount}"/></c:when>
+                                    <c:otherwise>Không yêu cầu tối thiểu</c:otherwise>
+                                </c:choose>
+                            </p>
+                            <b class="offer-code"><c:out value="${offer.code}"/></b>
+                            <div class="offer-usage">
+                                <progress value="${offer.usedQuantity}" max="${offer.totalQuantity}" aria-label="Tỷ lệ sử dụng"></progress>
+                                ${offer.reservedQuantity gt 0 ? 'Đã dùng hoặc giữ chỗ' : 'Đã dùng'}
+                                <fmt:formatNumber value="${offer.usedQuantity div offer.totalQuantity}" type="percent" maxFractionDigits="1"/>
+                            </div>
+                            <div class="offer-code-row">
+                            <button type="button" hidden data-code="${fn:escapeXml(offer.code)}" aria-label="Sao chép mã ${fn:escapeXml(offer.code)}">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                    <rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/>
+                                </svg>
+                                <span>Sao chép mã</span>
+                            </button>
+                            </div>
+                            <details class="offer-details">
+                                <summary lang="en">View Details</summary>
+                                <h4><c:out value="${empty offer.programName ? offer.code : offer.programName}"/></h4>
+                                <p class="offer-policy">Hạng phòng áp dụng: <c:out value="${offer.applicableRoomNames}" default="Tất cả hạng phòng"/></p>
+                                <c:if test="${not empty offer.programName}">
+                                    <p class="offer-policy">Mỗi tài khoản dùng tối đa ${offer.perCustomerLimit} lượt. Tất cả phòng trong đơn phải thuộc các hạng trên.</p>
+                                    <p class="offer-policy">Mức giảm và ngưỡng tối thiểu tính trên tiền phòng, chưa gồm phụ thu trẻ em.</p>
+                                </c:if>
                         <dl class="offer-terms">
                             <div>
                                 <dt><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 5h16v15l-4-2-4 2-4-2-4 2z M8 10h8m-8 4h5"/></svg>Đơn tối thiểu</dt>
@@ -109,15 +140,8 @@
                                 </dd>
                             </div>
                         </dl>
-                        <div class="offer-code-row">
-                            <button type="button" hidden data-code="${fn:escapeXml(offer.code)}" aria-label="Sao chép mã ${fn:escapeXml(offer.code)}">
-                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                    <rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/>
-                                </svg>
-                                <span>Sao chép mã</span>
-                            </button>
                             <a href="<c:url value='/booking'/>">Đặt phòng <span aria-hidden="true">↗</span></a>
-                        </div>
+                        </details>
                         </div>
                     </article>
                 </c:forEach>
@@ -132,12 +156,13 @@
                     </ol>
                 </details>
             </c:if>
+            </c:if>
             <p class="offers-notice" role="status"></p>
         </section>
     </main>
     <%@ include file="/WEB-INF/include/footer.jsp" %>
 </div>
 <script src="<c:url value='/assets/js/bootstrap.bundle.min.js'/>"></script>
-<script src="<c:url value='/assets/js/customer-offers.js?v=5'/>"></script>
+<script src="<c:url value='/assets/js/customer-offers.js?v=6'/>"></script>
 </body>
 </html>

@@ -303,6 +303,7 @@ public final class OnlineCheckInDAO {
                 }
             }
         }
+        RoomEquipmentDAO.capture(c, bookingId, assignments.keySet());
         Map<Integer, LocalDate> checkInByType = new LinkedHashMap<>();
         Map<Integer, LocalDate> checkoutByType = new LinkedHashMap<>();
         for (Slot slot : slots) {

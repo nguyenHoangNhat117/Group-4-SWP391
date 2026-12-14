@@ -1,3 +1,5 @@
+@import url("site-typography.css");
+
 img {
     border-radius: 1rem;
 }
@@ -32,7 +34,7 @@ section:first-of-type {
 }
 
 body {
-    font-family: Inter, Arial, sans-serif;
+    font-family: var(--lx-sans);
 }
 
 .user-dropdown:hover {

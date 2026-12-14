@@ -34,7 +34,7 @@
                     <c:param name="action" value="${editing ? 'update' : 'create'}"/>
                 </c:url>
                 <c:if test="${editing}">
-                    <c:url var="pictureUrl" value="/assets/img/${empty roomType.picture ? 'avatar.jpg' : roomType.picture}"/>
+                    <c:url var="pictureUrl" value="/assets/img/${empty roomType.displayPicture ? 'avatar.jpg' : roomType.displayPicture}"/>
                 </c:if>
 
                 <div class="room-types-edit-heading">

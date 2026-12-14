@@ -1,0 +1,9 @@
+<%@ page pageEncoding="UTF-8" %>
+<div class="management-hero">
+    <h1>Quản lý ví</h1>
+</div>
+
+<nav class="admin-wallet-tabs" aria-label="Các mục quản lý ví">
+    <a href="<c:url value='/hotel-wallet'/>" aria-current="${walletSection == 'hotel' ? 'page' : 'false'}">Ví khách sạn</a>
+    <a href="<c:url value='/wallet-management'/>" aria-current="${walletSection == 'customer' ? 'page' : 'false'}">Ví khách hàng</a>
+</nav>

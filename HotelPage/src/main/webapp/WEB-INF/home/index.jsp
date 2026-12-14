@@ -19,7 +19,6 @@
         <c:if test="${empty sessionScope.loggedUser or sessionScope.loggedUser.role == 'customer'}">
             <link rel="stylesheet" href="<c:url value='/assets/css/customer-room-preview.css?v=1'/>">
         </c:if>
-        <script type="module" src="<c:url value='/assets/js/equipment-browser.js?v=3'/>"></script>
         <link rel="stylesheet" href="<c:url value='/assets/css/landing-page.css?v=home-brand-5'/>">
     </head>
     <body class="luxe-home ${cookie.animation.value == 'disable' ? 'disable-animation' : ''}">
@@ -73,9 +72,9 @@
                         <c:otherwise>
                             <div id="room-container" class="rooms-carousel" role="region" aria-labelledby="rooms-heading" tabindex="0">
                                 <c:forEach var="roomType" items="${roomTypes}">
-                                    <c:set var="missingPhoto" value="${empty roomType.picture or roomType.picture eq 'avatar.jpg'}"/>
+                                    <c:set var="missingPhoto" value="${empty roomType.displayPicture or roomType.displayPicture eq 'avatar.jpg'}"/>
                                     <c:if test="${not missingPhoto}">
-                                        <c:url var="pictureUrl" value="/assets/img/${roomType.picture}"/>
+                                        <c:url var="pictureUrl" value="/assets/img/${roomType.displayPicture}"/>
                                     </c:if>
                                     <c:url var="previewUrl" value="/details">
                                         <c:param name="action" value="preview"/>

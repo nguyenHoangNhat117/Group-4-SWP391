@@ -52,18 +52,6 @@
             <c:param name="toDate" value="${toDate}"/>
         </c:url>
 
-        <c:url var="paymentsUrl" value="/reports">
-            <c:param name="view" value="payments"/>
-            <c:param name="fromDate" value="${fromDate}"/>
-            <c:param name="toDate" value="${toDate}"/>
-        </c:url>
-
-        <c:url var="reviewsUrl" value="/reports">
-            <c:param name="view" value="reviews"/>
-            <c:param name="fromDate" value="${fromDate}"/>
-            <c:param name="toDate" value="${toDate}"/>
-        </c:url>
-
         <c:url var="revenueUrl" value="/reports">
             <c:param name="view" value="period"/>
             <c:param name="fromDate" value="${fromDate}"/>
@@ -96,7 +84,8 @@
     <link rel="stylesheet" href="${ctx}/assets/css/luxe-modern.css">
     <link rel="stylesheet" href="${ctx}/assets/css/luxe-shared-shell.css">
     <link rel="stylesheet" href="${ctx}/assets/css/luxe-ui.css">
-    <link rel="stylesheet" href="${ctx}/assets/css/hotel-reports.css?v=booking-details-9">
+    <link rel="stylesheet" href="${ctx}/assets/css/hotel-reports.css?v=booking-details-10">
+    <link rel="stylesheet" href="<c:url value='/assets/css/booking-stay.css'/>">
     <link rel="stylesheet" href="${ctx}/assets/css/management.css">
     <link rel="stylesheet" href="${ctx}/assets/css/hotel-revenue-chart.css?v=feature-1">
 
@@ -368,41 +357,34 @@
 
                     <h1><c:out value="${title}"/></h1>
 
-                    <p class="report-description">
-                        ${vi
-                          ? 'Đối soát theo ngày thanh toán gốc và dữ liệu đã lưu.'
-                          : 'Reconcile original payment dates and stored records.'}
-                    </p>
+                    <c:if test="${revenueView}">
+                        <p class="report-description">
+                            ${vi
+                              ? 'Đối soát theo ngày thanh toán gốc và dữ liệu đã lưu.'
+                              : 'Reconcile original payment dates and stored records.'}
+                        </p>
+                    </c:if>
                 </div>
 
-                <c:if test="${not revenueView}">
-                    <a class="report-button primary" href="${ctx}/room">Quản lý phòng <span aria-hidden="true">→</span></a>
-                </c:if>
-                <c:if test="${revenueView}">
-                    <a class="btn btn-light" href="${ctx}/dashboard">Tổng quan</a>
-                </c:if>
-            </div>
-
-            <div class="report-tabs">
-                <a href="<c:out value='${bookingsUrl}'/>">
-                    Đặt phòng
-                </a>
-
-                <a href="<c:out value='${paymentsUrl}'/>">
-                    Thanh toán
-                </a>
-
-                <a href="<c:out value='${reviewsUrl}'/>">
-                    Đánh giá
-                </a>
-
-                <a href="${ctx}/reports?view=month">
-                    Doanh thu
-                </a>
+                <c:choose>
+                    <c:when test="${revenueView}">
+                        <a class="btn btn-light" href="${ctx}/dashboard">Tổng quan</a>
+                    </c:when>
+                    <c:otherwise>
+                        <a class="report-button primary" href="<c:out value='${bookingsUrl}'/>">Báo cáo</a>
+                    </c:otherwise>
+                </c:choose>
             </div>
 
             <c:choose>
                 <c:when test="${revenueView}">
+
+                    <div class="report-tabs">
+                        <a href="<c:out value='${bookingsUrl}'/>">Đặt phòng</a>
+                        <a href="<c:out value='${paymentsUrl}'/>">Thanh toán</a>
+                        <a href="<c:out value='${reviewsUrl}'/>">Đánh giá</a>
+                        <a href="${ctx}/reports?view=month">Doanh thu</a>
+                    </div>
 
                     <form class="uc23-period"
                           action="${ctx}/reports"
@@ -1101,7 +1083,7 @@
                                             </td>
 
                                             <td class="report-stay-cell">
-                                                <ui:reportStay details="${b.details}"/>
+                                                <ui:bookingStay details="${b.details}"/>
                                             </td>
 
                                             <td class="report-center">

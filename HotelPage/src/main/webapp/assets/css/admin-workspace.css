@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&display=swap');
-
 /* Shared admin and staff navigation */
 body:has([data-management-role]) {
     --management-ink: #102f2c;
@@ -24,7 +22,7 @@ body:has([data-management-role]) {
 }
 [data-management-role] .dashboard-brand {
     gap: .55rem;
-    font: 700 clamp(21px,1.6vw,28px)/1.2 "Playfair Display", Georgia, "Times New Roman", serif;
+    font: 700 clamp(21px,1.6vw,28px)/1.2 var(--lx-sans);
     letter-spacing: .01em;
     color: #f5d799;
     white-space: nowrap;
@@ -47,6 +45,7 @@ body:has([data-management-role]) {
 [data-management-role] .dashboard-menu-toggle:not([hidden]) { color: #fff1ce; border-color: #ffffff66; }
 [data-management-role] .dashboard-identity { padding: 16px 20px 10px; }
 [data-management-role] .dashboard-links a,
+[data-management-role] .dashboard-change-password,
 [data-management-role] .dashboard-logout button {
     display: flex;
     align-items: center;
@@ -59,6 +58,7 @@ body:has([data-management-role]) {
     color: #ffe4ac;
     box-shadow: inset 3px 0 #dbb776;
 }
+[data-management-role] .dashboard-change-password { justify-content: center; }
 [data-management-role] .dashboard-logout button {
     background: #9c2635;
     border: 1px solid #c84b57;
@@ -74,7 +74,7 @@ body:has([data-management-role]) {
         flex-direction: column;
     }
     [data-management-role] #dashboard-navigation { flex: 1 0 auto; }
-    [data-management-role] .dashboard-logout { margin-top: auto; }
+    [data-management-role] .dashboard-session-actions { margin-top: auto; }
 }
 @media (max-height: 760px) {
     [data-management-role] .dashboard-links a { min-height: 34px; padding-block: 6px; }
@@ -87,7 +87,7 @@ main.room-admin, main.admin-overview {
     padding: clamp(18px,2.4vw,36px);
     margin: auto;
     color: #153831;
-    font-family: Inter, "Segoe UI", sans-serif;
+    font-family: var(--lx-sans);
     font-variant-numeric: tabular-nums;
     --room-border: var(--ops-line);
     --room-muted: var(--ops-muted);
@@ -106,13 +106,13 @@ main.room-admin, main.admin-overview {
     gap: 14px;
 }
 .room-admin .room-admin-hero h1, .admin-overview .report-heading h1 {
-    font: 600 clamp(28px,2.6vw,38px)/1.2 var(--lx-serif, Georgia, serif);
+    font: 600 clamp(28px,2.6vw,38px)/1.2 var(--lx-sans);
     letter-spacing: -.03em;
     margin: 0;
     color: #12382f !important;
 }
 .room-admin .ops-caption, .admin-overview .report-heading .eyebrow {
-    font: 700 11px/1.4 Inter, "Segoe UI", sans-serif;
+    font: 700 11px/1.4 var(--lx-sans);
     text-transform: uppercase;
     letter-spacing: .14em;
     color: #886531 !important;

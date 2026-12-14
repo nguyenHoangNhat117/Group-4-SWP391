@@ -1,0 +1,109 @@
+<%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<c:if test="${not empty equipmentInspections}">
+    <c:set var="checkedRooms" value="${0}"/>
+    <c:forEach var="inspection" items="${equipmentInspections}">
+        <c:if test="${inspection.checked}"><c:set var="checkedRooms" value="${checkedRooms + 1}"/></c:if>
+    </c:forEach>
+    <section id="equipment-inspection" class="eq-surface eq-inspection" aria-labelledby="equipment-inspection-title">
+        <div class="eq-section-heading">
+            <div>
+                <h2 id="equipment-inspection-title">Kiểm tra thiết bị khi bàn giao</h2>
+                <p>Danh sách thiết bị được chốt khi nhận từng phòng.</p>
+            </div>
+            <span class="eq-pill ${checkedRooms eq fn:length(equipmentInspections) ? 'eq-pill--success' : 'eq-pill--attention'}">
+                ${checkedRooms}/${fn:length(equipmentInspections)} phòng đã kiểm tra
+            </span>
+        </div>
+        <c:if test="${not empty equipmentInspectionNotice}">
+            <div class="eq-notice ${equipmentInspectionNotice.error ? 'eq-notice--error' : 'eq-notice--success'}"
+                 role="${equipmentInspectionNotice.error ? 'alert' : 'status'}"><c:out value="${equipmentInspectionNotice.message}"/></div>
+        </c:if>
+        <div class="eq-room-checklists">
+            <c:forEach var="inspection" items="${equipmentInspections}">
+                <details class="eq-checklist-card" id="inspection-${inspection.id}"
+                         ${inspectionDraft.detailId eq inspection.id.toString() or (fn:length(equipmentInspections) eq 1 and not inspection.checked) ? 'open' : ''}>
+                    <summary>
+                        <span><strong>Phòng #${inspection.number}</strong><small>${fn:length(inspection.items)} loại thiết bị</small></span>
+                        <span class="eq-pill ${inspection.checked ? 'eq-pill--success' : 'eq-pill--attention'}">${inspection.checked ? 'Đã kiểm tra' : 'Chờ kiểm tra'}</span>
+                    </summary>
+                    <c:choose>
+                        <c:when test="${inspection.checked}">
+                            <ul class="eq-inspected-items">
+                                <c:forEach var="device" items="${inspection.items}">
+                                    <li>
+                                        <div><strong><c:out value="${device.EquipmentName}"/> × ${device.Quantity}</strong>
+                                            <c:if test="${not empty device.Note}"><small><c:out value="${device.Note}"/></small></c:if>
+                                        </div>
+                                        <span class="eq-pill ${device.AffectedQuantity gt 0 ? 'eq-pill--attention' : 'eq-pill--neutral'}"><c:choose>
+                                            <c:when test="${device.Condition eq 'wear'}">Hao mòn thông thường</c:when>
+                                            <c:when test="${device.Condition eq 'partial'}">Hư một phần · ${device.AffectedQuantity} chiếc</c:when>
+                                            <c:when test="${device.Condition eq 'lost'}">Mất hoặc hư hoàn toàn · ${device.AffectedQuantity} chiếc</c:when>
+                                            <c:otherwise>Bình thường</c:otherwise>
+                                        </c:choose></span>
+                                        <c:choose>
+                                            <c:when test="${device.ChargeStatus eq 'pending'}"><span class="eq-pill eq-pill--attention">Chờ duyệt</span></c:when>
+                                            <c:when test="${device.ChargeStatus eq 'posted'}"><span class="eq-pill eq-pill--success">Đã duyệt</span></c:when>
+                                            <c:when test="${device.ChargeStatus eq 'rejected'}"><span class="eq-pill eq-pill--neutral">Không thu</span></c:when>
+                                        </c:choose>
+                                    </li>
+                                </c:forEach>
+                            </ul>
+                            <c:url var="inspectionFolio" value="/stay-charges"><c:param name="bookingId" value="${summary.bookingId}"/></c:url>
+                            <div class="eq-actions eq-checklist-footer"><a class="eq-button eq-button--secondary" href="${inspectionFolio}">Mở bảng kê phụ phí</a></div>
+                        </c:when>
+                        <c:when test="${summary.status eq 'checked_in'}">
+                            <form method="post" action="<c:url value='/counter-payment'/>" class="eq-checklist-form" data-eq-inspection data-eq-validate>
+                                <input type="hidden" name="action" value="inspect_equipment">
+                                <input type="hidden" name="paymentKey" value="${paymentKey}">
+                                <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                                <input type="hidden" name="detailId" value="${inspection.id}">
+                                <div class="eq-checklist-toolbar">
+                                    <p>Chọn tình trạng từng món. Hồ sơ hư hại sẽ xuất hiện trong <strong>Phụ phí lưu trú</strong>.</p>
+                                    <button type="button" class="eq-button eq-button--secondary" data-eq-mark-normal hidden>Đánh dấu tất cả bình thường</button>
+                                </div>
+                                <div class="eq-notice eq-notice--error" data-eq-errors role="alert" tabindex="-1" hidden></div>
+                                <c:forEach var="device" items="${inspection.items}">
+                                    <c:set var="isRetry" value="${inspectionDraft.detailId eq inspection.id.toString()}"/>
+                                    <c:set var="conditionKey" value="condition-${device.EquipmentID}"/>
+                                    <c:set var="quantityKey" value="affected-${device.EquipmentID}"/>
+                                    <c:set var="proposalKey" value="proposal-${device.EquipmentID}"/>
+                                    <c:set var="noteKey" value="note-${device.EquipmentID}"/>
+                                    <c:set var="condition" value="${isRetry ? inspectionDraft[conditionKey] : ''}"/>
+                                    <fieldset class="eq-inspection-item" data-eq-inspection-item>
+                                        <legend><c:out value="${device.EquipmentName}"/> <span>× ${device.Quantity}</span></legend>
+                                        <input type="hidden" name="cap-${device.EquipmentID}" value="${device.MaxCompensation}">
+                                        <div class="eq-inspection-fields">
+                                            <label class="eq-field">Tình trạng
+                                                <select name="${conditionKey}" required data-eq-condition>
+                                                    <option value="">Chọn tình trạng</option>
+                                                    <option value="ok" ${condition eq 'ok' ? 'selected' : ''}>Bình thường</option>
+                                                    <option value="wear" ${condition eq 'wear' ? 'selected' : ''}>Hao mòn thông thường</option>
+                                                    <option value="partial" ${condition eq 'partial' ? 'selected' : ''}>Hư một phần</option>
+                                                    <option value="lost" ${condition eq 'lost' ? 'selected' : ''}>Mất hoặc hư hoàn toàn</option>
+                                                </select>
+                                            </label>
+                                            <label class="eq-field" data-eq-damage-only>Số chiếc hư hoặc mất
+                                                <input type="number" name="${quantityKey}" min="1" max="${device.Quantity}" step="1"
+                                                       value="<c:out value='${isRetry ? inspectionDraft[quantityKey] : ""}'/>" data-eq-affected>
+                                            </label>
+                                            <label class="eq-field" data-eq-damage-only>Đề xuất mỗi chiếc (₫)
+                                                <input type="number" name="${proposalKey}" min="0" max="${device.MaxCompensation}" step="1"
+                                                       value="<c:out value='${isRetry ? inspectionDraft[proposalKey] : ""}'/>" data-eq-proposal>
+                                                <small>Tối đa <ui:money amount="${device.MaxCompensation}"/><span data-eq-lost-hint hidden>. Để trống để lấy mức tối đa.</span></small>
+                                            </label>
+                                            <label class="eq-field eq-full">Ghi chú và căn cứ
+                                                <textarea name="${noteKey}" maxlength="250" rows="2" data-eq-note><c:out value="${isRetry ? inspectionDraft[noteKey] : ''}"/></textarea>
+                                            </label>
+                                        </div>
+                                    </fieldset>
+                                </c:forEach>
+                                <div class="eq-footer-actions"><button type="submit" class="eq-button eq-button--primary">Xác nhận kiểm tra phòng</button></div>
+                            </form>
+                        </c:when>
+                    </c:choose>
+                </details>
+            </c:forEach>
+        </div>
+    </section>
+</c:if>

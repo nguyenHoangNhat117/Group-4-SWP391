@@ -121,14 +121,6 @@
     white-space: nowrap;
 }
 
-.booking-stay-row {
-    min-width: 9rem;
-}
-
-.booking-stay-row + .booking-stay-row {
-    margin-top: .5rem;
-}
-
 .booking-empty {
     padding: 2rem 1rem;
     color: #674c36;

@@ -12,7 +12,7 @@ body.wallet-page main.wallet-wrap {
     padding: 16px;
     border-radius: 16px;
     background: #f5f2ec;
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: var(--lx-sans);
     font-size: 14px;
     line-height: 1.45;
 }

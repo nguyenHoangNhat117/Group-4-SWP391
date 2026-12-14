@@ -1063,6 +1063,14 @@ public class OfflineOperationsDAO extends DBContext {
                 "Ghi nhận giờ bàn giao ở mục Trả phòng muộn trước khi xác nhận trả phòng.");
     }
 
+    private static String rentalReturnPredicate(boolean stayChargesAvailable) {
+        String prebooked = "EXISTS (SELECT 1 FROM BookingEquipment e WHERE e.BookingDetailID=d.BookingDetailID)";
+        return "(" + prebooked + (stayChargesAvailable
+                ? " OR EXISTS (SELECT 1 FROM StayCharge s WHERE s.BookingDetailID=d.BookingDetailID"
+                        + " AND s.Kind='rental' AND s.StockReleased=0)"
+                : "") + ")";
+    }
+
     public String returnRooms(int id, int staff, String key, String[] selection, boolean earlyAccepted, boolean equipmentReturned,
             String input, String reason) throws SQLException {
         require(selection != null && selection.length > 0, "Chọn phòng bàn giao.");
@@ -1093,17 +1101,19 @@ public class OfflineOperationsDAO extends DBContext {
             int waiting = money(c,"SELECT COUNT(*) FROM BookingDetail WHERE BookingID=? AND StayStartedAt IS NULL AND MissedAt IS NULL",id).intValueExact();
             BigDecimal extra = BigDecimal.ZERO;
             java.util.List<Integer> numbers = new java.util.ArrayList<>();
+            String rentalReturn = rentalReturnPredicate(StayChargeDAO.installed(c));
             for (int detail : chosen) {
+                RoomEquipmentDAO.requireChecked(c, id, detail);
                 try (PreparedStatement ps = c.prepareStatement("SELECT d.RoomNumber,d.PricePerNight,d.CheckOutDate,d.StayStartedAt,d.HandedBackAt,"
-                        + "l.HandedOverAt FROM BookingDetail d WITH(UPDLOCK,HOLDLOCK) LEFT JOIN BookingLateCheckout l ON l.BookingID=d.BookingID AND l.CheckoutDate=d.CheckOutDate "
+                        + "l.HandedOverAt,CASE WHEN " + rentalReturn + " THEN 1 ELSE 0 END AS HasRental "
+                        + "FROM BookingDetail d WITH(UPDLOCK,HOLDLOCK) LEFT JOIN BookingLateCheckout l ON l.BookingID=d.BookingID AND l.CheckoutDate=d.CheckOutDate "
                         + "WHERE d.BookingID=? AND d.BookingDetailID=? AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL")) {
                     bind(ps,id,detail);
                     try (ResultSet rs = ps.executeQuery()) {
                         require(rs.next(), "Phòng chưa nhận hoặc đã trả. Tải lại đơn.");
                         numbers.add(rs.getInt(1));
-                        boolean rentals = money(c,"SELECT COUNT(*) FROM BookingEquipment WHERE BookingDetailID=?",detail).signum()>0
-                                || (StayChargeDAO.installed(c) && money(c,"SELECT COUNT(*) FROM StayCharge WHERE BookingDetailID=? AND Kind='rental' AND StockReleased=0",detail).signum()>0);
-                        require(!rentals || equipmentReturned,"Đối chiếu thiết bị và xác nhận đã nhận lại trước khi trả phòng.");
+                        require(!rs.getBoolean("HasRental") || equipmentReturned,
+                                "Đối chiếu thiết bị và xác nhận đã nhận lại trước khi trả phòng.");
                         if (rs.getObject(5) != null) continue;
                         LocalDate due = rs.getObject(3,LocalDate.class);
                         LocalDateTime prior = rs.getObject(6,LocalDateTime.class);
@@ -1139,6 +1149,7 @@ public class OfflineOperationsDAO extends DBContext {
                 execute(c,"UPDATE BookingDetail SET StayEndedAt=HandedBackAt WHERE BookingID=? AND BookingDetailID=?",id,detail);
             }
             if (last) {
+                RoomEquipmentDAO.requireChecked(c, id, null);
                 boolean balanced = !unresolved && money(c,"SELECT COUNT(*) FROM Booking WHERE BookingID=? AND FolioReason IS NOT NULL",id).signum()==0 && !outstanding && booking.total.add(extra).compareTo(paid(c,id)) == 0 && !exception;
                 execute(c,"UPDATE Booking SET Status=?,ActualCheckOutAt=(SELECT MAX(StayEndedAt) FROM BookingDetail WHERE BookingID=?) WHERE BookingID=?",
                         balanced ? "completed" : "checked_out",id,id);
@@ -1163,6 +1174,7 @@ public class OfflineOperationsDAO extends DBContext {
                 return null;
             }
             require("checked_in".equals(b.status), "Đơn chưa nhận phòng.");
+            RoomEquipmentDAO.requireChecked(c, id, null);
             require(money(c,"SELECT COUNT(*) FROM BookingDetail WHERE BookingID=? AND (StayStartedAt IS NULL OR StayEndedAt IS NOT NULL OR HandedBackAt IS NOT NULL)",id).signum()==0,
                     "Trả các phòng còn lại từ chi tiết đơn.");
             require(!hasExtensionHold(c, id), "Hãy hoàn tất hoặc hủy lượt giữ gia hạn trước khi trả phòng.");
@@ -1213,6 +1225,7 @@ public class OfflineOperationsDAO extends DBContext {
                 return null;
             }
             require("checked_out".equals(b.status), "Chỉ hoàn tất hồ sơ sau khi khách trả phòng.");
+            RoomEquipmentDAO.requireChecked(c, id, null);
             requireSettledPayments(c, id);
             BigDecimal balance = b.total.subtract(paid(c, id));
             require(balance.signum() <= 0, "Còn tiền phải thu. Hãy quyết toán trước khi hoàn tất hồ sơ.");
@@ -1503,7 +1516,11 @@ public class OfflineOperationsDAO extends DBContext {
             data.put("actualCheckoutDate", actualStay.isEmpty() ? null : actualStay.get(0).get("ActualCheckoutDate"));
             data.put("refunds", rows(c, "SELECT Amount,Fee,Status,Method,Reference,CompletedAt FROM OfflineRefund WHERE BookingID=?", id));
             data.put("charges", rows(c, "SELECT Description,Amount,CreatedAt FROM OfflineCharge WHERE BookingID=? ORDER BY ChargeID", id));
-            data.put("stayChargesAvailable", StayChargeDAO.installed(c));
+            boolean stayChargesAvailable = StayChargeDAO.installed(c);
+            data.put("stayChargesAvailable", stayChargesAvailable);
+            data.put("hasRentalReturns", money(c, "SELECT COUNT(*) FROM BookingDetail d WHERE d.BookingID=?"
+                    + " AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL AND "
+                    + rentalReturnPredicate(stayChargesAvailable), id).signum() > 0);
             data.put("hasAccount", money(c, "SELECT CASE WHEN UserID IS NULL THEN 0 ELSE 1 END FROM Customer WHERE CustomerID=(SELECT CustomerID FROM Booking WHERE BookingID=?)", id).signum() > 0);
         }
         return data;

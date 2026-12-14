@@ -2,7 +2,7 @@
 .sn-page { width: min(1200px, calc(100% - 48px)); margin: 0 auto; padding: 36px 0 72px; font-size: 1rem; line-height: 1.6; }
 .sn-page [hidden] { display: none !important; }
 .sn-page a { text-decoration: none; }
-.sn-page h1 { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(2rem, 3.5vw, 2.7rem); line-height: 1.2; color: #442f1f; margin: 0 0 12px; }
+.sn-page h1 { font-family: var(--lx-sans); font-size: clamp(2rem, 3.5vw, 2.7rem); line-height: 1.2; color: #442f1f; margin: 0 0 12px; }
 .sn-page h2 { font-size: 1.2rem; line-height: 1.4; color: #483322; margin: 0 0 16px; }
 .sn-heading { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-bottom: 28px; }
 .sn-eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; color: #8f713e; font-weight: 700; margin: 0 0 9px; }
@@ -64,7 +64,7 @@
 .sn-form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-top: 25px; }
 .sn-form-actions .sn-helper { margin: 0; }
 .sn-message-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.9; color: #604a35; margin: 26px 0 12px; }
-.sn-preview h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 1.6rem; line-height: 1.45; overflow-wrap: anywhere; margin-top: 18px; }
+.sn-preview h2 { font-family: var(--lx-sans); font-size: 1.6rem; line-height: 1.45; overflow-wrap: anywhere; margin-top: 18px; }
 .sn-delivery dl { margin: 20px 0; }
 .sn-delivery dl > div { display: flex; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid #eee3d5; }
 .sn-delivery dt { color: #8a725a; font-weight: 500; }

@@ -180,7 +180,6 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/room-admin.css?v=8'/>">
     </c:if>
     <link rel="stylesheet" href="<c:url value='/assets/css/equipment.css?v=6'/>">
-    <script type="module" src="<c:url value='/assets/js/equipment-browser.js?v=3'/>"></script>
     <link rel="stylesheet" href="<c:url value='/assets/css/customer-room-preview.css?v=1'/>">
 </head>
 
@@ -337,7 +336,7 @@
                             <section class="room-admin-group" aria-labelledby="room-type-${group.id}">
                                 <header class="room-admin-group-heading">
                                     <div class="room-admin-group-summary">
-                                        <c:url var="pictureUrl" value="/assets/img/${empty group.picture ? 'avatar.jpg' : group.picture}"/>
+                                        <c:url var="pictureUrl" value="/assets/img/${empty group.displayPicture ? 'avatar.jpg' : group.displayPicture}"/>
                                         <img src="<c:out value='${pictureUrl}'/>" alt="" width="116" height="82" loading="lazy">
                                         <div class="category-info">
                                             <div class="category-title">
@@ -600,7 +599,6 @@
                                 <c:choose>
                                     <c:when test="${param.cartError == 'dates'}"><span>Các phòng trong giỏ phải dùng chung ngày lưu trú. Hãy xác nhận đổi ngày để tìm phòng theo khoảng ngày mới.</span></c:when>
                                     <c:when test="${param.cartError == 'stock'}"><span>Số phòng còn trống đã thay đổi. Vui lòng kiểm tra lại giỏ.</span></c:when>
-                                    <c:when test="${param.cartError == 'equipment'}"><span>Giá thuê hoặc tồn kho vừa thay đổi. Vui lòng chọn lại thiết bị.</span></c:when>
                                     <c:when test="${param.cartError == 'capacity'}"><span>Số khách vượt sức chứa. Vui lòng kiểm tra phòng và số khách trong giỏ.</span></c:when>
                                     <c:otherwise><span>Giỏ hoặc tiêu chí tìm phòng đã thay đổi. Vui lòng thử lại.</span></c:otherwise>
                                 </c:choose>
@@ -624,7 +622,7 @@
                             <section class="row g-4" data-room-catalog aria-label="Danh sách hạng phòng">
                             <c:forEach var="result" items="${availableTypes}">
                                 <c:set var="type" value="${result.type}"/>
-                                <c:url var="pictureUrl" value="/assets/img/${empty type.picture ? 'avatar.jpg' : type.picture}"/>
+                                <c:url var="pictureUrl" value="/assets/img/${empty type.displayPicture ? 'avatar.jpg' : type.displayPicture}"/>
                                 <c:url var="previewUrl" value="/details">
                                     <c:param name="action" value="preview"/>
                                     <c:param name="roomTypeId" value="${type.id}"/>

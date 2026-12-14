@@ -10,11 +10,9 @@ body.luxe-home {
     --home-bronze: #785b36;
     --home-line: #e7ded2;
     --home-gutter: clamp(24px, 7vw, 112px);
-    --home-serif: 'Cormorant Garamond', Georgia, serif;
-    --home-sans: 'Montserrat', sans-serif;
     background: var(--home-paper);
     color: var(--home-ink);
-    font-family: var(--home-sans);
+    font-family: var(--lx-sans);
     line-height: 1.8;
 }
 body.luxe-home .main-wrapper { max-width: none; padding: 0; }
@@ -31,7 +29,7 @@ body.luxe-home header.luxe-shared-header #navbar > li > a {
     -webkit-text-fill-color: currentColor;
 }
 body.luxe-home header.luxe-shared-header #nav-heading > a {
-    font-family: 'Cinzel', Georgia, serif;
+    font-family: var(--lx-sans);
     font-weight: 400;
 }
 body.luxe-home header.luxe-shared-header #navbar > li > a:hover { color: var(--home-bronze) !important; }
@@ -88,13 +86,13 @@ body.luxe-home #hero .hero-wrapper {
 }
 body.luxe-home #hero-heading { margin: 0; font-weight: 400; }
 body.luxe-home #hero-heading .hero-greeting {
-    font: 400 clamp(1.4rem, 2.5vw, 2rem)/1.5 var(--home-serif);
+    font: 400 clamp(1.4rem, 2.5vw, 2rem)/1.5 var(--lx-sans);
     letter-spacing: .12em;
     color: var(--home-gold);
     margin-bottom: 24px;
 }
 body.luxe-home #hero-heading .hero-brand {
-    font: 400 clamp(2rem, 8vw, 7.5rem)/1.2 'Cinzel', Georgia, serif;
+    font: 400 clamp(2rem, 8vw, 7.5rem)/1.2 var(--lx-sans);
     letter-spacing: .12em;
     padding-left: .12em;
     width: auto;
@@ -115,7 +113,7 @@ body.luxe-home .cta-button {
     border-radius: 2px;
     background: transparent !important;
     color: var(--home-ink) !important;
-    font: 500 .7rem/1.6 var(--home-sans);
+    font: 500 .7rem/1.6 var(--lx-sans);
     letter-spacing: .16em;
     text-transform: uppercase;
     box-shadow: none;
@@ -143,7 +141,7 @@ body.luxe-home section#restaurant {
 body.luxe-home .home-rooms-header { align-items: center; margin-bottom: clamp(24px, 3vw, 40px); gap: 20px; }
 body.luxe-home #rooms-heading,
 body.luxe-home #restaurant-heading {
-    font: 400 clamp(2.6rem, 4.5vw, 4.6rem)/1.1 var(--home-serif);
+    font: 400 clamp(2.6rem, 4.5vw, 4.6rem)/1.1 var(--lx-sans);
     letter-spacing: -.025em;
     color: var(--home-ink);
 }
@@ -197,7 +195,7 @@ body.luxe-home #room-container .room-card > img {
 body.luxe-home #room-container .room-card:hover > img { transform: none; opacity: 1; filter: brightness(1.12); }
 body.luxe-home #room-container .home-room-caption { background: transparent; padding: 22px 0 8px; align-items: flex-start; }
 body.luxe-home #room-container .room-name {
-    font: 400 clamp(1.5rem, 2.3vw, 2rem)/1.35 var(--home-serif);
+    font: 400 clamp(1.5rem, 2.3vw, 2rem)/1.35 var(--lx-sans);
     color: var(--home-ink);
     padding-bottom: 4px;
     border-bottom: 1px solid #baa484;
@@ -239,7 +237,7 @@ body.luxe-home section#call-to-action {
     box-shadow: none;
     text-align: center;
 }
-body.luxe-home section#call-to-action h2 { max-width: 850px; margin: 0; font: 400 clamp(2rem, 4vw, 3.8rem)/1.2 var(--home-serif); }
+body.luxe-home section#call-to-action h2 { max-width: 850px; margin: 0; font: 400 clamp(2rem, 4vw, 3.8rem)/1.2 var(--lx-sans); }
 body.luxe-home #cta-button { margin: 0; border-color: var(--home-gold); background: transparent !important; color: var(--home-ivory) !important; }
 body.luxe-home #cta-button:hover { background: var(--home-gold) !important; color: #161511 !important; transform: none; }
 body.luxe-home footer.luxe-shared-footer { background: #f8f5ef; border-top: 1px solid var(--home-line); color: var(--home-muted); }

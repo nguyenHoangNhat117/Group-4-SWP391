@@ -23,6 +23,7 @@ export function enhanceBookingSelect(select) {
     trigger.setAttribute('aria-controls', menu.id);
 
     const buttons = Array.from(select.options, (option, index) => {
+        if (option.hidden) return null;
         const choice = document.createElement('button');
         choice.type = 'button';
         choice.className = 'booking-dropdown-option';
@@ -49,6 +50,7 @@ export function enhanceBookingSelect(select) {
     function sync() {
         value.textContent = select.selectedOptions[0]?.label.trim() || '';
         buttons.forEach((choice, index) => {
+            if (!choice) return;
             choice.disabled = select.options[index].disabled;
             choice.setAttribute('aria-pressed', String(index === select.selectedIndex));
         });
@@ -58,7 +60,7 @@ export function enhanceBookingSelect(select) {
         menu.hidden = false;
         trigger.setAttribute('aria-expanded', 'true');
         const selected = buttons[select.selectedIndex];
-        (selected && !selected.disabled ? selected : buttons.find(choice => !choice.disabled))?.focus();
+        (selected && !selected.disabled ? selected : buttons.find(choice => choice && !choice.disabled))?.focus();
     }
 
     function close(restoreFocus = false) {
@@ -90,7 +92,8 @@ export function enhanceBookingSelect(select) {
                 open();
                 return;
             }
-            const enabled = buttons.filter(choice => !choice.disabled);
+            const enabled = buttons.filter(choice => choice && !choice.disabled);
+            if (!enabled.length) return;
             const index = enabled.indexOf(event.target);
             const step = event.key === 'ArrowDown' ? 1 : -1;
             const next = index < 0 ? (step > 0 ? 0 : enabled.length - 1)

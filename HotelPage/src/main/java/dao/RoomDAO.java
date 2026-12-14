@@ -217,7 +217,7 @@ public class RoomDAO extends DBContext {
     public List<AdminRoom> findAdminRooms(Integer typeId, Integer roomNumber, String status, Integer floor) throws SQLException {
         String sql = "SELECT r.RoomNumber,r.RoomTypeID,roomState.Status,r.NeedsCleaning,r.FloorNumber,"
                 + "CASE WHEN EXISTS (SELECT 1 FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
-                + "WHERE d.RoomNumber=r.RoomNumber AND b.Status='checked_in') THEN 1 ELSE 0 END AS Occupied,"
+                + "WHERE d.RoomNumber=r.RoomNumber AND b.Status='checked_in' AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL AND d.MissedAt IS NULL) THEN 1 ELSE 0 END AS Occupied,"
                 + "(SELECT COUNT(DISTINCT d.BookingID) FROM BookingDetail d WHERE d.RoomNumber=r.RoomNumber OR d.AssignedRoomNumber=r.RoomNumber) AS BookingCount,"
                 + "(SELECT COUNT(*) FROM RoomServiceEvent e WHERE e.RoomNumber=r.RoomNumber) AS ServiceCount,"
                 + "(SELECT COUNT(*) FROM RoomMaintenance m WHERE m.RoomNumber=r.RoomNumber) AS MaintenanceCount FROM Room r"

@@ -15,7 +15,6 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/online-booking-select.css?v=4'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-confirmation.css?v=9'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/equipment.css?v=5'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=2'/>">
     </head>
     <body class="body-wrapper">
@@ -92,12 +91,10 @@
                 </dl>
 
                 <form class="confirmation-layout" id="booking-confirmation-form" method="post" action="<c:url value='/booking-confirmation'/>"
-                      data-total="${confirmationDraft.total}" data-rental-days="${confirmationDraft.nights}" data-conflict="${not empty selectionConflict}">
+                      data-total="${confirmationDraft.total}" data-conflict="${not empty selectionConflict}">
                     <input type="hidden" name="draft" value="${confirmationDraft.token}">
                     <input type="hidden" name="csrfToken" value="${confirmationCsrfToken}">
                     <input type="hidden" name="action" value="confirm">
-                    <%-- Keep Enter in a field from activating the first room's remove button. --%>
-                    <button type="submit" hidden disabled></button>
                     <div class="confirmation-main">
                         <fieldset class="confirmation-card confirmation-contact" aria-labelledby="confirmation-contact-title">
                             <legend class="confirmation-section-title" id="confirmation-contact-title">
@@ -125,6 +122,16 @@
                                                 <strong><ui:money amount="${line.nightlyTotal * confirmationDraft.nights}"/></strong>
                                             </div>
                                         </div>
+                                        <c:if test="${not empty includedEquipment[line.typeId]}">
+                                            <details class="mb-2">
+                                                <summary>Thiết bị có sẵn trong mỗi phòng</summary>
+                                                <ul class="mb-0">
+                                                    <c:forEach var="device" items="${includedEquipment[line.typeId]}">
+                                                        <li><c:out value="${device.Name}"/> × ${device.Quantity}</li>
+                                                    </c:forEach>
+                                                </ul>
+                                            </details>
+                                        </c:if>
                                         <ul class="confirmation-parties list-unstyled mb-0" role="list">
                                             <c:forEach var="party" items="${line.parties}" varStatus="roomIndex">
                                                 <li class="confirmation-party">
@@ -140,24 +147,6 @@
                                                     <span class="confirmation-nightly">
                                                         <strong><ui:money amount="${line.nightly(party)}"/></strong> / <span>đêm</span>
                                                     </span>
-                                                    <c:set var="roomKey" value="${line.typeId}-${roomIndex.index}"/>
-                                                    <c:set var="selectedEquipment" value="${confirmationDraft.equipmentByRoom[roomKey]}"/>
-                                                    <c:if test="${not empty selectedEquipment}">
-                                                        <c:set var="equipmentCount" value="${fn:length(selectedEquipment)}"/>
-                                                        <div class="confirmation-room-equipment">
-                                                            <h4><span>Thiết bị đã chọn</span></h4>
-                                                            <ui:roomEquipmentList rentals="${selectedEquipment}" roomKey="${roomKey}" begin="${0}" end="${2}"/>
-                                                            <c:if test="${equipmentCount > 3}">
-                                                                <details class="confirmation-equipment-more">
-                                                                    <summary class="confirmation-disclosure">
-                                                                        <span class="equipment-more-label"><span>Xem thêm</span> (${equipmentCount - 3})</span>
-                                                                        <span class="equipment-less-label"><span>Thu gọn</span></span>
-                                                                    </summary>
-                                                                    <ui:roomEquipmentList rentals="${selectedEquipment}" roomKey="${roomKey}" begin="${3}" end="${equipmentCount - 1}"/>
-                                                                </details>
-                                                            </c:if>
-                                                        </div>
-                                                    </c:if>
                                                 </li>
                                             </c:forEach>
                                         </ul>
@@ -165,7 +154,6 @@
                                 </c:forEach>
                             </ul>
                         </section>
-                        <%@ include file="rental-equipment.jspf" %>
                     </div>
 
                     <section class="confirmation-card confirmation-payment" aria-labelledby="confirmation-payment-title">
@@ -200,9 +188,6 @@
                         </div>
                         <dl class="confirmation-totals">
                             <div><dt><span>Tiền phòng</span></dt><dd><ui:money amount="${confirmationDraft.roomTotal}"/></dd></div>
-                            <c:if test="${not empty confirmationDraft.equipmentByRoom}">
-                                <div><dt><span>Tiền thuê thiết bị</span></dt><dd><ui:money amount="${confirmationDraft.equipmentTotal}"/></dd></div>
-                            </c:if>
                             <div id="confirmation-discount-row" class="confirmation-discount" ${discountAmount == 0 ? 'hidden' : ''}>
                                 <dt><span>Giảm giá</span> <span id="confirmation-voucher-code"><c:out value="${selectedVoucher}"/></span></dt>
                                 <dd id="confirmation-discount">&minus;<ui:money amount="${discountAmount}"/></dd>
@@ -262,9 +247,6 @@
                         <div class="confirmation-consent">
                             <%@ include file="booking-consent.jspf" %>
                         </div>
-                        <c:if test="${equipmentReviewRequired}">
-                            <p class="alert alert-warning" role="alert">Tiền thuê thiết bị đã được cập nhật. Vui lòng kiểm tra tổng tiền và xác nhận lại.</p>
-                        </c:if>
                         <button class="btn booking-primary w-100" id="confirm-booking" type="submit" ${not empty selectionConflict ? 'disabled' : ''}>
                             <span data-confirm-label>
                                 <c:choose>
@@ -282,6 +264,6 @@
         </main>
         <%@ include file="../include/footer.jsp" %>
         <script src="<c:url value='/assets/js/bootstrap.bundle.min.js'/>"></script>
-        <script type="module" src="<c:url value='/assets/js/booking-confirmation.js?v=12'/>"></script>
+        <script type="module" src="<c:url value='/assets/js/booking-confirmation.js?v=13'/>"></script>
     </body>
 </html>

@@ -45,7 +45,7 @@ html.stay-page {
 
 .stay-heading h1 {
     margin: 0;
-    font: 600 clamp(2.25rem, 5vw, 4rem)/1.08 Georgia, 'Times New Roman', serif;
+    font: 600 clamp(2.25rem, 5vw, 4rem)/1.08 var(--lx-sans);
 }
 
 .stay-photo {
