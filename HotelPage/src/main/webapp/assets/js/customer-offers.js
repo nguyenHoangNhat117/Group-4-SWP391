@@ -1,6 +1,7 @@
 (() => {
     const grid = document.querySelector('.offers-grid');
     const sort = document.querySelector('.offers-sort select');
+    if (!grid) return;
     if (sort) {
         const cards = [...grid.children];
         function order() {
@@ -19,7 +20,7 @@
     let timer;
     for (const button of grid.querySelectorAll('.offer-code-row button')) {
         const card = button.closest('.offer');
-        const code = card.querySelector('.offer-policy b') || card.querySelector('h3');
+        const code = card.querySelector('.offer-code');
         const value = button.dataset.code;
         button.hidden = false;
         button.addEventListener('click', async () => {
