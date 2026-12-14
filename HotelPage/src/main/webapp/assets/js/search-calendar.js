@@ -101,6 +101,23 @@
     }
 
     const searchField = input.closest('.room-search-form__date-control');
+    const panel = searchField?.closest('.booking-search-page .booking-search-panel');
+    let layoutFrame;
+    function placeCalendar() {
+        cancelAnimationFrame(layoutFrame);
+        layoutFrame = requestAnimationFrame(() => {
+            const popup = searchField.querySelector('.litepicker');
+            if (!popup?.offsetHeight) return;
+            if (panel) {
+                const field = searchField.getBoundingClientRect();
+                const height = popup.offsetHeight;
+                const above = window.innerHeight - field.bottom < height + 24 && field.top >= height + 100;
+                panel.classList.toggle('calendar-above', above);
+                panel.style.marginBottom = above ? '' : (height + 24) + 'px';
+            }
+            popup.scrollIntoView({block: 'nearest', inline: 'nearest'});
+        });
+    }
     const months = window.matchMedia(searchField ? '(max-width: 640px)' : '(max-width: 575px)').matches ? 1 : 2;
     const picker = new Litepicker({
         element: input,
@@ -129,11 +146,19 @@
             calendar.on('show', () => {
                 refreshAvailability();
                 if (searchField) {
-                    const popup = searchField.querySelector('.litepicker');
-                    popup.scrollIntoView({block: 'nearest', inline: 'nearest'});
+                    placeCalendar();
+                    if (panel) window.addEventListener('resize', placeCalendar);
                 }
             });
-            calendar.on('hide', () => { checkIn = null; });
+            calendar.on('hide', () => {
+                checkIn = null;
+                cancelAnimationFrame(layoutFrame);
+                if (panel) {
+                    window.removeEventListener('resize', placeCalendar);
+                    panel.classList.remove('calendar-above');
+                    panel.style.removeProperty('margin-bottom');
+                }
+            });
             calendar.on('preselect', (start, end) => {
                 checkIn = start && !end ? start.format('YYYY-MM-DD') : null;
                 refreshDays();

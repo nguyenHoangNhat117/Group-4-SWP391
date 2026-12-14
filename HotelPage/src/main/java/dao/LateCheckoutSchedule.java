@@ -38,7 +38,7 @@ final class LateCheckoutSchedule {
     static LateCheckoutSchedule load(Connection c, int bookingId) throws SQLException {
         String sql = "SELECT d.CheckOutDate,d.PricePerNight,r.RoomNumber,r.RoomTypeID,d.IsProvisionalRoom "
                 + "FROM BookingDetail d LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber "
-                + "WHERE d.BookingID=? ORDER BY d.BookingDetailID";
+                + "WHERE d.BookingID=? AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL AND d.HandedBackAt IS NULL ORDER BY d.BookingDetailID";
         LocalDate date = null;
         BigDecimal total = BigDecimal.ZERO;
         Map<Integer, List<Integer>> rooms = new LinkedHashMap<>();
@@ -173,7 +173,7 @@ final class LateCheckoutSchedule {
         LocalDateTime arrivalAt = arrival.atTime(HotelStayHours.CHECK_IN);
         String sql = "SELECT r.RoomNumber,r.NeedsCleaning,d.CheckOutDate,lc.ApprovedTime "
                 + "FROM Room r LEFT JOIN (BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
-                + "AND b.Status='checked_in' AND b.BookingID<>?) ON d.RoomNumber=r.RoomNumber AND d.IsProvisionalRoom=0 "
+                + "AND b.Status='checked_in' AND b.BookingID<>?) ON d.RoomNumber=r.RoomNumber AND d.IsProvisionalRoom=0 AND d.StayEndedAt IS NULL "
                 + "LEFT JOIN BookingLateCheckout lc ON lc.BookingID=b.BookingID AND lc.CheckoutDate=d.CheckOutDate "
                 + "WHERE r.RoomTypeID=? AND r.Status='available' ORDER BY r.RoomNumber";
         try (PreparedStatement ps = c.prepareStatement(sql)) {

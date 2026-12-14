@@ -25,9 +25,9 @@
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css" />
 
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/search-calendar.css">
-        <link rel="stylesheet" href="<c:url value='/assets/css/room-search-form.css?v=4'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=6'/>">
-        <script src="<c:url value='/assets/js/search-calendar.js?v=3'/>" defer></script>
+        <link rel="stylesheet" href="<c:url value='/assets/css/room-search-form.css?v=6'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=8'/>">
+        <script src="<c:url value='/assets/js/search-calendar.js?v=4'/>" defer></script>
         <script src="<c:url value='/assets/js/room-guest-picker.js?v=1'/>" defer></script>
     </head>
 
@@ -36,10 +36,6 @@
             <%@include file="../include/header.jsp" %>
 
             <main class="booking-shell">
-                <div class="booking-page-header">
-                    <c:set var="bookingStep" value="rooms"/>
-                    <%@ include file="booking-progress.jspf" %>
-                </div>
                 <section class="booking-search-hero" aria-labelledby="booking-search-title">
                     <div class="booking-search-intro">
                         <h1 class="booking-page-title" id="booking-search-title">Tìm phòng cho kỳ nghỉ của bạn</h1>

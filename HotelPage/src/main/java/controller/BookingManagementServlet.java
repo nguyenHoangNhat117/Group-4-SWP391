@@ -417,7 +417,7 @@ public class BookingManagementServlet
      * =========================================================
      */
     private void cancelOnline(HttpServletRequest request, HttpServletResponse response, User user) throws IOException {
-        if (OfflineBookingServlet.staff(request, response) == null) return;
+        if (ReceptionAccess.staff(request, response) == null) return;
         Integer id = parseId(request.getParameter("booking-id"));
         if (id == null) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
@@ -508,7 +508,7 @@ public class BookingManagementServlet
         }
 
         if ("checked_in".equals(newStatus)) {
-            if (OfflineBookingServlet.staff(request, response) == null) return;
+            if (ReceptionAccess.staff(request, response) == null) return;
             response.sendRedirect(request.getContextPath() + "/counter-payment?bookingId=" + bookingId);
             return;
         }
@@ -625,9 +625,14 @@ public class BookingManagementServlet
         try {
             switch (action) {
                 case "stay-extension-quote":
+                    String[] numbers = request.getParameterValues("extensionRoom");
+                    if (numbers == null) throw new IllegalArgumentException("Chọn phòng gia hạn.");
+                    java.util.Set<Integer> selected = new java.util.TreeSet<>();
+                    for (String number : numbers) selected.add(Integer.valueOf(number));
                     String date = request.getParameter("new-checkout");
-                    session.setAttribute("stayExtensionQuote:" + id, dao.quoteStayExtension(id, staff,
-                            LocalDate.parse(date == null ? "" : date)));
+                    Map<String,Object> quoted = dao.quoteStayExtension(id, staff, LocalDate.parse(date == null ? "" : date), selected);
+                    session.setAttribute("stayExtensionQuote:" + id, quoted);
+                    session.setAttribute("extensionRooms:" + id, quoted);
                     break;
                 case "stay-extension-hold":
                     String from = request.getParameter("quoted-from");
@@ -636,9 +641,17 @@ public class BookingManagementServlet
                     if (from == null || to == null || amount == null || amount.length() > 20) {
                         throw new IllegalArgumentException("Báo giá không hợp lệ. Vui lòng xem lại giá.");
                     }
-                    dao.holdStayExtension(id, staff, token, LocalDate.parse(from), LocalDate.parse(to), new BigDecimal(amount));
+                    Object selection = session.getAttribute("extensionRooms:" + id);
+                    if (!(selection instanceof java.util.Map<?,?>) || !java.util.Objects.equals(token, ((java.util.Map<?,?>)selection).get("key"))) throw new IllegalArgumentException("Vui lòng báo giá lại.");
+                    java.util.Set<Integer> held = new java.util.TreeSet<>();
+                    for (Object number : (java.util.Set<?>) ((java.util.Map<?,?>)selection).get("rooms")) held.add((Integer) number);
+                    dao.holdStayExtension(id, staff, token, LocalDate.parse(from), LocalDate.parse(to), new BigDecimal(amount), held);
                     break;
                 case "stay-extension-confirm":
+                    if (dao.flagExpiredExtension(id,staff,token)) {
+                        message = "Lượt giữ hết hạn. Đã chuyển đối soát, không thu thêm lần nữa.";
+                        break;
+                    }
                     BigDecimal received = dao.confirmStayExtension(id, staff, token, request.getParameter("payment-method"));
                     message = "Đã gia hạn lưu trú và ghi nhận khoản thu " + received.stripTrailingZeros().toPlainString() + " VND.";
                     break;

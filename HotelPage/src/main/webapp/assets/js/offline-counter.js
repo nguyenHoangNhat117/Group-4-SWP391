@@ -49,11 +49,22 @@
         });
         const auto = form.querySelector('[data-auto-assign]');
         const message = form.querySelector('[data-assignment-message]');
+        form.querySelectorAll('[name="receive"]').forEach(toggle => {
+            const sync = () => {
+                toggle.closest('.oc-checkin-room').querySelectorAll('input:not([name="receive"]),button,select').forEach(field => {
+                    field.disabled = !toggle.checked;
+                    if (field.hasAttribute('data-manual-room')) field.required = toggle.checked;
+                });
+                form.querySelector('[data-check-in-guests]')?.dispatchEvent(new Event('input'));
+            };
+            toggle.addEventListener('change', sync);
+            sync();
+        });
         const guestInputs = Array.from(form.querySelectorAll('[data-check-in-guests]'));
         const total = form.querySelector('[data-check-in-total]');
         if (total) {
             const updateTotal = () => {
-                total.value = guestInputs.reduce((sum, input) => sum + (Number(input.value) || 0), 0);
+                total.value = guestInputs.reduce((sum, input) => sum + (input.disabled ? 0 : Number(input.value) || 0), 0);
             };
             guestInputs.forEach(input => input.addEventListener('input', updateTotal));
             updateTotal();
@@ -75,11 +86,15 @@
             const validateManualRooms = () => {
                 const counts = new Map();
                 selected.forEach(input => {
-                    if (!input.value) return;
+                    if (input.disabled || !input.value) return;
                     const room = Number(input.value);
                     counts.set(room, (counts.get(room) || 0) + 1);
                 });
                 manualRooms.forEach(({input, buttons, options, feedback}) => {
+                    if (input.disabled) {
+                        buttons.forEach(button => { button.disabled = true; });
+                        return;
+                    }
                     const room = Number(input.value);
                     let error = '';
                     if (input.value && !options.has(room)) {
@@ -113,16 +128,20 @@
                 }));
                 choices.hidden = false;
             });
+            form.querySelectorAll('[name="receive"]').forEach(toggle => toggle.addEventListener('change', validateManualRooms));
             validateManualRooms();
         }
         if (auto) {
             auto.hidden = false;
             auto.addEventListener('click', () => {
-                selectors.forEach(input => {
+                selected.filter(input => !input.disabled && input.dataset.autoRoom).forEach(input => {
                     input.value = input.dataset.autoRoom;
+                    input.dispatchEvent(new Event('input'));
                 });
                 checkSelection();
-                message.textContent = 'Đã chọn phòng đề xuất. Kiểm tra lại trước khi xác nhận.';
+                message.textContent = selected.some(input => !input.disabled && !input.value)
+                        ? 'Chọn thủ công phòng còn thiếu hoặc bỏ chọn phòng chưa sẵn sàng.'
+                        : 'Kiểm tra số phòng trước khi xác nhận.';
             });
         }
     });

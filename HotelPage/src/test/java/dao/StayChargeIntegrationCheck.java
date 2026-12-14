@@ -33,6 +33,9 @@ public final class StayChargeIntegrationCheck {
                     for (String batch : migration.split("(?im)^GO\\s*$")) executeSql(c, batch);
                     executeSql(c, ratesMigration);
                 }
+                executeSql(c,"ALTER TABLE Booking ADD ActualCheckInAt datetime2,ActualCheckOutAt datetime2,StayExtensionKey varchar(36);"
+                        + "ALTER TABLE BookingDetail ADD BookedRoomTypeName nvarchar(100),PricePerNight decimal(18,2)");
+                executeSql(c,Files.readString(Path.of("src/main/resources/db/room_stays.sql")));
                 run(c, database);
             } finally {
                 server.execute("DROP DATABASE [" + database + "]");
@@ -61,7 +64,7 @@ public final class StayChargeIntegrationCheck {
         rejected(() -> dao.service(3, STAFF, key(), null, "Chưa nhận phòng", 1, vnd(25000)));
 
         int serviceId = number(c, "SELECT ChargeID FROM StayCharge WHERE BookingID=1 AND Kind='service'");
-        dao.adjust(1, STAFF, key(), serviceId, vnd(10000), "Sửa đơn giá", false);
+        dao.adjust(1, ADMIN, key(), serviceId, vnd(10000), "Sửa đơn giá", false);
         executeSql(c, "INSERT Payment(BookingID,Amount,PaymentStatus) VALUES(1,140000,'paid')");
         rejected(() -> dao.adjust(1, STAFF, key(), serviceId, vnd(15000), "Đã thu", false));
         dao.adjust(1, ADMIN, key(), serviceId, vnd(15000), "Duyệt hoàn phần thu thừa", false);
@@ -80,7 +83,7 @@ public final class StayChargeIntegrationCheck {
         dao.rent(2, STAFF, key(), 102, equipment, 1, TODAY, tomorrow, vnd(30000));
         rejected(() -> dao.rent(1, STAFF, key(), 101, equipment, 1, TODAY, tomorrow, vnd(30000)));
         int rental = number(c, "SELECT ChargeID FROM StayCharge WHERE Kind='rental'");
-        dao.adjust(2, STAFF, key(), rental, vnd(30000), "Hủy thiết bị chưa giao", true);
+        dao.adjust(2, ADMIN, key(), rental, vnd(30000), "Hủy thiết bị chưa giao", true);
         dao.rent(1, STAFF, key(), 101, equipment, 1, TODAY, tomorrow, vnd(30000));
         expect(number(c, "SELECT COUNT(*) FROM StayCharge WHERE Kind='rental' AND StockReleased=0") == 1,
                 "Cancellation releases stock without erasing the rental");
@@ -97,6 +100,7 @@ public final class StayChargeIntegrationCheck {
         rejected(() -> dao.review(1, ADMIN, key(), damage, true, vnd(200000), "Chưa báo khách", false));
         executeSql(c, "INSERT Payment(BookingID,Amount,PaymentStatus) VALUES(1,30000,'paid');"
                 + " UPDATE Booking SET Status='completed' WHERE BookingID=1");
+        dao.manageFolio(1,ADMIN,key(),"Đối soát sau lưu trú",TODAY.plusDays(1));
         dao.review(1, ADMIN, key(), damage, true, vnd(200000), "Đã xác minh và báo khách", true);
         expect(Boolean.TRUE.equals(dao.view(1).get("canCollectAfterDeparture")), "Confirmed post-stay compensation can be collected");
         String payment = key();
@@ -106,7 +110,7 @@ public final class StayChargeIntegrationCheck {
         int rejectedCase = number(c, "SELECT ChargeID FROM StayCharge WHERE BookingID=2 AND Kind='damage'");
         dao.review(2, ADMIN, key(), rejectedCase, false, null, "Hao mòn", false);
         expect(number(c, "SELECT TotalPrice FROM Booking WHERE BookingID=2") == 110000, "Rejected case contributes no charge");
-        expect(dao.reviewQueue().get("cases").toString().equals("[]"), "Review queue clears");
+        expect(dao.reviewQueue().get("cases").toString().contains("BookingID=1"), "Open folio remains visible");
 
         expect(Boolean.TRUE.equals(dao.view(1).get("canRefundToWallet")), "Linked customer can receive a wallet refund");
         dao.adjust(1, ADMIN, key(), serviceId, vnd(10000), "Hoàn chênh lệch minibar", false);
@@ -146,6 +150,7 @@ public final class StayChargeIntegrationCheck {
         rejected(() -> dao.saveDamageRate(ADMIN, null, "Cốc", vnd(75000), true));
         int rate = number(c, "SELECT RateID FROM StayDamageRate");
         dao.postRatedDamage(2, STAFF, key(), 102, rate, 1, vnd(75000), "Khách xác nhận khi còn ở", true);
+        dao.review(2,ADMIN,key(),number(c,"SELECT ChargeID FROM StayCharge WHERE BookingID=2 AND DamageRateID="+rate),true,vnd(75000),"Duyệt theo giá",true);
         expect(number(c, "SELECT COUNT(*) FROM StayCharge WHERE BookingID=2 AND DamageRateID=" + rate
                 + " AND PostedAfterCheckout=0 AND Amount=75000") == 1, "Rated damage also posts during the stay");
         rejected(() -> dao.postRatedDamage(1, STAFF, key(), 102, rate, 2, vnd(75000), "Sai phòng", true));
@@ -163,6 +168,8 @@ public final class StayChargeIntegrationCheck {
         String directKey = key();
         dao.postRatedDamage(1, STAFF, directKey, 101, rate, 2, vnd(75000), "Khách xác nhận biên bản", true);
         dao.postRatedDamage(1, STAFF, directKey, 101, rate, 2, vnd(75000), "Khách xác nhận biên bản", true);
+        expect(number(c,"SELECT TotalPrice FROM Booking WHERE BookingID=1")==369000,"Chờ duyệt chưa tính tiền");
+        dao.review(1,ADMIN,key(),number(c,"SELECT ChargeID FROM StayCharge WHERE RequestKey='"+directKey+"'"),true,vnd(75000),"Duyệt biên bản",true);
         expect(number(c, "SELECT TotalPrice FROM Booking WHERE BookingID=1") == 519000,
                 "Rated damage after completion posts once");
         expect(number(c, "SELECT COUNT(*) FROM StayCharge WHERE DamageRateID=" + rate

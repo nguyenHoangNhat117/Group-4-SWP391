@@ -1,7 +1,7 @@
 <%@ page pageEncoding="UTF-8" %>
 <c:if test="${not empty lateCheckout or not empty lateCheckoutMessage}">
     <section id="late-checkout" class="late-checkout" aria-labelledby="late-checkout-title"
-             data-nightly-total="${lateCheckout.nightlyTotal}" data-deadline="${lateCheckout.deadlineMillis}">
+             data-free-until="${lateCheckout.freeUntil}" data-nightly-total="${lateCheckout.nightlyTotal}" data-deadline="${lateCheckout.deadlineMillis}">
         <header class="late-checkout-header">
             <h2 id="late-checkout-title">Trả phòng muộn</h2>
             <c:if test="${not empty lateCheckout and not lateCheckout.unavailable}">
@@ -91,7 +91,7 @@
                                         <div>
                                             <label for="late-checkout-time">Giờ khách muốn trả</label>
                                             <input class="form-control" type="time" id="late-checkout-time" name="late-checkout-time"
-                                                   value="${lateCheckoutPreview.label}" min="12:01" required>
+                                                   value="${lateCheckoutPreview.label}" min="${lateCheckout.minimum}" required>
                                         </div>
                                         <button class="btn late-checkout-secondary" type="submit">Kiểm tra lịch và phí</button>
                                     </form>
@@ -111,12 +111,14 @@
                                 </div>
                             </c:if>
                             <div class="late-checkout-step">
-                                <h3>Ghi nhận bàn giao</h3>
-                                <p class="late-checkout-help">Bấm khi khách thực tế bàn giao phòng. Hệ thống ghi giờ hiện tại và chốt phụ phí ngay.</p>
+                                <h3>Ghi bàn giao toàn bộ phòng đang ở</h3>
+                                <p class="late-checkout-help">Miễn phụ thu đến ${lateCheckout.freeUntil}. Để trống giờ nếu bàn giao ngay.</p>
                                 <form class="oc-form" method="post" action="<c:url value='/counter-payment'/>">
                                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                                     <input type="hidden" name="paymentKey" value="${paymentKey}">
                                     <input type="hidden" name="action" value="late_checkout_handover">
+                                    <label>Giờ đã xác minh<input class="form-control" type="datetime-local" step="1" name="actualHandover"></label>
+                                    <label>Lý do nhập lại giờ<input class="form-control" name="handoverReason" maxlength="150"></label>
                                     <button class="btn late-checkout-secondary" type="submit">Ghi nhận giờ bàn giao</button>
                                 </form>
                             </div>

@@ -8,7 +8,7 @@
 <c:set var="section" value="${requestScope.dashboardSection}"/>
 <c:choose>
     <c:when test="${section == '/room-type'}"><c:set var="dashboardSection" scope="request" value="/room"/></c:when>
-    <c:when test="${section == '/staff/dashboard' or section == '/counter-payment' or section == '/offline-booking'}"><c:set var="dashboardSection" scope="request" value="/booking-management"/></c:when>
+    <c:when test="${section == '/staff/dashboard' or section == '/counter-payment'}"><c:set var="dashboardSection" scope="request" value="/booking-management"/></c:when>
 </c:choose>
 <aside class="dashboard-sidebar" data-management-role="${user.role}" aria-label="Menu ${roleLabel}">
     <div class="dashboard-brand-row">

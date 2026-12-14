@@ -202,27 +202,6 @@ public class RoomDAO extends DBContext {
         ps.setBigDecimal(7, band.getUpperExclusive());
     }
 
-    static int countReadyRooms(Connection connection, int typeId, LocalDate from,
-            LocalDate to) throws SQLException {
-        String sql = "SELECT COUNT(*) FROM Room r WHERE r.RoomTypeID=? "
-                + "AND r.Status='available' AND r.NeedsCleaning=0 AND NOT EXISTS ("
-                + "SELECT 1 FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
-                + "WHERE d.RoomNumber=r.RoomNumber AND (b.Status='checked_in' OR ("
-                + RoomOccupancySql.overlaps("b", "d") + "))) AND "
-                + RoomOccupancySql.noMaintenance("r", "?", "?");
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, typeId);
-            statement.setObject(2, to);
-            statement.setObject(3, from);
-            statement.setObject(4, to);
-            statement.setObject(5, from);
-            try (ResultSet rows = statement.executeQuery()) {
-                rows.next();
-                return rows.getInt(1);
-            }
-        }
-    }
-
     private static final int PAGE_SIZE = 6;
     private static final String ROOM_HAS_HISTORY = "EXISTS (SELECT 1 FROM BookingDetail d WHERE d.RoomNumber=r.RoomNumber OR d.AssignedRoomNumber=r.RoomNumber)"
             + " OR EXISTS (SELECT 1 FROM RoomServiceEvent e WHERE e.RoomNumber=r.RoomNumber)"
@@ -1289,7 +1268,7 @@ public class RoomDAO extends DBContext {
                 + " FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
                 + "WHERE d.RoomNumber=? AND d.IsProvisionalRoom=0 AND b.Status IN ('pending','confirmed','checked_in') AND "
                 + "((" + RoomOccupancySql.overlaps("b", "d") + ") "
-                + "OR (?=1 AND b.Status='checked_in' AND d.CheckInDate<=?)) ORDER BY d.CheckInDate";
+                + "OR (?=1 AND b.Status='checked_in' AND d.StayEndedAt IS NULL AND d.MissedAt IS NULL AND d.CheckInDate<=?)) ORDER BY d.CheckInDate";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, roomNumber);
             ps.setObject(2, reopen);
@@ -1382,7 +1361,7 @@ public class RoomDAO extends DBContext {
     private static void checkFixedBookings(Connection conn, int roomNumber, LocalDate today) throws SQLException {
         String sql = "SELECT b.BookingID,d.CheckInDate,d.CheckOutDate FROM BookingDetail d "
                 + "JOIN Booking b ON b.BookingID=d.BookingID WHERE d.RoomNumber=? AND "
-                + "(b.Status='checked_in' OR (d.IsProvisionalRoom=0 AND b.Status IN ('pending','confirmed') "
+                + "(b.Status='checked_in' AND d.StayEndedAt IS NULL AND d.MissedAt IS NULL OR (d.IsProvisionalRoom=0 AND b.Status IN ('pending','confirmed') "
                 + "AND d.CheckOutDate>? AND " + RoomOccupancySql.active("b") + ")) ORDER BY d.CheckInDate";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, roomNumber);

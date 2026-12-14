@@ -4,6 +4,7 @@
 <%@taglib prefix="fn" uri="jakarta.tags.functions"%>
 <%@taglib prefix="fmt" uri="jakarta.tags.fmt"%>
 
+<%@page import="java.time.format.DateTimeFormatter"%>
 <!DOCTYPE html>
 <html lang="vi">
     <head>
@@ -31,13 +32,15 @@
         <link rel="stylesheet" href="${bookingListStyles}">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
     <link rel="stylesheet" href="<c:url value='/assets/css/staff-desk.css?v=1'/>">
-</head>
+<link rel="stylesheet" href="<c:url value='/assets/css/reservations.css?v=1'/>">
+    </head>
 
     <body class="management-page luxe-admin-suite luxe-admin-bookings">
         <div class="body-wrapper">
             <%@include file="/WEB-INF/include/header.jsp"%>
 
-            <main class="staff-desk"><div class="booking-list-shell">
+            <main class="staff-desk reservations"><div class="booking-list-shell">
+                <c:set var="shortDate" value="${DateTimeFormatter.ofPattern('dd/MM/uuuu')}"/>
                 <header class="desk-heading">
                     <div>
                         <p>Lễ tân · Lưu trú</p>
@@ -49,10 +52,10 @@
                 </header>
                 <c:set var="deskToday" value="<%= util.ReportPeriod.today().toString() %>"/>
                 <nav class="desk-shortcuts" aria-label="Tra cứu nhanh đơn đặt phòng">
-                    <a href="<c:url value='/booking-management'/>"><i class="bi bi-list-ul" aria-hidden="true"></i>Tất cả đơn</a>
-                    <a href="<c:url value='/booking-management?from-date=${deskToday}&amp;to-date=${deskToday}'/>"><i class="bi bi-calendar4-week" aria-hidden="true"></i>Lưu trú hôm nay</a>
-                    <a href="<c:url value='/booking-management?status=pending'/>"><i class="bi bi-hourglass-split" aria-hidden="true"></i>Chờ xử lý</a>
-                    <a href="<c:url value='/booking-management?status=checked_in'/>"><i class="bi bi-key" aria-hidden="true"></i>Đã nhận phòng</a>
+                    <a aria-current="${empty selectedStatus and empty param['from-date'] and empty param['to-date'] ? 'page' : 'false'}" href="<c:url value='/booking-management'/>"><i class="bi bi-list-ul" aria-hidden="true"></i>Tất cả đơn</a>
+                    <a aria-current="${param['from-date'] eq deskToday and param['to-date'] eq deskToday ? 'page' : 'false'}" href="<c:url value='/booking-management?from-date=${deskToday}&amp;to-date=${deskToday}'/>"><i class="bi bi-calendar4-week" aria-hidden="true"></i>Lưu trú hôm nay</a>
+                    <a aria-current="${selectedStatus eq 'pending' ? 'page' : 'false'}" href="<c:url value='/booking-management?status=pending'/>"><i class="bi bi-hourglass-split" aria-hidden="true"></i>Chờ xử lý</a>
+                    <a aria-current="${selectedStatus eq 'checked_in' ? 'page' : 'false'}" href="<c:url value='/booking-management?status=checked_in'/>"><i class="bi bi-key" aria-hidden="true"></i>Đã nhận phòng</a>
                 </nav>
 
                     <c:if test="${param.message == 'invalid-data'}">
@@ -93,7 +96,7 @@
                                            name="keyword"
                                            class="form-control"
                                            value="${fn:escapeXml(keyword)}"
-                                           placeholder="Mã đặt phòng, khách hàng, email…">
+                                           placeholder="Mã đơn, tên, email">
                                 </div>
 
                                 <div class="booking-filter-room">
@@ -151,14 +154,14 @@
                                     <select id="source" name="source" class="form-select">
                                         <option value="">Tất cả</option>
                                         <option value="online" ${selectedSource eq 'online' ? 'selected' : ''}>Trực tuyến</option>
-                                        <option value="offline" ${selectedSource eq 'offline' ? 'selected' : ''}>Tại quầy</option>
+                                        <option value="offline" ${selectedSource eq 'offline' ? 'selected' : ''}>Tại quầy (cũ)</option>
                                     </select>
                                 </div>
 
                                 <div class="booking-filter-field">
                                     <label for="from-date"
                                            class="form-label fw-semibold">
-                                        <span>Lưu trú từ ngày</span>
+                                        <span>Từ ngày</span>
                                     </label>
 
                                     <div class="search-calendar-field">
@@ -174,7 +177,7 @@
                                 <div class="booking-filter-field">
                                     <label for="to-date"
                                            class="form-label fw-semibold">
-                                        <span>Lưu trú đến hết ngày</span>
+                                        <span>Đến ngày</span>
                                     </label>
 
                                     <div class="search-calendar-field">
@@ -246,7 +249,7 @@
                                                 </td>
 
                                                 <td>
-                                                    <time datetime="<c:out value='${booking.bookingDate}'/>"><c:out value="${fn:replace(fn:substring(booking.bookingDate, 0, 16), 'T', ' ')}"/></time>
+                                                    <time datetime="<c:out value='${booking.bookingDate}'/>"><c:out value="${empty booking.bookingDate ? '—' : booking.bookingDate.format(DateTimeFormatter.ofPattern('dd/MM/uuuu HH:mm'))}"/></time>
                                                 </td>
 
                                                 <td>
@@ -264,13 +267,13 @@
                                                                     </strong>
                                                                     <br>
                                                                     <small class="text-muted">
-                                                                        ${detail.checkInDate}
+                                                                        ${detail.checkInDate.format(shortDate)}
                                                                         →
-                                                                        ${detail.checkOutDate}
+                                                                        ${detail.checkOutDate.format(shortDate)}
                                                                     </small>
                                                                     <br>
                                                                     <small>
-                                                                        <span>Số khách:</span> ${detail.guestCount}
+                                                                        ${detail.guestCount} khách <c:if test="${booking.status eq 'checked_in'}">· <c:out value="${detail.stayLabel}"/></c:if>
                                                                     </small>
                                                                 </div>
                                                             </c:forEach>
