@@ -22,7 +22,8 @@ import util.AuthSupport;
 @WebServlet("/departure-follow-up")
 public class DepartureFollowUpServlet extends HttpServlet {
     private static final String PATH = "/departure-follow-up";
-    private static final String MESSAGE = "departureFollowUpMessage";
+    static final String MESSAGE = "departureFollowUpMessage";
+    private static final String REVIEW_URL = "/stay-charges?tab=exceptions";
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/uuuu")
             .withResolverStyle(ResolverStyle.STRICT);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm")
@@ -34,6 +35,10 @@ public class DepartureFollowUpServlet extends HttpServlet {
         HttpSession session = request.getSession(false);
         AuthSupport.token(session);
         boolean review = "admin".equals(((User) session.getAttribute("loggedUser")).getRole());
+        if (review) {
+            response.sendRedirect(request.getContextPath() + REVIEW_URL);
+            return;
+        }
         try {
             Map<String, Object> queue = new OfflineOperationsDAO().departureFollowUpQueue(review);
             request.setAttribute("queue", queue);
@@ -99,7 +104,7 @@ public class DepartureFollowUpServlet extends HttpServlet {
         }
         session.setAttribute(MESSAGE, message);
         response.setStatus(HttpServletResponse.SC_SEE_OTHER);
-        response.setHeader("Location", request.getContextPath() + PATH + (id > 0 && !review ? "#departure-" + id : ""));
+        response.setHeader("Location", request.getContextPath() + (review ? REVIEW_URL : PATH + (id > 0 ? "#departure-" + id : "")));
     }
 
     private static LocalDateTime observedTime(HttpServletRequest request) {

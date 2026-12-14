@@ -6,6 +6,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,7 +34,7 @@ public class StayChargeDAO extends OfflineOperationsDAO {
     public Map<String, Object> view(int id) throws SQLException {
         try (Connection c = getConnection()) {
             if (!installed(c)) return Map.of("unavailable", true);
-            List<Map<String, Object>> bookings = rows(c, "SELECT Status,TotalPrice,CreatedByUserID AS Offline,"
+            List<Map<String, Object>> bookings = rows(c, "SELECT Status,TotalPrice,ExtensionReview,FolioOwner,FolioDue,FolioReason,CreatedByUserID AS Offline,"
                     + "COALESCE((SELECT SUM(p.Amount-p.RefundedAmount) FROM Payment p "
                     + "WHERE p.BookingID=b.BookingID AND p.PaymentStatus='paid'),0) AS Paid "
                     + "FROM Booking b WHERE BookingID=? AND (OnlineDepositPolicy=1 OR CreatedByUserID IS NOT NULL)", id);
@@ -42,7 +43,7 @@ public class StayChargeDAO extends OfflineOperationsDAO {
             BigDecimal total = (BigDecimal) view.get("TotalPrice");
             BigDecimal received = (BigDecimal) view.get("Paid");
             view.put("inHouse", IN_HOUSE.equals(view.get("Status")));
-            boolean canReportDamage = damageEligible((String) view.get("Status"));
+            boolean canReportDamage = damageEligible((String) view.get("Status")) && !"completed".equals(view.get("Status"));
             view.put("canReportDamage", canReportDamage);
             if (canReportDamage && damageRatesInstalled(c)) {
                 view.put("damageRates", rows(c, "SELECT RateID,ItemName,UnitPrice FROM StayDamageRate"
@@ -52,11 +53,13 @@ public class StayChargeDAO extends OfflineOperationsDAO {
             view.put("refund", refundable(c, id, received, total));
             view.put("canRefundToWallet", walletCustomer(c, id) != null);
             view.put("canCollectAfterDeparture", departed((String) view.get("Status"))
-                    && total.compareTo(received) > 0 && postStayCharges(c, id).compareTo(total.subtract(received)) >= 0);
+                    && total.compareTo(received) > 0 && (view.get("FolioOwner") != null || postStayCharges(c, id).compareTo(total.subtract(received)) >= 0));
+            view.put("missed",rows(c,"SELECT BookingDetailID,BookedRoomTypeName,PricePerNight*DATEDIFF(day,CheckInDate,CheckOutDate) AS Gross,MissedReduction FROM BookingDetail WHERE BookingID=? AND MissedAt IS NOT NULL",id));
+            view.put("waiting",rows(c,"SELECT BookingDetailID,BookedRoomTypeName,DATEADD(MINUTE,420,ArrivalUntil) UntilLocal FROM BookingDetail WHERE BookingID=? AND StayStartedAt IS NULL AND MissedAt IS NULL",id));
             view.put("rooms", rows(c, "SELECT BookingDetailID,RoomNumber,CheckOutDate FROM BookingDetail"
                     + " WHERE BookingID=? AND RoomNumber IS NOT NULL AND IsProvisionalRoom=0 ORDER BY RoomNumber", id));
             view.put("items", rows(c, "SELECT s.ChargeID,s.Title,s.Kind,s.Status,s.Note,s.ReviewNote,s.Quantity,s.UnitPrice,"
-                    + "s.Amount,s.StockReleased,s.OriginalChargeID,d.RoomNumber,u.DisplayName AS RecordedBy,"
+                    + "s.Amount,s.StockReleased,s.DisputedAt,s.GuestResponse,s.OriginalChargeID,d.RoomNumber,u.DisplayName AS RecordedBy,"
                     + "reviewer.DisplayName AS ReviewedBy," + localTime("s.ReviewedAt") + " AS ReviewedAt,"
                     + localTime("s.CreatedAt") + " AS RecordedAt,"
                     + "s.Amount+COALESCE((SELECT SUM(a.Amount) FROM StayCharge a WHERE a.OriginalChargeID=s.ChargeID),0) AS Balance,"
@@ -120,9 +123,10 @@ public class StayChargeDAO extends OfflineOperationsDAO {
         try (Connection c = getConnection()) {
             if (!installed(c)) return Map.of("unavailable", true);
             boolean ratesInstalled = damageRatesInstalled(c);
-            return Map.of("cases", rows(c, "SELECT DISTINCT s.BookingID,b.Status FROM StayCharge s"
-                    + " JOIN Booking b ON b.BookingID=s.BookingID WHERE s.Kind='damage' AND s.Status='pending'"
-                    + " ORDER BY s.BookingID DESC"), "ratesInstalled", ratesInstalled, "damageRates",
+            return Map.of("pendingCount", rows(c, "SELECT COUNT(*) AS PendingCount FROM StayCharge WHERE Kind='damage' AND Status='pending'").get(0).get("PendingCount"),
+                    "cases", rows(c, "SELECT DISTINCT b.BookingID,b.Status FROM Booking b"
+                    + " LEFT JOIN StayCharge s ON b.BookingID=s.BookingID WHERE (s.Kind='damage' AND s.Status='pending') OR b.FolioReason IS NOT NULL OR b.Status='checked_out'"
+                    + " ORDER BY b.BookingID DESC"), "ratesInstalled", ratesInstalled, "damageRates",
                     ratesInstalled ? rows(c, "SELECT RateID,ItemName,UnitPrice,Active FROM StayDamageRate"
                             + " ORDER BY Active DESC,ItemName") : List.of());
         }
@@ -158,7 +162,7 @@ public class StayChargeDAO extends OfflineOperationsDAO {
         BigDecimal amount = amount(quantity, price);
         write(id, staff, key, "stay_service", "staff", null, (c, b, token) -> {
             requireInHouse(b);
-            if (detailId != null) room(c, id, detailId);
+            if (detailId != null) activeRoom(c, id, detailId);
             post(c, id, b, amount, () -> add(c, id, detailId, null, null, "service", "posted",
                     label, null, quantity, price, amount, null, null, staff, token, ZERO, offset(c, id, b, amount)));
             return new Entry(label, amount);
@@ -171,7 +175,7 @@ public class StayChargeDAO extends OfflineOperationsDAO {
                 "Chọn kỳ thuê từ hôm nay, với ngày trả sau ngày thuê.");
         write(id, staff, key, "stay_rental", "staff", equipmentId, (c, b, token) -> {
             requireInHouse(b);
-            LocalDate checkout = room(c, id, detailId);
+            LocalDate checkout = activeRoom(c, id, detailId);
             require(!end.isAfter(checkout), "Kỳ thuê phải kết thúc chậm nhất vào ngày trả phòng.");
             Equipment item = EquipmentDAO.find(c, equipmentId, true);
             require(item != null && item.isActive() && item.getDailyPrice().compareTo(quotedPrice) == 0,
@@ -227,13 +231,76 @@ public class StayChargeDAO extends OfflineOperationsDAO {
             BigDecimal price = (BigDecimal) rates.get(0).get("UnitPrice");
             require(price.compareTo(quotedPrice) == 0, "Đơn giá đã thay đổi. Tải lại bảng kê và xác nhận với khách.");
             BigDecimal charge = amount(quantity, price);
-            post(c, id, b, charge, () -> {
-                add(c, id, detailId, null, null, "damage", "posted", item, basis, quantity, price, charge,
-                        null, null, staff, token, ZERO, offset(c, id, b, charge));
-                execute(c, "UPDATE StayCharge SET DamageRateID=?,PostedAfterCheckout=?,ReviewNote=? WHERE RequestKey=?",
-                        rateId, departed(b.status), "Khách đã đồng ý mức bồi thường theo bảng giá.", token);
-            });
-            return new Entry(basis, charge);
+            add(c, id, detailId, null, null, "damage", "pending", item, basis, quantity, price, ZERO,
+                    null, null, staff, token, ZERO, ZERO);
+            execute(c, "UPDATE StayCharge SET DamageRateID=?,GuestResponse=? WHERE RequestKey=?",
+                    rateId, "Khách đồng ý giá đề xuất " + price.toPlainString() + " đ.", token);
+            return new Entry("Chờ duyệt " + charge.toPlainString() + " đ. " + basis, ZERO);
+        });
+    }
+
+    public void resolveExtension(int id,int admin,String key,String reason) throws SQLException {
+        String basis = note(reason);
+        write(id,admin,key,"extension_resolved","admin",null,(c,b,token) -> {
+            require(execute(c,"UPDATE Booking SET ExtensionReview=0,StayExtensionKey=NULL,StayExtensionFrom=NULL,StayExtensionTo=NULL,StayExtensionAmount=NULL,StayExtensionExpiresAt=NULL,FolioOwner=COALESCE(FolioOwner,?),FolioDue=COALESCE(FolioDue,?),FolioReason=CASE WHEN FolioReason=N'Đối soát tiền gia hạn quá hạn' THEN N'Đã xác minh tiền gia hạn' ELSE FolioReason END WHERE BookingID=? AND ExtensionReview=1 AND StayExtensionExpiresAt<=SYSUTCDATETIME()",
+                    admin,ReportPeriod.today(),id)==1,"Không có khoản gia hạn đang chờ.");
+            return new Entry(basis,ZERO);
+        });
+    }
+
+    public void reconcileMissed(int id, int admin, String key, int detail, BigDecimal reduction, String reason) throws SQLException {
+        String basis = note(reason);
+        require(basis.length()<=300 && moneyValue(reduction) && reduction.signum()>=0, "Kiểm tra lý do và số tiền giảm.");
+        write(id,admin,key,"missed_review","admin",null,(c,b,token) -> {
+            require(IN_HOUSE.equals(b.status) || "checked_out".equals(b.status), "Chỉ chốt sau khi đoàn nhận phòng hoặc đã trả phòng.");
+            requireSettledPayments(c,id);
+            BigDecimal next = b.total.subtract(reduction);
+            require(next.signum()>=0, "Số tiền giảm vượt tổng đơn.");
+            BigDecimal received = paid(c,id);
+            BigDecimal credit = received.subtract(next).max(ZERO).subtract(received.subtract(b.total).max(ZERO));
+            require(execute(c,"UPDATE BookingDetail SET MissedReduction=?,MissedCredit=? WHERE BookingID=? AND BookingDetailID=? AND MissedAt IS NOT NULL AND MissedReduction IS NULL "
+                    + "AND PricePerNight*DATEDIFF(day,CheckInDate,CheckOutDate)>=?",reduction,credit,id,detail,reduction)==1,
+                    "Phòng đã đối soát hoặc số tiền vượt giá trị kỳ ở.");
+            execute(c,"UPDATE Booking SET TotalPrice=?,FolioOwner=COALESCE(FolioOwner,?),FolioDue=COALESCE(FolioDue,?) WHERE BookingID=?",next,admin,ReportPeriod.today(),id);
+            return new Entry("Phòng vắng #" + detail + " · " + basis,reduction.negate());
+        });
+    }
+
+    public void extendArrival(int id, int admin, String key, int detail, LocalDateTime until, String reason) throws SQLException {
+        String basis = note(reason);
+        require(basis.length()<=250, "Lý do tối đa 250 ký tự.");
+        write(id,admin,key,"arrival_hold","admin",null,(c,b,token) -> {
+            require("confirmed".equals(b.status) || IN_HOUSE.equals(b.status), "Đơn không còn chờ nhận.");
+            LocalDateTime now = LocalDateTime.now(ReportPeriod.HOTEL_ZONE);
+            List<Map<String,Object>> line = rows(c,"SELECT CheckInDate,CheckOutDate FROM BookingDetail WHERE BookingID=? AND BookingDetailID=? AND StayStartedAt IS NULL AND MissedAt IS NULL",id,detail);
+            require(!line.isEmpty(), "Phòng không còn chờ nhận.");
+            LocalDateTime deadline = LocalDate.parse(line.get(0).get("CheckInDate").toString()).plusDays(1).atTime(12,0);
+            LocalDateTime end = LocalDate.parse(line.get(0).get("CheckOutDate").toString()).atTime(util.HotelStayHours.CHECK_OUT);
+            require(until.isAfter(deadline) && until.isAfter(now) && !until.isAfter(end), "Hạn giữ phải sau trưa hôm sau và trong kỳ ở.");
+            LocalDateTime utc = until.atZone(ReportPeriod.HOTEL_ZONE).withZoneSameInstant(java.time.ZoneOffset.UTC).toLocalDateTime();
+            require(execute(c,"UPDATE BookingDetail SET ArrivalUntil=? WHERE BookingID=? AND BookingDetailID=? AND (ArrivalUntil>SYSUTCDATETIME() OR ?=1)",utc,id,detail,now.isBefore(deadline)?1:0)==1,"Đã hết hạn giữ.");
+            return new Entry("Giữ dòng #" + detail + " đến " + until + " · " + basis,ZERO);
+        });
+    }
+
+    public void manageFolio(int id, int admin, String key, String reason, LocalDate due) throws SQLException {
+        String basis = note(reason);
+        require(basis.length()<=300 && due != null && !due.isBefore(ReportPeriod.today()), "Kiểm tra lý do và hạn xử lý.");
+        write(id,admin,key,"folio_open","admin",null,(c,b,token) -> {
+            require(IN_HOUSE.equals(b.status) || departed(b.status), "Hồ sơ chưa nhận phòng.");
+            execute(c,"UPDATE Booking SET FolioOwner=?,FolioDue=?,FolioReason=?,Status=CASE WHEN Status='completed' THEN 'checked_out' ELSE Status END WHERE BookingID=?",
+                    admin,due,basis,id);
+            return new Entry("Theo dõi đến " + due + " · " + basis, ZERO);
+        });
+    }
+
+    public void dispute(int id, int staff, String key, int charge, String response) throws SQLException {
+        String basis = note(response);
+        require(basis.length()<=250, "Phản hồi tối đa 250 ký tự.");
+        write(id,staff,key,"damage_dispute","staff",null,(c,b,token) -> {
+            require(execute(c,"UPDATE StayCharge SET DisputedAt=SYSUTCDATETIME(),GuestResponse=? WHERE ChargeID=? AND BookingID=? AND Kind='damage' AND Status='pending' AND DisputedAt IS NULL",
+                    basis,charge,id)==1,"Khoản đang tranh chấp hoặc đã xử lý.");
+            return new Entry("Tranh chấp #" + charge + " · " + basis,ZERO);
         });
     }
 
@@ -265,7 +332,7 @@ public class StayChargeDAO extends OfflineOperationsDAO {
         Integer equipmentId = releaseEquipment ? rentalEquipment(id, chargeId) : null;
         write(id, user, key, "stay_charge_adjustment", null, equipmentId, (c, b, token) -> {
             boolean admin = userHasRole(c, user, "admin");
-            require(IN_HOUSE.equals(b.status) || (admin && departed(b.status)), "Đơn đã trả phòng cần quản trị viên điều chỉnh.");
+            require(admin && (IN_HOUSE.equals(b.status) || departed(b.status)), "Chỉ quản trị viên được điều chỉnh khoản đã ghi.");
             requireSettledPayments(c, id);
             List<Map<String, Object>> records = rows(c, "SELECT s.BookingDetailID,s.Title,s.Kind,s.StockReleased,s.EquipmentID,"
                     + "s.Amount+COALESCE((SELECT SUM(a.Amount) FROM StayCharge a WHERE a.OriginalChargeID=s.ChargeID),0) AS Balance"
@@ -335,7 +402,7 @@ public class StayChargeDAO extends OfflineOperationsDAO {
             require(departed(b.status), "Đơn đang lưu trú dùng màn thanh toán tại quầy.");
             requireSettledPayments(c, id);
             BigDecimal amount = b.total.subtract(paid(c, id));
-            require(amount.signum() > 0 && amount.compareTo(expected) == 0 && postStayCharges(c, id).compareTo(amount) >= 0,
+            require(amount.signum() > 0 && amount.compareTo(expected) == 0 && (postStayCharges(c, id).compareTo(amount) >= 0 || money(c,"SELECT COUNT(*) FROM Booking WHERE BookingID=? AND FolioOwner IS NOT NULL",id).signum()>0),
                     "Khoản bồi thường cần thu đã thay đổi. Tải lại bảng kê.");
             execute(c, "INSERT Payment(BookingID,PaymentDate,Amount,PaymentMethod,PaymentStatus,TransactionCode,"
                     + "CollectedByUserID,CounterRequestKey,CounterReference) VALUES(?,SYSDATETIME(),?,?,'paid',?,?,?,?)",
@@ -354,6 +421,8 @@ public class StayChargeDAO extends OfflineOperationsDAO {
             if (equipmentId != null) EquipmentDAO.find(c, equipmentId, true);
             BookingRow b = booking(c, id, true);
             if (!already(c, id, user, token, action)) {
+                require(!"completed".equals(b.status) || "folio_open".equals(action),
+                        "Quản trị viên cần mở lại tài chính trước khi ghi phát sinh.");
                 Entry entry = work.apply(c, b, token);
                 event(c, id, user, token, action, entry.note, entry.amount);
             }
@@ -387,6 +456,7 @@ public class StayChargeDAO extends OfflineOperationsDAO {
     private static BigDecimal refundable(Connection c, int id, BigDecimal received, BigDecimal total) throws SQLException {
         BigDecimal credit = money(c, "SELECT COALESCE(SUM(RefundCredit-CreditUsed),0) FROM StayCharge WHERE BookingID=?", id);
         BigDecimal refunded = money(c, "SELECT COALESCE(SUM(Amount),0) FROM StayChargeRefund WHERE BookingID=?", id);
+        credit = credit.add(money(c,"SELECT COALESCE(SUM(MissedCredit),0) FROM BookingDetail WHERE BookingID=?",id));
         return credit.subtract(refunded).max(ZERO).min(received.subtract(total).max(ZERO));
     }
 
@@ -402,6 +472,12 @@ public class StayChargeDAO extends OfflineOperationsDAO {
             require(!found.isEmpty(), "Chọn khoản thuê thiết bị để trả tồn kho.");
             return (Integer) found.get(0).get("EquipmentID");
         }
+    }
+
+    private static LocalDate activeRoom(Connection c,int id,int detail) throws SQLException {
+        require(money(c,"SELECT COUNT(*) FROM BookingDetail WHERE BookingID=? AND BookingDetailID=? AND StayStartedAt IS NOT NULL AND HandedBackAt IS NULL AND StayEndedAt IS NULL",id,detail).signum()>0,
+                "Chỉ ghi dịch vụ cho phòng đang ở.");
+        return room(c,id,detail);
     }
 
     private static LocalDate room(Connection c, int booking, int detail) throws SQLException {

@@ -16,11 +16,14 @@ public final class RoomOccupancySql {
         String d = alias(detailAlias);
         // ActualCheckOutAt được lưu bằng SYSUTCDATETIME(); ngày lưu trú theo Việt Nam.
         String actualDate = "CONVERT(date,DATEADD(MINUTE,420," + b + ".ActualCheckOutAt))";
-        return "(CASE WHEN " + b + ".Status IN ('checked_out','completed')"
+        return "(CASE WHEN " + d + ".MissedAt IS NOT NULL THEN " + d + ".CheckInDate"
+                + " WHEN " + d + ".StayEndedAt IS NOT NULL THEN CONVERT(date,DATEADD(MINUTE,420," + d + ".StayEndedAt))"
+                + " WHEN " + b + ".Status IN ('checked_out','completed')"
                 + " AND " + b + ".ActualCheckOutAt IS NOT NULL"
                 + " AND " + actualDate + ">=" + d + ".CheckInDate"
                 + " THEN " + actualDate
                 + " WHEN " + b + ".Status='checked_in' AND " + b + ".StayExtensionExpiresAt>SYSUTCDATETIME()"
+                + " AND " + d + ".ExtensionToken=" + b + ".StayExtensionKey"
                 + " AND " + b + ".StayExtensionFrom=" + d + ".CheckOutDate"
                 + " THEN " + b + ".StayExtensionTo ELSE " + d + ".CheckOutDate END)";
     }

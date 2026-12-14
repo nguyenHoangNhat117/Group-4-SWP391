@@ -604,6 +604,7 @@ public final class WalletBookingPaymentIntegrationCheck {
         seedCancellation(23, -2, 500000);
         check(!bookings.cancelOnlineBookingAsStaff(22, 4, "Past arrival", money(1000000), money(500000)),
                 "Past-arrival booking is handled by no-show instead of manual cancellation");
+        exec("ALTER TABLE BookingDetail ADD StayStartedAt datetime2,MissedAt datetime2,ArrivalUntil datetime2");
         bookings.expireOnlineNoShows();
         bookings.expireOnlineNoShows();
         check(scalar("SELECT COUNT(*) FROM Booking WHERE BookingID IN(22,23) AND Status='cancelled'"

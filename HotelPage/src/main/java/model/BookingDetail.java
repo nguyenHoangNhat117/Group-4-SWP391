@@ -9,6 +9,10 @@ public class BookingDetail {
     private int id;
     private int bookingId;
     private Integer roomNumber;
+    private String stayLabel;
+
+    public String getStayLabel() { return stayLabel; }
+    public void setStayLabel(String value) { stayLabel = value; }
     private String roomTypeName;
     private LocalDate checkInDate;
     private LocalDate checkOutDate;

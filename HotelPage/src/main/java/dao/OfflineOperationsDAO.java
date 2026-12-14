@@ -122,7 +122,7 @@ public class OfflineOperationsDAO extends DBContext {
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, id);
             try (ResultSet rs = ps.executeQuery()) {
-                require(rs.next(), "Không tìm thấy đặt phòng tại quầy.");
+                require(rs.next(), "Không tìm thấy đơn đặt phòng.");
                 BookingRow b = new BookingRow();
                 b.status = rs.getString(1);
                 b.total = rs.getBigDecimal(2);
@@ -248,12 +248,14 @@ public class OfflineOperationsDAO extends DBContext {
                     + "WHERE UserID=? AND Role='staff' AND AccountStatus='active'", staff).signum() == 1,
                     "Chỉ nhân viên đang hoạt động được nhận phòng.");
             OnlineCheckInDAO.lockRoomTypes(c, id);
-            String sql = "SELECT Status,TotalPrice,CreatedByUserID,OfflineDepositPercent "
+            String sql = "SELECT Status,TotalPrice,CreatedByUserID,OfflineDepositPercent,OnlinePaymentPercent,OnlineDepositPolicy "
                     + "FROM Booking WITH(UPDLOCK,HOLDLOCK) WHERE BookingID=?";
             String status;
             BigDecimal total;
             boolean offline;
             int percent;
+            int onlinePercent;
+            boolean onlinePolicy;
             try (PreparedStatement ps = c.prepareStatement(sql)) {
                 ps.setInt(1, id);
                 try (ResultSet rs = ps.executeQuery()) {
@@ -262,12 +264,18 @@ public class OfflineOperationsDAO extends DBContext {
                     total = rs.getBigDecimal(2);
                     offline = rs.getObject(3) != null;
                     percent = rs.getInt(4);
+                    onlinePercent = rs.getInt(5);
+                    onlinePolicy = rs.getBoolean(6);
                 }
             }
             if (already(c, id, staff, token, "check_in")) {
                 return null;
             }
-            require("confirmed".equals(status), "Chỉ nhận phòng cho đơn đã xác nhận.");
+            boolean continuing = !offline && "checked_in".equals(status);
+            require(continuing || "confirmed".equals(status), "Đơn không còn chờ nhận phòng.");
+            if (!offline && !continuing && onlinePolicy) {
+                require(paid(c,id).compareTo(util.OnlineStayPolicy.paymentAmount(total,onlinePercent == 100 ? 100 : 50)) >= 0, "Chưa xác minh đủ tiền cọc.");
+            }
             require(identityVerified, "Cần đối chiếu giấy tờ và thông tin khách trước khi nhận phòng.");
             String documentType = checkInDocumentLabel(requestedRooms);
             if (offline) {
@@ -291,9 +299,11 @@ public class OfflineOperationsDAO extends DBContext {
                 OnlineStayArrivals.Update arrivals = OnlineCheckInDAO.assignRooms(c, id, requestedRooms, null);
                 arrivals.save(c, id);
                 guests = arrivals.counts.values().stream().mapToInt(Integer::intValue).sum();
+                if (continuing) guests += money(c, "SELECT COALESCE(ActualGuestCount,0) FROM Booking WHERE BookingID=?", id).intValueExact();
+                require(guests <= 1000, "Vượt số khách cho phép.");
             }
-            require(execute(c, "UPDATE Booking SET Status='checked_in',ActualCheckInAt=SYSUTCDATETIME(),"
-                    + "IdentityVerifiedBy=?,ActualGuestCount=? WHERE BookingID=? AND Status='confirmed'",
+            require(execute(c, "UPDATE Booking SET Status='checked_in',ActualCheckInAt=COALESCE(ActualCheckInAt,SYSUTCDATETIME()),"
+                    + "IdentityVerifiedBy=?,ActualGuestCount=? WHERE BookingID=? AND Status IN ('confirmed','checked_in')",
                     staff, guests, id) == 1, "Trạng thái đơn vừa thay đổi. Vui lòng mở lại đơn.");
             String note = "Đã đối chiếu " + documentType + "; số khách: " + guests;
             if (offline) {
@@ -341,7 +351,7 @@ public class OfflineOperationsDAO extends DBContext {
                 if (!changes.counts.isEmpty()) {
                     changes.save(c, id);
                     recordArrivalUpdate(c, id, staff, token, arrivals.totalAfter(changes.counts),
-                            changes.counts, arrivals.roomNumbers(), changes.parties);
+                            changes.counts, arrivals.roomNumbers(), changes.parties, changes.audit);
                 }
                 return null;
             }
@@ -385,22 +395,23 @@ public class OfflineOperationsDAO extends DBContext {
             Map<Integer, Object> roomNumbers = new LinkedHashMap<>();
             rooms.forEach((detailId, room) -> roomNumbers.put(detailId, room.get("roomNumber")));
             OfflineChildStayDAO.saveArrivalGuests(c, id, changes);
-            recordArrivalUpdate(c, id, staff, token, total, changes, roomNumbers, Map.of());
+            recordArrivalUpdate(c, id, staff, token, total, changes, roomNumbers, Map.of(), "");
             return null;
         });
     }
 
     private static void recordArrivalUpdate(Connection c, int id, int staff, String token, int total,
-            Map<Integer, Integer> changes, Map<Integer, ?> roomNumbers, Map<Integer, OnlineArrivalParty> parties)
+            Map<Integer, Integer> changes, Map<Integer, ?> roomNumbers, Map<Integer, OnlineArrivalParty> parties, String audit)
             throws SQLException {
         require(execute(c, "UPDATE Booking SET ActualGuestCount=? WHERE BookingID=? AND Status='checked_in'",
                 total, id) == 1, "Trạng thái đơn vừa thay đổi. Vui lòng mở lại đơn.");
-        StringBuilder note = new StringBuilder("Tổng số khách đã đến: ").append(total).append(".");
+        StringBuilder note = new StringBuilder(audit.isEmpty() ? "" : "Sửa sai · " + audit + ". ").append("Tổng số khách đã đến: ").append(total).append(".");
         for (Map.Entry<Integer, Integer> change : changes.entrySet()) {
             OnlineArrivalParty party = parties.get(change.getKey());
             String roomNote = " Phòng #" + roomNumbers.get(change.getKey())
                     + ": " + (party == null ? change.getValue() + " khách" : party.description()) + ".";
             if (note.length() + roomNote.length() > 496) {
+                require(audit.isEmpty(), "Hãy sửa ít phòng hơn mỗi lần.");
                 note.append(" …");
                 break;
             }
@@ -417,6 +428,7 @@ public class OfflineOperationsDAO extends DBContext {
         final LocalDate from, to;
         final BigDecimal amount;
         final long nights;
+        final java.util.Set<Integer> rooms = new java.util.TreeSet<>();
 
         ExtensionQuote(LocalDate from, LocalDate to, BigDecimal amount) {
             this.from = from;
@@ -427,7 +439,7 @@ public class OfflineOperationsDAO extends DBContext {
 
         Map<String, Object> view(String key, String expiresAt) {
             return Map.of("key", key, "from", from.toString(), "to", to.toString(),
-                    "nights", nights, "amount", amount, "expiresAt", expiresAt);
+                    "rooms", rooms, "nights", nights, "amount", amount, "expiresAt", expiresAt);
         }
     }
 
@@ -444,10 +456,14 @@ public class OfflineOperationsDAO extends DBContext {
     }
 
     public Map<String, Object> quoteStayExtension(int id, int staff, LocalDate newCheckout) throws SQLException {
+        return quoteStayExtension(id, staff, newCheckout, java.util.Set.of());
+    }
+
+    public Map<String, Object> quoteStayExtension(int id, int staff, LocalDate newCheckout, java.util.Set<Integer> rooms) throws SQLException {
         return transaction(c -> {
             lockExtension(c, id, staff);
             require(!hasExtensionHold(c, id), "Đơn đang giữ phòng để thanh toán gia hạn.");
-            return priceExtension(c, id, newCheckout).view(UUID.randomUUID().toString(), "");
+            return priceExtension(c, id, newCheckout, rooms).view(UUID.randomUUID().toString(), "");
         });
     }
 
@@ -474,13 +490,23 @@ public class OfflineOperationsDAO extends DBContext {
                 }
                 ExtensionQuote quote = new ExtensionQuote(rows.getObject(2, LocalDate.class),
                         rows.getObject(3, LocalDate.class), rows.getBigDecimal(4));
-                return new ExtensionHold(rows.getString(1), quote, rows.getObject(5, LocalDateTime.class));
+                String key = rows.getString(1);
+                LocalDateTime expires = rows.getObject(5, LocalDateTime.class);
+                for (Map<String,Object> item : rows(c, "SELECT RoomNumber FROM BookingDetail WHERE BookingID=? AND ExtensionToken=?", id, key))
+                    quote.rooms.add((Integer)item.get("RoomNumber"));
+                require(!quote.rooms.isEmpty(), "Lượt giữ chưa xác định phòng. Kiểm tra lại.");
+                return new ExtensionHold(key, quote, expires);
             }
         }
     }
 
     public void holdStayExtension(int id, int staff, String key, LocalDate quotedFrom, LocalDate newCheckout,
             BigDecimal quotedAmount) throws SQLException {
+        holdStayExtension(id, staff, key, quotedFrom, newCheckout, quotedAmount, java.util.Set.of());
+    }
+
+    public void holdStayExtension(int id, int staff, String key, LocalDate quotedFrom, LocalDate newCheckout,
+            BigDecimal quotedAmount, java.util.Set<Integer> rooms) throws SQLException {
         String token = requestKey(key);
         transaction(c -> {
             lockExtension(c, id, staff);
@@ -489,9 +515,13 @@ public class OfflineOperationsDAO extends DBContext {
                 return null;
             }
             require(current == null, "Đơn đã có lượt giữ gia hạn. Mở lượt giữ hiện tại để tiếp tục.");
-            ExtensionQuote quote = priceExtension(c, id, newCheckout);
+            ExtensionQuote quote = priceExtension(c, id, newCheckout, rooms);
             require(quote.from.equals(quotedFrom) && quote.amount.compareTo(quotedAmount) == 0,
                     "Ngày trả hiện tại hoặc số tiền đã thay đổi. Vui lòng xem lại giá.");
+            execute(c, "UPDATE BookingDetail SET ExtensionToken=NULL WHERE BookingID=?", id);
+            for (int room : quote.rooms) {
+                require(execute(c, "UPDATE BookingDetail SET ExtensionToken=? WHERE BookingID=? AND RoomNumber=? AND StayEndedAt IS NULL AND StayStartedAt IS NOT NULL", token, id, room) == 1, "Phòng vừa thay đổi.");
+            }
             execute(c, "UPDATE Booking SET StayExtensionKey=?,StayExtensionFrom=?,StayExtensionTo=?,"
                     + "StayExtensionAmount=?,StayExtensionExpiresAt=DATEADD(MINUTE,?,SYSUTCDATETIME()) WHERE BookingID=?",
                     token, quote.from, quote.to, quote.amount, EXTENSION_HOLD_MINUTES, id);
@@ -504,9 +534,26 @@ public class OfflineOperationsDAO extends DBContext {
         transaction(c -> {
             requireExtensionStaff(c, staff);
             require(execute(c, "UPDATE Booking SET " + CLEAR_EXTENSION_HOLD
-                    + " WHERE BookingID=? AND Status='checked_in' AND StayExtensionKey=?", id, token) == 1,
+                    + " WHERE BookingID=? AND Status='checked_in' AND COALESCE(ExtensionReview,0)=0 AND StayExtensionKey=?", id, token) == 1,
                     "Lượt giữ gia hạn đã kết thúc. Tải lại trang để kiểm tra.");
             return null;
+        });
+    }
+
+    public boolean flagExpiredExtension(int id, int staff, String key) throws SQLException {
+        String token = requestKey(key);
+        return transaction(c -> {
+            requireExtensionStaff(c,staff);
+            BookingRow row = booking(c,id,true);
+            if (!"checked_in".equals(row.status)) return false;
+            if (money(c,"SELECT COUNT(*) FROM Booking WHERE BookingID=? AND StayExtensionKey=? AND StayExtensionExpiresAt<=SYSUTCDATETIME()",id,token).signum()==0) return false;
+            if (!already(c,id,staff,token,"extension_review")) {
+                execute(c,"UPDATE Booking SET FolioReason=COALESCE(FolioReason,N'Đối soát tiền gia hạn quá hạn'),"
+                        + "ExtensionReview=1 WHERE BookingID=?",id);
+                event(c,id,staff,token,"extension_review","Nhân viên báo đã nhận tiền sau hạn giữ, chưa ghi thu.",
+                        money(c,"SELECT StayExtensionAmount FROM Booking WHERE BookingID=?",id));
+            }
+            return true;
         });
     }
 
@@ -515,7 +562,7 @@ public class OfflineOperationsDAO extends DBContext {
         require("cash".equals(method) || "bank_transfer".equals(method), "Phương thức không hợp lệ.");
         return transaction(c -> {
             requireExtensionStaff(c, staff);
-            // Room type locks are shared with online and counter booking creation.
+            // Dùng cùng khóa hạng phòng với luồng đặt trực tuyến.
             OnlineCheckInDAO.lockRoomTypes(c, id);
             if (already(c, id, staff, token, "stay_extension")) {
                 return money(c, "SELECT Amount FROM OfflineBookingEvent WHERE RequestKey=?", token);
@@ -524,16 +571,16 @@ public class OfflineOperationsDAO extends DBContext {
             ExtensionHold hold = activeStayExtension(c, id);
             require(hold != null && token.equals(hold.key),
                     "Lượt giữ đã hết hạn hoặc đã hủy. Kiểm tra lại lịch trước khi xác nhận khoản đã nhận.");
-            ExtensionQuote quote = priceExtension(c, id, hold.quote.to);
+            ExtensionQuote quote = priceExtension(c, id, hold.quote.to, hold.quote.rooms);
             require(quote.from.equals(hold.quote.from) && quote.amount.compareTo(hold.quote.amount) == 0,
                     "Thông tin gia hạn đã thay đổi. Hủy lượt giữ và kiểm tra lại trước khi xác nhận.");
             require(execute(c, "UPDATE Booking SET TotalPrice=TotalPrice+?," + CLEAR_EXTENSION_HOLD
                     + " WHERE BookingID=? AND StayExtensionKey=? AND StayExtensionExpiresAt>SYSUTCDATETIME()",
                     quote.amount, id, token) == 1, "Lượt giữ vừa hết hạn. Kiểm tra lại lịch trước khi xác nhận.");
-            execute(c, "UPDATE BookingDetail SET CheckOutDate=? WHERE BookingID=? AND CheckOutDate=?", quote.to, id, quote.from);
+            require(execute(c, "UPDATE BookingDetail SET CheckOutDate=?,ExtensionToken=NULL WHERE BookingID=? AND CheckOutDate=? AND ExtensionToken=?", quote.to, id, quote.from, token) == quote.rooms.size(), "Lượt giữ đã thay đổi.");
             execute(c, "INSERT Payment(BookingID,PaymentDate,Amount,PaymentMethod,PaymentStatus,TransactionCode,DiscountAmount,CollectedByUserID,CounterRequestKey) VALUES(?,SYSDATETIME(),?,?,'paid',?,0,?,?)",
                     id, quote.amount, method, "EXTEND-" + token, staff, token);
-            event(c, id, staff, token, "stay_extension", "Gia hạn đến " + quote.to + " (" + quote.nights
+            event(c, id, staff, token, "stay_extension", "Gia hạn phòng " + quote.rooms + " đến " + quote.to + " (" + quote.nights
                     + " đêm), thu bằng " + method, quote.amount);
             return quote.amount;
         });
@@ -549,6 +596,8 @@ public class OfflineOperationsDAO extends DBContext {
         requireExtensionStaff(c, staff);
         OnlineCheckInDAO.lockRoomTypes(c, id);
         requireInHouse(c, id);
+        require(money(c,"SELECT COUNT(*) FROM Booking WHERE BookingID=? AND ExtensionReview=1",id).signum()==0,
+                "Chờ quản trị viên đối soát khoản gia hạn trước.");
     }
 
     private static void requireInHouse(Connection c, int id) throws SQLException {
@@ -563,18 +612,20 @@ public class OfflineOperationsDAO extends DBContext {
                 + "AND StayExtensionExpiresAt>SYSUTCDATETIME()", id).signum() > 0;
     }
 
-    private static ExtensionQuote priceExtension(Connection c, int id, LocalDate to) throws SQLException {
+    private static ExtensionQuote priceExtension(Connection c, int id, LocalDate to, java.util.Set<Integer> selected) throws SQLException {
         require(to != null, "Chọn ngày trả phòng mới.");
+        require(!to.isBefore(ReportPeriod.today()), "Ngày trả mới không được nằm trong quá khứ.");
         LocalDate from = null;
         BigDecimal nightly = BigDecimal.ZERO;
         Map<Integer, List<Integer>> roomsByType = new TreeMap<>();
         String sql = "SELECT r.RoomNumber,r.RoomTypeID,r.Status,d.CheckOutDate,d.PricePerNight,d.IsProvisionalRoom "
-                + "FROM BookingDetail d LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber WHERE d.BookingID=? ORDER BY d.RoomNumber";
+                + "FROM BookingDetail d LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber WHERE d.BookingID=? AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL AND d.HandedBackAt IS NULL ORDER BY d.RoomNumber";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, id);
             try (ResultSet rows = ps.executeQuery()) {
                 while (rows.next()) {
                     Integer room = rows.getObject(1, Integer.class);
+                    if (!selected.isEmpty() && !selected.contains(room)) continue;
                     require(room != null && !rows.getBoolean(6), "Đơn còn phòng chưa được bàn giao.");
                     require("available".equals(rows.getString(3)), "Phòng #" + room + " đang ngừng sử dụng.");
                     LocalDate checkout = rows.getObject(4, LocalDate.class);
@@ -595,12 +646,15 @@ public class OfflineOperationsDAO extends DBContext {
         BigDecimal amount = nightly.multiply(BigDecimal.valueOf(nights));
         require(amount.signum() > 0 && amount.stripTrailingZeros().scale() <= 0
                 && amount.compareTo(new BigDecimal("1000000000")) <= 0, "Số tiền gia hạn không hợp lệ.");
-        return new ExtensionQuote(from, to, amount);
+        ExtensionQuote result = new ExtensionQuote(from, to, amount);
+        roomsByType.values().forEach(result.rooms::addAll);
+        require(selected.isEmpty() || selected.equals(result.rooms), "Phòng chọn không còn đang ở.");
+        return result;
     }
 
     private static void requireNoExtensionConflict(Connection c, int id, LocalDate from, LocalDate to,
             Map<Integer, List<Integer>> roomsByType) throws SQLException {
-        String sql = "SELECT TOP 1 d.RoomNumber,d.CheckInDate," + RoomOccupancySql.endDate("b", "d")
+        String sql = "SELECT d.RoomNumber,d.CheckInDate," + RoomOccupancySql.endDate("b", "d")
                 + " FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
                 + "WHERE d.RoomNumber IN (SELECT RoomNumber FROM BookingDetail WHERE BookingID=?) "
                 + "AND b.BookingID<>? AND " + RoomOccupancySql.overlaps("b", "d")
@@ -608,7 +662,9 @@ public class OfflineOperationsDAO extends DBContext {
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             bind(ps, id, id, to, from);
             try (ResultSet rows = ps.executeQuery()) {
-                if (rows.next()) {
+                while (rows.next()) {
+                    int busy = rows.getInt(1);
+                    if (roomsByType.values().stream().noneMatch(numbers -> numbers.contains(busy))) continue;
                     throw new IllegalArgumentException("Phòng #" + rows.getInt(1) + " đã có lịch từ "
                             + rows.getObject(2, LocalDate.class) + " đến " + rows.getObject(3, LocalDate.class) + ".");
                 }
@@ -641,6 +697,8 @@ public class OfflineOperationsDAO extends DBContext {
             LocalDateTime release = state.handoverUtc != null ? state.handoverLocal()
                     : now.isAfter(due) ? now.toLocalDateTime() : due.toLocalDateTime();
             Map<String, Object> view = new LinkedHashMap<>();
+            view.put("freeUntil", LateCheckoutPolicy.FREE_UNTIL.toString());
+            view.put("minimum", LateCheckoutPolicy.STANDARD.plusMinutes(1).toString());
             view.put("deadline", state.deadline().format(LateCheckoutSchedule.TIME));
             view.put("deadlineMillis", due.toInstant().toEpochMilli());
             view.put("overdue", !handedOver && now.isAfter(due));
@@ -697,6 +755,10 @@ public class OfflineOperationsDAO extends DBContext {
     }
 
     public BigDecimal recordLateCheckoutHandover(int id, int staff, String key) throws SQLException {
+        return recordLateCheckoutHandover(id, staff, key, null, null);
+    }
+
+    public BigDecimal recordLateCheckoutHandover(int id, int staff, String key, String input, String reason) throws SQLException {
         String token = requestKey(key);
         return transaction(c -> {
             ZonedDateTime now = lateCheckoutNow();
@@ -707,9 +769,22 @@ public class OfflineOperationsDAO extends DBContext {
             }
             require(!"vacant_unknown".equals(departureFinding(c, id, stay.date)),
                     "Phòng đã được xác nhận trống. Xử lý tại mục theo dõi bàn giao.");
-            BigDecimal fee = saveDepartureHandover(c, id, staff, token, stay, state, now.toLocalDateTime());
+            LocalDateTime actual = now.toLocalDateTime();
+            String audit = "";
+            if (input != null && !input.isBlank()) {
+                try {
+                    actual = LocalDateTime.parse(input);
+                } catch (java.time.format.DateTimeParseException ex) {
+                    throw new IllegalArgumentException("Giờ bàn giao không hợp lệ.");
+                }
+                require(!actual.isAfter(now.toLocalDateTime()) && !actual.toLocalDate().isBefore(stay.date),
+                        "Giờ bàn giao phải từ ngày trả đến hiện tại.");
+                require(reason != null && !reason.isBlank() && reason.length() <= 150, "Ghi lý do xác minh giờ bàn giao.");
+                audit = " · " + reason.trim();
+            }
+            BigDecimal fee = saveDepartureHandover(c, id, staff, token, stay, state, actual);
             event(c, id, staff, token, "late_checkout_handover", "Ghi nhận bàn giao lúc "
-                    + now.format(DateTimeFormatter.ofPattern("HH:mm:ss dd/MM/yyyy")) + ".", fee);
+                    + actual.format(DateTimeFormatter.ofPattern("HH:mm:ss dd/MM/yyyy")) + audit, fee);
             return fee;
         });
     }
@@ -721,6 +796,8 @@ public class OfflineOperationsDAO extends DBContext {
                 ? LateCheckoutPolicy.fee(stay.nightlyTotal, LocalTime.MAX)
                 : LateCheckoutPolicy.fee(stay.nightlyTotal, handover.toLocalTime());
         LocalDateTime utc = handover.atZone(ReportPeriod.HOTEL_ZONE).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+        require(money(c, "SELECT COUNT(*) FROM BookingDetail WHERE BookingID=? AND StayEndedAt IS NULL AND StayStartedAt>?", id, utc).signum() == 0,
+                "Giờ bàn giao trước giờ nhận phòng.");
         if (state.approved == null) {
             execute(c, "INSERT BookingLateCheckout(BookingID,CheckoutDate,HandedOverAt,Fee) VALUES(?,?,?,?)",
                     id, stay.date, utc, fee);
@@ -762,13 +839,13 @@ public class OfflineOperationsDAO extends DBContext {
                     + "STRING_AGG(CONVERT(varchar(max), d.RoomNumber), ', ') "
                     + "WITHIN GROUP (ORDER BY d.RoomNumber) AS RoomNumbers "
                     + "FROM Booking b JOIN BookingDetail d ON d.BookingID=b.BookingID "
-                    + "WHERE b.Status='checked_in' AND (b.CreatedByUserID IS NOT NULL OR b.OnlineDepositPolicy=1) "
+                    + "WHERE b.Status='checked_in' AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL AND d.HandedBackAt IS NULL AND (b.CreatedByUserID IS NOT NULL OR b.OnlineDepositPolicy=1) "
                     + "GROUP BY b.BookingID, b.CreatedByUserID "
                     + "HAVING MAX(d.CheckOutDate)<=? AND MIN(d.CheckOutDate)=MAX(d.CheckOutDate) "
                     + "AND (COUNT(*)=COUNT(d.RoomNumber) OR ?=0) "
                     + ") "
                     + "SELECT d.BookingID, d.CreatedByUserID, d.CheckoutDate, d.RoomNumbers, d.MissingRooms, "
-                    + "COALESCE(l.ApprovedTime, CAST('12:00' AS time)) AS Deadline, "
+                    + "COALESCE(l.ApprovedTime, CAST(? AS time)) AS Deadline, "
                     + "l.HandedOverAt, f.Finding, f.Note, f.ObservedAt, f.CheckedAt, f.RequestKey, "
                     + "f.ReviewedAt, f.ReviewNote, n.NextArrival "
                     + "FROM Due d "
@@ -791,12 +868,13 @@ public class OfflineOperationsDAO extends DBContext {
                     + "OR ((nextDetail.RoomNumber IS NULL OR nextDetail.IsProvisionalRoom=1) "
                     + "AND nextDetail.RoomTypeID=currentRoom.RoomTypeID)) "
                     + ") n "
-                    + "WHERE (d.CheckoutDate<? OR COALESCE(l.ApprovedTime, CAST('12:00' AS time))<CAST(? AS time)) "
+                    + "WHERE (d.CheckoutDate<? OR COALESCE(l.ApprovedTime, CAST(? AS time))<CAST(? AS time)) "
                     + "AND (?=0 OR (f.Finding='vacant_unknown' AND f.ReviewedAt IS NULL AND l.HandedOverAt IS NULL)) "
                     + "ORDER BY d.CheckoutDate, Deadline, d.BookingID ";
             List<Map<String, Object>> queue = new ArrayList<>();
             try (PreparedStatement ps = c.prepareStatement(sql)) {
-                bind(ps, now.toLocalDate(), reviewOnly ? 1 : 0, now.toLocalDate(), now.toLocalTime().toString(), reviewOnly ? 1 : 0);
+                bind(ps, now.toLocalDate(), reviewOnly ? 1 : 0, LateCheckoutPolicy.STANDARD.toString(),
+                        now.toLocalDate(), LateCheckoutPolicy.STANDARD.toString(), now.toLocalTime().toString(), reviewOnly ? 1 : 0);
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         LocalDate date = rs.getObject("CheckoutDate", LocalDate.class);
@@ -955,7 +1033,7 @@ public class OfflineOperationsDAO extends DBContext {
         require(requested != null && requested.isAfter(LateCheckoutPolicy.STANDARD)
                 && requested.getSecond() == 0 && requested.getNano() == 0
                 && stay.date.atTime(requested).isAfter(now),
-                "Chọn giờ trong ngày trả phòng, sau 12:00 và sau thời điểm hiện tại.");
+                "Chọn giờ trong ngày trả phòng, sau " + LateCheckoutPolicy.STANDARD + " và sau thời điểm hiện tại.");
         List<String> conflicts = stay.conflicts(c, id, stay.date.atTime(requested), now);
         require(conflicts.isEmpty(), "Không đủ " + LateCheckoutPolicy.cleaningMinutes()
                 + " phút để dọn phòng. " + String.join(" ", conflicts));
@@ -985,6 +1063,93 @@ public class OfflineOperationsDAO extends DBContext {
                 "Ghi nhận giờ bàn giao ở mục Trả phòng muộn trước khi xác nhận trả phòng.");
     }
 
+    public String returnRooms(int id, int staff, String key, String[] selection, boolean earlyAccepted, boolean equipmentReturned,
+            String input, String reason) throws SQLException {
+        require(selection != null && selection.length > 0, "Chọn phòng bàn giao.");
+        java.util.Set<Integer> chosen = new java.util.TreeSet<>();
+        for (String raw : selection) chosen.add(Integer.valueOf(raw));
+        String token = requestKey(key);
+        return transaction(c -> {
+            actor(c, staff);
+            OnlineCheckInDAO.lockRoomTypes(c, id);
+            BookingRow booking = booking(c, id, true);
+            if (already(c, id, staff, token, "check_out")) return "Đã ghi nhận lượt bàn giao này.";
+            requireInHouse(c, id);
+            require(!hasExtensionHold(c, id), "Hủy hoặc hoàn tất lượt giữ gia hạn trước.");
+            require(money(c, "SELECT COUNT(*) FROM Booking WHERE BookingID=? AND CreatedByUserID IS NULL AND OnlineDepositPolicy=1", id).signum()>0,
+                    "Chỉ áp dụng cho đơn trực tuyến.");
+            LocalDateTime now = lateCheckoutNow().toLocalDateTime();
+            LocalDateTime actual = now;
+            String note = "";
+            if (input != null && !input.isBlank()) {
+                try { actual = LocalDateTime.parse(input); }
+                catch (java.time.DateTimeException e) { throw new IllegalArgumentException("Giờ bàn giao không hợp lệ."); }
+                require(!actual.isAfter(now) && reason != null && !reason.isBlank() && reason.length() <= 150,
+                        "Kiểm tra giờ bàn giao và ghi lý do xác minh.");
+                note = " · " + reason.trim();
+            }
+            LocalDateTime utc = actual.atZone(ReportPeriod.HOTEL_ZONE).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+            int active = money(c,"SELECT COUNT(*) FROM BookingDetail WHERE BookingID=? AND StayStartedAt IS NOT NULL AND StayEndedAt IS NULL",id).intValueExact();
+            int waiting = money(c,"SELECT COUNT(*) FROM BookingDetail WHERE BookingID=? AND StayStartedAt IS NULL AND MissedAt IS NULL",id).intValueExact();
+            BigDecimal extra = BigDecimal.ZERO;
+            java.util.List<Integer> numbers = new java.util.ArrayList<>();
+            for (int detail : chosen) {
+                try (PreparedStatement ps = c.prepareStatement("SELECT d.RoomNumber,d.PricePerNight,d.CheckOutDate,d.StayStartedAt,d.HandedBackAt,"
+                        + "l.HandedOverAt FROM BookingDetail d WITH(UPDLOCK,HOLDLOCK) LEFT JOIN BookingLateCheckout l ON l.BookingID=d.BookingID AND l.CheckoutDate=d.CheckOutDate "
+                        + "WHERE d.BookingID=? AND d.BookingDetailID=? AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL")) {
+                    bind(ps,id,detail);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        require(rs.next(), "Phòng chưa nhận hoặc đã trả. Tải lại đơn.");
+                        numbers.add(rs.getInt(1));
+                        boolean rentals = money(c,"SELECT COUNT(*) FROM BookingEquipment WHERE BookingDetailID=?",detail).signum()>0
+                                || (StayChargeDAO.installed(c) && money(c,"SELECT COUNT(*) FROM StayCharge WHERE BookingDetailID=? AND Kind='rental' AND StockReleased=0",detail).signum()>0);
+                        require(!rentals || equipmentReturned,"Đối chiếu thiết bị và xác nhận đã nhận lại trước khi trả phòng.");
+                        if (rs.getObject(5) != null) continue;
+                        LocalDate due = rs.getObject(3,LocalDate.class);
+                        LocalDateTime prior = rs.getObject(6,LocalDateTime.class);
+                        Map<String,Object> follow = departureFollowUp(c,id,due);
+                        require(!"vacant_unknown".equals(follow.get("Finding")) || follow.get("ReviewedAt") != null,
+                                "Chờ duyệt bàn giao chưa xác minh.");
+                        if (prior == null && follow.get("ReviewedAt") == null) {
+                            require(!utc.isBefore(rs.getObject(4,LocalDateTime.class)), "Bàn giao trước giờ nhận phòng.");
+                            require(!actual.toLocalDate().isBefore(due) || earlyAccepted, "Xác nhận chính sách trả sớm.");
+                            if (!actual.toLocalDate().isBefore(due))
+                                extra = extra.add(LateCheckoutPolicy.fee(rs.getBigDecimal(2),
+                                        actual.toLocalDate().isAfter(due) ? LocalTime.MAX : actual.toLocalTime()));
+                        }
+                        execute(c,"UPDATE BookingDetail SET HandedBackAt=? WHERE BookingID=? AND BookingDetailID=?",prior == null ? utc : prior,id,detail);
+                    }
+                }
+            }
+            if (extra.signum()>0) {
+                execute(c,"INSERT StayCharge(BookingID,Kind,Status,Title,Quantity,UnitPrice,Amount,CreatedBy,RequestKey) VALUES(?,'service','posted',?,1,?,?,?,?)",
+                        id,"Trả muộn " + numbers,extra,extra,staff,token);
+                execute(c,"UPDATE Booking SET TotalPrice=TotalPrice+? WHERE BookingID=?",extra,id);
+            }
+            boolean last = active == chosen.size() && waiting == 0;
+            boolean unresolved = money(c,"SELECT COUNT(*) FROM BookingDetail WHERE BookingID=? AND MissedAt IS NOT NULL AND MissedReduction IS NULL",id).signum()>0;
+            boolean outstanding = unresolved || money(c,"SELECT COUNT(*) FROM Booking WHERE BookingID=? AND ExtensionReview=1",id).signum()>0 || booking.total.add(extra).compareTo(paid(c,id)) > 0 || hasPendingDamage(c,id);
+            boolean exception = money(c,"SELECT COUNT(*) FROM Booking WHERE BookingID=? AND FolioOwner IS NOT NULL AND FolioDue>=?",id,ReportPeriod.today()).signum()>0;
+            if (last && outstanding && !exception) {
+                event(c,id,staff,token,"check_out","Đã ghi giờ bàn giao " + numbers + note,extra);
+                return "Đã lưu giờ bàn giao. Xử lý khoản còn mở rồi xác nhận trả phòng.";
+            }
+            for (int detail : chosen) {
+                execute(c,"UPDATE Room SET NeedsCleaning=1 WHERE RoomNumber=(SELECT RoomNumber FROM BookingDetail WHERE BookingID=? AND BookingDetailID=?)",id,detail);
+                execute(c,"UPDATE BookingDetail SET StayEndedAt=HandedBackAt WHERE BookingID=? AND BookingDetailID=?",id,detail);
+            }
+            if (last) {
+                boolean balanced = !unresolved && money(c,"SELECT COUNT(*) FROM Booking WHERE BookingID=? AND FolioReason IS NOT NULL",id).signum()==0 && !outstanding && booking.total.add(extra).compareTo(paid(c,id)) == 0 && !exception;
+                execute(c,"UPDATE Booking SET Status=?,ActualCheckOutAt=(SELECT MAX(StayEndedAt) FROM BookingDetail WHERE BookingID=?) WHERE BookingID=?",
+                        balanced ? "completed" : "checked_out",id,id);
+                if (balanced) event(c,id,staff,UUID.randomUUID().toString(),"complete","Đã quyết toán khi trả phòng.",BigDecimal.ZERO);
+            }
+            else execute(c,"UPDATE Booking SET ActualGuestCount=(SELECT NULLIF(SUM(ActualGuestCount),0) FROM BookingDetail WHERE BookingID=? AND StayEndedAt IS NULL) WHERE BookingID=?",id,id);
+            event(c,id,staff,token,"check_out","Trả phòng " + numbers + (equipmentReturned ? " · Đã nhận lại thiết bị" : "") + note,extra);
+            return "Đã trả phòng " + numbers + ". Chờ dọn.";
+        });
+    }
+
     public void checkOut(int id, int staff, String key) throws SQLException {
         checkOut(id, staff, key, false);
     }
@@ -998,6 +1163,8 @@ public class OfflineOperationsDAO extends DBContext {
                 return null;
             }
             require("checked_in".equals(b.status), "Đơn chưa nhận phòng.");
+            require(money(c,"SELECT COUNT(*) FROM BookingDetail WHERE BookingID=? AND (StayStartedAt IS NULL OR StayEndedAt IS NOT NULL OR HandedBackAt IS NOT NULL)",id).signum()==0,
+                    "Trả các phòng còn lại từ chi tiết đơn.");
             require(!hasExtensionHold(c, id), "Hãy hoàn tất hoặc hủy lượt giữ gia hạn trước khi trả phòng.");
             requireSettledPayments(c, id);
             BigDecimal remaining = b.total.subtract(paid(c, id));
@@ -1021,12 +1188,14 @@ public class OfflineOperationsDAO extends DBContext {
                 }
             }
             require(roomCount > 0, "Booking không có phòng để trả.");
+            require(b.offline || roomCount == 1, "Dùng thao tác trả từng phòng tại chi tiết đơn.");
             require(!early || earlyCheckoutAccepted,
                     "Khách trả sớm. Cần xác nhận đã thông báo chính sách giữ nguyên tiền phòng trước khi trả.");
             if (!early) {
                 requireLateCheckoutHandover(c, id, today);
             }
             execute(c, "UPDATE r SET NeedsCleaning=1 FROM Room r JOIN BookingDetail d ON d.RoomNumber=r.RoomNumber WHERE d.BookingID=?", id);
+            execute(c, "UPDATE BookingDetail SET StayEndedAt=SYSUTCDATETIME() WHERE BookingID=?", id);
             execute(c, "UPDATE Booking SET Status='checked_out',ActualCheckOutAt=SYSUTCDATETIME() WHERE BookingID=?", id);
             event(c, id, staff, token, "check_out", early
                     ? "Khách trả sớm ngày " + today + "; đã thông báo giữ nguyên tiền phòng. Phòng chờ dọn."
@@ -1049,7 +1218,11 @@ public class OfflineOperationsDAO extends DBContext {
             require(balance.signum() <= 0, "Còn tiền phải thu. Hãy quyết toán trước khi hoàn tất hồ sơ.");
             require(balance.signum() == 0, "Còn tiền cần hoàn. Hãy quyết toán trước khi hoàn tất hồ sơ.");
             require(!hasPendingDamage(c, id), "Còn khoản bồi thường chờ duyệt.");
-            execute(c, "UPDATE Booking SET Status='completed' WHERE BookingID=?", id);
+            require(money(c,"SELECT COUNT(*) FROM Booking WHERE BookingID=? AND ExtensionReview=1",id).signum()==0, "Còn tiền gia hạn chờ đối soát.");
+            require(money(c,"SELECT COUNT(*) FROM BookingDetail WHERE BookingID=? AND MissedAt IS NOT NULL AND MissedReduction IS NULL",id).signum()==0, "Còn phòng vắng chờ đối soát.");
+            require(money(c,"SELECT COUNT(*) FROM Booking WHERE BookingID=? AND FolioReason IS NOT NULL AND FolioOwner IS NULL",id).signum()==0,
+                    "Quản trị viên cần đối soát phòng vắng trước khi hoàn tất.");
+            execute(c, "UPDATE Booking SET Status='completed',FolioOwner=NULL,FolioDue=NULL,FolioReason=NULL WHERE BookingID=?", id);
             event(c, id, staff, token, "complete", "Hoàn tất hồ sơ lưu trú.", BigDecimal.ZERO);
             return null;
         });
@@ -1161,7 +1334,9 @@ public class OfflineOperationsDAO extends DBContext {
             if (already(c, id, staff, token, "clean")) {
                 return null;
             }
-            require("checked_out".equals(b.status) || "completed".equals(b.status), "Chỉ xác nhận dọn phòng sau khi khách trả phòng.");
+            require("checked_out".equals(b.status) || "completed".equals(b.status)
+                    || ("checked_in".equals(b.status) && money(c,"SELECT COUNT(*) FROM BookingDetail WHERE BookingID=? AND RoomNumber=? AND StayEndedAt IS NOT NULL",id,roomNumber).signum()>0),
+                    "Chỉ xác nhận dọn phòng sau khi khách trả phòng.");
             // The room lock also protects against check-in and duplicate cleaning confirmations.
             require(!rows(c, "SELECT r.RoomNumber FROM Room r WITH(UPDLOCK,HOLDLOCK)"
                     + " WHERE r.RoomNumber=? AND EXISTS(SELECT 1 FROM BookingDetail d"
@@ -1182,16 +1357,16 @@ public class OfflineOperationsDAO extends DBContext {
         String sql = "SELECT r.RoomNumber,r.Status,r.NeedsCleaning,"
                 + " CAST(CASE WHEN nextStay.CheckoutAt IS NULL THEN 0 ELSE 1 END AS bit) AS NewerStay,"
                 + " CAST(CASE WHEN EXISTS(SELECT 1 FROM BookingDetail od JOIN Booking ob ON ob.BookingID=od.BookingID"
-                + " WHERE od.RoomNumber=r.RoomNumber AND od.IsProvisionalRoom=0 AND ob.Status='checked_in')"
+                + " WHERE od.RoomNumber=r.RoomNumber AND od.IsProvisionalRoom=0 AND od.StayEndedAt IS NULL AND ob.Status='checked_in')"
                 + " THEN 1 ELSE 0 END AS bit) AS Occupied,"
                 + " FORMAT(DATEADD(MINUTE,420,cleaned.CreatedAt),'dd/MM/yyyy HH:mm','en-GB') AS CleanedAt"
-                + " FROM Booking b JOIN Room r ON EXISTS(SELECT 1 FROM BookingDetail d"
+                + " FROM Booking b JOIN BookingDetail currentStay ON currentStay.BookingID=b.BookingID JOIN Room r ON r.RoomNumber=currentStay.RoomNumber AND currentStay.StayEndedAt IS NOT NULL AND EXISTS(SELECT 1 FROM BookingDetail d"
                 + " WHERE d.BookingID=b.BookingID AND d.RoomNumber=r.RoomNumber AND d.IsProvisionalRoom=0)"
-                + " OUTER APPLY (SELECT MIN(nb.ActualCheckOutAt) AS CheckoutAt FROM BookingDetail nd"
+                + " OUTER APPLY (SELECT MIN(nd.StayEndedAt) AS CheckoutAt FROM BookingDetail nd"
                 + " JOIN Booking nb ON nb.BookingID=nd.BookingID WHERE nd.RoomNumber=r.RoomNumber AND nd.IsProvisionalRoom=0"
-                + " AND nb.ActualCheckOutAt>COALESCE(b.ActualCheckOutAt,CAST('1900-01-01' AS datetime2))) nextStay"
+                + " AND nd.StayEndedAt>currentStay.StayEndedAt) nextStay"
                 + " OUTER APPLY (SELECT TOP(1) e.CreatedAt FROM RoomServiceEvent e WHERE e.RoomNumber=r.RoomNumber"
-                + " AND e.CreatedAt>=b.ActualCheckOutAt AND (nextStay.CheckoutAt IS NULL OR e.CreatedAt<nextStay.CheckoutAt)"
+                + " AND e.CreatedAt>=currentStay.StayEndedAt AND (nextStay.CheckoutAt IS NULL OR e.CreatedAt<nextStay.CheckoutAt)"
                 + " ORDER BY e.CreatedAt DESC) cleaned WHERE b.BookingID=?";
         return roomNumber == null ? rows(c, sql + " ORDER BY r.RoomNumber", id)
                 : rows(c, sql + " AND r.RoomNumber=?", id, roomNumber);
@@ -1223,7 +1398,7 @@ public class OfflineOperationsDAO extends DBContext {
                 + "NULLIF(TRIM(b.ContactPhone),N'') AS ContactPhone,"
                 + "NULLIF(TRIM(b.ContactEmail),N'') AS ContactEmail "
                 + "FROM Booking b JOIN Customer c ON c.CustomerID=b.CustomerID "
-                + "WHERE b.BookingID=? AND b.Status='confirmed'";
+                + "WHERE b.BookingID=? AND b.Status IN ('confirmed','checked_in')";
         try (Connection c = getConnection()) {
             List<Map<String, Object>> customers = rows(c, sql, id);
             return customers.isEmpty() ? Collections.emptyMap() : customers.get(0);
@@ -1240,7 +1415,7 @@ public class OfflineOperationsDAO extends DBContext {
                     + "WHERE e.BookingID=? ORDER BY e.EventID DESC", id));
             data.put("payments", rows(c, "SELECT PaymentID,Amount,PaymentStatus,PaymentMethod,TransactionCode,CounterReference,PaymentDate,COALESCE(RefundedAmount,0) RefundedAmount FROM Payment WHERE BookingID=? ORDER BY PaymentID", id));
             data.put("rooms", rows(c, "SELECT d.BookingDetailID,CASE WHEN d.IsProvisionalRoom=0 THEN COALESCE(d.AssignedRoomNumber,d.RoomNumber) END AS RoomNumber,"
-                    + "d.CheckInDate,d.CheckOutDate,d.GuestCount,d.BookedAdults,d.BookedChildren,"
+                    + "d.StayStartedAt,d.HandedBackAt,d.StayEndedAt,d.MissedAt,d.CheckInDate,d.CheckOutDate,d.GuestCount,d.BookedAdults,d.BookedChildren,"
                     + "CASE WHEN d.IsProvisionalRoom=0 THEN r.NeedsCleaning END AS NeedsCleaning,"
                     + "d.BookedRoomTypeName AS RoomTypeName,d.PricePerNight FROM BookingDetail d "
                     + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber "
@@ -1253,7 +1428,7 @@ public class OfflineOperationsDAO extends DBContext {
                 }
             }
             data.put("earlyCheckout", earlyCheckout);
-            List<Map<String, Object>> stay = rows(c, "SELECT Status, CreatedByUserID, OnlineDepositPolicy, TotalPrice, ActualGuestCount, "
+            List<Map<String, Object>> stay = rows(c, "SELECT Status, CreatedByUserID, OnlineDepositPolicy, TotalPrice, ActualGuestCount, FolioReason, "
                     + "FORMAT(DATEADD(MINUTE,420,ActualCheckInAt),'dd/MM/yyyy HH:mm') AS CheckInTime "
                     + "FROM Booking WHERE BookingID=?", id);
             if (!stay.isEmpty()) {
@@ -1263,6 +1438,7 @@ public class OfflineOperationsDAO extends DBContext {
                     data.put("departureSettlement", departureSettlement(c, id, (BigDecimal) booking.get("TotalPrice")));
                     data.put("departureRooms", departureRooms(c, id, null));
                 }
+                data.put("folioReason",booking.get("FolioReason"));
                 data.put("online", booking.get("CreatedByUserID") == null);
                 data.put("actualCheckInTime", booking.get("CheckInTime"));
                 if (booking.get("CreatedByUserID") != null) {
@@ -1311,7 +1487,9 @@ public class OfflineOperationsDAO extends DBContext {
                         data.put("onlineArrivalOverLimit", arrivals.hasRecordedOverLimit());
                     }
                 }
-                if ("confirmed".equals(booking.get("Status"))) {
+                if ("confirmed".equals(booking.get("Status")) || ("checked_in".equals(booking.get("Status"))
+                        && Boolean.TRUE.equals(booking.get("OnlineDepositPolicy"))
+                        && money(c,"SELECT COUNT(*) FROM BookingDetail WHERE BookingID=? AND StayStartedAt IS NULL AND MissedAt IS NULL",id).signum()>0)) {
                     try {
                         data.put("checkIn", OnlineCheckInDAO.preview(c, id));
                     } catch (IllegalArgumentException ex) {
