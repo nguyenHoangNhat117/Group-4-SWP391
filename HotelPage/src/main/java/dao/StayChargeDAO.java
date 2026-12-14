@@ -58,7 +58,9 @@ public class StayChargeDAO extends OfflineOperationsDAO {
             view.put("waiting",rows(c,"SELECT BookingDetailID,BookedRoomTypeName,DATEADD(MINUTE,420,ArrivalUntil) UntilLocal FROM BookingDetail WHERE BookingID=? AND StayStartedAt IS NULL AND MissedAt IS NULL",id));
             view.put("rooms", rows(c, "SELECT BookingDetailID,RoomNumber,CheckOutDate FROM BookingDetail"
                     + " WHERE BookingID=? AND RoomNumber IS NOT NULL AND IsProvisionalRoom=0 ORDER BY RoomNumber", id));
+            boolean inspections = RoomEquipmentDAO.installed(c);
             view.put("items", rows(c, "SELECT s.ChargeID,s.Title,s.Kind,s.Status,s.Note,s.ReviewNote,s.Quantity,s.UnitPrice,"
+                    + (inspections ? "i.MaxCompensation AS EquipmentDamageCap," : "CAST(NULL AS decimal(12,0)) AS EquipmentDamageCap,")
                     + "s.Amount,s.StockReleased,s.DisputedAt,s.GuestResponse,s.OriginalChargeID,d.RoomNumber,u.DisplayName AS RecordedBy,"
                     + "reviewer.DisplayName AS ReviewedBy," + localTime("s.ReviewedAt") + " AS ReviewedAt,"
                     + localTime("s.CreatedAt") + " AS RecordedAt,"
@@ -66,6 +68,7 @@ public class StayChargeDAO extends OfflineOperationsDAO {
                     + "CONVERT(varchar(10),s.RentalStart,103) AS RentalFrom,CONVERT(varchar(10),s.RentalEnd,103) AS RentalTo "
                     + "FROM StayCharge s LEFT JOIN BookingDetail d ON d.BookingDetailID=s.BookingDetailID"
                     + " JOIN [User] u ON u.UserID=s.CreatedBy LEFT JOIN [User] reviewer ON reviewer.UserID=s.ReviewedBy"
+                    + (inspections ? " LEFT JOIN RoomEquipmentInspectionItem i ON i.ChargeID=s.ChargeID" : "")
                     + " WHERE s.BookingID=? ORDER BY s.ChargeID DESC", id));
             view.put("refunds", rows(c, "SELECT Amount,Method,Reference," + localTime("CreatedAt")
                     + " AS RecordedAt FROM StayChargeRefund WHERE BookingID=? ORDER BY RefundID DESC", id));
@@ -123,10 +126,12 @@ public class StayChargeDAO extends OfflineOperationsDAO {
         try (Connection c = getConnection()) {
             if (!installed(c)) return Map.of("unavailable", true);
             boolean ratesInstalled = damageRatesInstalled(c);
-            return Map.of("pendingCount", rows(c, "SELECT COUNT(*) AS PendingCount FROM StayCharge WHERE Kind='damage' AND Status='pending'").get(0).get("PendingCount"),
-                    "cases", rows(c, "SELECT DISTINCT b.BookingID,b.Status FROM Booking b"
-                    + " LEFT JOIN StayCharge s ON b.BookingID=s.BookingID WHERE (s.Kind='damage' AND s.Status='pending') OR b.FolioReason IS NOT NULL OR b.Status='checked_out'"
-                    + " ORDER BY b.BookingID DESC"), "ratesInstalled", ratesInstalled, "damageRates",
+            String pending = "s.Kind='damage' AND s.Status='pending'";
+            return Map.of("pendingCount", rows(c, "SELECT COUNT(*) AS PendingCount FROM StayCharge s WHERE " + pending).get(0).get("PendingCount"),
+                    "cases", rows(c, "SELECT b.BookingID,b.Status,COUNT(s.ChargeID) AS PendingCount FROM Booking b"
+                    + " LEFT JOIN StayCharge s ON b.BookingID=s.BookingID AND " + pending
+                    + " WHERE s.ChargeID IS NOT NULL OR b.FolioReason IS NOT NULL OR b.Status='checked_out'"
+                    + " GROUP BY b.BookingID,b.Status ORDER BY CASE WHEN COUNT(s.ChargeID)>0 THEN 0 ELSE 1 END,b.BookingID DESC"), "ratesInstalled", ratesInstalled, "damageRates",
                     ratesInstalled ? rows(c, "SELECT RateID,ItemName,UnitPrice,Active FROM StayDamageRate"
                             + " ORDER BY Active DESC,ItemName") : List.of());
         }
@@ -313,6 +318,9 @@ public class StayChargeDAO extends OfflineOperationsDAO {
             List<Map<String, Object>> incident = rows(c, "SELECT Quantity FROM StayCharge"
                     + " WHERE BookingID=? AND ChargeID=? AND Kind='damage' AND Status='pending'", id, chargeId);
             require(!incident.isEmpty(), "Sự cố đã được xử lý hoặc không thuộc đơn này.");
+            BigDecimal cap = RoomEquipmentDAO.compensationCap(c, chargeId);
+            require(!approve || cap == null || RoomEquipmentDAO.validPrice(value, cap),
+                    "Đơn giá duyệt phải trong mức bồi thường tối đa của thiết bị.");
             BigDecimal amount = approve ? amount((Integer) incident.get(0).get("Quantity"), value) : ZERO;
             int changed = execute(c, "UPDATE StayCharge SET Status=?,UnitPrice=?,Amount=?,ReviewedBy=?,"
                     + "ReviewedAt=SYSUTCDATETIME(),ReviewNote=?,PostedAfterCheckout=?,CreditUsed=?"

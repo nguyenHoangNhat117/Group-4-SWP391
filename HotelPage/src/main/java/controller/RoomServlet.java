@@ -348,7 +348,6 @@ public class RoomServlet extends HttpServlet {
                     selected.put(line.getTypeId(), new ArrayList<>(line.getParties()));
                 }
             }
-            Integer addedType = null;
             if (adding) {
                 OnlineBookingDraft.RoomParty party = searchParty(session);
                 Integer typeId = positiveInt(request.getParameter("roomTypeId"));
@@ -357,7 +356,6 @@ public class RoomServlet extends HttpServlet {
                     redirect(request, response, "/room?cartError=changed");
                     return;
                 }
-                addedType = typeId;
                 selected.computeIfAbsent(typeId, ignored -> new ArrayList<>()).add(party);
             }
             long guests = selected.values().stream().flatMap(List::stream)
@@ -393,71 +391,9 @@ public class RoomServlet extends HttpServlet {
             OnlineBookingDraft draft = new OnlineBookingDraft(from, to, lines);
             if (previous != null) {
                 draft.copyContactFrom(previous);
-                draft.setEquipmentByRoom(previous.getEquipmentByRoom());
-            }
-            if (addedType != null) {
-                List<model.EquipmentRental> saved = RoomEquipmentSelection.selected(session, addedType);
-                if (!saved.isEmpty()) {
-                    try {
-                        if (!saved.equals(RoomEquipmentSelection.quote(session, RoomEquipmentSelection.quantities(saved)))) {
-                            redirect(request, response, "/room?cartError=equipment");
-                            return;
-                        }
-                    } catch (RoomEquipmentSelection.StockChanged ex) {
-                        redirect(request, response, "/room?cartError=equipment");
-                        return;
-                    } catch (SQLException ex) {
-                        throw new ServletException("Unable to recheck equipment selection", ex);
-                    }
-                    Map<String, List<model.EquipmentRental>> rentals = new HashMap<>(draft.getEquipmentByRoom());
-                    rentals.put(OnlineBookingDraft.roomKey(addedType, selected.get(addedType).size() - 1), saved);
-                    draft.setEquipmentByRoom(rentals);
-                    RoomEquipmentSelection.store(session, addedType, List.of());
-                }
             }
             session.setAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE, draft);
             redirect(request, response, checkout ? draft.getPath() : "/room");
-        }
-    }
-
-    private void updateEquipmentSelection(HttpServletRequest request, HttpServletResponse response)
-            throws IOException, ServletException {
-        if (!util.AuthSupport.checkCsrf(request, response)) {
-            return;
-        }
-        HttpSession session = request.getSession(false);
-        if (session == null || !RoomEquipmentSelection.canSelect(session)) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN);
-            return;
-        }
-        response.setContentType("application/json;charset=UTF-8");
-        ObjectMapper json = new ObjectMapper();
-        Integer roomTypeId = positiveInt(request.getParameter("roomTypeId"));
-        synchronized (session) {
-            if (!RoomEquipmentSelection.hasDates(session)
-                    || !RoomEquipmentSelection.from(session).toString().equals(request.getParameter("from"))
-                    || !RoomEquipmentSelection.to(session).toString().equals(request.getParameter("to"))
-                    || roomTypeId == null || new RoomTypeDAO().getActiveRoomTypeById(roomTypeId) == null) {
-                response.setStatus(HttpServletResponse.SC_CONFLICT);
-                json.writeValue(response.getOutputStream(), Map.of("error", "dates"));
-                return;
-            }
-            try {
-                var rentals = RoomEquipmentSelection.quote(session, RoomEquipmentSelection.read(request));
-                RoomEquipmentSelection.store(session, roomTypeId, rentals);
-                long count = rentals.stream().mapToLong(model.EquipmentRental::getQuantity).sum();
-                java.math.BigDecimal total = rentals.stream().map(model.EquipmentRental::getTotal)
-                        .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
-                json.writeValue(response.getOutputStream(), Map.of("count", count, "total", total.toPlainString()));
-            } catch (RoomEquipmentSelection.StockChanged conflict) {
-                response.setStatus(HttpServletResponse.SC_CONFLICT);
-                json.writeValue(response.getOutputStream(), Map.of("equipmentId", conflict.equipmentId, "available", conflict.available));
-            } catch (IllegalArgumentException ex) {
-                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                json.writeValue(response.getOutputStream(), Map.of("error", "quantity"));
-            } catch (SQLException ex) {
-                throw new ServletException("Unable to save equipment selection", ex);
-            }
         }
     }
 
@@ -488,7 +424,6 @@ public class RoomServlet extends HttpServlet {
         } else {
             OnlineBookingDraft draft = new OnlineBookingDraft(previous.getCheckIn(), previous.getCheckOut(), lines);
             draft.copyContactFrom(previous);
-            draft.copyEquipmentAfterRemoval(previous, typeId, room - 1);
             session.setAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE, draft);
         }
         redirect(request, response, "/room");
@@ -565,10 +500,6 @@ public class RoomServlet extends HttpServlet {
         String action = request.getParameter("action");
         if ("cart".equals(action)) {
             updateCart(request, response);
-            return;
-        }
-        if ("equipment-selection".equals(action)) {
-            updateEquipmentSelection(request, response);
             return;
         }
         // Search is public for Guest/Customer. Create a session so the selected

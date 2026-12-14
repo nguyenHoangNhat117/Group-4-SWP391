@@ -15,7 +15,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import model.Equipment;
 import model.EquipmentRental;
-import util.ReportPeriod;
 
 public class EquipmentDAO extends DBContext {
     private static final String CATALOG = "SELECT e.EquipmentID,e.EquipmentCategoryID,e.EquipmentBrandID,e.Name,"
@@ -125,53 +124,28 @@ public class EquipmentDAO extends DBContext {
         return options;
     }
 
-    public enum Result { SAVED, DEACTIVATED, MISSING, DUPLICATE, INVALID_REFERENCE, RESERVED_STOCK }
+    public enum Result { SAVED, DEACTIVATED, MISSING, DUPLICATE, INVALID_REFERENCE, CONFIGURED }
 
-    public Result save(Equipment equipment, byte[] photo) throws SQLException {
+    public Result save(Equipment equipment, byte[] photo, BigDecimal compensation) throws SQLException {
         boolean creating = equipment.getId() == 0;
-        String fields = "EquipmentCategoryID=?,EquipmentBrandID=?,Name=?,Description=?,StockQuantity=?,DailyRentalPrice=?,IsActive=?,PhotoData=COALESCE(?,PhotoData)";
         String sql = creating
-                ? "INSERT dbo.Equipment(EquipmentCategoryID,EquipmentBrandID,Name,Description,StockQuantity,DailyRentalPrice,IsActive,PhotoData) "
-                        + "VALUES(?,?,?,?,?,?,?,?)"
-                : "UPDATE dbo.Equipment SET " + fields + " WHERE EquipmentID=?";
-        try (Connection conn = getConnection()) {
-            conn.setAutoCommit(false);
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                if (!creating) {
-                    Equipment previous = find(conn, equipment.getId(), true);
-                    if (previous == null) {
-                        conn.rollback();
-                        return Result.MISSING;
-                    }
-                    if (equipment.getStock() < previous.getStock()
-                            && equipment.getStock() < reserved(conn, ReportPeriod.today(), LocalDate.of(9999, 12, 31),
-                                    equipment.getId()).getOrDefault(equipment.getId(), 0L)) {
-                        conn.rollback();
-                        return Result.RESERVED_STOCK;
-                    }
-                    ps.setInt(9, equipment.getId());
-                }
-                ps.setInt(1, equipment.getCategoryId());
-                ps.setInt(2, equipment.getBrandId());
-                ps.setNString(3, equipment.getName());
-                ps.setNString(4, equipment.getDescription());
-                ps.setInt(5, equipment.getStock());
-                ps.setBigDecimal(6, equipment.getDailyPrice());
-                ps.setBoolean(7, equipment.isActive());
-                ps.setBytes(8, photo);
-                ps.executeUpdate();
-                conn.commit();
-                return Result.SAVED;
-            } catch (SQLException ex) {
-                conn.rollback();
-                if (ex.getErrorCode() == 2627 || ex.getErrorCode() == 2601) {
-                    return Result.DUPLICATE;
-                }
-                if (ex.getErrorCode() == 547) {
-                    return Result.INVALID_REFERENCE;
-                }
-                throw ex;
-            }
+                ? "INSERT dbo.Equipment(EquipmentCategoryID,EquipmentBrandID,Name,Description,PhotoData,MaxCompensation,"
+                        + "StockQuantity,DailyRentalPrice,IsActive) VALUES(?,?,?,?,?,?,0,0,0)"
+                : "UPDATE dbo.Equipment SET EquipmentCategoryID=?,EquipmentBrandID=?,Name=?,Description=?,"
+                        + "PhotoData=COALESCE(?,PhotoData),MaxCompensation=? WHERE EquipmentID=?";
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, equipment.getCategoryId());
+            ps.setInt(2, equipment.getBrandId());
+            ps.setNString(3, equipment.getName());
+            ps.setNString(4, equipment.getDescription());
+            ps.setBytes(5, photo);
+            ps.setBigDecimal(6, compensation);
+            if (!creating) ps.setInt(7, equipment.getId());
+            return ps.executeUpdate() == 1 ? Result.SAVED : Result.MISSING;
+        } catch (SQLException ex) {
+            if (ex.getErrorCode() == 2627 || ex.getErrorCode() == 2601) return Result.DUPLICATE;
+            if (ex.getErrorCode() == 547) return Result.INVALID_REFERENCE;
+            throw ex;
         }
     }
 
@@ -193,14 +167,22 @@ public class EquipmentDAO extends DBContext {
                     conn.rollback();
                     return Result.MISSING;
                 }
+                boolean inspections = RoomEquipmentDAO.installed(conn);
+                if (inspections && OfflineOperationsDAO.money(conn,
+                        "SELECT COUNT(*) FROM dbo.RoomTypeEquipment WHERE EquipmentID=?", id).signum() > 0) {
+                    conn.rollback();
+                    return Result.CONFIGURED;
+                }
                 boolean stayCharges = StayChargeDAO.installed(conn);
                 String sql = "DELETE FROM dbo.Equipment WHERE EquipmentID=?"
                         + " AND NOT EXISTS (SELECT 1 FROM dbo.BookingEquipment WHERE EquipmentID=?)"
-                        + (stayCharges ? " AND NOT EXISTS (SELECT 1 FROM dbo.StayCharge WHERE EquipmentID=?)" : "");
+                        + (stayCharges ? " AND NOT EXISTS (SELECT 1 FROM dbo.StayCharge WHERE EquipmentID=?)" : "")
+                        + (inspections ? " AND NOT EXISTS (SELECT 1 FROM dbo.RoomEquipmentInspectionItem WHERE EquipmentID=?)" : "");
                 try (PreparedStatement delete = conn.prepareStatement(sql)) {
                     delete.setInt(1, id);
                     delete.setInt(2, id);
                     if (stayCharges) delete.setInt(3, id);
+                    if (inspections) delete.setInt(stayCharges ? 4 : 3, id);
                     if (delete.executeUpdate() == 1) {
                         conn.commit();
                         return Result.SAVED;
@@ -216,42 +198,6 @@ public class EquipmentDAO extends DBContext {
                 conn.rollback();
                 throw ex;
             }
-        }
-    }
-
-    public static final class Offer {
-        private final Equipment item;
-        private final int available;
-
-        private Offer(Equipment item, int available) {
-            this.item = item;
-            this.available = available;
-        }
-
-        public static Offer unlisted(EquipmentRental rental) {
-            return new Offer(new Equipment(rental.getEquipmentId(), 0, 0, "", "",
-                    rental.getName(), "", 0, rental.getDailyPrice(), false), 0);
-        }
-
-        public Equipment getItem() { return item; }
-        public int getAvailable() { return available; }
-    }
-
-    public List<Offer> offers(LocalDate from, LocalDate to) throws SQLException {
-        return offers(from, to, Map.of());
-    }
-
-    public List<Offer> offers(LocalDate from, LocalDate to, Map<Integer, Long> selected) throws SQLException {
-        try (Connection conn = getConnection();
-                PreparedStatement ps = conn.prepareStatement(String.format(CATALOG, "") + "WHERE e.IsActive=1" + ORDER)) {
-            List<Equipment> items = items(ps);
-            Map<Integer, Long> reserved = reserved(conn, from, to, null);
-            List<Offer> offers = new ArrayList<>();
-            for (Equipment item : items) {
-                offers.add(new Offer(item, (int) Math.max(0,
-                        available(item, reserved) - selected.getOrDefault(item.getId(), 0L))));
-            }
-            return offers;
         }
     }
 
@@ -329,27 +275,6 @@ public class EquipmentDAO extends DBContext {
             }
         }
         return null;
-    }
-
-    static void saveRentals(Connection conn, int detailId, List<EquipmentRental> rentals) throws SQLException {
-        if (rentals.isEmpty()) {
-            return;
-        }
-        String sql = "INSERT dbo.BookingEquipment(BookingDetailID,EquipmentID,EquipmentName,Quantity,DailyRentalPrice,"
-                + "RentalStartDate,RentalEndDate) VALUES(?,?,?,?,?,?,?)";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            for (EquipmentRental rental : rentals) {
-                ps.setInt(1, detailId);
-                ps.setInt(2, rental.getEquipmentId());
-                ps.setNString(3, rental.getName());
-                ps.setInt(4, rental.getQuantity());
-                ps.setBigDecimal(5, rental.getDailyPrice());
-                ps.setObject(6, rental.getStart());
-                ps.setObject(7, rental.getEnd());
-                ps.addBatch();
-            }
-            ps.executeBatch();
-        }
     }
 
     static Map<Integer, List<EquipmentRental>> bookingRentals(Connection conn, int bookingId) throws SQLException {

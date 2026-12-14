@@ -147,6 +147,18 @@ public class RoomType {
         return picture;
     }
 
+    public String getDisplayPicture() {
+        return displayPicture(name, picture);
+    }
+
+    public static String displayPicture(String name, String picture) {
+        if ("Standard".equalsIgnoreCase(name)
+                && (picture == null || picture.isBlank() || "avatar.jpg".equalsIgnoreCase(picture))) {
+            return "roomType/standard-room.jpeg";
+        }
+        return picture;
+    }
+
     /**
      * Sets the room type's unique identifier.
      *

@@ -37,11 +37,12 @@ public final class StayChargeIntegrationCheck {
                         + "ALTER TABLE BookingDetail ADD BookedRoomTypeName nvarchar(100),PricePerNight decimal(18,2)");
                 executeSql(c,Files.readString(Path.of("src/main/resources/db/room_stays.sql")));
                 run(c, database);
+                checkRoomEquipment(c, database);
             } finally {
                 server.execute("DROP DATABASE [" + database + "]");
             }
         }
-        System.out.println("PASS: UC-28 services, equipment stock, damage review, adjustments, refunds and post-stay collection");
+        System.out.println("PASS: UC-28 charges, default equipment inspections, capped damage review and settlement");
     }
 
     private static void run(Connection c, String database) throws Exception {
@@ -183,6 +184,79 @@ public final class StayChargeIntegrationCheck {
         dao.collectAfterCheckout(1, STAFF, key(), "cash", null, vnd(174000));
         expect(number(c, "SELECT Balance FROM Wallet WHERE CustomerID=1") == 10000,
                 "Damage is collected without debiting the customer's wallet");
+    }
+
+    private static void checkRoomEquipment(Connection c, String database) throws Exception {
+        RoomEquipmentDAO equipment = new RoomEquipmentDAO() {
+            @Override
+            public Connection getConnection() throws SQLException {
+                return connect(database);
+            }
+        };
+        StayChargeDAO charges = new StayChargeDAO() {
+            @Override
+            public Connection getConnection() throws SQLException {
+                return connect(database);
+            }
+        };
+        executeSql(c, "CREATE TABLE RoomType(RoomTypeID int PRIMARY KEY,Name nvarchar(100));"
+                + "ALTER TABLE Room ADD RoomTypeID int; INSERT RoomType VALUES(1,N'Deluxe');");
+        String migration = Files.readString(Path.of("src/main/resources/db/room_equipment_defaults.sql"));
+        executeSql(c, migration);
+        executeSql(c, migration);
+        executeSql(c, "UPDATE Equipment SET MaxCompensation=600000 WHERE EquipmentID=1;"
+                + "INSERT Booking(BookingID,Status,TotalPrice,OnlineDepositPolicy,CustomerID)"
+                + " VALUES(4,'checked_in',100000,1,1); INSERT Room(RoomNumber,RoomTypeID) VALUES(104,1),(105,1);"
+                + "INSERT BookingDetail(BookingDetailID,BookingID,RoomNumber,StayStartedAt,IsProvisionalRoom) "
+                + "VALUES(104,4,104,SYSUTCDATETIME(),0),(105,4,105,SYSUTCDATETIME(),0);");
+        equipment.saveSetup(1, Map.of(1, 2), Map.of());
+        rejected(() -> equipment.saveSetup(1, Map.of(1, 3), Map.of()));
+        equipment.transaction(tx -> {
+            RoomEquipmentDAO.capture(tx, 4, List.of(104));
+            return null;
+        });
+        equipment.saveSetup(1, Map.of(1, 1), Map.of(1, 2));
+        equipment.transaction(tx -> {
+            RoomEquipmentDAO.capture(tx, 4, List.of(105));
+            return null;
+        });
+        expect(number(c, "SELECT Quantity FROM RoomEquipmentInspectionItem WHERE BookingDetailID=104") == 2
+                && number(c, "SELECT Quantity FROM RoomEquipmentInspectionItem WHERE BookingDetailID=105") == 1,
+                "Each room keeps the equipment list it received at check-in");
+        rejected(() -> RoomEquipmentDAO.requireChecked(c, 4, 104));
+        RoomEquipmentDAO.requireChecked(c, 1, null);
+
+        var damage = new RoomEquipmentDAO.InspectionResult("partial", 1, vnd(150000), vnd(600000), "Có báo giá sửa.");
+        rejected(() -> equipment.inspect(4, 104, ADMIN, Map.of(1, damage)));
+        rejected(() -> equipment.inspect(4, 104, STAFF, Map.of(1,
+                new RoomEquipmentDAO.InspectionResult("partial", 3, vnd(150000), vnd(600000), "Vượt số lượng."))));
+        rejected(() -> equipment.inspect(4, 104, STAFF, Map.of(1,
+                new RoomEquipmentDAO.InspectionResult("partial", 1, vnd(150000), vnd(500000), "Giá đã thay đổi."))));
+        equipment.inspect(4, 104, STAFF, Map.of(1, damage));
+        equipment.inspect(4, 104, STAFF, Map.of(1, damage));
+        RoomEquipmentDAO.requireChecked(c, 4, 104);
+        rejected(() -> RoomEquipmentDAO.requireChecked(c, 4, null));
+        equipment.inspect(4, 105, STAFF, Map.of(1,
+                new RoomEquipmentDAO.InspectionResult("wear", 0, null, vnd(600000), "Hao mòn.")));
+        RoomEquipmentDAO.requireChecked(c, 4, null);
+        expect(number(c, "SELECT COUNT(*) FROM StayCharge WHERE BookingID=4 AND Status='pending'") == 1, "Wear is free and resubmitting creates only one case");
+        int charge = number(c, "SELECT ChargeID FROM StayCharge WHERE BookingID=4");
+        expect(number(c, "SELECT TotalPrice FROM Booking WHERE BookingID=4") == 100000, "Report does not bill the guest");
+        executeSql(c, "UPDATE Equipment SET MaxCompensation=300000 WHERE EquipmentID=1;"
+                + "INSERT Payment(BookingID,Amount,PaymentStatus) VALUES(4,100000,'paid');"
+                + "UPDATE Booking SET Status='checked_out' WHERE BookingID=4;");
+        rejected(() -> charges.complete(4, STAFF, key()));
+        rejected(() -> charges.review(4, ADMIN, key(), charge, true, vnd(600001), "Quá mức tối đa.", true));
+        charges.review(4, ADMIN, key(), charge, true, vnd(150000), "Duyệt chi phí sửa.", true);
+        expect(number(c, "SELECT COUNT(*) FROM StayCharge WHERE BookingID=4 AND Status='pending'") == 0
+                && number(c, "SELECT MaxCompensation FROM RoomEquipmentInspectionItem WHERE BookingDetailID=104") == 600000
+                && number(c, "SELECT TotalPrice FROM Booking WHERE BookingID=4") == 250000,
+                "Approval uses the saved cap and only bills the approved repair");
+        rejected(() -> charges.complete(4, STAFF, key()));
+        charges.collectAfterCheckout(4, STAFF, key(), "cash", null, vnd(150000));
+        charges.complete(4, STAFF, key());
+        expect(number(c, "SELECT COUNT(*) FROM Booking WHERE BookingID=4 AND Status='completed'") == 1,
+                "The folio completes after both inspection and settlement");
     }
 
     private static void schema(Connection c) throws SQLException {

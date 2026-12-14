@@ -1,0 +1,108 @@
+<%@ page pageEncoding="UTF-8" %>
+<section class="eq-surface eq-setup" aria-label="Cấu hình thiết bị theo hạng phòng">
+    <c:choose>
+        <c:when test="${equipmentType eq 0}">
+            <div class="eq-section-heading">
+                <h2>Chọn hạng phòng</h2>
+                <a class="eq-button eq-button--secondary" href="${equipmentUrl}">Về danh mục</a>
+            </div>
+            <div class="eq-room-types" aria-label="Các hạng phòng">
+                <c:forEach var="room" items="${equipmentSetup.types}">
+                    <c:url var="typeUrl" value="/equipment"><c:param name="view" value="setup"/><c:param name="type" value="${room.RoomTypeID}"/></c:url>
+                    <c:url var="roomPhoto" value="/assets/img/${empty room.DisplayPicture ? 'avatar.jpg' : room.DisplayPicture}"/>
+                    <a class="eq-room-type" href="${typeUrl}">
+                        <img class="eq-room-type-photo" src="<c:out value='${roomPhoto}'/>" alt="" loading="lazy" decoding="async">
+                        <div class="eq-room-type-copy">
+                            <span><strong><c:out value="${room.Name}"/></strong><span aria-hidden="true">→</span></span>
+                            <small><c:out value="${room.DeviceCount}" default="0"/> loại thiết bị</small>
+                        </div>
+                    </a>
+                </c:forEach>
+            </div>
+            <c:if test="${empty equipmentSetup.types}">
+                <p class="eq-empty">Chưa có hạng phòng để cấu hình thiết bị.</p>
+            </c:if>
+        </c:when>
+        <c:otherwise>
+            <div class="eq-setup-toolbar">
+                <form action="${equipmentUrl}" method="get" class="eq-setup-picker">
+                    <input type="hidden" name="view" value="setup">
+                    <label class="visually-hidden" for="setup-room-type">Chọn hạng phòng</label>
+                    <select class="eq-room-select" id="setup-room-type" name="type" data-eq-room-select required>
+                        <option value="" disabled hidden>Chọn hạng phòng</option>
+                        <c:forEach var="room" items="${equipmentSetup.types}">
+                            <option value="${room.RoomTypeID}" ${equipmentType eq room.RoomTypeID ? 'selected' : ''}><c:out value="${room.Name}"/></option>
+                            <c:if test="${equipmentType eq room.RoomTypeID}"><c:set var="activeType" value="${room.Name}"/></c:if>
+                        </c:forEach>
+                    </select>
+                    <button class="eq-button eq-button--primary">Mở cấu hình</button>
+                </form>
+                <a class="eq-button eq-button--secondary" href="${setupUrl}"><span aria-hidden="true">←</span> Quay lại</a>
+            </div>
+            <form action="${equipmentUrl}" method="post" class="eq-setup-form" data-eq-setup data-eq-validate>
+                <input type="hidden" name="action" value="setup">
+                <input type="hidden" name="type" value="${equipmentType}">
+                <input type="hidden" name="csrfToken" value="${equipmentCsrf}">
+                <div class="eq-setup-heading">
+                    <div><h2><c:out value="${activeType}"/></h2><p>Số lượng tính trên mỗi phòng. Đặt về 0 để bỏ thiết bị khỏi cấu hình.</p></div>
+                    <div class="eq-setup-filters">
+                        <label class="eq-field eq-setup-search">Tìm trong danh mục
+                            <input type="search" placeholder="Tên, hãng hoặc loại" data-eq-search>
+                        </label>
+                        <label class="eq-field">Sắp xếp theo
+                            <select data-eq-sort>
+                                <option value="name">Tên A–Z</option>
+                                <option value="price-asc">Mức bồi thường tăng dần</option>
+                                <option value="price-desc">Mức bồi thường giảm dần</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+                <div class="eq-notice eq-notice--error" data-eq-errors role="alert" tabindex="-1" hidden></div>
+                <div class="eq-setup-items" id="eq-setup-list">
+                    <c:forEach var="device" items="${equipmentSetup.items}">
+                        <div class="eq-setup-row ${device.Quantity gt 0 ? 'is-selected' : ''}"
+                             data-eq-device data-eq-price="${device.MaxCompensation}">
+                            <div class="eq-setup-device">
+                                <strong><c:out value="${device.Name}"/></strong>
+                                <small><c:out value="${device.Category}"/> · <c:out value="${device.Brand}"/></small>
+                            </div>
+                            <c:choose>
+                                <c:when test="${empty device.MaxCompensation}">
+                                    <c:url var="setPrice" value="/equipment">
+                                        <c:param name="view" value="edit"/><c:param name="id" value="${device.EquipmentID}"/><c:param name="setupType" value="${equipmentType}"/>
+                                    </c:url>
+                                    <span class="eq-muted">Chưa có mức bồi thường</span>
+                                    <a class="eq-button eq-button--secondary" href="${setPrice}">Nhập mức tối đa</a>
+                                </c:when>
+                                <c:otherwise>
+                                    <span class="eq-setup-cap"><small>Tối đa mỗi chiếc</small><ui:money amount="${device.MaxCompensation}"/></span>
+                                    <c:if test="${device.Quantity gt 0}">
+                                        <input type="hidden" name="previous-${device.EquipmentID}" value="${device.Quantity}">
+                                    </c:if>
+                                    <div class="eq-stepper">
+                                        <button type="button" data-eq-step="-1" aria-label="Giảm số lượng <c:out value='${device.Name}'/>">−</button>
+                                        <input name="quantity-${device.EquipmentID}" type="number" min="0" max="1000" step="1"
+                                               data-eq-quantity value="${device.Quantity}" required
+                                               aria-label="Số lượng mỗi phòng của <c:out value='${device.Name}'/>">
+                                        <button type="button" data-eq-step="1" aria-label="Tăng số lượng <c:out value='${device.Name}'/>">+</button>
+                                    </div>
+                                </c:otherwise>
+                            </c:choose>
+                        </div>
+                    </c:forEach>
+                    <c:if test="${empty equipmentSetup.items}"><p class="eq-empty">Chưa có thiết bị trong danh mục.</p></c:if>
+                    <p class="eq-empty" data-eq-empty hidden>Không tìm thấy thiết bị.</p>
+                </div>
+                <nav class="eq-pagination" aria-label="Phân trang thiết bị" data-eq-pagination hidden>
+                    <span class="eq-page-status" data-eq-page-status aria-live="polite"></span>
+                    <div class="eq-page-controls" data-eq-page-controls></div>
+                </nav>
+                <div class="eq-footer-actions">
+                    <output data-eq-count aria-live="polite"></output>
+                    <button type="submit" class="eq-button eq-button--primary">Lưu cấu hình</button>
+                </div>
+            </form>
+        </c:otherwise>
+    </c:choose>
+</section>

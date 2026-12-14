@@ -1,6 +1,7 @@
 package controller;
 
 import dao.EquipmentDAO;
+import dao.RoomEquipmentDAO;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.annotation.WebServlet;
@@ -15,6 +16,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.util.Map;
+import java.util.TreeMap;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import model.Equipment;
@@ -37,7 +40,20 @@ public class EquipmentServlet extends HttpServlet {
         int id = integer(request.getParameter("id"));
         EquipmentDAO dao = new EquipmentDAO();
         try {
+            if (("setup".equals(view) || "damage".equals(view)) && !admin) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN);
+                return;
+            }
             switch (view) {
+                case "setup":
+                    int type = Math.max(0, integer(request.getParameter("type")));
+                    request.setAttribute("equipmentType", type);
+                    request.setAttribute("equipmentSetup", new RoomEquipmentDAO().setup(type));
+                    render(request, response, "setup");
+                    break;
+                case "damage":
+                    response.sendRedirect(request.getContextPath() + "/stay-charges#sc-review-title");
+                    break;
                 case "create":
                 case "edit":
                     if (!admin) {
@@ -60,6 +76,7 @@ public class EquipmentServlet extends HttpServlet {
                         return;
                     }
                     request.setAttribute("equipmentItem", item);
+                    request.setAttribute("equipmentCompensation", new RoomEquipmentDAO().compensation(id));
                     render(request, response, "detail");
                     break;
                 default:
@@ -76,9 +93,12 @@ public class EquipmentServlet extends HttpServlet {
                     request.setAttribute("equipmentQuery", query);
                     if (selected != null || !query.isEmpty()) {
                         request.setAttribute("equipmentItems", dao.search(query, selected == null ? null : categoryId, false));
+                        request.setAttribute("equipmentCaps", new RoomEquipmentDAO().compensations());
                     }
                     render(request, response, "list");
             }
+        } catch (IllegalArgumentException ex) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST, ex.getMessage());
         } catch (SQLException ex) {
             throw new ServletException("Could not load equipment catalog", ex);
         }
@@ -96,17 +116,25 @@ public class EquipmentServlet extends HttpServlet {
                 return;
             }
         } catch (IllegalStateException uploadTooLarge) {
-            response.sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
+            message(request, "Ảnh vượt quá giới hạn 5 MB. Hãy chọn ảnh nhỏ hơn rồi thử lại.", true);
+            redirectTo(request, response, "");
             return;
         }
         String action = AuthSupport.text(request.getParameter("action"));
         int id = integer(request.getParameter("id"));
         EquipmentDAO dao = new EquipmentDAO();
+        if ("setup".equals(action)) {
+            saveSetup(request, response);
+            return;
+        }
         try {
             if ("delete".equals(action) && id > 0) {
                 EquipmentDAO.Result result = dao.delete(id);
                 if (result == EquipmentDAO.Result.MISSING) {
                     response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                } else if (result == EquipmentDAO.Result.CONFIGURED) {
+                    message(request, "Gỡ thiết bị khỏi cấu hình hạng phòng trước khi xóa.", true);
+                    redirectTo(request, response, "?view=detail&id=" + id);
                 } else {
                     redirect(request, response, result == EquipmentDAO.Result.DEACTIVATED ? "deactivated" : "deleted");
                 }
@@ -122,21 +150,82 @@ public class EquipmentServlet extends HttpServlet {
                 String contentType = request.getContentType();
                 photo = contentType != null && contentType.startsWith("multipart/form-data")
                         ? readPhoto(request.getPart("photo")) : null;
-            } catch (IOException | IllegalArgumentException ex) {
+            } catch (IOException | ServletException | IllegalStateException | IllegalArgumentException ex) {
                 submittedEditor(request, response, dao, id, item, "Ảnh không hợp lệ. Hãy chọn ảnh JPEG hoặc PNG dưới 5 MB.");
                 return;
             }
-            EquipmentDAO.Result result = item == null ? null : dao.save(item, photo);
+            String cap = AuthSupport.text(request.getParameter("compensation"));
+            if (!cap.matches("[0-9]{1,10}") || new BigDecimal(cap).compareTo(BigDecimal.valueOf(1_000_000_000L)) > 0) {
+                submittedEditor(request, response, dao, id, item, "Nhập mức bồi thường tối đa từ 0 đến 1 tỷ đồng.");
+                return;
+            }
+            EquipmentDAO.Result result = item == null ? null : dao.save(item, photo, new BigDecimal(cap));
             if (result == EquipmentDAO.Result.SAVED) {
+                int setupType = integer(request.getParameter("setupType"));
+                if (setupType > 0) {
+                    message(request, "Đã lưu thiết bị. Bạn có thể gán vào hạng phòng.", false);
+                    redirectTo(request, response, "?view=setup&type=" + setupType);
+                } else {
                     redirect(request, response, "saved");
+                }
             } else if (result == EquipmentDAO.Result.MISSING) {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND);
             } else {
                 submittedEditor(request, response, dao, id, item, equipmentErrorMessage(result));
             }
         } catch (SQLException ex) {
-            throw new ServletException("Could not update equipment catalog", ex);
+            log("Could not update equipment catalog", ex);
+            if ("save".equals(action)) {
+                try {
+                    submittedEditor(request, response, dao, id, null, "Chưa lưu được thiết bị. Vui lòng tải lại và thử lại.");
+                    return;
+                } catch (SQLException reloadFailure) {
+                    log("Could not reload equipment editor", reloadFailure);
+                }
+            }
+            message(request, "Chưa cập nhật được danh mục. Vui lòng thử lại.", true);
+            redirectTo(request, response, "");
         }
+    }
+
+    private void saveSetup(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        int type = Math.max(0, integer(request.getParameter("type")));
+        try {
+            if (type <= 0) throw new IllegalArgumentException("Chọn hạng phòng.");
+            new RoomEquipmentDAO().saveSetup(type, quantities(request, "quantity-"), quantities(request, "previous-"));
+            message(request, "Đã lưu thiết bị mặc định của hạng phòng.", false);
+        } catch (NumberFormatException ex) {
+            message(request, "Số lượng phải là số nguyên từ 0 đến 1.000.", true);
+        } catch (IllegalArgumentException ex) {
+            message(request, ex.getMessage(), true);
+        } catch (SQLException ex) {
+            log("Could not save default room equipment", ex);
+            message(request, "Chưa lưu được cấu hình. Tải lại trang rồi thử lại.", true);
+        }
+        redirectTo(request, response, "?view=setup&type=" + type);
+    }
+
+    private static Map<Integer, Integer> quantities(HttpServletRequest request, String prefix) {
+        Map<Integer, Integer> result = new TreeMap<>();
+        request.getParameterMap().forEach((name, values) -> {
+            if (!name.startsWith(prefix)) return;
+            int equipment = Integer.parseInt(name.substring(prefix.length()));
+            if (equipment <= 0 || values.length != 1 || !values[0].matches("[0-9]{1,4}")) {
+                throw new IllegalArgumentException("Số lượng thiết bị không hợp lệ.");
+            }
+            int quantity = Integer.parseInt(values[0]);
+            if (quantity > 0) result.put(equipment, quantity);
+        });
+        return result;
+    }
+
+    private static void message(HttpServletRequest request, String text, boolean error) {
+        request.getSession(false).setAttribute("equipmentFlash", Map.of("text", text, "error", error));
+    }
+
+    private static void redirectTo(HttpServletRequest request, HttpServletResponse response, String query) {
+        response.setStatus(HttpServletResponse.SC_SEE_OTHER);
+        response.setHeader("Location", request.getContextPath() + "/equipment" + query);
     }
 
     private static byte[] readPhoto(Part file) throws IOException {
@@ -200,27 +289,20 @@ public class EquipmentServlet extends HttpServlet {
         String description = AuthSupport.text(request.getParameter("description"));
         int category = integer(request.getParameter("category"));
         int brand = integer(request.getParameter("brand"));
-        int stock = integer(request.getParameter("stock"));
-        String priceText = AuthSupport.text(request.getParameter("price"));
-        if (name.isEmpty() || name.length() > 150 || description.length() > 500
-                || category < 1 || brand < 1 || stock < 0 || !priceText.matches("[0-9]{1,16}")) {
+        if (name.isEmpty() || name.length() > 150 || description.length() > 500 || category < 1 || brand < 1) {
             return null;
         }
-        return new Equipment(id, category, brand, "", "", name, description, stock,
-                new BigDecimal(priceText), "yes".equals(request.getParameter("active")));
+        return new Equipment(id, category, brand, "", "", name, description, 0, BigDecimal.ZERO, false);
     }
 
     private static String equipmentErrorMessage(EquipmentDAO.Result result) {
         if (result == EquipmentDAO.Result.DUPLICATE) {
             return "Tên thiết bị này đã tồn tại trong cùng loại và thương hiệu.";
         }
-        if (result == EquipmentDAO.Result.RESERVED_STOCK) {
-            return "Số lượng mới thấp hơn số thiết bị đã được giữ trong các kỳ thuê hiện tại hoặc sắp tới.";
-        }
         if (result == EquipmentDAO.Result.INVALID_REFERENCE) {
             return "Loại thiết bị hoặc thương hiệu đã thay đổi. Vui lòng chọn lại.";
         }
-        return "Vui lòng kiểm tra tên, loại thiết bị, thương hiệu, số lượng và giá thuê nguyên đồng.";
+        return "Kiểm tra tên thiết bị, loại thiết bị và thương hiệu. Mô tả tối đa 500 ký tự.";
     }
 
     private static int integer(String value) {
@@ -241,12 +323,18 @@ public class EquipmentServlet extends HttpServlet {
         request.setAttribute("equipmentCategories", dao.categories());
         request.setAttribute("equipmentBrands", dao.brands());
         request.setAttribute("equipmentItem", item);
+        if (item != null && item.getId() > 0) request.setAttribute("equipmentCompensation", new RoomEquipmentDAO().compensation(item.getId()));
         render(request, response, "editor");
     }
 
     private static void render(HttpServletRequest request, HttpServletResponse response, String view)
             throws ServletException, IOException {
         request.setAttribute("equipmentView", view);
+        var session = request.getSession(false);
+        synchronized (session) {
+            request.setAttribute("equipmentFlash", session.getAttribute("equipmentFlash"));
+            session.removeAttribute("equipmentFlash");
+        }
         request.setAttribute("equipmentAdmin", hasRole(request, "admin"));
         request.setAttribute("equipmentCsrf", AuthSupport.token(request.getSession(false)));
         request.getRequestDispatcher(VIEW).forward(request, response);

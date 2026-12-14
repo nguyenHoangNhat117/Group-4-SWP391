@@ -32,6 +32,8 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/management.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/staff-desk.css?v=1'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/reservations.css?v=2'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=1'/>">
+        <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=1'/>"></script>
     </head>
 
     <body class="management-page luxe-admin-suite luxe-admin-bookings">
