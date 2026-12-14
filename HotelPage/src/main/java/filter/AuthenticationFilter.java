@@ -398,6 +398,7 @@ public class AuthenticationFilter implements Filter {
                 || "update".equalsIgnoreCase(action)
                 || "delete".equalsIgnoreCase(action)
                 || "schedule-maintenance".equalsIgnoreCase(action)
+                || "update-maintenance".equalsIgnoreCase(action)
                 || "cancel-maintenance".equalsIgnoreCase(action)
                 || "end-maintenance".equalsIgnoreCase(action)
                 || "retire-room".equalsIgnoreCase(action)

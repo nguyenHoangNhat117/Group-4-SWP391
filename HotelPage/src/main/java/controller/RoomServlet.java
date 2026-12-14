@@ -162,17 +162,17 @@ public class RoomServlet extends HttpServlet {
                     response.setContentType("application/json;charset=UTF-8");
                     new ObjectMapper().writeValue(response.getOutputStream(), rooms);
                 } catch (SQLException ex) {
-                    throw new ServletException("Could not read room list", ex);
+                    roomFailure(response, ex);
                 }
                 return;
             }
             case "maintenance": {
-                Integer number = positiveInt(request.getParameter("roomNumber"));
-                if (number == null || !roomDAO.doesRoomExist(number)) {
-                    response.sendError(HttpServletResponse.SC_NOT_FOUND);
-                    return;
-                }
                 try {
+                    Integer number = positiveInt(request.getParameter("roomNumber"));
+                    if (number == null || !roomDAO.doesRoomExist(number)) {
+                        response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                        return;
+                    }
                     List<Map<String, Object>> periods = new ArrayList<>();
                     LocalDate today = ReportPeriod.today();
                     for (RoomDAO.MaintenancePeriod period : roomDAO.listMaintenance(number)) {
@@ -182,9 +182,9 @@ public class RoomServlet extends HttpServlet {
                     }
                     response.setContentType("application/json;charset=UTF-8");
                     new ObjectMapper().writeValue(response.getOutputStream(),
-                            Map.of("today", today.toString(), "periods", periods));
+                            Map.of("today", today.toString(), "latestReopen", today.plusYears(1).toString(), "periods", periods));
                 } catch (SQLException ex) {
-                    throw new ServletException("Could not read maintenance periods", ex);
+                    roomFailure(response, ex);
                 }
                 return;
             }
@@ -533,6 +533,7 @@ public class RoomServlet extends HttpServlet {
                 updateRoomType(request, response, roomDAO);
                 return;
             case "schedule-maintenance":
+            case "update-maintenance":
             case "cancel-maintenance":
             case "end-maintenance":
             case "retire-room":
@@ -640,9 +641,11 @@ public class RoomServlet extends HttpServlet {
             boolean changed = roomDAO.updateType(number, type) > 0;
             roomActionResult(response, changed ? 200 : 404, changed ? "Đã cập nhật hạng phòng." : roomErrorMessage("update-failed"));
         } catch (RoomDAO.InventoryConflict conflict) {
-            roomActionResult(response, 409, conflictMessage(conflict));
+            inventoryError(response, conflict);
         } catch (RoomDAO.RoomManagementConflict conflict) {
             roomActionResult(response, 409, roomErrorMessage(conflict.getMessage()));
+        } catch (SQLException ex) {
+            roomFailure(response, ex);
         }
     }
 
@@ -669,14 +672,30 @@ public class RoomServlet extends HttpServlet {
         } catch (RoomDAO.RoomHistoryConflict ex) {
             roomActionResult(response, 409, "Phòng đã có lịch sử. Tải lại danh sách để xem chi tiết.");
         } catch (RoomDAO.InventoryConflict ex) {
-            roomActionResult(response, 409, conflictMessage(ex));
+            inventoryError(response, ex);
+        } catch (SQLException ex) {
+            roomFailure(response, ex);
         }
     }
 
     private static void roomActionResult(HttpServletResponse response, int status, String message) throws IOException {
+        roomJson(response, status, Map.of("message", message));
+    }
+
+    private static void roomJson(HttpServletResponse response, int status, Map<String, ?> payload) throws IOException {
         response.setStatus(status);
         response.setContentType("application/json;charset=UTF-8");
-        new ObjectMapper().writeValue(response.getOutputStream(), Map.of("message", message));
+        new ObjectMapper().writeValue(response.getOutputStream(), payload);
+    }
+
+    private static void inventoryError(HttpServletResponse response, RoomDAO.InventoryConflict conflict) throws IOException {
+        roomJson(response, 409, Map.of("message", conflictMessage(conflict), "bookingIds", conflict.getBookingIds()));
+    }
+
+    private static void roomFailure(HttpServletResponse response, SQLException ex) throws IOException {
+        java.util.logging.Logger.getLogger(RoomServlet.class.getName())
+                .log(java.util.logging.Level.SEVERE, "Room operation failed", ex);
+        roomActionResult(response, 500, roomErrorMessage("operation-failed"));
     }
 
     private static String conflictMessage(RoomDAO.InventoryConflict conflict) {
@@ -765,14 +784,14 @@ public class RoomServlet extends HttpServlet {
         redirect(request, response, "/room?page-index=1");
     }
 
-    private void handleRoomOperation(HttpServletRequest request, HttpServletResponse response, RoomDAO roomDAO,
+    void handleRoomOperation(HttpServletRequest request, HttpServletResponse response, RoomDAO roomDAO,
             String action) throws IOException {
         Integer roomNumber = positiveInt(request.getParameter("roomNumber"));
-        if (roomNumber == null || !roomDAO.doesRoomExist(roomNumber)) {
-            roomActionResult(response, 404, "Không tìm thấy phòng.");
-            return;
-        }
         try {
+            if (roomNumber == null || !roomDAO.doesRoomExist(roomNumber)) {
+                roomActionResult(response, 404, "Không tìm thấy phòng.");
+                return;
+            }
             String message;
             switch (action) {
                 case "schedule-maintenance":
@@ -782,6 +801,18 @@ public class RoomServlet extends HttpServlet {
                             util.AuthSupport.text(request.getParameter("reason")));
                     message = "Đã lưu lịch bảo trì.";
                     break;
+                case "update-maintenance": {
+                    Integer id = positiveInt(request.getParameter("maintenance-id"));
+                    if (id == null) {
+                        roomActionResult(response, 400, roomErrorMessage("maintenance-changed"));
+                        return;
+                    }
+                    roomDAO.updateMaintenance(roomNumber, id,
+                            LocalDate.parse(util.AuthSupport.text(request.getParameter("reopens-on"))),
+                            util.AuthSupport.text(request.getParameter("reason")));
+                    message = "Đã cập nhật lịch bảo trì.";
+                    break;
+                }
                 case "cancel-maintenance":
                 case "end-maintenance":
                     boolean endEarly = "end-maintenance".equals(action);
@@ -790,26 +821,31 @@ public class RoomServlet extends HttpServlet {
                         roomActionResult(response, 409, "Lịch bảo trì đã thay đổi. Vui lòng kiểm tra lại.");
                         return;
                     }
-                    message = endEarly ? "Đã kết thúc bảo trì." : "Đã hủy lịch bảo trì.";
+                    message = endEarly ? "Đã kết thúc bảo trì sớm. Phòng được đánh dấu Cần dọn." : "Đã hủy lịch bảo trì.";
                     break;
                 default:
                     boolean reopen = "reopen-room".equals(action);
-                    if (roomDAO.setOperating(roomNumber, reopen) <= 0) {
+                    RoomDAO.RoomChange result = roomDAO.changeOperating(roomNumber, reopen);
+                    if (result.count <= 0) {
                         roomActionResult(response, 409, roomErrorMessage("operation-failed"));
                         return;
                     }
-                    message = reopen ? "Đã mở lại khai thác." : "Đã ngừng khai thác.";
+                    if (reopen) {
+                        roomJson(response, 200, Map.of("message", "Đã mở lại khai thác. Phòng cần được dọn.",
+                                "roomTypeInactive", result.roomTypeInactive));
+                        return;
+                    }
+                    message = "Đã ngừng khai thác.";
             }
             roomActionResult(response, 200, message);
         } catch (RoomDAO.InventoryConflict conflict) {
-            roomActionResult(response, 409, conflictMessage(conflict));
+            inventoryError(response, conflict);
         } catch (RoomDAO.RoomManagementConflict conflict) {
             roomActionResult(response, 409, roomErrorMessage(conflict.getMessage()));
         } catch (DateTimeParseException ex) {
             roomActionResult(response, 400, roomErrorMessage("maintenance-input"));
         } catch (SQLException ex) {
-            log("Could not update room operation", ex);
-            roomActionResult(response, 500, roomErrorMessage("operation-failed"));
+            roomFailure(response, ex);
         }
     }
 
@@ -818,7 +854,7 @@ public class RoomServlet extends HttpServlet {
             case "select-room":
                 return "Vui lòng chọn số lượng phòng cần thêm.";
             case "invalid-number":
-                return "Vui lòng nhập số phòng gồm đúng ba chữ số.";
+                return "Vui lòng nhập số phòng là số nguyên dương.";
             case "duplicate-number":
                 return "Số phòng bị trùng. Hãy nhập số khác.";
             case "invalid-floor":
@@ -834,11 +870,11 @@ public class RoomServlet extends HttpServlet {
             case "operation-status":
                 return "Chỉ có thể mở lại phòng đã ngừng khai thác.";
             case "maintenance-input":
-                return "Chọn ngày bắt đầu từ hôm nay, ngày mở lại sau ngày bắt đầu và nhập lý do.";
+                return "Lịch mới phải bắt đầu từ hôm nay trở đi. Ngày mở lại phải sau hôm nay và ngày bắt đầu, tối đa một năm từ hôm nay. Nhập lý do từ 1 đến 250 ký tự.";
             case "maintenance-unavailable":
                 return "Phòng đang ngừng khai thác hoặc đã có lịch bảo trì trùng.";
-            case "legacy-maintenance":
-                return "Phòng đang bảo trì theo dữ liệu cũ. Hãy chọn hôm nay làm ngày bắt đầu để bổ sung lịch.";
+            case "maintenance-changed":
+                return "Lịch bảo trì đã thay đổi. Vui lòng kiểm tra lại.";
             case "operation-booking-conflict":
                 return "Thay đổi ảnh hưởng đến khách đang ở hoặc đơn đã nhận. Hãy xử lý đơn bị ảnh hưởng trước.";
             case "operation-failed":

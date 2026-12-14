@@ -20,15 +20,17 @@ import util.RoomOccupancySql;
 public class RoomTypeDAO extends DBContext {
 
     private static final String HAS_OPERATING_ROOM = "EXISTS (SELECT 1 FROM Room r "
-            + "WHERE r.RoomTypeID=rt.RoomTypeID AND r.Status IN ('available','maintenance'))";
+            + "WHERE r.RoomTypeID=rt.RoomTypeID AND r.Status='available')";
     static final String OPEN_FOR_SALE = "rt.IsActive=1 AND " + HAS_OPERATING_ROOM;
+
+    private static final String ACTIVE_STAY = "(b.Status='checked_in' OR (b.Status IN ('pending','confirmed') AND "
+            + RoomOccupancySql.active("b") + " AND d.CheckOutDate>?))";
 
     private static final String ADMIN_TYPES = "SELECT rt.*, "
             + "(SELECT COUNT(*) FROM Room WHERE RoomTypeID=rt.RoomTypeID) AS RoomCount, "
             + "usage.BookingCount,usage.ActiveBookingCount FROM RoomType rt OUTER APPLY ("
             + "SELECT COUNT(DISTINCT b.BookingID) AS BookingCount,"
-            + "COUNT(DISTINCT CASE WHEN b.Status='checked_in' OR (b.Status IN ('pending','confirmed') AND "
-            + RoomOccupancySql.active("b") + " AND d.CheckOutDate>?) THEN b.BookingID END) AS ActiveBookingCount "
+            + "COUNT(DISTINCT CASE WHEN " + ACTIVE_STAY + " THEN b.BookingID END) AS ActiveBookingCount "
             + "FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
             + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber "
             + "WHERE COALESCE(d.RoomTypeID,r.RoomTypeID)=rt.RoomTypeID) usage";
@@ -165,6 +167,10 @@ public class RoomTypeDAO extends DBContext {
     }
 
     public SaveResult saveRoomType(RoomType roomType) throws SQLException {
+        return saveRoomType(roomType, ignored -> {});
+    }
+
+    public SaveResult saveRoomType(RoomType roomType, java.util.function.Consumer<String> afterCommit) throws SQLException {
         if (roomType.getPricePerNight().signum() <= 0) {
             return SaveResult.FAILED;
         }
@@ -178,9 +184,7 @@ public class RoomTypeDAO extends DBContext {
         try (Connection conn = getConnection()) {
             conn.setAutoCommit(false);
             try (PreparedStatement save = conn.prepareStatement(sql)) {
-                if (!creating) {
-                    checkCapacityReduction(conn, roomType);
-                }
+                String oldPicture = creating ? null : checkCapacityReduction(conn, roomType);
                 if (roomTypeNameExists(conn, roomType.getName(), id)) {
                     conn.rollback();
                     return SaveResult.DUPLICATE_NAME;
@@ -203,6 +207,7 @@ public class RoomTypeDAO extends DBContext {
                     return SaveResult.FAILED;
                 }
                 conn.commit();
+                if (roomType.getPicture() != null) afterCommit.accept(oldPicture);
                 return SaveResult.SAVED;
             } catch (SQLException ex) {
                 conn.rollback();
@@ -214,13 +219,13 @@ public class RoomTypeDAO extends DBContext {
         }
     }
 
-    private void checkCapacityReduction(Connection conn, RoomType proposed) throws SQLException {
+    private String checkCapacityReduction(Connection conn, RoomType proposed) throws SQLException {
         RoomType current;
         try (PreparedStatement read = conn.prepareStatement(
                 "SELECT * FROM RoomType WITH (UPDLOCK,HOLDLOCK) WHERE RoomTypeID=?")) {
             read.setInt(1, proposed.getId());
             try (ResultSet rows = read.executeQuery()) {
-                if (!rows.next()) return;
+                if (!rows.next()) return null;
                 current = mapRoomType(rows);
             }
         }
@@ -228,13 +233,12 @@ public class RoomTypeDAO extends DBContext {
         boolean fewerChildren = proposed.getMaxChildren() < current.getMaxChildren();
         boolean fewerInfants = proposed.getMaxInfants() < current.getMaxInfants();
         boolean lowerTotal = proposed.getMaxTotalGuests() < current.getMaxTotalGuests();
-        if (!fewerAdults && !fewerChildren && !fewerInfants && !lowerTotal) return;
+        if (!fewerAdults && !fewerChildren && !fewerInfants && !lowerTotal) return current.getPicture();
 
         String sql = "SELECT b.BookingID, d.GuestCount, d.BookedAdults, d.BookedChildren, d.BookedInfants "
                 + "FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
                 + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber "
-                + "WHERE COALESCE(d.RoomTypeID,r.RoomTypeID)=? AND b.Status IN ('pending','confirmed') "
-                + "AND d.CheckOutDate>? AND " + RoomOccupancySql.active("b") + " ORDER BY b.BookingID";
+                + "WHERE COALESCE(d.RoomTypeID,r.RoomTypeID)=? AND " + ACTIVE_STAY + " ORDER BY b.BookingID";
         Set<Integer> affected = new LinkedHashSet<>();
         try (PreparedStatement read = conn.prepareStatement(sql)) {
             read.setInt(1, proposed.getId());
@@ -262,25 +266,38 @@ public class RoomTypeDAO extends DBContext {
             }
         }
         if (!affected.isEmpty()) throw new CapacityConflict(affected);
+        return current.getPicture();
     }
 
     public enum DeleteResult {
         DELETED, IN_USE, NOT_FOUND, FAILED
     }
 
-    public DeleteResult deleteRoomType(int id) {
-        String lockSql = "SELECT RoomTypeID FROM RoomType WITH (XLOCK, HOLDLOCK) WHERE RoomTypeID=?";
+    public boolean pictureInUse(String picture) throws SQLException {
+        try (Connection conn = getConnection();
+                PreparedStatement ps = conn.prepareStatement("SELECT 1 FROM RoomType WHERE Picture=?")) {
+            ps.setNString(1, picture);
+            try (ResultSet rows = ps.executeQuery()) {
+                return rows.next();
+            }
+        }
+    }
+
+    public DeleteResult deleteRoomType(int id, java.util.function.Consumer<String> afterCommit) {
+        String lockSql = "SELECT Picture FROM RoomType WITH (XLOCK, HOLDLOCK) WHERE RoomTypeID=?";
         String deleteSql = "DELETE FROM RoomType WHERE RoomTypeID=?";
         try (Connection conn = getConnection()) {
             conn.setAutoCommit(false);
             try (PreparedStatement lock = conn.prepareStatement(lockSql);
                     PreparedStatement delete = conn.prepareStatement(deleteSql)) {
+                String oldPicture;
                 lock.setInt(1, id);
                 try (ResultSet roomType = lock.executeQuery()) {
                     if (!roomType.next()) {
                         conn.rollback();
                         return DeleteResult.NOT_FOUND;
                     }
+                    oldPicture = roomType.getString(1);
                 }
                 delete.setInt(1, id);
                 try {
@@ -294,6 +311,7 @@ public class RoomTypeDAO extends DBContext {
                     throw ex;
                 }
                 conn.commit();
+                afterCommit.accept(oldPicture);
                 return DeleteResult.DELETED;
             } catch (SQLException ex) {
                 conn.rollback();

@@ -54,7 +54,7 @@ BEGIN TRY
 
     UPDATE rt SET IsActive = 0 FROM dbo.RoomType rt
     WHERE rt.IsActive = 1 AND NOT EXISTS (
-        SELECT 1 FROM dbo.Room r WHERE r.RoomTypeID = rt.RoomTypeID AND r.Status IN ('available','maintenance'));
+        SELECT 1 FROM dbo.Room r WHERE r.RoomTypeID = rt.RoomTypeID AND r.Status='available');
 
     IF OBJECT_ID(N'dbo.CK_RoomType_SalePolicy', N'C') IS NULL
         ALTER TABLE dbo.RoomType WITH CHECK ADD CONSTRAINT CK_RoomType_SalePolicy CHECK (

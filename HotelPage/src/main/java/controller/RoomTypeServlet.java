@@ -54,17 +54,12 @@ public class RoomTypeServlet extends HttpServlet {
                 redirectToList(request, response, "", HttpServletResponse.SC_FOUND);
             } else if ("create".equals(view)) {
                 showForm(request, response, null, Map.of("maxChildren", "0", "maxInfants", "0", "childSurchargePerNight", "0"));
-            } else if (List.of("update", "sale", "delete").contains(view)) {
+            } else if ("update".equals(view)) {
                 RoomType type = findType(request, response, dao);
                 if (type == null) {
                     return;
                 }
-                if ("update".equals(view)) {
-                    showForm(request, response, type, formValues(type));
-                } else {
-                    request.setAttribute("roomType", type);
-                    request.getRequestDispatcher("/WEB-INF/roomType/" + view + ".jsp").forward(request, response);
-                }
+                showForm(request, response, type, formValues(type));
             } else {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND);
             }
@@ -118,8 +113,7 @@ public class RoomTypeServlet extends HttpServlet {
                                 redirectToList(request, response, "&sale-updated=1");
                                 break;
                             case NO_ROOMS:
-                                response.sendError(HttpServletResponse.SC_CONFLICT,
-                                        "Hạng phòng phải có ít nhất một phòng đang hoạt động hoặc bảo trì để mở bán.");
+                                redirectToList(request, response, "&error=no-operating-room");
                                 break;
                             default:
                                 response.sendError(HttpServletResponse.SC_NOT_FOUND);
@@ -133,7 +127,7 @@ public class RoomTypeServlet extends HttpServlet {
                         response.sendError(HttpServletResponse.SC_BAD_REQUEST);
                         return;
                     }
-                    RoomTypeDAO.DeleteResult result = dao.deleteRoomType(id);
+                    RoomTypeDAO.DeleteResult result = dao.deleteRoomType(id, picture -> removeUpload(dao, picture));
                     String resultQuery;
                     switch (result) {
                         case DELETED: resultQuery = "&deleted=1"; break;
@@ -280,6 +274,18 @@ public class RoomTypeServlet extends HttpServlet {
         }
     }
 
+    static void removeUpload(RoomTypeDAO dao, String picture) {
+        if (picture == null || !picture.matches("(?i)roomType/room-type-[0-9]+[.](jpe?g|png)")) return;
+        try {
+            Path file = RoomTypeImageServlet.uploadDirectory().resolve(picture.substring("roomType/".length()));
+            if (Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS) && !dao.pictureInUse(picture)) {
+                Files.deleteIfExists(file);
+            }
+        } catch (IOException | SQLException | RuntimeException ex) {
+            LOGGER.log(Level.WARNING, "Could not remove previous room type upload", ex);
+        }
+    }
+
     private static SaveResult saveWithImage(RoomTypeDAO dao, RoomType type, Part image)
             throws IOException, SQLException {
         if (image == null || image.getSize() == 0) {
@@ -295,7 +301,7 @@ public class RoomTypeServlet extends HttpServlet {
                 Files.copy(contents, uploaded, StandardCopyOption.REPLACE_EXISTING);
             }
             type.setPicture("roomType/" + uploaded.getFileName());
-            result = dao.saveRoomType(type);
+            result = dao.saveRoomType(type, picture -> removeUpload(dao, picture));
             return result;
         } finally {
             if (result != SaveResult.SAVED) {

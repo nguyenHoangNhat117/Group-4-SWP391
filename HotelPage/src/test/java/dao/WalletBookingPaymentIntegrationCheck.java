@@ -41,7 +41,9 @@ public final class WalletBookingPaymentIntegrationCheck {
                 schema();
                 String migration = Files.readString(Path.of("src/main/resources/db/wallet_booking_payment.sql"));
                 for (int i = 0; i < 2; i++) for (String batch : migration.split("(?im)^GO\\s*$")) exec(batch);
-                String voucherMigration = Files.readString(Path.of("src/main/resources/db/voucher_campaign.sql"));
+                // Keep the script in the disposable test database, never switch to HotelDB.
+                String voucherMigration = Files.readString(Path.of("src/main/resources/db/voucher_campaign.sql"))
+                        .replaceFirst("(?i)^\\uFEFF?USE \\[HotelDB\\];\\s*GO\\s*", "");
                 exec("INSERT Payment(BookingID,Amount,PaymentStatus) VALUES(0,1000,'paid')");
                 exec(voucherMigration);
                 exec(voucherMigration);
