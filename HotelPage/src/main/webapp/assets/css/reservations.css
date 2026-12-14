@@ -16,7 +16,7 @@ body.luxe-admin-suite .reservations :is(.desk-heading,.booking-detail-heading) {
     border:1px solid #28584a; margin:0 0 20px; color:white;
 }
 body.luxe-admin-suite .reservations :is(.desk-heading,.booking-detail-heading) h1 {
-    font:600 clamp(30px,3vw,44px)/1.18 var(--lx-serif,Georgia,serif) !important;
+    font:600 clamp(30px,3vw,44px)/1.18 var(--lx-sans) !important;
     color:#fffaf0 !important; margin:0; letter-spacing:-.02em;
 }
 .reservations .desk-heading p,.reservations .folio-label {
@@ -58,7 +58,7 @@ body.luxe-admin-suite .reservations :is(.card,.booking-results,.booking-cancella
 }
 body.luxe-admin-suite .reservations .card-header {
     background:var(--paper)!important; color:var(--pine)!important;
-    padding:20px 22px; font:650 19px/1.4 var(--lx-sans,Arial,sans-serif);
+    padding:20px 22px; font:650 19px/1.4 var(--lx-sans);
     border-bottom:1px solid var(--line);
 }
 .reservations .booking-filter-grid label {font-size:15px}

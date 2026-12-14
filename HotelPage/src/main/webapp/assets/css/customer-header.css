@@ -1,6 +1,4 @@
 /* Loaded by header.jsp only for guests and customers. */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
-
 body header.luxe-shared-header.luxe-header-v4.luxe-header-v5 {
     --header-ink: #482e1e;
     position: sticky;
@@ -11,7 +9,7 @@ body header.luxe-shared-header.luxe-header-v4.luxe-header-v5 {
     box-shadow: none;
     backdrop-filter: none;
     transition: none;
-    font-family: Inter, "Segoe UI", system-ui, sans-serif;
+    font-family: var(--lx-sans);
 }
 .lx-progress { display: none; }
 
@@ -32,7 +30,7 @@ body header.luxe-shared-header.luxe-header-v4.luxe-header-v5 > nav {
 
 body header.luxe-shared-header.luxe-header-v4.luxe-header-v5 #nav-heading > a {
     gap: .55rem;
-    font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+    font-family: var(--lx-sans);
     font-weight: 700;
     letter-spacing: .01em;
     color: var(--header-ink);
@@ -61,7 +59,7 @@ body header.luxe-shared-header.luxe-header-v5 #navbar.luxe-guest-nav > li > a {
 body header.luxe-shared-header #navbar.luxe-guest-nav > li > a:hover { color: #89582e; }
 body header.luxe-shared-header .auth-nav #login::before { content: none; }
 body header.luxe-shared-header .auth-nav #login {
-    font: 700 .91rem/1.2 Inter, "Segoe UI", system-ui, sans-serif;
+    font: 700 .91rem/1.2 var(--lx-sans);
     letter-spacing: .01em;
     background: var(--header-ink) !important;
     border: 0;

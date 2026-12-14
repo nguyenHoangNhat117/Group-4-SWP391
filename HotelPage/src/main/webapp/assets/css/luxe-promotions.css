@@ -3,14 +3,13 @@ html.offers-page { scroll-snap-type: none !important; }
 .offers-page .body-wrapper > .offers {
     --ink: #352718;
     --gold: #936427;
-    --serif: "Playfair Display", Georgia, serif;
     margin: 0;
     padding: 0;
     width: 100%;
     max-width: none;
     flex: 1;
     color: var(--ink);
-    font: 400 15px/1.6 Inter,"Segoe UI",sans-serif;
+    font: 400 15px/1.6 var(--lx-sans);
 }
 .offers section { scroll-snap-align: none; }
 .offers h1, .offers h2, .offers h3, .offers p { margin: 0; }
@@ -38,7 +37,7 @@ html.offers-page { scroll-snap-type: none !important; }
 .offers .offers-intro h1 {
     margin: 16px 0 8px;
     color: #103932;
-    font: 600 clamp(32px,3.6vw,52px)/1.2 var(--serif);
+    font: 600 clamp(32px,3.6vw,52px)/1.2 var(--lx-sans);
     letter-spacing: -.025em;
 }
 .offers-intro p { color: #655748; font-size: 16px; }
@@ -50,8 +49,8 @@ html.offers-page { scroll-snap-type: none !important; }
     gap: 8px 14px;
 }
 .offers-toolbar { margin-bottom: 20px; gap: 14px; }
-.offers .offers-toolbar h2 { font: 600 clamp(21px,2vw,28px)/1.3 var(--serif); color: var(--ink); }
-.offers-toolbar h2 span { color: var(--gold); font: 500 .8em "Segoe UI",sans-serif; }
+.offers .offers-toolbar h2 { font: 600 clamp(21px,2vw,28px)/1.3 var(--lx-sans); color: var(--ink); }
+.offers-toolbar h2 span { color: var(--gold); font: 500 .8em var(--lx-sans); }
 .offers-sort:not([hidden]) { display: flex; align-items: center; gap: 12px; font-size: 14px; color: #6e5d4c; }
 .offers-sort select { border: 1px solid #ddceba; border-radius: 8px; background-color: #fffdf8; font-size: 14px; color: #443321; padding: 10px 34px 10px 14px; min-height: 44px; cursor: pointer; }
 .offers-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 26px; }
@@ -63,7 +62,7 @@ html.offers-page { scroll-snap-type: none !important; }
     overflow: hidden;
 }
 .offers-empty { padding: 40px 18px; text-align: center; }
-.offers-empty h3 { font: 600 23px/1.3 var(--serif); }
+.offers-empty h3 { font: 600 23px/1.3 var(--lx-sans); }
 .offers-empty p { margin-top: 10px; color: #655748; }
 .offers-empty a {
     display: inline-block;
@@ -130,7 +129,7 @@ html.offers-page { scroll-snap-type: none !important; }
 .offer-art small { font-size: .58em; vertical-align: .28em; margin-left: 3px; }
 .offer-landscape { position: absolute; inset: auto 0 0; height: min(34%,100px); width: 100%; opacity: .78; z-index: -1; }
 .offer-info { display: flex; flex-direction: column; padding: 24px 26px; overflow-wrap: anywhere; }
-.offers .offer-heading h3 { font: 650 23px/1.25 Inter,"Segoe UI",sans-serif; color: var(--ink); letter-spacing: .01em; }
+.offers .offer-heading h3 { font: 650 23px/1.25 var(--lx-sans); color: var(--ink); letter-spacing: .01em; }
 .offer-stock { display: inline-flex; gap: 7px; align-items: center; border-radius: 20px; padding: 4px 10px; background: #eaf3eb; color: #296047; font-weight: 600; font-size: 12px; }
 .offer-stock::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #438568; }
 .offers .offer-policy { margin-top: 8px; font-size: 13px; color: #725d47; }

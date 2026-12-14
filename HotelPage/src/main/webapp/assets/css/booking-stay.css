@@ -1,0 +1,17 @@
+.booking-stay-overview { display: grid; gap: 5px; }
+.booking-stay-overview > strong { color: #245940; }
+.booking-stay-period { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 6px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.booking-stay-period time { white-space: nowrap; }
+.booking-stay-muted { color: #746b61; font-size: 14px; }
+.booking-stay-details { margin-top: 8px; }
+.booking-stay-details > summary { width: fit-content; padding: 3px 0; color: #245940; font-size: 14px; font-weight: 600; cursor: pointer; }
+.booking-stay-details > summary:hover { text-decoration: underline; }
+.booking-stay-details > summary:focus-visible { outline: 2px solid #245940; outline-offset: 3px; border-radius: 3px; }
+.booking-stay-list { display: grid; gap: 12px; margin: 10px 0 0; padding: 0; list-style: none; }
+.booking-stay-list li { min-width: 0; }
+.booking-stay-list strong { font-size: 14px; }
+
+.booking-stay-dates { display: grid; gap: 4px; margin: 10px 0; }
+
+.booking-stay-type { font-size: 14px; font-weight: 400; }
+.booking-stay-label { font-size: 14px; font-weight: 700; }

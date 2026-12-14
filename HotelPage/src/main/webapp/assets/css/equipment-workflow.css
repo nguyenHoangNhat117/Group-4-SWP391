@@ -25,7 +25,7 @@
 }
 .eq-hero--catalog { grid-template-columns: 1.15fr minmax(0, .85fr); min-height: 17rem; }
 .eq-hero h1 {
-    color: #fff; margin: 0; font-family: "Segoe UI", Arial, sans-serif; font-weight: 700;
+    color: #fff; margin: 0; font-family: var(--lx-sans); font-weight: 700;
     font-size: clamp(2rem, 4.15vw, 3.35rem); letter-spacing: -.036em; line-height: 1.08;
 }
 .eq-hero p { color: #e4f1e9; max-width: 34rem; margin: .8rem 0 0; line-height: 1.55; }

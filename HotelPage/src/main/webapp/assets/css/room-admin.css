@@ -28,7 +28,7 @@
 .room-admin-hero h1 {
     margin: 0 0 8px;
     color: inherit;
-    font-family: var(--lx-serif, Georgia, serif);
+    font-family: var(--lx-sans);
     font-size: clamp(2rem, 4vw, 3.4rem);
     line-height: 1.05;
     letter-spacing: -.035em;
@@ -275,7 +275,7 @@
 }
 .maintenance-picker .litepicker {
     --litepicker-day-width: min(38px, calc((100cqw - 32px) / 7));
-    font-family: var(--lx-sans, "Segoe UI", sans-serif);
+    font-family: var(--lx-sans);
 }
 .room-lifecycle .room-calendar-toggle[aria-expanded="true"] {
     background: #185744;

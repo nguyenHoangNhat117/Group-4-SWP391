@@ -12,7 +12,7 @@
         <meta name="viewport"
               content="width=device-width, initial-scale=1">
 
-        <title>Quản lý ví - Luxe Escape</title>
+        <title>Ví khách hàng | Quản lý ví - Luxe Escape</title>
 
         <link rel="stylesheet"
               href="${pageContext.request.contextPath}/assets/css/bootstrap.min.css">
@@ -28,18 +28,12 @@
 
         <link rel="stylesheet"
               href="${pageContext.request.contextPath}/assets/css/luxe-ui.css">
-        <link rel="stylesheet" href="<c:url value='/assets/css/management.css'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/management.css?v=wallet-tabs-1'/>">
 
         <style>
             body {
                 background: #faf7f2;
                 color: #32291f;
-            }
-
-            .wallet-container {
-                max-width: 1200px;
-                margin: 50px auto;
-                padding: 20px;
             }
 
             .wallet-card {
@@ -82,11 +76,9 @@
 
         <jsp:include page="/WEB-INF/include/header.jsp"/>
 
-        <main class="wallet-container">
-
-            <div class="management-hero">
-                <h1>Quản lý ví</h1>
-            </div>
+        <main class="admin-wallet">
+            <c:set var="walletSection" value="customer"/>
+            <%@ include file="wallet-admin-nav.jspf" %>
 
             <section class="wallet-card">
 
@@ -155,8 +147,7 @@
                                         <fmt:formatNumber
                                             value="${w.balance}"
                                             type="number"
-                                            maxFractionDigits="0"/>
-                                        VND
+                                            maxFractionDigits="0"/>&nbsp;đ
                                     </td>
 
                                     <td>
@@ -217,7 +208,7 @@
                                             <c:out value="${t.transactionId}"/>
                                         </td>
 
-                                        <td>
+                                        <td class="text-center">
                                             <c:out value="${t.bookingId}"/>
                                         </td>
 
@@ -229,8 +220,7 @@
                                             <fmt:formatNumber
                                                 value="${t.amount}"
                                                 type="number"
-                                                maxFractionDigits="0"/>
-                                            VND
+                                                maxFractionDigits="0"/>&nbsp;đ
                                         </td>
 
                                         <td>

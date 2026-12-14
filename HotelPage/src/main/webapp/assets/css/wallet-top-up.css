@@ -10,7 +10,7 @@ body.wallet-page main.wallet-wrap.wallet-top-up-wrap {
 }
 
 body.wallet-page main.wallet-wrap.wallet-top-up-wrap .wallet-top-up-panel h2 {
-    font: 600 18px Arial, Helvetica, sans-serif;
+    font: 600 18px var(--lx-sans);
     color: #30261e;
     margin: 0 0 14px;
     letter-spacing: 0;

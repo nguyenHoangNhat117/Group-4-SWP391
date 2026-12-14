@@ -3,7 +3,6 @@
     --preview-ink: #382418;
     --preview-rule: #e4d6c3;
     --preview-gold: #87571e;
-    --preview-serif: "Playfair Display", Georgia, "Times New Roman", serif;
     --room-preview-padding: clamp(20px, 2.2vw, 34px);
 }
 #room-preview .modal-dialog { max-width: min(1180px, 94%); margin-inline: auto; }
@@ -22,7 +21,7 @@ body #room-preview .modal-content .modal-header {
     border-bottom: 1px solid var(--preview-rule);
 }
 body #room-preview .modal-header .modal-title {
-    font: 600 clamp(1.8rem, 2.6vw, 2.45rem)/1.2 var(--preview-serif);
+    font: 600 clamp(1.8rem, 2.6vw, 2.45rem)/1.2 var(--lx-sans);
     letter-spacing: -.025em;
     color: var(--preview-ink);
 }
@@ -78,7 +77,7 @@ body #room-preview .modal-header .modal-title {
 }
 #room-preview :is(.room-preview-copy, .equipment-browser, #review-title) > h4 {
     margin: 0 0 .85rem !important;
-    font: 600 1.42rem/1.35 var(--preview-serif) !important;
+    font: 600 1.42rem/1.35 var(--lx-sans) !important;
     color: var(--preview-ink);
 }
 #room-preview .room-preview-copy p, #room-preview .review-box p {

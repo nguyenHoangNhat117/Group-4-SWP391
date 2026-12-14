@@ -27,7 +27,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/CascadeStyleSheet.css
 .online-arrivals .online-arrivals-header h2 {
     margin: 0 !important;
     color: var(--arrivals-ink);
-    font-family: var(--lx-sans, system-ui, sans-serif);
+    font-family: var(--lx-sans);
     font-size: clamp(1.125rem, 2vw, 1.35rem);
     font-weight: 700;
     line-height: 1.3;

@@ -109,7 +109,7 @@
                     </button>
 
                     <div class="login-register mt-3">
-                        <a href="<c:url value='${sessionScope.loggedUser.role == "customer" ? "/" : "/profile"}'/>">
+                        <a href="<c:url value='${AuthSupport.homeForRole(sessionScope.loggedUser.role)}'/>">
                             <span>Hủy</span>
                         </a>
                     </div>

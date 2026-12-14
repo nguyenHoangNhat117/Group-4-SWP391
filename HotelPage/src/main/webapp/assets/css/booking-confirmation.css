@@ -67,7 +67,7 @@
     gap: .55rem;
     margin: 0 0 1rem;
     color: var(--lx-ink);
-    font: 700 1.22rem/1.35 var(--lx-serif);
+    font: 700 1.22rem/1.35 var(--lx-sans);
 }
 
 .confirmation-section-title i { color: var(--lx-gold-dark); }

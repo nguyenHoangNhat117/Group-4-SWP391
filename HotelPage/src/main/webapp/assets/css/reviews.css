@@ -118,7 +118,7 @@
 }
 
 .review-stay-info { display: grid; gap: .4rem; }
-.review-stay-info strong { font: 600 clamp(1.4rem, 3vw, 2rem)/1.2 Georgia, serif; }
+.review-stay-info strong { font: 600 clamp(1.4rem, 3vw, 2rem)/1.2 var(--lx-sans); }
 .review-stay-info time,
 .review-stay-info span { color: #fae9d4; }
 
@@ -207,7 +207,7 @@
 .review-metrics dd small { font-size: .95rem; color: var(--review-muted); }
 .review-distribution { display: flex; flex-direction: column; padding: 1rem 1.15rem; }
 .review-distribution-bars { display: grid; align-content: space-evenly; flex: 1; min-height: 11rem; }
-.review-distribution h3 { margin: 0 0 .65rem; font: 700 .96rem/1.3 system-ui, sans-serif; }
+.review-distribution h3 { margin: 0 0 .65rem; font: 700 .96rem/1.3 var(--lx-sans); }
 .review-distribution p { margin: 0 0 .5rem; color: var(--review-muted); }
 .review-distribution-row {
     display: grid;

@@ -27,11 +27,12 @@
         <%@ include file="/WEB-INF/include/date-picker.jsp" %>
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
         <c:url var="bookingListStyles" value="/assets/css/booking-management.css">
-            <c:param name="v" value="staff-calendar-2"/>
+            <c:param name="v" value="staff-calendar-3"/>
         </c:url>
         <link rel="stylesheet" href="${bookingListStyles}">
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-stay.css'/>">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
-    <link rel="stylesheet" href="<c:url value='/assets/css/staff-desk.css?v=1'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/staff-desk.css?v=3'/>">
 <link rel="stylesheet" href="<c:url value='/assets/css/reservations.css?v=1'/>">
     </head>
 
@@ -40,7 +41,7 @@
             <%@include file="/WEB-INF/include/header.jsp"%>
 
             <main class="staff-desk reservations"><div class="booking-list-shell">
-                <c:set var="shortDate" value="${DateTimeFormatter.ofPattern('dd/MM/uuuu')}"/>
+                <fmt:setLocale value="vi_VN" scope="page"/>
                 <header class="desk-heading">
                     <div>
                         <p>Lễ tân · Lưu trú</p>
@@ -212,14 +213,14 @@
                                 <table class="table table-hover align-middle mb-0">
                                     <thead>
                                         <tr>
-                                            <th><span>Mã đơn</span></th>
+                                            <th scope="col"><span>Mã đơn</span></th>
                                             <th scope="col"><span>Nguồn</span></th>
-                                            <th><span>Khách hàng</span></th>
-                                            <th><span>Ngày đặt</span></th>
-                                            <th><span>Phòng / Lưu trú</span></th>
-                                            <th><button type="button" class="management-sort" data-sort><span>Tổng tiền</span></button></th>
-                                            <th><span>Trạng thái</span></th>
-                                            <th class="text-center"><span>Thao tác</span></th>
+                                            <th scope="col"><span>Khách hàng</span></th>
+                                            <th scope="col"><span>Ngày đặt</span></th>
+                                            <th scope="col"><span>Phòng / Lưu trú</span></th>
+                                            <th scope="col" class="text-end"><button type="button" class="management-sort" data-sort title="Sắp xếp theo tổng tiền"><span>Tổng tiền</span></button></th>
+                                            <th scope="col" class="text-center"><span>Trạng thái</span></th>
+                                            <th scope="col" class="text-center"><span>Thao tác</span></th>
                                         </tr>
                                     </thead>
 
@@ -253,47 +254,14 @@
                                                 </td>
 
                                                 <td>
-                                                    <c:choose>
-                                                        <c:when test="${not empty booking.details}">
-                                                            <c:forEach var="detail"
-                                                                       items="${booking.details}">
-                                                                <div class="booking-stay-row">
-                                                                    <strong>
-                                                                        <c:choose>
-                                                                            <c:when test="${empty detail.roomNumber}">Chưa xếp phòng</c:when>
-                                                                            <c:otherwise><span>Phòng #</span>${detail.roomNumber}</c:otherwise>
-                                                                        </c:choose>
-                                                                        <c:if test="${not empty detail.roomTypeName}"> · <c:out value="${detail.roomTypeName}"/></c:if>
-                                                                    </strong>
-                                                                    <br>
-                                                                    <small class="text-muted">
-                                                                        ${detail.checkInDate.format(shortDate)}
-                                                                        →
-                                                                        ${detail.checkOutDate.format(shortDate)}
-                                                                    </small>
-                                                                    <br>
-                                                                    <small>
-                                                                        ${detail.guestCount} khách <c:if test="${booking.status eq 'checked_in'}">· <c:out value="${detail.stayLabel}"/></c:if>
-                                                                    </small>
-                                                                </div>
-                                                            </c:forEach>
-                                                        </c:when>
-                                                        <c:otherwise>
-                                                            <span class="text-muted">
-                                                                <span>Chưa có chi tiết</span>
-                                                            </span>
-                                                        </c:otherwise>
-                                                    </c:choose>
+                                                    <ui:bookingStay details="${booking.details}" showStayLabel="${booking.status eq 'checked_in'}"/>
                                                 </td>
 
-                                                <td class="text-nowrap">
-                                        <fmt:formatNumber
-                                            value="${booking.totalPrice}"
-                                            maxFractionDigits="0"/>
-                                        VND
-                                        </td>
+                                                <td class="text-end text-nowrap">
+                                                    <fmt:formatNumber value="${booking.totalPrice}" maxFractionDigits="0"/>&nbsp;đ
+                                                </td>
 
-                                        <td>
+                                        <td class="text-center">
                                             <c:choose>
                                                 <c:when test="${booking.status == 'pending'}">
                                                     <span class="badge bg-warning text-dark">
