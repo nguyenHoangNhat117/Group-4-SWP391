@@ -35,7 +35,7 @@ final class OnlineStayArrivals {
                 + (grouped ? ",d.ActualAdults,d.ActualChildren,d.ActualInfants" : "") + " FROM BookingDetail d "
                 + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber AND d.IsProvisionalRoom=0 "
                 + "LEFT JOIN RoomType t ON t.RoomTypeID=r.RoomTypeID "
-                + "WHERE d.BookingID=? ORDER BY d.BookingDetailID";
+                + "WHERE d.BookingID=? AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL ORDER BY d.BookingDetailID";
         List<Room> rooms = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, bookingId);
@@ -140,19 +140,23 @@ final class OnlineStayArrivals {
         if (!canUpdate()) {
             throw new IllegalArgumentException("Không thể cập nhật khách. Kiểm tra phòng đã xếp và số khách đã đặt.");
         }
+        String[] reasons = form.get("correctionReason");
+        String reason = reasons != null && reasons.length == 1 ? reasons[0].trim() : "";
+        if (reason.length() > 150) throw new IllegalArgumentException("Lý do tối đa 150 ký tự.");
+        boolean correction = !reason.isEmpty() && !needsBaseline;
         Update update = new Update();
         Set<String> accepted = new HashSet<>();
         int legacyFields = 0;
         for (Room room : rooms) {
             if (room.bookedParty != null) {
-                if (!needsBaseline && !roomEditable(room)) continue;
+                if (!needsBaseline && !form.containsKey("party-" + room.id + "-adults") && currentCount(room) >= room.limit) continue;
                 OnlineArrivalParty party = OnlineArrivalParty.parse(form, room.id, room.bookedParty, accepted);
                 party.verify(room.bookedParty, room.maxAdults, room.maxChildren, room.maxInfants, room.maxTotal, room.number);
-                if (party.total() < currentCount(room) || (room.savedParty != null && !party.includes(room.savedParty))) {
+                if (!correction && (party.total() < currentCount(room) || (room.savedParty != null && !party.includes(room.savedParty)))) {
                     throw new IllegalArgumentException("Số khách phòng #" + room.number
                             + " thấp hơn số đã ghi nhận. Tải lại đơn để kiểm tra.");
                 }
-                if (room.savedParty == null || party.total() != currentCount(room)) {
+                if (room.savedParty == null || party.total() != currentCount(room) || !party.includes(room.savedParty)) {
                     update.parties.put(room.id, party);
                     update.counts.put(room.id, party.total());
                 }
@@ -168,7 +172,7 @@ final class OnlineStayArrivals {
             legacyFields++;
             int count = guestCount(values);
             int current = currentCount(room);
-            if (count < current) {
+            if (!correction && count < current) {
                 throw new IllegalArgumentException("Số khách phòng #" + room.number + " thấp hơn số đã ghi nhận. Tải lại đơn.");
             }
             if (count != current) {
@@ -188,8 +192,18 @@ final class OnlineStayArrivals {
         if (total < 1 || total > MAX_GUESTS) {
             throw new IllegalArgumentException("Tổng khách thực tế phải từ 1 đến 1000.");
         }
-        if (previousTotal != null && total < previousTotal) {
+        if (!correction && previousTotal != null && total < previousTotal) {
             throw new IllegalArgumentException("Tổng số khách hiện tại phải ít nhất bằng số đã ghi nhận: " + previousTotal + ".");
+        }
+        if (correction) {
+            StringBuilder audit = new StringBuilder(reason);
+            for (Room room : rooms) {
+                if (!update.counts.containsKey(room.id)) continue;
+                audit.append(" · #").append(room.number).append(" trước ")
+                        .append(room.savedParty == null ? currentCount(room) : room.savedParty.description());
+            }
+            if (audit.length() > 300) throw new IllegalArgumentException("Hãy sửa ít phòng hơn mỗi lần.");
+            update.audit = audit.toString();
         }
         return update;
     }
@@ -208,7 +222,7 @@ final class OnlineStayArrivals {
     }
 
     private boolean roomEditable(Room room) {
-        return currentCount(room) < room.limit || (room.bookedParty != null && displayParty(room) == null);
+        return room.number != null && room.limit > 0;
     }
 
     private OnlineArrivalParty displayParty(Room room) {
@@ -224,6 +238,7 @@ final class OnlineStayArrivals {
     }
 
     static final class Update {
+        String audit = "";
         final Map<Integer, Integer> counts = new LinkedHashMap<>();
         final Map<Integer, OnlineArrivalParty> parties = new LinkedHashMap<>();
 

@@ -28,7 +28,7 @@ public final class OnlineCheckInDAO {
     private static final String ROOM_CHANGED = "Phòng đã chọn vừa thay đổi hoặc có lịch trùng. Vui lòng tải lại và chọn lại.";
     private static final String ELIGIBLE_ROOM = "r.RoomTypeID=? AND r.Status='available' AND r.NeedsCleaning=0 "
             + "AND NOT EXISTS (SELECT 1 FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
-            + "WHERE d.RoomNumber=r.RoomNumber AND b.BookingID<>? AND (b.Status='checked_in' OR ("
+            + "WHERE d.RoomNumber=r.RoomNumber AND (b.BookingID<>? OR d.StayStartedAt IS NOT NULL) AND ((b.Status='checked_in' AND d.StayEndedAt IS NULL AND d.MissedAt IS NULL) OR ("
             + RoomOccupancySql.overlaps("b", "d") + "))) AND "
             + RoomOccupancySql.noMaintenance("r", "?", "?");
 
@@ -165,7 +165,7 @@ public final class OnlineCheckInDAO {
     static Map<String, Object> preview(Connection c, int bookingId) throws SQLException {
         List<Slot> slots = loadSlots(c, bookingId);
         Map<Integer, Integer> suggested = suggest(slots);
-        if (suggested.size() != slots.size()) {
+        if (slots.stream().allMatch(s -> s.options.isEmpty())) {
             throw new IllegalArgumentException(NO_ROOM);
         }
         BookedParty party = bookedParty(c, bookingId);
@@ -181,6 +181,19 @@ public final class OnlineCheckInDAO {
     static OnlineStayArrivals.Update assignRooms(Connection c, int bookingId, Map<String, String[]> form,
             Integer offlineGuests) throws SQLException {
         List<Slot> slots = loadSlots(c, bookingId);
+        if (offlineGuests == null && form.containsKey("partialSelection")) {
+            java.util.Set<String> chosen = new HashSet<>(java.util.Arrays.asList(form.getOrDefault("receive", new String[0])));
+            Map<String,String[]> fields = new LinkedHashMap<>(form);
+            for (Slot slot : slots) {
+                if (chosen.contains(String.valueOf(slot.id))) continue;
+                fields.remove("room-" + slot.id);
+                fields.remove(OnlineStayArrivals.ARRIVED_PREFIX + slot.id);
+                fields.keySet().removeIf(k -> k.startsWith("party-" + slot.id + "-"));
+            }
+            slots.removeIf(slot -> !chosen.contains(String.valueOf(slot.id)));
+            if (slots.isEmpty() || slots.size() != chosen.size()) throw new IllegalArgumentException("Chọn phòng còn chờ nhận.");
+            form = fields;
+        }
         OnlineStayArrivals.Update arrivals = new OnlineStayArrivals.Update();
         if (offlineGuests == null) {
             boolean grouped = OnlineArrivalParty.installed(c);
@@ -226,6 +239,12 @@ public final class OnlineCheckInDAO {
             assignments.put(slot.id, room);
         }
 
+        for (int room : uniqueRooms) {
+            if (OfflineOperationsDAO.money(c, "SELECT COUNT(*) FROM BookingDetail WHERE BookingID=? AND RoomNumber=? AND StayStartedAt IS NULL AND MissedAt IS NULL", bookingId, room).signum() > 0) {
+                for (Map<String,Object> other : OfflineOperationsDAO.rows(c, "SELECT BookingDetailID FROM BookingDetail WHERE BookingID=? AND RoomNumber=? AND StayStartedAt IS NULL AND MissedAt IS NULL", bookingId, room))
+                    if (!assignments.containsKey(other.get("BookingDetailID"))) throw new IllegalArgumentException("Phòng đang giữ cho dòng chưa nhận. Chọn phòng khác.");
+            }
+        }
         // Khóa theo thứ tự Phòng trước khi đọc lại điều kiện sẵn sàng.
         try (PreparedStatement ps = c.prepareStatement("SELECT RoomNumber FROM Room WITH(UPDLOCK,HOLDLOCK) WHERE RoomNumber=?")) {
             for (int room : uniqueRooms) {
@@ -273,7 +292,7 @@ public final class OnlineCheckInDAO {
             throw new IllegalArgumentException("Số khách thực tế vượt sức chứa của các phòng đã chọn.");
         }
         try (PreparedStatement ps = c.prepareStatement(
-                "UPDATE BookingDetail SET RoomNumber=?,AssignedRoomNumber=?,IsProvisionalRoom=0 WHERE BookingID=? AND BookingDetailID=?")) {
+                "UPDATE BookingDetail SET RoomNumber=?,AssignedRoomNumber=?,IsProvisionalRoom=0,StayStartedAt=SYSUTCDATETIME() WHERE BookingID=? AND BookingDetailID=?")) {
             for (Map.Entry<Integer, Integer> assignment : assignments.entrySet()) {
                 ps.setInt(1, assignment.getValue());
                 ps.setInt(2, assignment.getValue());
@@ -344,11 +363,11 @@ public final class OnlineCheckInDAO {
         LocalDate lastNoShow = OnlineStayPolicy.lastNoShowCheckInDate(now);
         String sql = "SELECT d.BookingDetailID,t.RoomTypeID,d.BookedRoomTypeName,d.RoomNumber,d.CheckInDate,"
                 + "d.CheckOutDate,t.Capacity,d.GuestCount,t.MaxChildren,d.BookedAdults,d.BookedChildren,d.IsProvisionalRoom,"
-                + "t.MaxInfants,t.MaxTotalGuests,d.BookedInfants,"
+                + "t.MaxInfants,t.MaxTotalGuests,d.BookedInfants,d.ArrivalUntil,"
                 + "CASE WHEN b.CreatedByUserID IS NULL AND b.OnlineDepositPolicy=1 THEN 1 ELSE 0 END OnlineHold "
                 + "FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
                 + "LEFT JOIN RoomType t ON t.RoomTypeID=d.RoomTypeID "
-                + "WHERE d.BookingID=? ORDER BY d.BookingDetailID";
+                + "WHERE d.BookingID=? AND d.StayStartedAt IS NULL AND d.MissedAt IS NULL ORDER BY d.BookingDetailID";
 
         List<Slot> slots = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
@@ -358,9 +377,11 @@ public final class OnlineCheckInDAO {
                     LocalDate checkIn = rows.getObject(5, LocalDate.class);
                     LocalDate checkOut = rows.getObject(6, LocalDate.class);
                     if (rows.getBoolean("OnlineHold")) {
-                        if (checkIn.isAfter(today) || !checkIn.isAfter(lastNoShow)) {
-                            throw new IllegalArgumentException("Nhận phòng từ ngày đã đặt đến trước 12:00 trưa hôm sau.");
-                        }
+                        LocalDateTime until = rows.getObject("ArrivalUntil",LocalDateTime.class);
+                        boolean held = until != null && until.isAfter(now.atZone(ReportPeriod.HOTEL_ZONE)
+                                .withZoneSameInstant(java.time.ZoneOffset.UTC).toLocalDateTime());
+                        if (checkIn.isAfter(today) || (!held && !checkIn.isAfter(lastNoShow))
+                                || !now.isBefore(checkOut.atTime(util.HotelStayHours.CHECK_OUT))) continue;
                     } else if (!today.equals(checkIn)) {
                         throw new IllegalArgumentException("Chỉ nhận phòng vào đúng ngày đã đặt.");
                     }

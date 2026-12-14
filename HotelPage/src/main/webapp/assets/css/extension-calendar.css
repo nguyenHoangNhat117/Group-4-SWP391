@@ -1,0 +1,24 @@
+#new-checkout[type=button] { text-align:left; cursor:pointer; }
+#new-checkout:disabled { cursor:default; }
+#extension-hint { display:block; color:#586760; margin-top:.35rem; }
+#extension-calendar {
+    margin-top:.6rem; padding:.65rem; background:white; color:#183e35;
+    border:1px solid #dfd6c6; border-radius:1rem; max-width:24rem;
+    box-shadow:0 6px 20px #1637290d;
+}
+#extension-calendar .ext-month { display:flex; align-items:center; justify-content:space-between; }
+#extension-calendar .ext-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); text-align:center; }
+#extension-calendar span { padding:.45rem 0; font-size:.8rem; }
+#extension-calendar button {
+    background:transparent; color:inherit; border:0; border-radius:.5rem;
+    min-width:0; padding:0; height:2.25rem; font:inherit;
+}
+#extension-calendar .ext-month button { width:2rem; font-size:1.5rem; }
+#extension-calendar button:enabled:hover, #extension-calendar button[aria-pressed=true] {
+    background:#183e35; color:white;
+}
+#extension-calendar button:disabled { position:relative; color:#827e75; cursor:not-allowed; }
+#extension-calendar .ext-days button:disabled::after {
+    content:"×"; position:absolute; inset:0; display:grid; place-items:center;
+    font:300 1.9rem/1 sans-serif; color:#99582bbd;
+}

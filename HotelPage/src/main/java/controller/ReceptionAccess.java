@@ -1,7 +1,5 @@
 package controller;
 
-import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -9,8 +7,8 @@ import java.io.IOException;
 import model.User;
 import util.AuthSupport;
 
-@WebServlet("/offline-booking")
-public class OfflineBookingServlet extends HttpServlet {
+final class ReceptionAccess {
+    private ReceptionAccess() {}
 
     static User staff(HttpServletRequest r, HttpServletResponse s) throws IOException {
         AuthSupport.noStore(s);
@@ -30,21 +28,4 @@ public class OfflineBookingServlet extends HttpServlet {
         return user;
     }
 
-    @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        redirectToBookings(request, response);
-    }
-
-    @Override
-    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        redirectToBookings(request, response);
-    }
-
-    private static void redirectToBookings(HttpServletRequest request, HttpServletResponse response)
-            throws IOException {
-        if (staff(request, response) != null) {
-            response.setStatus(HttpServletResponse.SC_SEE_OTHER);
-            response.setHeader("Location", request.getContextPath() + "/booking-management");
-        }
-    }
 }

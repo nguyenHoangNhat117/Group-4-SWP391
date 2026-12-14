@@ -263,10 +263,10 @@ public class EquipmentDAO extends DBContext {
     private static Map<Integer, Long> reserved(Connection conn, LocalDate from, LocalDate to, Integer equipmentId)
             throws SQLException {
         String rentals = "SELECT e.EquipmentID,e.RentalStartDate,e.RentalEndDate,e.Quantity,d.BookingID "
-                + "FROM dbo.BookingEquipment e JOIN dbo.BookingDetail d ON d.BookingDetailID=e.BookingDetailID";
+                + "FROM dbo.BookingEquipment e JOIN dbo.BookingDetail d ON d.BookingDetailID=e.BookingDetailID WHERE d.StayEndedAt IS NULL AND d.MissedAt IS NULL";
         if (StayChargeDAO.installed(conn)) {
             rentals += " UNION ALL SELECT EquipmentID,RentalStart,RentalEnd,Quantity,BookingID FROM dbo.StayCharge"
-                    + " WHERE Kind='rental' AND Status='posted' AND StockReleased=0";
+                    + " WHERE Kind='rental' AND Status='posted' AND StockReleased=0 AND EXISTS (SELECT 1 FROM BookingDetail bd WHERE bd.BookingDetailID=StayCharge.BookingDetailID AND bd.StayEndedAt IS NULL)";
         }
         String sql = "SELECT e.EquipmentID,e.RentalStartDate,e.RentalEndDate,e.Quantity "
                 + "FROM (" + rentals + ") e JOIN dbo.Booking b ON b.BookingID=e.BookingID "

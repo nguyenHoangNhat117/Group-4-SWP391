@@ -126,9 +126,29 @@ public class BookingDAO extends DBContext {
         return bookings;
     }
 
-    static BigDecimal lockAvailableRoomType(Connection conn, int typeId, LocalDate from,
-            LocalDate to, int quantity, int guests, boolean walkIn) throws SQLException {
-        model.OfflineBookingDraft.validateStay(from, to, guests, util.ReportPeriod.today());
+    private static void validateStay(
+            LocalDate from,
+            LocalDate to,
+            int guests,
+            LocalDate today
+    ) {
+        if (from == null
+                || to == null
+                || from.isBefore(today)
+                || !to.isAfter(from)
+                || to.isAfter(today.plusDays(730))
+                || java.time.temporal.ChronoUnit.DAYS.between(from, to) > 365
+                || guests <= 0
+                || guests > 1000) {
+            throw new IllegalArgumentException(
+                    "Ngày nhận từ hôm nay và trong 730 ngày tới; lưu trú 1–365 đêm; số khách từ 1 đến 1000."
+            );
+        }
+    }
+
+    private static BigDecimal lockAvailableRoomType(Connection conn, int typeId, LocalDate from,
+            LocalDate to, int quantity, int guests) throws SQLException {
+        validateStay(from, to, guests, util.ReportPeriod.today());
         if (quantity < 1 || quantity > guests) {
             throw new IllegalArgumentException("Số lượng phòng không hợp lệ.");
         }
@@ -151,55 +171,31 @@ public class BookingDAO extends DBContext {
         if (RoomDAO.countAvailableRoomsByType(conn, from, to, typeId, guestsPerRoom) < quantity) {
             throw new IllegalArgumentException("Không đủ phòng loại đã chọn trong kỳ lưu trú.");
         }
-        if (walkIn && from.equals(util.ReportPeriod.today())
-                && RoomDAO.countReadyRooms(conn, typeId, from, to) < quantity) {
-            throw new IllegalArgumentException("Hôm nay không đủ phòng sẵn sàng để nhận ngay.");
-        }
         return nightly;
     }
 
     // Caller phải khóa và kiểm tra kho của hạng phòng trên cùng connection trước khi ghi.
-    int insertRoomTypeBooking(Connection conn, int customerId, int typeId, LocalDate from,
-            LocalDate to, int quantity, int guests, BigDecimal nightly, String specialRequest,
-            Integer actor, String requestKey, String promotionCode) throws SQLException {
+    private int insertRoomTypeBooking(Connection conn, int customerId, int typeId, LocalDate from,
+            LocalDate to, int quantity, int guests, BigDecimal nightly, String specialRequest) throws SQLException {
         long nights = java.time.temporal.ChronoUnit.DAYS.between(from, to);
         BigDecimal total = nightly.multiply(BigDecimal.valueOf(nights * quantity));
-        List<Integer> rooms = actor == null
-                ? RoomTypeInventory.load(conn, typeId, from, null).reserve(from, to, quantity)
-                : java.util.Collections.nCopies(quantity, null);
+        List<Integer> rooms = RoomTypeInventory.load(conn, typeId, from, null).reserve(from, to, quantity);
         if (rooms.size() != quantity) {
             throw new IllegalArgumentException("Không đủ phòng loại đã chọn trong kỳ lưu trú.");
         }
-        int bookingId = insertBooking(conn, customerId, total, specialRequest, actor, requestKey, promotionCode);
+        int bookingId = insertBooking(conn, customerId, total, specialRequest);
         insertBookingDetails(conn, bookingId, typeId, from, to, nightly, rooms, guests, specialRequest);
         return bookingId;
     }
 
-    private int insertBooking(Connection conn, int customerId, BigDecimal total, String specialRequest,
-            Integer actor, String requestKey, String promotionCode) throws SQLException {
-        String sql;
-
-        if (actor == null) {
-            sql = "SET NOCOUNT ON; "
+    private int insertBooking(Connection conn, int customerId, BigDecimal total, String specialRequest) throws SQLException {
+        String sql = "SET NOCOUNT ON; "
                     + "DECLARE @ids TABLE(ID INT); "
                     + "INSERT Booking("
                     + "CustomerID,TotalPrice,Status,SpecialRequest"
                     + ") OUTPUT INSERTED.BookingID INTO @ids "
                     + "VALUES(?,?,'pending',?); "
                     + "SELECT ID FROM @ids;";
-        } else {
-            sql = "SET NOCOUNT ON; "
-                    + "DECLARE @ids TABLE(ID INT); "
-                    + "INSERT Booking("
-                    + "CustomerID,TotalPrice,Status,SpecialRequest,"
-                    + "CreatedByUserID,OfflineRequestKey,"
-                    + "OfflinePromotionCode,HoldExpiresAt,"
-                    + "OfflineDepositPercent"
-                    + ") OUTPUT INSERTED.BookingID INTO @ids "
-                    + "VALUES(?,?,'pending',?,?,?,?,"
-                    + "DATEADD(MINUTE,?,SYSUTCDATETIME()),?); "
-                    + "SELECT ID FROM @ids;";
-        }
 
         int id;
 
@@ -208,17 +204,6 @@ public class BookingDAO extends DBContext {
             ps.setBigDecimal(2, total);
             ps.setNString(3, specialRequest);
 
-            if (actor != null) {
-                ps.setInt(4, actor);
-                ps.setString(5, requestKey);
-                ps.setNString(
-                        6,
-                        promotionCode == null || promotionCode.isEmpty()
-                        ? null : promotionCode
-                );
-                ps.setInt(7, util.OfflineBookingPolicy.HOLD_MINUTES);
-                ps.setInt(8, util.OfflineBookingPolicy.DEPOSIT_PERCENT);
-            }
 
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
@@ -276,13 +261,13 @@ public class BookingDAO extends DBContext {
             try {
                 lockOnlineCustomer(conn, customerId);
                 requireNoPendingOnlineBooking(conn, customerId);
-                BigDecimal currentPrice = lockAvailableRoomType(conn, typeId, checkIn, checkOut, quantity, guests, false);
+                BigDecimal currentPrice = lockAvailableRoomType(conn, typeId, checkIn, checkOut, quantity, guests);
                 if (currentPrice.compareTo(nightly) != 0) {
                     throw new IllegalArgumentException("Giá phòng đã thay đổi. Vui lòng xem lại tóm tắt.");
                 }
 
                 int bookingId = insertRoomTypeBooking(conn, customerId, typeId, checkIn, checkOut,
-                        quantity, guests, nightly, specialRequest, null, null, null);
+                        quantity, guests, nightly, specialRequest);
                 if (contact != null) {
                     try (PreparedStatement ps = conn.prepareStatement(
                             "UPDATE Booking SET OnlineDepositPolicy=1, HoldExpiresAt=DATEADD(MINUTE,?,SYSUTCDATETIME()), ContactName=?, "
@@ -651,7 +636,7 @@ public class BookingDAO extends DBContext {
 
         String sql = "SELECT d.BookingDetailID,d.BookingID,CASE WHEN d.IsProvisionalRoom=0 THEN COALESCE(d.AssignedRoomNumber,d.RoomNumber) END AS RoomNumber,"
                 + "d.CheckInDate,d.CheckOutDate,d.PricePerNight,d.GuestCount,d.BookedAdults,d.BookedChildren,d.BookedInfants,"
-                + "d.SpecialRequest,d.BookedRoomTypeName AS RoomTypeName "
+                + "d.SpecialRequest,d.BookedRoomTypeName AS RoomTypeName,d.StayStartedAt,d.StayEndedAt,d.HandedBackAt,d.MissedAt "
                 + "FROM BookingDetail d "
                 + "WHERE d.BookingID=? ORDER BY d.BookingDetailID";
 
@@ -673,6 +658,10 @@ public class BookingDAO extends DBContext {
                             )
                     );
 
+                    detail.setStayLabel(rs.getObject("MissedAt") != null ? "Khách không đến"
+                            : rs.getObject("StayEndedAt") != null ? "Đã trả"
+                            : rs.getObject("HandedBackAt") != null ? "Đã bàn giao"
+                            : rs.getObject("StayStartedAt") != null ? "Đang ở" : "Chờ nhận");
                     detail.setBookingId(
                             rs.getInt(
                                     "BookingID"
@@ -1197,6 +1186,10 @@ public class BookingDAO extends DBContext {
             LocalDate today = now.toLocalDate();
             LocalDate checkIn = firstCheckIn.toLocalDate();
             boolean noShowDeadlineReached = !checkIn.isAfter(OnlineStayPolicy.lastNoShowCheckInDate(now));
+            if (noShow && OfflineOperationsDAO.money(conn,"SELECT COUNT(*) FROM BookingDetail WHERE BookingID=? AND ArrivalUntil>SYSUTCDATETIME()",bookingId).signum()>0) {
+                conn.rollback();
+                return false;
+            }
             if (noShow ? !noShowDeadlineReached : onlinePolicy ? noShowDeadlineReached : !today.isBefore(checkIn)) {
                 conn.rollback();
                 return false;
@@ -1362,6 +1355,7 @@ public class BookingDAO extends DBContext {
     }
 
     public void expireOnlineNoShows() throws SQLException {
+        expireMissingRooms();
         String sql = "SELECT b.BookingID FROM Booking b JOIN BookingDetail d ON d.BookingID=b.BookingID "
                 + "WHERE b.CreatedByUserID IS NULL AND b.OnlineDepositPolicy=1 AND b.Status='confirmed' "
                 + "GROUP BY b.BookingID HAVING MIN(d.CheckInDate)<=?";
@@ -1376,6 +1370,33 @@ public class BookingDAO extends DBContext {
         }
         for (int id : ids) {
             cancelBookingInternal(id, null, Booking.NO_SHOW_REASON, true);
+        }
+    }
+
+    // Đơn đã nhận một phần không đi qua hàm hoàn tiền toàn đơn.
+    private void expireMissingRooms() throws SQLException {
+        LocalDate cutoff = OnlineStayPolicy.lastNoShowCheckInDate(LocalDateTime.now(ReportPeriod.HOTEL_ZONE));
+        String due = "d.StayStartedAt IS NULL AND d.MissedAt IS NULL AND d.CheckInDate<=? "
+                + "AND (d.ArrivalUntil IS NULL OR d.ArrivalUntil<=SYSUTCDATETIME())";
+        try (Connection c = getConnection()) {
+            List<Map<String,Object>> affected = OfflineOperationsDAO.rows(c,
+                    "SELECT DISTINCT b.BookingID FROM Booking b JOIN BookingDetail d ON b.BookingID=d.BookingID "
+                    + "WHERE b.CreatedByUserID IS NULL AND b.OnlineDepositPolicy=1 AND (b.Status='checked_in' OR (b.Status='confirmed' AND EXISTS "
+                    + "(SELECT 1 FROM BookingDetail held WHERE held.BookingID=b.BookingID AND held.ArrivalUntil>SYSUTCDATETIME()))) AND " + due,cutoff);
+            for (Map<String,Object> record : affected) {
+                int id = (Integer)record.get("BookingID");
+                new OfflineOperationsDAO().transaction(tx -> {
+                    OnlineCheckInDAO.lockRoomTypes(tx,id);
+                    if (OfflineOperationsDAO.money(tx,"SELECT COUNT(*) FROM Booking WITH(UPDLOCK,HOLDLOCK) WHERE BookingID=? AND (Status='checked_in' OR (Status='confirmed' AND EXISTS(SELECT 1 FROM BookingDetail WHERE BookingID=? AND ArrivalUntil>SYSUTCDATETIME())))",id,id).signum()==0) return null;
+                    if (OfflineOperationsDAO.money(tx,"SELECT COUNT(*) FROM CounterQrCheckout WITH(HOLDLOCK) WHERE BookingID=? AND (Active=1 OR State='review')",id).signum()>0) return null;
+                    if (OfflineOperationsDAO.execute(tx,"UPDATE d SET MissedAt=SYSUTCDATETIME() FROM BookingDetail d WHERE BookingID=? AND "+due,id,cutoff)>0) {
+                        OfflineOperationsDAO.execute(tx,"UPDATE Booking SET FolioReason=COALESCE(FolioReason,N'Đối soát phòng khách không đến'),"
+                                + "Status=CASE WHEN NOT EXISTS(SELECT 1 FROM BookingDetail WHERE BookingID=? AND StayEndedAt IS NULL AND MissedAt IS NULL) THEN 'checked_out' ELSE Status END,"
+                                + "ActualCheckOutAt=CASE WHEN NOT EXISTS(SELECT 1 FROM BookingDetail WHERE BookingID=? AND StayEndedAt IS NULL AND MissedAt IS NULL) THEN (SELECT MAX(StayEndedAt) FROM BookingDetail WHERE BookingID=?) ELSE ActualCheckOutAt END WHERE BookingID=?",id,id,id,id);
+                    }
+                    return null;
+                });
+            }
         }
     }
 

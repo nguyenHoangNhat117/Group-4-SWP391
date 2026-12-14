@@ -1,6 +1,7 @@
 package controller;
 
 import dao.EquipmentDAO;
+import dao.OfflineOperationsDAO;
 import dao.StayChargeDAO;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -34,8 +35,25 @@ public class StayChargeServlet extends HttpServlet {
         try {
             StayChargeDAO dao = new StayChargeDAO();
             request.setAttribute("reviewer", admin);
+            boolean exceptions = admin && rawId.isEmpty() && "exceptions".equals(request.getParameter("tab"));
             if (admin && rawId.isEmpty()) {
-                request.setAttribute("queue", dao.reviewQueue());
+                request.setAttribute("review", exceptions);
+                try {
+                    request.setAttribute("damageQueue", dao.reviewQueue());
+                } catch (SQLException ex) {
+                    if (!exceptions) throw ex;
+                    log("Unable to load damage count", ex);
+                }
+                try {
+                    request.setAttribute("exceptionQueue", new OfflineOperationsDAO().departureFollowUpQueue(true));
+                } catch (SQLException ex) {
+                    log("Unable to load departure exceptions", ex);
+                    if (exceptions) {
+                        response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                        request.setAttribute("loadFailed", true);
+                    }
+                }
+                request.setAttribute("queue", request.getAttribute(exceptions ? "exceptionQueue" : "damageQueue"));
             } else {
                 int id = Integer.parseInt(rawId);
                 Map<String, Object> booking = dao.view(id);
@@ -48,8 +66,9 @@ public class StayChargeServlet extends HttpServlet {
             }
             request.setAttribute("requestKey", UUID.randomUUID().toString());
             synchronized (session) {
-                request.setAttribute("message", session.getAttribute(MESSAGE));
-                session.removeAttribute(MESSAGE);
+                String messageKey = exceptions ? DepartureFollowUpServlet.MESSAGE : MESSAGE;
+                request.setAttribute("message", session.getAttribute(messageKey));
+                session.removeAttribute(messageKey);
             }
             request.getRequestDispatcher("/WEB-INF/booking-management/stay-charges.jsp").forward(request, response);
         } catch (NumberFormatException ex) {
@@ -80,6 +99,28 @@ public class StayChargeServlet extends HttpServlet {
             String key = request.getParameter("requestKey");
             StayChargeDAO dao = new StayChargeDAO();
             switch (action) {
+                case "extension_resolved":
+                    dao.resolveExtension(id,actor,key,text(request,"reason"));
+                    message = "Đã lưu kết quả đối soát.";
+                    break;
+                case "missed_review":
+                    dao.reconcileMissed(id,actor,key,Integer.parseInt(text(request,"room")),
+                            decimal(request,"price"),text(request,"reason"));
+                    message = "Đã đối soát phòng vắng.";
+                    break;
+                case "arrival_hold":
+                    dao.extendArrival(id,actor,key,Integer.parseInt(text(request,"room")),
+                            java.time.LocalDateTime.parse(text(request,"until")),text(request,"reason"));
+                    message = "Đã ghi thời hạn giữ phòng.";
+                    break;
+                case "folio_open":
+                    dao.manageFolio(id,actor,key,text(request,"reason"),LocalDate.parse(text(request,"due")));
+                    message = "Đã mở hồ sơ tài chính.";
+                    break;
+                case "dispute":
+                    dao.dispute(id,actor,key,Integer.parseInt(text(request,"chargeId")),text(request,"response"));
+                    message = "Đã ghi nhận tranh chấp.";
+                    break;
                 case "service":
                     dao.service(id, actor, key, optionalInt(request, "room"), text(request, "title"),
                             Integer.parseInt(text(request, "quantity")), decimal(request, "price"));
@@ -105,7 +146,7 @@ public class StayChargeServlet extends HttpServlet {
                     dao.postRatedDamage(id, actor, key, Integer.parseInt(text(request, "room")),
                             Integer.parseInt(rate[0]), Integer.parseInt(text(request, "quantity")),
                             new BigDecimal(rate[1]), text(request, "note"), "yes".equals(text(request, "agreed")));
-                    message = "Đã ghi khoản bồi thường vào bảng kê.";
+                    message = "Đã gửi mức bồi thường để quản trị viên duyệt.";
                     break;
                 case "review":
                     String decision = text(request, "decision");

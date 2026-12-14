@@ -12,6 +12,8 @@
               content="width=device-width, initial-scale=1">
 
         <title>Chi tiết đặt phòng</title>
+        <link rel="stylesheet" href="<c:url value='/assets/css/extension-calendar.css'/>">
+        <script defer src="<c:url value='/assets/js/extension-calendar.js'/>"></script>
 
         <link rel="stylesheet"
               href="${pageContext.request.contextPath}/assets/css/bootstrap.min.css">
@@ -26,14 +28,18 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/late-checkout.css?v=1'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-cancellation.css?v=1'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/departure-completion.css?v=1'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/luxe-admin-suite.css'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/management.css'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/staff-desk.css?v=1'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/reservations.css?v=2'/>">
     </head>
 
-    <body>
+    <body class="management-page luxe-admin-suite luxe-admin-bookings">
         <div class="body-wrapper booking-detail-page">
             <%@include file="/WEB-INF/include/header.jsp"%>
 
-            <main>
-                <div class="container booking-detail-shell py-4 py-lg-5">
+            <main class="staff-desk reservations">
+                <div class="booking-detail-shell booking-list-shell">
                     <c:set var="dateFormat" value="${DateTimeFormatter.ofPattern('dd/MM/uuuu')}"/>
                     <c:set var="dateTimeFormat" value="${DateTimeFormatter.ofPattern('dd/MM/uuuu HH:mm')}"/>
                     <c:set var="bookingTone" value="${booking.status == 'completed' ? 'success'
@@ -50,7 +56,7 @@
 
                     <div class="booking-detail-heading">
                         <div>
-                            <h1><span>Đặt phòng #</span>${booking.id}</h1>
+                            <span class="folio-label">Hồ sơ lưu trú</span><h1><span>Đặt phòng #</span>${booking.id}</h1>
                             <p>
                                 <span>Ngày tạo:</span>
                                 <c:choose>
@@ -63,7 +69,7 @@
                         </div>
                         <a href="${pageContext.request.contextPath}/booking-management" class="btn btn-outline-secondary">
                             <span aria-hidden="true">&larr;</span>
-                            <span>Quay lại danh sách đặt phòng</span>
+                            <span>Danh sách</span>
                         </a>
                     </div>
 
@@ -124,9 +130,15 @@
                         </c:if>
                     </c:forEach>
 
+                    <c:set var="awaitingReconciliation" value="${not empty cancellationResult and cancellationResult.paid gt cancellationResult.cancellationRetained + cancellationResult.refunded}"/>
                     <div class="booking-status-grid mb-4">
                         <section class="booking-status-panel">
-                            <h2><span>Trạng thái đặt phòng</span></h2>
+                            <h2>Khách đặt</h2>
+                            <strong><c:choose><c:when test="${not empty booking.contact}"><c:out value="${booking.contact.name}"/></c:when>
+                            <c:otherwise><c:out value="${booking.customer.firstName}"/> <c:out value="${booking.customer.lastName}"/></c:otherwise></c:choose></strong>
+                        </section>
+                        <section class="booking-status-panel">
+                            <h2><span>Đặt phòng</span></h2>
                             <span class="booking-pill booking-pill--${bookingTone}" id="current-booking-status">
                                 <c:choose>
                                     <c:when test="${not empty bookingStatusLabel}"><span><c:out value="${bookingStatusLabel}"/></span></c:when>
@@ -135,9 +147,9 @@
                             </span>
                         </section>
                         <section class="booking-status-panel">
-                            <h2><span>Trạng thái thanh toán</span></h2>
-                            <span class="booking-pill booking-pill--${paid ? 'success' : 'warning'}">
-                                <span><c:out value="${paid ? 'Đã thanh toán đủ' : 'Chưa thanh toán đủ'}"/></span>
+                            <h2><span>Thanh toán</span></h2>
+                            <span class="booking-pill booking-pill--${awaitingReconciliation ? 'warning' : not empty cancellationResult or paid ? 'success' : 'warning'}">
+                                <span><c:out value="${awaitingReconciliation ? 'Chờ đối soát' : not empty cancellationResult ? 'Đã quyết toán hủy' : paid ? 'Đã thanh toán đủ' : 'Chưa thanh toán đủ'}"/></span>
                             </span>
                         </section>
                     </div>
@@ -147,7 +159,7 @@
                             <c:param name="bookingId" value="${booking.id}"/>
                         </c:url>
                         <c:choose>
-                            <c:when test="${booking.status eq 'confirmed'}">
+                            <c:when test="${(booking.status eq 'confirmed' or not empty operations.checkIn) and empty activeQr}">
                                 <a class="btn btn-primary mb-3" href="<c:out value='${counterBookingUrl}'/>#checkin-heading">Xếp phòng và nhận phòng</a>
                             </c:when>
                             <c:when test="${booking.status eq 'checked_in' and (not empty offlineCreator
@@ -158,6 +170,7 @@
                         </c:choose>
                     </c:if>
                     <c:if test="${empty offlineCreator and booking.onlineDepositPolicy and booking.status ne 'cancelled'}">
+                        <c:if test="${not empty operations.folioReason}"><p class="alert alert-warning">Tài chính còn mở · <c:out value="${operations.folioReason}"/></p></c:if>
                         <%@include file="online-actions.jspf"%>
                     </c:if>
                     <%@include file="online-cancellation.jspf"%>
@@ -282,6 +295,7 @@
                                             <c:forEach var="detail" items="${booking.details}">
                                                 <tr>
                                                     <th scope="row" class="booking-room">
+                                                        <c:if test="${booking.status eq 'checked_in'}"><small class="d-block"><c:out value="${detail.stayLabel}"/></small></c:if>
                                                         <span class="booking-table-id">
                                                             <c:choose>
                                                                 <c:when test="${empty detail.roomNumber}">Chưa xếp phòng</c:when>
@@ -355,6 +369,7 @@
                                             <c:set var="extension" value="${empty stayExtensionHold ? stayExtensionQuote : stayExtensionHold}"/>
                                             <c:if test="${not empty extension}">
                                                 <dl class="row mb-3">
+                                                    <dt class="col-sm-3">Phòng</dt><dd class="col-sm-9"><c:out value="${extension.rooms}"/></dd>
                                                     <dt class="col-sm-3">Ngày trả hiện tại</dt><dd class="col-sm-9"><c:out value="${extension.from}"/></dd>
                                                     <dt class="col-sm-3">Ngày trả mới</dt><dd class="col-sm-9"><c:out value="${extension.to}"/></dd>
                                                     <dt class="col-sm-3">Số đêm thêm</dt><dd class="col-sm-9"><c:out value="${extension.nights}"/></dd>
@@ -407,10 +422,26 @@
                                                     <form action="${pageContext.request.contextPath}/booking-management" method="post" class="row g-3 align-items-end">
                                                         <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                                                         <input type="hidden" name="action" value="stay-extension-quote">
+                                                        <fieldset class="col-12"><legend class="fs-6">Chọn phòng gia hạn</legend>
+                                                            <c:forEach var="r" items="${operations.rooms}">
+                                                                <c:if test="${not empty r.StayStartedAt and empty r.StayEndedAt and empty r.HandedBackAt}">
+                                                                    <label class="me-3"><input type="checkbox" name="extensionRoom" value="${r.RoomNumber}" data-checkout="${r.CheckOutDate}"> #${r.RoomNumber}</label>
+                                                                </c:if>
+                                                            </c:forEach>
+                                                        </fieldset>
                                                         <input type="hidden" name="booking-id" value="${booking.id}">
                                                         <div class="col-md-4">
                                                             <label class="form-label" for="new-checkout">Ngày trả phòng mới</label>
                                                             <input class="form-control" type="date" id="new-checkout" name="new-checkout" value="${stayExtensionQuote.to}" required>
+                                                            <small id="extension-hint" role="status"></small>
+                                                            <div id="extension-calendar" hidden>
+                                                                <div class="ext-month">
+                                                                    <button type="button" aria-label="Tháng trước">‹</button>
+                                                                    <strong aria-live="polite"></strong>
+                                                                    <button type="button" aria-label="Tháng sau">›</button>
+                                                                </div>
+                                                                <div class="ext-days"></div>
+                                                            </div>
                                                         </div>
                                                         <div class="col-md-auto">
                                                             <button class="btn btn-outline-primary" type="submit">Xem tiền gia hạn</button>
@@ -596,10 +627,10 @@
             <script src="<c:url value='/assets/js/booking-detail.js'/>"></script>
         </c:if>
         <c:if test="${booking.onlineDepositPolicy}">
-            <script defer src="<c:url value='/assets/js/offline-counter.js?v=online-actions-3'/>"></script>
+            <script defer src="<c:url value='/assets/js/offline-counter.js?v=rooms-4'/>"></script>
         </c:if>
         <c:if test="${not empty lateCheckout}">
-            <script defer src="<c:url value='/assets/js/late-checkout.js?v=1'/>"></script>
+            <script defer src="<c:url value='/assets/js/late-checkout.js?v=2'/>"></script>
         </c:if>
     </body>
 </html>

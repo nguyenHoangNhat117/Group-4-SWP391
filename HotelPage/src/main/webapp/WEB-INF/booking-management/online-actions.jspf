@@ -16,8 +16,20 @@
                 </c:choose>
             </c:if>
         </div>
-        <c:if test="${not empty operationMessage}">
-            <div class="alert alert-info" role="status"><c:out value="${operationMessage}"/></div>
+        <c:set var="canShowReturns" value="${empty activeQr and summary.status eq 'checked_in' and not empty operations.rooms}"/>
+        <c:set var="needsEarlyConfirmation" value="${canShowReturns and operationMessage eq 'Xác nhận chính sách trả sớm.'}"/>
+        <c:choose>
+            <c:when test="${needsEarlyConfirmation}">
+                <div class="alert alert-warning" role="alert">
+                    Chưa trả phòng. Hãy chọn lại phòng, thông báo cho khách về việc giữ nguyên tiền phòng và tích ô xác nhận trả sớm.
+                </div>
+            </c:when>
+            <c:when test="${not empty operationMessage}">
+                <div class="alert alert-info" role="status"><c:out value="${operationMessage}"/></div>
+            </c:when>
+        </c:choose>
+        <c:if test="${canShowReturns}">
+            <a class="btn btn-primary mb-3" href="#room-returns">Đến mục trả phòng</a>
         </c:if>
         <c:if test="${counterUnavailable}">
             <p class="alert alert-warning"><span>Chưa tải được thông tin thu tại quầy. Hãy tải lại trang.</span></p>
@@ -113,7 +125,10 @@
 <c:if test="${empty activeQr}">
     <%@include file="online-arrivals.jspf"%>
 
-    <c:if test="${summary.status eq 'checked_in' and summary.remaining le 0}">
+    <c:if test="${summary.status eq 'checked_in' and not empty operations.rooms}">
+        <%@ include file="room-returns.jspf" %>
+    </c:if>
+    <c:if test="${summary.status eq 'checked_in' and empty operations.rooms and summary.remaining le 0}">
         <section class="card booking-checkout" aria-labelledby="booking-checkout-title">
             <div class="card-body">
                 <div class="booking-counter-heading">
