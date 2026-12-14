@@ -4,7 +4,7 @@ html.wallet-checkout-root {
 }
 
 .wallet-checkout-page { background: var(--booking-paper); color: var(--booking-text); }
-.wallet-checkout-page .wc-shell { width: min(1200px, 100%); margin: 0 auto; padding: 28px 24px 48px; font-family: Arial, 'Segoe UI', Tahoma, sans-serif; }
+.wallet-checkout-page .wc-shell { width: min(1200px, 100%); margin: 0 auto; padding: 28px 24px 48px; font-family: var(--lx-sans); }
 .wc-shell [hidden] { display: none !important; }
 .wc-shell a { text-decoration: none; }
 .wc-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1rem; padding: 0; }
@@ -35,7 +35,7 @@ html.wallet-checkout-root {
 .wc-heading .wc-title {
     margin: 0 0 .5rem;
     color: #30241c;
-    font: 700 clamp(1.75rem, 3.5vw, 2.75rem)/1.24 system-ui, "Segoe UI", Arial, sans-serif;
+    font: 700 clamp(1.75rem, 3.5vw, 2.75rem)/1.24 var(--lx-sans);
     letter-spacing: normal;
 }
 .wc-heading-copy > p:last-child { margin: 0; color: #796c5f; font-size: 14px; line-height: 1.6; }
@@ -83,11 +83,11 @@ html.wallet-checkout-root {
 .wc-bank-details dd { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; margin: 0; color: #433426; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .wc-bank-details dd > span:first-child { min-width: 0; }
 .wc-bank-details .wc-bank-name { justify-content: flex-start; }
-.wc-bank-badge { display: inline-grid; place-items: center; flex-shrink: 0; width: 28px; height: 25px; border-radius: 5px; background: #f0f2fa; color: #334a94; font: 800 11px Arial, sans-serif; }
+.wc-bank-badge { display: inline-grid; place-items: center; flex-shrink: 0; width: 28px; height: 25px; border-radius: 5px; background: #f0f2fa; color: #334a94; font: 800 11px var(--lx-sans); }
 .wc-bank-details code { flex-shrink: 0; max-width: 100%; padding: 9px 11px; border: 1px dashed #cba67b; border-radius: 7px; background: #f3e6d5; color: #583b24; font-size: 14px; font-weight: 700; letter-spacing: .05em; overflow-wrap: anywhere; }
 .wc-description-content { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; min-width: 0; }
 #wc-description-note { flex: 1 1 140px; color: #715d4a; font-size: 11px; font-weight: 400; line-height: 1.6; }
-.wc-copy { display: inline-flex; justify-content: center; align-items: center; gap: 7px; flex-shrink: 0; min-width: 94px; min-height: 44px; border: 1px solid #d8c4aa; border-radius: 8px; padding: 8px 10px; background: #f3e9db; color: #63452a; font: 500 12px Arial, sans-serif; cursor: pointer; }
+.wc-copy { display: inline-flex; justify-content: center; align-items: center; gap: 7px; flex-shrink: 0; min-width: 94px; min-height: 44px; border: 1px solid #d8c4aa; border-radius: 8px; padding: 8px 10px; background: #f3e9db; color: #63452a; font: 500 12px var(--lx-sans); cursor: pointer; }
 .wc-copy:hover { border-color: #b28a5e; background: #ead8c0; color: #483221; }
 .wc-copy .wc-icon { width: 17px; height: 17px; }
 .wc-wallet-note { margin: 14px 0 0; color: #796c5f; font-size: 12px; line-height: 1.5; }
@@ -119,7 +119,7 @@ html.wallet-checkout-root {
 .wc-notice { padding: 15px; border-radius: 10px; background: #faf4e9; }
 .wc-state-totals { margin: 26px 0; padding-block: 22px; border-block: 1px solid #eee5da; }
 .wc-confirm, .wc-retry { margin-top: 15px; }
-.wc-button-primary, .wc-retry .wc-button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; width: 100%; padding: 13px 20px; border: 1px solid var(--booking-forest); border-radius: .625rem; background: var(--booking-forest); color: #fff; font: 600 13px Arial, sans-serif; cursor: pointer; }
+.wc-button-primary, .wc-retry .wc-button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; width: 100%; padding: 13px 20px; border: 1px solid var(--booking-forest); border-radius: .625rem; background: var(--booking-forest); color: #fff; font: 600 13px var(--lx-sans); cursor: pointer; }
 .wc-button-primary:hover, .wc-retry .wc-button:hover { background: var(--booking-forest-deep); }
 .wc-expired .wc-timer-box { border-color: #e7d3c6; background: #fff4eb; }
 .wc-expired #wallet-booking-clock { color: #aa6146; }
@@ -149,7 +149,7 @@ html.wallet-checkout-root {
 }
 .wc-success-order {
     margin: 0 0 .5rem;
-    font: 700 .76rem/1.5 system-ui, sans-serif;
+    font: 700 .76rem/1.5 var(--lx-sans);
     text-transform: uppercase;
     letter-spacing: .12em;
     color: #806036;
@@ -157,7 +157,7 @@ html.wallet-checkout-root {
 .wc-shell .wc-success-dialog h2 {
     margin: 0;
     color: #19392e;
-    font: 600 clamp(1.5rem, 5vw, 1.95rem)/1.25 Georgia, "Times New Roman", serif;
+    font: 600 clamp(1.5rem, 5vw, 1.95rem)/1.25 var(--lx-sans);
     text-wrap: balance;
 }
 .wc-success-note { margin: .6rem 0 1.5rem; font-size: .92rem; color: #60584f; text-wrap: balance; }

@@ -3,7 +3,7 @@ body.luxe-admin-suite{
  --luxe-ink:#201d21;--luxe-sub:#68616a;--luxe-surface:#fff;--luxe-border:#e7e2e4;
  --luxe-accent:#9b7149;--luxe-accent-strong:#664528;--luxe-haze:#f7eee4;
  background:#f5f4f6;color:var(--luxe-ink);scroll-snap-type:none!important;
- font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;
+ font-family:var(--lx-sans);
 }
 body.luxe-admin-rooms{--luxe-accent:#a3753d;--luxe-accent-strong:#5e3d20;--luxe-haze:#f6e9d6}
 body.luxe-admin-types{--luxe-accent:#4c7969;--luxe-accent-strong:#244b40;--luxe-haze:#e2f0e9}
@@ -13,7 +13,7 @@ body.luxe-admin-discounts{--luxe-accent:#ae6943;--luxe-accent-strong:#733a21;--l
 body.luxe-admin-reviews{--luxe-accent:#368b8c;--luxe-accent-strong:#1c5d64;--luxe-haze:#e0f3ef}
 body.luxe-admin-suite header{background:#fff!important;border-bottom:1px solid #e9e5e0;box-shadow:0 6px 30px rgba(31,26,24,.045);position:relative;z-index:10}
 body.luxe-admin-suite header nav{min-height:76px;padding:16px clamp(20px,4vw,64px);gap:16px;font-size:.94rem}
-body.luxe-admin-suite #nav-heading a{font:700 1.4rem Georgia,serif;color:#2b2827;letter-spacing:-.035em;text-decoration:none}
+body.luxe-admin-suite #nav-heading a{font:700 1.4rem var(--lx-sans);color:#2b2827;letter-spacing:-.035em;text-decoration:none}
 body.luxe-admin-suite #navbar{gap:clamp(9px,1.5vw,25px)}
 body.luxe-admin-suite #navbar a{color:#57515a;text-decoration:none;font-size:.89rem;font-weight:600;display:inline-block;padding:10px 1px;border-bottom:2px solid transparent;transition:color .18s,border-color .18s}
 body.luxe-admin-suite #navbar a:hover{color:var(--luxe-accent-strong);border-bottom-color:var(--luxe-accent)}
@@ -25,7 +25,7 @@ body.luxe-admin-suite .luxe-admin-banner{max-width:1440px;margin:0 auto 22px;pad
 body.luxe-admin-suite .luxe-admin-banner:before{content:'';position:absolute;z-index:-1;width:290px;height:290px;right:-35px;top:-125px;border:1px solid rgba(255,255,255,.27);border-radius:50%;box-shadow:0 0 0 38px rgba(255,255,255,.055),0 0 0 79px rgba(255,255,255,.055)}
 body.luxe-admin-suite .luxe-admin-banner-eyebrow{font-size:10px;font-weight:750;letter-spacing:.18em;opacity:.78;margin-bottom:10px}
 body.luxe-admin-suite .luxe-admin-banner-eyebrow span{margin:0 7px}
-body.luxe-admin-suite .luxe-admin-banner-title{font-family:Georgia,'Times New Roman',serif;font-size:clamp(25px,2.7vw,38px);line-height:1.2;letter-spacing:-.025em;font-weight:600}
+body.luxe-admin-suite .luxe-admin-banner-title{font-family:var(--lx-sans);font-size:clamp(25px,2.7vw,38px);line-height:1.2;letter-spacing:-.025em;font-weight:600}
 body.luxe-admin-suite main h1,body.luxe-admin-suite main h2{color:#252127;letter-spacing:-.035em;font-weight:750}
 body.luxe-admin-suite main p.text-muted,body.luxe-admin-suite main .text-muted{color:#716b72!important}
 body.luxe-admin-suite .card,body.luxe-admin-suite .table-panel,body.luxe-admin-suite .table-responsive{border-radius:15px;border-color:var(--luxe-border);box-shadow:0 7px 24px rgba(27,26,32,.05)}

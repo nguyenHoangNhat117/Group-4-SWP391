@@ -116,7 +116,7 @@
 }
 .luxe-shared-footer .luxe-footer-logo{
     display:inline-block;
-    font-family:var(--lx-serif,Georgia,'Times New Roman',serif);
+    font-family:var(--lx-sans);
     font-size:clamp(1.85rem,3.3vw,2.8rem);
     font-weight:700;
     line-height:1.2;
@@ -146,7 +146,7 @@
 }
 .luxe-shared-footer .luxe-footer-group h2{
     margin:0 0 .45rem;
-    font-family:var(--lx-sans,Inter,Arial,sans-serif);
+    font-family:var(--lx-sans);
     font-size:.8rem;
     font-weight:700;
     letter-spacing:.14em;
@@ -281,7 +281,7 @@
     border-radius:14px;
     box-shadow:0 14px 40px #30272026;
     z-index:1050;
-    font-family:Inter,Arial,sans-serif;
+    font-family:var(--lx-sans);
     font-size:14px;
     line-height:1.4;
     text-align:left

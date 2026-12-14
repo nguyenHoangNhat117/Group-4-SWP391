@@ -19,7 +19,7 @@ body.luxe-room-management-page:has(.luxe-room-admin) {
 }
 .luxe-room-management-page:has(.luxe-room-admin) #nav-heading a {
     color: #312a22;
-    font: 700 1.4rem Georgia, 'Times New Roman',serif;
+    font: 700 1.4rem var(--lx-sans);
     letter-spacing: -.045em;
 }
 .luxe-room-management-page:has(.luxe-room-admin) #navbar {gap:clamp(12px,1.6vw,28px)}
@@ -48,7 +48,7 @@ body.luxe-room-management-page:has(.luxe-room-admin) {
 .luxe-room-admin .list-heading {margin-bottom:28px;gap:22px;align-items:end}
 .luxe-room-admin .luxe-eyebrow {display:flex;align-items:center;gap:8px;color:#a38b6a;font-size:.7rem;font-weight:750;letter-spacing:.19em;margin-bottom:14px}
 .luxe-room-admin .luxe-eyebrow-dot {width:7px;height:7px;background:#bc9e77;border-radius:50%}
-.luxe-room-admin h1 {font-family:Georgia,'Times New Roman',serif;letter-spacing:-.035em;color:#29251f;font-size:clamp(2rem,3vw,2.75rem);font-weight:600;margin-bottom:10px}
+.luxe-room-admin h1 {font-family:var(--lx-sans);letter-spacing:-.035em;color:#29251f;font-size:clamp(2rem,3vw,2.75rem);font-weight:600;margin-bottom:10px}
 .luxe-room-admin .list-heading .text-muted {color:#80776f!important;font-size:.95rem}
 .luxe-room-admin .list-heading>.btn {
     display:inline-flex;align-items:center;gap:9px;padding:12px 23px;border-radius:10px;

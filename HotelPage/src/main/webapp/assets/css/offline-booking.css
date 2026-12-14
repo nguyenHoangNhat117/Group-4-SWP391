@@ -618,7 +618,7 @@ html.uc09-page {
 
 .offline-booking-page .ob-price {
     display: block;
-    font-family: var(--lx-serif);
+    font-family: var(--lx-sans);
     color: var(--lx-ink);
     font-size: 31px;
     margin: 7px 0 22px;
@@ -670,7 +670,7 @@ html.uc09-page {
 
 .offline-booking-page .ob-review-room strong {
     display: block;
-    font-family: var(--lx-serif);
+    font-family: var(--lx-sans);
     font-size: 26px;
     font-weight: 500;
     color: var(--lx-ink);
@@ -916,7 +916,7 @@ html.uc09-page {
 .offline-booking-page .ob-quote-title h3 {
     margin: 0;
     color: #382b21;
-    font-family: var(--lx-serif, Georgia, serif);
+    font-family: var(--lx-sans);
     font-size: 21px;
     line-height: 1.3;
 }
@@ -1013,7 +1013,7 @@ html.uc09-page {
 .offline-booking-page .ob-quote-total > strong {
     display: block;
     color: #34271e;
-    font-family: var(--lx-serif, Georgia, serif);
+    font-family: var(--lx-sans);
     font-size: clamp(27px, 2.5vw, 34px);
     font-weight: 600;
     line-height: 1.2;

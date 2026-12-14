@@ -14,11 +14,6 @@
     --luxe-ivory-muted: #B0AAA0;
     --luxe-stone: #7E7970;
 
-    /* Typography */
-    --font-display: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
-    --font-editorial: 'Cormorant Garamond', Georgia, serif;
-    --font-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
-
     /* Spacing */
     --section-space-y: clamp(5rem, 10vw, 9rem);
     --container-max: 1440px;
@@ -40,7 +35,7 @@ html.luxe-home-page {
 body.luxe-home {
     background-color: var(--luxe-obsidian) !important;
     color: var(--luxe-ivory) !important;
-    font-family: var(--font-sans);
+    font-family: var(--lx-sans);
     font-weight: 300;
     line-height: 1.8;
     margin: 0;
@@ -62,7 +57,7 @@ body.luxe-home {
 
 .luxe-index-number {
     display: block; /* Sửa thành block để nằm trên một dòng riêng */
-    font-family: var(--font-sans);
+    font-family: var(--lx-sans);
     font-size: 0.72rem;
     font-weight: 400;
     letter-spacing: 0.35em;
@@ -80,7 +75,7 @@ body.luxe-home {
     align-items: center;
     justify-content: center;
     text-decoration: none !important;
-    font-family: var(--font-sans);
+    font-family: var(--lx-sans);
     font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.2em;
@@ -180,7 +175,7 @@ body.luxe-home {
 }
 
 #hero-heading .hero-greeting {
-    font-family: var(--font-editorial);
+    font-family: var(--lx-sans);
     font-style: italic;
     font-size: clamp(1.2rem, 2vw, 1.8rem);
     color: var(--luxe-ivory-muted);
@@ -189,7 +184,7 @@ body.luxe-home {
 }
 
 #hero-heading .hero-brand {
-    font-family: var(--font-display);
+    font-family: var(--lx-sans);
     font-weight: 500;
     font-size: clamp(3rem, 7vw, 6rem);
     letter-spacing: 0.15em;
@@ -208,7 +203,7 @@ body.luxe-home {
 }
 
 #hero-text p {
-    font-family: var(--font-sans);
+    font-family: var(--lx-sans);
     font-size: clamp(0.9rem, 1.1vw, 1rem);
     color: var(--luxe-ivory);
     line-height: 1.8;
@@ -230,7 +225,7 @@ body.luxe-home {
 }
 
 #rooms-heading {
-    font-family: var(--font-display); /* Đổi sang Serif cho tiêu đề sang trọng */
+    font-family: var(--lx-sans);
     font-size: clamp(2rem, 3.5vw, 3rem);
     font-weight: 400;
     color: var(--luxe-ivory);
@@ -331,7 +326,7 @@ body.luxe-home {
 }
 
 .luxe-room-tag {
-    font-family: var(--font-sans);
+    font-family: var(--lx-sans);
     font-size: 0.65rem;
     letter-spacing: 0.2em;
     color: var(--luxe-gold);
@@ -340,7 +335,7 @@ body.luxe-home {
 }
 
 .room-card.luxe-room-card .room-name {
-    font-family: var(--font-editorial);
+    font-family: var(--lx-sans);
     font-size: 1.4rem;
     font-weight: 500;
     color: var(--luxe-ivory);
@@ -367,7 +362,7 @@ body.luxe-home {
 }
 
 #rooms-content p {
-    font-family: var(--font-sans);
+    font-family: var(--lx-sans);
     font-size: 0.95rem;
     color: var(--luxe-ivory-muted);
     margin: 0;
@@ -400,7 +395,7 @@ body.luxe-home {
 }
 
 #call-to-action h2.text.left {
-    font-family: var(--font-display);
+    font-family: var(--lx-sans);
     font-size: clamp(2rem, 3.5vw, 3rem);
     font-weight: 400;
     color: #FFFFFF;
