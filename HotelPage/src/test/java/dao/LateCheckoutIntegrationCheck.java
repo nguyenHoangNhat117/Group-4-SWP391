@@ -26,7 +26,7 @@ public final class LateCheckoutIntegrationCheck {
 
     public static void main(String[] args) throws Exception {
         expect(LateCheckoutPolicy.fee(BigDecimal.valueOf(400000), LocalTime.NOON).signum() == 0, "12:00 inclusive");
-        expect(LateCheckoutPolicy.fee(BigDecimal.valueOf(400000), LocalTime.NOON.plusSeconds(1)).intValueExact() == 200000, "After 12:00");
+        expect(LateCheckoutPolicy.fee(BigDecimal.valueOf(400000), LocalTime.of(12,15,1)).intValueExact() == 200000, "After grace");
         expect(LateCheckoutPolicy.fee(BigDecimal.valueOf(400000), LocalTime.of(18, 0)).intValueExact() == 200000, "18:00 inclusive");
         expect(LateCheckoutPolicy.fee(BigDecimal.valueOf(400000), LocalTime.of(18, 0, 1)).intValueExact() == 400000, "After 18:00");
         expect(HotelStayHours.CHECK_IN.equals(LocalTime.of(15, 0)) && LateCheckoutPolicy.cleaningMinutes() == 45,
@@ -43,6 +43,9 @@ public final class LateCheckoutIntegrationCheck {
                     }
                 }
                 seed(c);
+                execute(c,"ALTER TABLE Booking ADD ActualCheckInAt datetime2,OnlinePaymentPercent int,StayExtensionKey varchar(36),ExtensionReview bit,FolioOwner int,FolioDue date,FolioReason nvarchar(300);"
+                        + "ALTER TABLE BookingDetail ADD StayStartedAt datetime2,StayEndedAt datetime2,HandedBackAt datetime2,MissedAt datetime2,MissedReduction decimal(18,2),ArrivalUntil datetime2,ExtensionToken varchar(36)");
+                execute(c,"UPDATE BookingDetail SET StayStartedAt=DATEADD(day,-1,SYSUTCDATETIME()) WHERE BookingID IN (1,3,5,6)");
                 scenarios(c, name);
                 followUpScenarios(c, name);
                 availabilityAfterApproval(c, name);
@@ -118,6 +121,7 @@ public final class LateCheckoutIntegrationCheck {
                 + "INSERT BookingDetail(BookingDetailID,BookingID,RoomNumber,RoomTypeID,CheckInDate,CheckOutDate,PricePerNight,IsProvisionalRoom) VALUES(10,7,303,4,DATEADD(day,-1,@today),@today,400000,0),"
                 + "(11,8,304,4,DATEADD(day,-1,@today),@today,400000,0);"
                 + "INSERT Payment VALUES(7,400000,0,'paid'),(8,400000,0,'paid');");
+        execute(c,"UPDATE BookingDetail SET StayStartedAt=DATEADD(day,-1,SYSUTCDATETIME()) WHERE BookingID IN (7,8)");
         OfflineOperationsDAO afternoon = desk(name, LocalTime.of(14, 10));
         OfflineOperationsDAO nextDay = desk(name, TODAY.plusDays(1).atTime(9, 0));
         rejected(() -> nextDay.checkOut(7, STAFF, key()), "Ghi nhận giờ bàn giao");
@@ -161,6 +165,7 @@ public final class LateCheckoutIntegrationCheck {
                 + "INSERT BookingDetail(BookingDetailID,BookingID,RoomNumber,RoomTypeID,CheckInDate,CheckOutDate,PricePerNight,IsProvisionalRoom) VALUES(12,9,501,5,DATEADD(day,-1,@today),@today,400000,0),"
                 + "(13,10,601,6,DATEADD(day,-1,@today),@today,400000,0);");
         OfflineOperationsDAO noon = desk(name, LocalTime.NOON);
+        execute(c,"UPDATE BookingDetail SET StayStartedAt=DATEADD(day,-1,SYSUTCDATETIME()) WHERE BookingID IN (9,10)");
         LocalDate tomorrow = TODAY.plusDays(1);
         expect(RoomTypeInventory.load(c, 5, TODAY, null).available(TODAY, tomorrow) == 1,
                 "Scheduled noon departure leaves enough time for a same-day booking");
@@ -231,7 +236,7 @@ public final class LateCheckoutIntegrationCheck {
         rejected(() -> staffDesk.clean(1, STAFF, key(), 101), "đang có khách");
         execute(c, "UPDATE Booking SET Status='checked_out',ActualCheckOutAt=DATEADD(second,1,"
                 + "(SELECT ActualCheckOutAt FROM Booking WHERE BookingID=1)) WHERE BookingID=2;"
-                + "UPDATE Room SET NeedsCleaning=1 WHERE RoomNumber=101");
+                + "UPDATE BookingDetail SET StayEndedAt=(SELECT ActualCheckOutAt FROM Booking WHERE BookingID=2) WHERE BookingID=2;UPDATE Room SET NeedsCleaning=1 WHERE RoomNumber=101");
         rejected(() -> staffDesk.clean(1, STAFF, key(), 101), "lượt trả phòng mới hơn");
         expect(value(c, "SELECT CAST(NeedsCleaning AS int) FROM Room WHERE RoomNumber=101") == 1,
                 "Old booking cannot clear a later checkout");
@@ -239,7 +244,7 @@ public final class LateCheckoutIntegrationCheck {
 
     private static void groupArrivals(Connection c, String name) throws Exception {
         execute(c, "ALTER TABLE Booking ADD ActualGuestCount int, Adults int, Children int, Infants int,"
-                + " ActualCheckInAt datetime2, IdentityVerifiedBy int;"
+                + " IdentityVerifiedBy int;"
                 + "ALTER TABLE BookingDetail ADD ActualGuestCount int CHECK(ActualGuestCount BETWEEN 1 AND 1000),"
                 + " GuestCount int, BookedAdults int, BookedChildren int, BookedInfants int, SpecialRequest nvarchar(250);"
                 + "ALTER TABLE RoomType ADD Capacity int,MaxChildren int,MaxInfants int,MaxTotalGuests int;");
@@ -257,6 +262,7 @@ public final class LateCheckoutIntegrationCheck {
                 + " (21,20,NULL,60,@today,DATEADD(day,1,@today),400000,1,3,1,1,1,NULL),"
                 + " (22,21,903,60,@today,DATEADD(day,1,@today),400000,0,2,1,1,0,2);");
         OfflineOperationsDAO staffDesk = desk(name, LocalTime.NOON);
+        execute(c,"INSERT Payment VALUES(20,400000,0,'paid'); UPDATE BookingDetail SET StayStartedAt=SYSUTCDATETIME() WHERE BookingID=21");
         Map<String, String[]> checkIn = new java.util.HashMap<>();
         checkIn.put("room-20", new String[]{"901"});
         checkIn.put("room-21", new String[]{"902"});
@@ -267,11 +273,18 @@ public final class LateCheckoutIntegrationCheck {
         checkIn.put("party-21-infants", new String[]{"0"});
         rejected(() -> staffDesk.checkIn(20, STAFF, key(), true, checkIn), "người lớn đi cùng");
         checkIn.put("party-21-children", new String[]{"0"});
+        checkIn.put("partialSelection", new String[]{"yes"});
+        checkIn.put("receive", new String[]{"20"});
         staffDesk.checkIn(20, STAFF, key(), true, checkIn);
-        expect(value(c, "SELECT ActualGuestCount FROM Booking WHERE BookingID=20") == 1
+        expect(value(c,"SELECT COUNT(*) FROM BookingDetail WHERE BookingID=20 AND StayStartedAt IS NULL")==1,
+                "Phòng chưa chọn vẫn chờ nhận");
+        checkIn.put("receive",new String[]{"21"});
+        checkIn.put("party-21-adults",new String[]{"1"});
+        staffDesk.checkIn(20, STAFF, key(), true, checkIn);
+        expect(value(c, "SELECT ActualGuestCount FROM Booking WHERE BookingID=20") == 2
                 && value(c, "SELECT COUNT(*) FROM BookingDetail WHERE BookingDetailID=21"
-                + " AND ActualAdults=0 AND ActualChildren=0 AND ActualInfants=0 AND ActualGuestCount IS NULL") == 1,
-                "A one-adult room can check in while the other room still has zero arrivals");
+                + " AND ActualAdults=1 AND ActualChildren=0 AND ActualInfants=0 AND ActualGuestCount=1") == 1,
+                "Nhận tiếp phòng thứ hai giữ nguyên phòng thứ nhất");
 
         Map<String, String[]> arriving = new java.util.HashMap<>();
         arriving.put("party-21-adults", new String[]{"1"});
@@ -302,9 +315,16 @@ public final class LateCheckoutIntegrationCheck {
         execute(c, "UPDATE BookingDetail SET GuestCount=1,BookedChildren=0,ActualGuestCount=1,"
                 + " ActualAdults=NULL,ActualChildren=NULL,ActualInfants=NULL WHERE BookingDetailID=22;"
                 + "UPDATE Booking SET ActualGuestCount=1 WHERE BookingID=21");
+        String handover = key();
+        OfflineOperationsDAO later = desk(name, LocalTime.of(23,59,59));
+        later.returnRooms(20,STAFF,handover,new String[]{"20"},true,false,null,null);
+        later.returnRooms(20,STAFF,handover,new String[]{"20"},true,false,null,null);
+        expect(value(c,"SELECT COUNT(*) FROM BookingDetail WHERE BookingID=20 AND StayEndedAt IS NOT NULL")==1
+                && value(c,"SELECT COUNT(*) FROM Booking WHERE BookingID=20 AND Status='checked_in'")==1,
+                "Trả một phòng hai lần không kết thúc cả đoàn");
         OnlineStayArrivals oneAdult = OnlineStayArrivals.load(c, 21, 1);
         OnlineArrivalParty displayed = (OnlineArrivalParty) oneAdult.roomViews().get(22).get("displayParty");
-        expect(displayed.getAdults() == 1 && !oneAdult.canUpdate()
+        expect(displayed.getAdults() == 1 && oneAdult.canUpdate()
                 && value(c, "SELECT COUNT(*) FROM BookingDetail WHERE BookingDetailID=22 AND ActualAdults IS NULL") == 1,
                 "A fully arrived one-adult legacy room is displayed without another confirmation or a database write");
     }

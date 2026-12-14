@@ -25,7 +25,7 @@ public class CounterPaymentServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest r, HttpServletResponse s) throws ServletException, IOException {
-        if (OfflineBookingServlet.staff(r, s) == null) {
+        if (ReceptionAccess.staff(r, s) == null) {
             return;
         }
         AuthSupport.noStore(s);
@@ -38,7 +38,7 @@ public class CounterPaymentServlet extends HttpServlet {
             }
             Map<String, Object> summary = new OfflineBookingDAO().counterSummary(id);
             prepareCounter(r, id, summary);
-            if ("confirmed".equals(summary.get("status")) && r.getAttribute("activeQr") == null) {
+            if (("confirmed".equals(summary.get("status")) || "checked_in".equals(summary.get("status"))) && r.getAttribute("activeQr") == null) {
                 r.setAttribute("checkInCustomer", new OfflineOperationsDAO().checkInCustomer(id));
             }
             r.getRequestDispatcher("/WEB-INF/booking-management/counter-payment.jsp").forward(r, s);
@@ -106,7 +106,7 @@ public class CounterPaymentServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest r, HttpServletResponse s) throws IOException {
         r.setCharacterEncoding("UTF-8");
-        User actor = OfflineBookingServlet.staff(r, s);
+        User actor = ReceptionAccess.staff(r, s);
         if (actor == null || !AuthSupport.checkCsrf(r, s)) {
             return;
         }
@@ -211,9 +211,16 @@ public class CounterPaymentServlet extends HttpServlet {
                     successMessage = "Đã duyệt giờ trả phòng muộn.";
                     break;
                 case "late_checkout_handover":
-                    BigDecimal fee = ops.recordLateCheckoutHandover(id, actor.getId(), actionKey(key, action));
+                    BigDecimal fee = ops.recordLateCheckoutHandover(id, actor.getId(), actionKey(key, action),
+                            r.getParameter("actualHandover"), r.getParameter("handoverReason"));
                     r.getSession(false).removeAttribute(previewKey);
                     successMessage = "Đã ghi nhận giờ bàn giao. Phụ phí: " + fee.toPlainString() + " VND.";
+                    break;
+                case "return_rooms":
+                    successMessage = ops.returnRooms(id, actor.getId(), actionKey(key, action),
+                            r.getParameterValues("returnRoom"), "yes".equals(r.getParameter("earlyCheckoutAccepted")),
+                            "yes".equals(r.getParameter("equipmentReturned")),
+                            r.getParameter("actualHandover"), r.getParameter("handoverReason"));
                     break;
                 case "check_out":
                     ops.checkOut(id, actor.getId(), key, "yes".equals(r.getParameter("earlyCheckoutAccepted")));

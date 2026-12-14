@@ -23,7 +23,7 @@
             estimate.textContent = "";
             return;
         }
-        const amount = Math.ceil(Number(panel.dataset.nightlyTotal) * (time.value > "18:00" ? 1 : 0.5));
+        const amount = Math.ceil(Number(panel.dataset.nightlyTotal) * (time.value <= panel.dataset.freeUntil ? 0 : time.value > "18:00" ? 1 : 0.5));
         estimate.textContent = "Phí ước tính " + format.format(amount) + " VND. Kiểm tra lịch để xác nhận giờ có thể duyệt.";
     });
 })();

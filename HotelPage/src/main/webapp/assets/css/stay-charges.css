@@ -3,6 +3,36 @@ html.stay-charges-page {
     scroll-behavior: auto;
 }
 
+.sc-review-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    padding: .35rem;
+    margin-bottom: 1.5rem;
+    background: #f0ebe2;
+    border-radius: 1rem;
+}
+.sc-review-tabs a {
+    flex: 1 1 16rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .7rem;
+    padding: .8rem;
+    border-radius: .75rem;
+    color: #173e35;
+    text-decoration: none;
+    font-weight: 600;
+}
+.sc-review-tabs a:hover { background: #fffaf2; }
+.sc-review-tabs a[aria-current="page"] { background: #153e35; color: #fff; }
+.sc-review-tabs span {
+    padding: .08rem .6rem;
+    border-radius: 2rem;
+    background: #f9e6bf;
+    color: #453721;
+    font-variant-numeric: tabular-nums;
+}
 .sc-page {
     --sc-ink: #29241e;
     --sc-muted: #625649;

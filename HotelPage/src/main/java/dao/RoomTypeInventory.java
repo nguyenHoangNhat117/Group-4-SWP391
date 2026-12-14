@@ -129,7 +129,7 @@ final class RoomTypeInventory {
         }
         String sql = "SELECT d.RoomNumber,l.CheckoutDate,l.ApprovedTime "
                 + "FROM BookingLateCheckout l JOIN Booking b ON b.BookingID=l.BookingID AND b.Status='checked_in' "
-                + "JOIN BookingDetail d ON d.BookingID=b.BookingID AND d.CheckOutDate=l.CheckoutDate "
+                + "JOIN BookingDetail d ON d.BookingID=b.BookingID AND d.CheckOutDate=l.CheckoutDate AND d.StayEndedAt IS NULL AND d.StayStartedAt IS NOT NULL "
                 + "JOIN Room r ON r.RoomNumber=d.RoomNumber "
                 + "WHERE r.RoomTypeID=? AND d.IsProvisionalRoom=0 AND l.ApprovedTime IS NOT NULL";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {

@@ -1,0 +1,43 @@
+<%@ page pageEncoding="UTF-8" %>
+<section id="room-returns" class="card booking-checkout mb-4" tabindex="-1">
+    <h2 class="card-header">Trả phòng · Bàn giao phòng</h2>
+    <div class="card-body">
+        <form method="post" action="<c:url value='/counter-payment'/>" class="row g-3">
+            <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+            <input type="hidden" name="paymentKey" value="${paymentKey}">
+            <input type="hidden" name="action" value="return_rooms">
+            <div class="col-12 d-flex gap-3 flex-wrap">
+                <c:forEach var="r" items="${operations.rooms}">
+                    <c:choose>
+                        <c:when test="${not empty r.MissedAt}"><span>Khách không đến</span></c:when>
+                        <c:when test="${empty r.StayStartedAt}"><span>Chờ nhận · <c:out value="${r.RoomTypeName}"/></span></c:when>
+                        <c:when test="${not empty r.StayEndedAt}"><span>#${r.RoomNumber} · Đã trả</span></c:when>
+                        <c:otherwise>
+                            <label class="border rounded p-3"><input type="checkbox" name="returnRoom" value="${r.BookingDetailID}">
+                                <strong>#${r.RoomNumber}</strong> · ${empty r.HandedBackAt ? 'Đang ở' : 'Đã bàn giao'}
+                            </label>
+                        </c:otherwise>
+                    </c:choose>
+                </c:forEach>
+            </div>
+            <label class="col-md-5">Giờ bàn giao nếu nhập lại<input type="datetime-local" step="1" class="form-control" name="actualHandover"></label>
+            <label class="col-md-7">Lý do nhập lại giờ<input class="form-control" name="handoverReason" maxlength="150"></label>
+            <c:if test="${operations.earlyCheckout or needsEarlyConfirmation}">
+                <label><input type="checkbox" name="earlyCheckoutAccepted" value="yes"> Đã thông báo giữ nguyên tiền phòng khi trả sớm</label>
+            </c:if>
+            <label><input type="checkbox" name="equipmentReturned" value="yes"> Đã nhận lại thiết bị thuê của các phòng được chọn</label>
+            <div><button class="btn btn-primary">Xác nhận trả phòng đã chọn</button></div>
+        </form>
+        <c:forEach var="r" items="${operations.rooms}">
+            <c:if test="${not empty r.StayEndedAt and r.NeedsCleaning}">
+                <form class="mt-3" method="post" action="<c:url value='/counter-payment'/>">
+                    <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                    <input type="hidden" name="paymentKey" value="${paymentKey}">
+                    <input type="hidden" name="action" value="clean">
+                    <input type="hidden" name="roomNumber" value="${r.RoomNumber}">
+                    <button class="btn btn-outline-primary">Xác nhận đã dọn #${r.RoomNumber}</button>
+                </form>
+            </c:if>
+        </c:forEach>
+    </div>
+</section>

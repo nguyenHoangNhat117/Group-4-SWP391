@@ -144,7 +144,17 @@ html:has(.booking-search-page) { scroll-snap-type: none; }
     box-shadow: 0 10px 28px -16px #172f2738;
 }
 
-.booking-search-panel { margin: -1.8rem clamp(0px, 3vw, 2rem) 0; }
+.booking-search-panel { margin: 1.25rem 0 0; }
+.booking-search-page .booking-search-panel.calendar-above .room-search-form__date-control .litepicker {
+    top: auto !important;
+    bottom: calc(100% + .65rem) !important;
+}
+.booking-search-page .booking-search-panel .litepicker {
+    max-width: calc(100vw - 6rem);
+    max-height: calc(100dvh - 7rem);
+    overflow: auto;
+    z-index: 100;
+}
 .booking-search-filter { margin-block-end: 1.5rem; }
 
 .booking-journey .room-search-form {

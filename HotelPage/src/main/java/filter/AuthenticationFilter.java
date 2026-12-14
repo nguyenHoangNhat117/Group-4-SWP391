@@ -43,7 +43,6 @@ import java.util.Objects;
             "/admin/*",
             "/users",
             "/toggle-animation",
-            "/offline-booking",
             "/counter-payment",
             "/departure-follow-up",
             "/stay-charges",
@@ -222,8 +221,7 @@ public class AuthenticationFilter implements Filter {
             return;
         }
 
-        if ("/offline-booking".equals(servletPath)
-                || "/counter-payment".equals(servletPath)) {
+        if ("/counter-payment".equals(servletPath)) {
             if (!isRole(role, "staff")) {
                 deny(res);
                 return;

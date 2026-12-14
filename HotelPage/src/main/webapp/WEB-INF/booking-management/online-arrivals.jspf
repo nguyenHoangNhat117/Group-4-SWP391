@@ -4,7 +4,7 @@
     <c:set var="canEditArrivals" value="${operations.onlineArrivalCanUpdate and not operations.onlineArrivalCountsUnavailable and empty activeQr}"/>
     <section class="online-arrivals" id="online-arrivals" aria-labelledby="online-arrivals-heading">
         <header class="online-arrivals-header">
-            <h2 id="online-arrivals-heading">Ghi nhận khách đến bổ sung</h2>
+            <h2 id="online-arrivals-heading">Khách đang lưu trú</h2>
         </header>
         <c:choose>
             <c:when test="${operations.onlineArrivalCountsUnavailable}">
@@ -62,7 +62,7 @@
                                         <c:set var="partyPrefix" value="later-party"/>
                                         <c:set var="partyBooked" value="${arrivalRoom.bookedParty}"/>
                                         <c:set var="partyActual" value="${arrivalRoom.displayParty}"/>
-                                        <c:set var="partyMinimum" value="${arrivalRoom.displayParty}"/>
+                                        <c:set var="partyMinimum" value="${null}"/>
                                         <c:set var="partyEditable" value="${canEditArrivals and arrivalRoom.editable}"/>
                                         <c:set var="partyCheckIn" value="${false}"/>
                                         <%@include file="arrival-party-fields.jspf"%>
@@ -71,7 +71,7 @@
                                         <label class="arrival-legacy-input" for="later-arrived-${arrivalRoom.id}">
                                             <span>Tổng đã đến</span>
                                             <input class="arrival-party-input" id="later-arrived-${arrivalRoom.id}" name="arrived-${arrivalRoom.id}"
-                                                   type="number" min="${empty arrivalRoom.arrived ? 0 : arrivalRoom.arrived}" max="${arrivalRoom.limit}"
+                                                   type="number" min="0" max="${arrivalRoom.limit}"
                                                    value="${arrivalRoom.arrived}" step="1" required>
                                         </label>
                                     </c:when>
@@ -85,6 +85,7 @@
                                 <input type="checkbox" name="identityVerified" value="yes" required>
                                 <span>Đã đối chiếu giấy tờ của khách</span>
                             </label>
+                            <label>Sửa số liệu nhập nhầm<input type="text" class="form-control" name="correctionReason" maxlength="150" placeholder="Ghi lý do nếu sửa sai"></label>
                             <button type="submit" class="online-arrivals-save">Lưu số khách</button>
                         </div>
                     </c:if>

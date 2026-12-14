@@ -8,7 +8,7 @@
 <c:set var="section" value="${requestScope.dashboardSection}"/>
 <c:choose>
     <c:when test="${section == '/room-type'}"><c:set var="dashboardSection" scope="request" value="/room"/></c:when>
-    <c:when test="${section == '/staff/dashboard' or section == '/counter-payment' or section == '/offline-booking'}"><c:set var="dashboardSection" scope="request" value="/booking-management"/></c:when>
+    <c:when test="${section == '/staff/dashboard' or section == '/counter-payment'}"><c:set var="dashboardSection" scope="request" value="/booking-management"/></c:when>
 </c:choose>
 <aside class="dashboard-sidebar" data-management-role="${user.role}" aria-label="Menu ${roleLabel}">
     <div class="dashboard-brand-row">
@@ -30,7 +30,6 @@
                     <ui:dashboardLink path="/room" label="Quản lý phòng"/>
                     <ui:dashboardLink path="/equipment" label="Trang thiết bị"/>
                     <ui:dashboardLink path="/stay-charges" label="Phụ phí lưu trú"/>
-                    <ui:dashboardLink path="/departure-follow-up" label="Duyệt phụ phí"/>
                     <span class="nav-section">Kinh doanh &amp; tài chính</span>
                     <ui:dashboardLink path="/reports" query="?view=bookings" label="Báo cáo"/>
                     <ui:dashboardLink path="/discounts" label="Khuyến mãi"/>
