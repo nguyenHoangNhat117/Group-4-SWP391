@@ -69,6 +69,12 @@ public class StayChargeServlet extends HttpServlet {
                 String messageKey = exceptions ? DepartureFollowUpServlet.MESSAGE : MESSAGE;
                 request.setAttribute("message", session.getAttribute(messageKey));
                 session.removeAttribute(messageKey);
+                if (!exceptions && !rawId.isEmpty()) {
+                    request.setAttribute("stayMessageError", session.getAttribute(MESSAGE + ":error:" + rawId));
+                    request.setAttribute("reviewForm", session.getAttribute(MESSAGE + ":review:" + rawId));
+                    session.removeAttribute(MESSAGE + ":error:" + rawId);
+                    session.removeAttribute(MESSAGE + ":review:" + rawId);
+                }
             }
             request.getRequestDispatcher("/WEB-INF/booking-management/stay-charges.jsp").forward(request, response);
         } catch (NumberFormatException ex) {
@@ -93,6 +99,7 @@ public class StayChargeServlet extends HttpServlet {
         }
         int id = 0;
         String message;
+        boolean error = false;
         try {
             id = Integer.parseInt(request.getParameter("bookingId"));
             int actor = user(session).getId();
@@ -177,10 +184,14 @@ public class StayChargeServlet extends HttpServlet {
                     throw new IllegalArgumentException("Thao tác không hợp lệ.");
             }
         } catch (NumberFormatException | DateTimeParseException ex) {
-            message = "Kiểm tra số lượng, số tiền và ngày thuê.";
+            error = true;
+            message = "review".equals(action) ? "Chọn sự cố và nhập số tiền bồi thường hợp lệ."
+                    : "Kiểm tra số lượng, số tiền và ngày thuê.";
         } catch (IllegalArgumentException ex) {
+            error = true;
             message = ex.getMessage();
         } catch (SQLException ex) {
+            error = true;
             log("Unable to save stay charge for booking " + id, ex);
             message = "Chưa ghi nhận được thao tác. Tải lại bảng kê để kiểm tra trước khi thử lại.";
         }
@@ -189,8 +200,16 @@ public class StayChargeServlet extends HttpServlet {
             return;
         }
         session.setAttribute(MESSAGE, message);
+        session.setAttribute(MESSAGE + ":error:" + id, error);
+        boolean retryReview = error && "review".equals(action);
+        if (retryReview) {
+            session.setAttribute(MESSAGE + ":review:" + id, Map.of("chargeId", text(request, "chargeId"),
+                    "decision", text(request, "decision"), "price", text(request, "price"),
+                    "note", text(request, "note"), "notified", text(request, "notified")));
+        }
         response.setStatus(HttpServletResponse.SC_SEE_OTHER);
-        response.setHeader("Location", request.getContextPath() + URL + "?bookingId=" + id);
+        response.setHeader("Location", request.getContextPath() + URL + "?bookingId=" + id
+                + (retryReview ? "#stay-review" : ""));
     }
 
     private void saveDamageRate(HttpServletRequest request, HttpServletResponse response, HttpSession session)

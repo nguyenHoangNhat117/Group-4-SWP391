@@ -2,6 +2,7 @@ package controller;
 
 import dao.OfflineBookingDAO;
 import dao.OfflineOperationsDAO;
+import dao.RoomEquipmentDAO;
 import dao.CounterQrDAO;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -81,6 +82,7 @@ public class CounterPaymentServlet extends HttpServlet {
         r.setAttribute("summary", summary);
         OfflineOperationsDAO operations = new OfflineOperationsDAO();
         r.setAttribute("operations", operations.operations(id));
+        r.setAttribute("equipmentInspections", new RoomEquipmentDAO().inspections(id));
         if ("checked_in".equals(summary.get("status")) && !Boolean.TRUE.equals(summary.get("legacyOnline"))) {
             try {
                 r.setAttribute("lateCheckout", operations.lateCheckoutView(id));
@@ -91,8 +93,15 @@ public class CounterPaymentServlet extends HttpServlet {
         }
         r.setAttribute("paymentKey", token);
         synchronized (r.getSession(false)) {
+            for (String notice : List.of("equipmentInspectionNotice", "roomReturnNotice")) {
+                String key = notice + ":" + id;
+                r.setAttribute(notice, r.getSession(false).getAttribute(key));
+                r.getSession(false).removeAttribute(key);
+            }
             r.setAttribute("operationMessage", r.getSession(false).getAttribute("offlineMessage:" + id));
             r.getSession(false).removeAttribute("offlineMessage:" + id);
+            r.setAttribute("inspectionDraft", r.getSession(false).getAttribute("inspectionDraft:" + id));
+            r.getSession(false).removeAttribute("inspectionDraft:" + id);
             r.setAttribute("lateCheckoutPreview", r.getSession(false).getAttribute("lateCheckoutPreview:" + id));
             r.setAttribute("lateCheckoutMessage", r.getSession(false).getAttribute("lateCheckoutMessage:" + id));
             r.getSession(false).removeAttribute("lateCheckoutMessage:" + id);
@@ -122,6 +131,8 @@ public class CounterPaymentServlet extends HttpServlet {
         int id = (Integer) quote.get("bookingId");
         String action = AuthSupport.text(r.getParameter("action"));
         boolean lateCheckout = action.startsWith("late_checkout_");
+        boolean inspection = "inspect_equipment".equals(action);
+        boolean roomReturn = "return_rooms".equals(action);
         String messageKey = (lateCheckout ? "lateCheckoutMessage:" : "offlineMessage:") + id;
         String previewKey = "lateCheckoutPreview:" + id;
         try {
@@ -216,6 +227,10 @@ public class CounterPaymentServlet extends HttpServlet {
                     r.getSession(false).removeAttribute(previewKey);
                     successMessage = "Đã ghi nhận giờ bàn giao. Phụ phí: " + fee.toPlainString() + " VND.";
                     break;
+                case "inspect_equipment":
+                    new RoomEquipmentDAO().inspect(id, positive(r.getParameter("detailId")), actor.getId(), inspectionResults(r));
+                    successMessage = "Đã lưu kết quả kiểm tra thiết bị của phòng.";
+                    break;
                 case "return_rooms":
                     successMessage = ops.returnRooms(id, actor.getId(), actionKey(key, action),
                             r.getParameterValues("returnRoom"), "yes".equals(r.getParameter("earlyCheckoutAccepted")),
@@ -244,16 +259,18 @@ public class CounterPaymentServlet extends HttpServlet {
                     throw new IllegalArgumentException("Thao tác không hợp lệ.");
             }
             if (successMessage != null) {
-                r.getSession(false).setAttribute(messageKey, successMessage);
+                putNotice(r, messageKey, id, inspection, roomReturn, successMessage, false);
             }
         } catch (IllegalArgumentException ex) {
-            r.getSession(false).setAttribute(messageKey, ex.getMessage());
+            String message = ex instanceof NumberFormatException && inspection
+                    ? "Số lượng và mức đề xuất phải là số hợp lệ." : ex.getMessage();
+            putNotice(r, messageKey, id, inspection, roomReturn, message, true);
         } catch (SQLException ex) {
             log("Counter write failed; bookingId=" + id, ex);
             String message = ex.getErrorCode() == 2601 || ex.getErrorCode() == 2627
                     ? "Mã giao dịch đã được ghi nhận. Kiểm tra lịch sử trước khi thu/hoàn lại."
                     : "Không xác nhận được kết quả. Database có thể đang bận; tải lại và kiểm tra lịch sử trước khi thử lại.";
-            r.getSession(false).setAttribute(messageKey, message);
+            putNotice(r, messageKey, id, inspection, roomReturn, message, true);
         }
         s.setStatus(303);
         boolean legacyArrivals = Boolean.TRUE.equals(quote.get("legacyOnline")) && "update_arrived_guests".equals(action);
@@ -261,8 +278,52 @@ public class CounterPaymentServlet extends HttpServlet {
                 ? "/counter-payment?bookingId=" + id : bookingDetail(id);
         if (lateCheckout) {
             destination = destination.replace("#booking-actions", "") + "#late-checkout";
+        } else if (inspection) {
+            destination = destination.replace("#booking-actions", "") + "#equipment-inspection";
+        } else if (roomReturn && r.getSession(false).getAttribute("roomReturnNotice:" + id) instanceof Map
+                && Boolean.TRUE.equals(((Map<?, ?>) r.getSession(false).getAttribute("roomReturnNotice:" + id)).get("error"))) {
+            destination = destination.replace("#booking-actions", "") + "#room-returns";
         }
         s.setHeader("Location", r.getContextPath() + destination);
+    }
+
+    private static void putNotice(HttpServletRequest request, String key, int booking,
+            boolean inspection, boolean roomReturn, String message, boolean error) {
+        HttpSession session = request.getSession(false);
+        if (inspection || roomReturn) {
+            session.setAttribute((inspection ? "equipmentInspectionNotice:" : "roomReturnNotice:") + booking,
+                    Map.of("message", message == null ? "Kiểm tra lại thông tin đã nhập." : message, "error", error));
+            if (!inspection) session.setAttribute(key, message);
+            if (inspection && error) {
+                Map<String, String> draft = new HashMap<>();
+                draft.put("detailId", AuthSupport.text(request.getParameter("detailId")));
+                request.getParameterMap().forEach((name, values) -> {
+                    if (name.matches("(condition|affected|proposal|note)-[1-9][0-9]{0,9}") && values.length == 1) {
+                        String value = values[0];
+                        draft.put(name, value.substring(0, Math.min(value.length(), 250)));
+                    }
+                });
+                session.setAttribute("inspectionDraft:" + booking, draft);
+            }
+        } else {
+            session.setAttribute(key, message);
+        }
+    }
+
+    private Map<Integer, RoomEquipmentDAO.InspectionResult> inspectionResults(HttpServletRequest request) {
+        Map<Integer, RoomEquipmentDAO.InspectionResult> results = new TreeMap<>();
+        request.getParameterMap().forEach((name, values) -> {
+            if (!name.startsWith("condition-")) return;
+            if (values.length != 1) throw new IllegalArgumentException("Tình trạng thiết bị không hợp lệ.");
+            int equipment = positive(name.substring("condition-".length()));
+            String quantity = AuthSupport.text(request.getParameter("affected-" + equipment));
+            String price = AuthSupport.text(request.getParameter("proposal-" + equipment));
+            String cap = AuthSupport.text(request.getParameter("cap-" + equipment));
+            results.put(equipment, new RoomEquipmentDAO.InspectionResult(values[0], quantity.isEmpty() ? 0 : Integer.parseInt(quantity),
+                    price.isEmpty() ? null : new BigDecimal(price), cap.isEmpty() ? null : new BigDecimal(cap),
+                    AuthSupport.text(request.getParameter("note-" + equipment))));
+        });
+        return results;
     }
 
     private static LocalTime lateCheckoutTime(HttpServletRequest request) {

@@ -61,19 +61,40 @@
     document.querySelectorAll('[data-stay-review]').forEach(form => {
         const {chargeId, decision, price} = form.elements;
         const total = form.querySelector('[data-review-total]');
-        const update = () => {
+        const context = form.querySelector('[data-review-context]');
+        const updateDecision = () => {
             const approve = decision.value === 'approve';
             form.querySelectorAll('[data-review-approve]').forEach(field => {
                 field.hidden = !approve;
-                field.querySelector('input').required = approve;
+                const input = field.querySelector('input');
+                input.required = approve;
+                input.disabled = !approve;
             });
             const quantity = Number(chargeId.selectedOptions[0]?.dataset.quantity || 0);
             total.hidden = !approve;
-            total.textContent = money.format(quantity * Number(price.value || 0)) + ' đ';
+            total.textContent = 'Tổng bồi thường: ' + money.format(quantity * Number(price.value || 0)) + ' đ';
         };
-        form.addEventListener('change', update);
-        price.addEventListener('input', update);
-        update();
+        const updateCase = (prefill) => {
+            const data = chargeId.selectedOptions[0]?.dataset || {};
+            price.max = data.cap || '1000000000';
+            if (prefill || !price.value) price.value = Number(data.proposed) > 0 ? data.proposed : '';
+            const parts = [];
+            if (data.note) parts.push(data.note);
+            if (data.proposed && data.cap) parts.push('Đề xuất ' + money.format(Number(data.proposed)) + ' đ mỗi chiếc');
+            if (data.cap) parts.push('Tối đa ' + money.format(Number(data.cap)) + ' đ mỗi chiếc');
+            context.textContent = parts.join(' · ');
+            context.hidden = parts.length === 0;
+            updateDecision();
+        };
+        chargeId.addEventListener('change', () => updateCase(true));
+        decision.addEventListener('change', updateDecision);
+        price.addEventListener('input', updateDecision);
+        document.querySelectorAll('[data-review-case]').forEach(link => link.addEventListener('click', () => {
+            chargeId.value = link.dataset.reviewCase;
+            updateCase(true);
+            chargeId.focus({preventScroll: true});
+        }));
+        updateCase(false);
     });
 
     document.querySelectorAll('[data-stay-settlement]').forEach(form => {

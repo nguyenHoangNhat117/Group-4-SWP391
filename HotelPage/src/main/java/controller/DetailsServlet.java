@@ -1,6 +1,6 @@
 package controller;
 
-import dao.EquipmentDAO;
+import dao.RoomEquipmentDAO;
 import dao.ReviewDAO;
 import dao.RoomTypeDAO;
 import jakarta.servlet.ServletException;
@@ -52,13 +52,10 @@ public class DetailsServlet extends HttpServlet {
 
     private void setRoomDetails(HttpServletRequest request, RoomType type) throws ServletException {
         request.setAttribute("roomType", type);
-        EquipmentDAO equipment = new EquipmentDAO();
         try {
-            request.setAttribute("equipmentGroups", equipment.catalogCategories(true));
-            request.setAttribute("equipmentItems", equipment.search("", null, true));
-            RoomEquipmentSelection.show(request, type.getId());
+            request.setAttribute("includedEquipment", new RoomEquipmentDAO().defaults(type.getId()));
         } catch (SQLException ex) {
-            throw new ServletException("Could not load rental equipment", ex);
+            throw new ServletException("Could not load included equipment", ex);
         }
     }
 

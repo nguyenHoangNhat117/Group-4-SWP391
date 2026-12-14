@@ -3,7 +3,6 @@ package model;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -22,7 +21,6 @@ public final class OnlineBookingDraft {
     private int customerId;
     private Map<String, String> contactFields = Map.of();
     private BookingContact contact;
-    private Map<String, List<EquipmentRental>> equipmentByRoom = Map.of();
     private int blockingBookingId;
     private Integer paymentPercent;
     private String voucherCode;
@@ -85,42 +83,7 @@ public final class OnlineBookingDraft {
                 .collect(java.util.stream.Collectors.toList());
     }
 
-    public Map<String, List<EquipmentRental>> getEquipmentByRoom() { return equipmentByRoom; }
-
-    public void setEquipmentByRoom(Map<String, List<EquipmentRental>> value) {
-        equipmentByRoom = Map.copyOf(value);
-    }
-
-    public void copyEquipmentAfterRemoval(OnlineBookingDraft previous, int typeId, int removedIndex) {
-        Map<String, List<EquipmentRental>> retained = new HashMap<>();
-        for (RoomLine line : rooms) {
-            for (int index = 0; index < line.getQuantity(); index++) {
-                int oldIndex = line.getTypeId() == typeId && index >= removedIndex ? index + 1 : index;
-                List<EquipmentRental> rental = previous.equipmentByRoom.get(roomKey(line.getTypeId(), oldIndex));
-                if (rental != null) {
-                    retained.put(roomKey(line.getTypeId(), index), rental);
-                }
-            }
-        }
-        setEquipmentByRoom(retained);
-    }
-
-    public static String roomKey(int typeId, int roomIndex) {
-        return typeId + "-" + roomIndex;
-    }
-
-    public int equipmentQuantity(String roomKey, int equipmentId) {
-        return equipmentByRoom.getOrDefault(roomKey, List.of()).stream()
-                .filter(rental -> rental.getEquipmentId() == equipmentId)
-                .mapToInt(EquipmentRental::getQuantity).sum();
-    }
-
-    public BigDecimal getEquipmentTotal() {
-        return equipmentByRoom.values().stream().flatMap(List::stream).map(EquipmentRental::getTotal)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
-    public BigDecimal getTotal() { return getRoomTotal().add(getEquipmentTotal()); }
+    public BigDecimal getTotal() { return getRoomTotal(); }
 
     public boolean claim(int id) {
         if (customerId == 0) {

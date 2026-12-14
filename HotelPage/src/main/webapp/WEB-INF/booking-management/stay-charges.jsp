@@ -16,7 +16,9 @@
     <c:if test="${reviewer and empty bookingId and review}">
         <link rel="stylesheet" href="<c:url value='/assets/css/departure-follow-up.css?v=1'/>">
     </c:if>
-    <script defer src="<c:url value='/assets/js/stay-charges.js?v=4'/>"></script>
+    <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=1'/>">
+    <script defer src="<c:url value='/assets/js/stay-charges.js?v=5'/>"></script>
+    <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=1'/>"></script>
 </head>
 <body>
 <div class="body-wrapper">
@@ -52,7 +54,10 @@
                 </a>
             </nav>
         </c:if>
-        <c:if test="${not empty message}"><p class="alert alert-info" role="status"><c:out value="${message}"/></p></c:if>
+        <c:if test="${not empty message and empty reviewForm}">
+            <div class="eq-notice ${stayMessageError ? 'eq-notice--error' : 'eq-notice--success'}"
+                 role="${stayMessageError ? 'alert' : 'status'}"><c:out value="${message}"/></div>
+        </c:if>
         <c:choose>
             <c:when test="${reviewer and empty bookingId and review}">
                 <section class="sc-panel" aria-labelledby="exception-title">
@@ -76,7 +81,14 @@
                     <ul class="sc-queue">
                         <c:forEach var="entry" items="${queue.cases}">
                             <c:url var="itemUrl" value="/stay-charges"><c:param name="bookingId" value="${entry.BookingID}"/></c:url>
-                            <li><strong>Đơn #${entry.BookingID}</strong><a class="btn btn-outline-primary" href="${itemUrl}">Xem sự cố</a></li>
+                            <li>
+                                <div><strong>Đơn #${entry.BookingID}</strong>
+                                    <c:if test="${entry.PendingCount gt 0}"><span class="eq-pill eq-pill--attention">${entry.PendingCount} khoản chờ duyệt</span></c:if>
+                                </div>
+                                <a class="eq-button eq-button--secondary" href="${itemUrl}${entry.PendingCount gt 0 ? '#stay-review' : ''}">
+                                    ${entry.PendingCount gt 0 ? 'Xử lý bồi thường' : 'Mở bảng kê'}
+                                </a>
+                            </li>
                         </c:forEach>
                     </ul>
                 </section>
@@ -264,6 +276,9 @@
                                                         <c:when test="${line.Status eq 'pending'}"><span class="sc-status">${empty line.DisputedAt ? 'Chờ xác minh' : 'Tranh chấp'}</span>
                                                         <c:if test="${line.UnitPrice gt 0}"><small>Đề xuất ${line.Quantity} × <ui:money amount="${line.UnitPrice}"/></small></c:if>
                                                         <c:out value="${line.GuestResponse}"/>
+                                                        <c:if test="${reviewer}">
+                                                            <a class="eq-button eq-button--secondary" href="#stay-review" data-review-case="${line.ChargeID}">Xử lý</a>
+                                                        </c:if>
                                                         <c:if test="${not reviewer and empty line.DisputedAt}">
                                                             <details><summary>Ghi tranh chấp</summary>
                                                                 <form method="post" action="${chargeUrl}">
@@ -330,31 +345,52 @@
                         </div>
                     </c:if>
                     <c:if test="${hasReviewable}">
-                        <div class="sc-ledger-action">
-                            <h3>Xử lý sự cố</h3>
-                            <form class="sc-form" method="post" action="${chargeUrl}" data-stay-review>
+                        <div id="stay-review" class="sc-ledger-action eq-review">
+                            <div class="eq-section-heading">
+                                <div><h3>Duyệt bồi thường</h3><p>Xử lý khoản hư hại ngay trên bảng kê của đơn.</p></div>
+                            </div>
+                            <c:if test="${not empty reviewForm and not empty message}">
+                                <div class="eq-notice eq-notice--error" role="alert"><c:out value="${message}"/></div>
+                            </c:if>
+                            <form class="sc-form" method="post" action="${chargeUrl}" data-stay-review data-eq-validate>
                                 <%@ include file="stay-charge-token.jspf" %>
                                 <input type="hidden" name="action" value="review">
-                                <label class="sc-field">Sự cố
-                                    <select class="form-select" name="chargeId" required>
+                                <div class="sc-wide eq-notice eq-notice--error" data-eq-errors role="alert" tabindex="-1" hidden></div>
+                                <label class="eq-field">Sự cố
+                                    <select name="chargeId" required>
                                         <option value="">Chọn sự cố</option>
                                         <c:forEach var="line" items="${stay.items}">
                                             <c:if test="${line.Status eq 'pending'}">
-                                                <option value="${line.ChargeID}" data-quantity="${line.Quantity}"><c:out value="${line.Title}"/> × ${line.Quantity} · #${line.RoomNumber} · <c:out value="${line.RecordedAt}"/></option>
+                                                <option value="${line.ChargeID}" data-quantity="${line.Quantity}" data-cap="${line.EquipmentDamageCap}"
+                                                        data-proposed="${line.UnitPrice.stripTrailingZeros().toPlainString()}" data-note="<c:out value='${line.Note}'/>"
+                                                        ${reviewForm.chargeId eq line.ChargeID.toString() ? 'selected' : ''}>
+                                                    <c:out value="${line.Title}"/> × ${line.Quantity} · ${empty line.RoomNumber ? 'Chưa có số phòng' : line.RoomNumber}
+                                                </option>
                                             </c:if>
                                         </c:forEach>
                                     </select>
                                 </label>
-                                <label class="sc-field">Quyết định<select class="form-select" name="decision" required>
-                                    <option value="">Chọn cách xử lý</option>
-                                    <option value="reject">Đóng, không thu</option><option value="approve">Duyệt bồi thường</option>
-                                </select></label>
-                                <label class="sc-field" data-review-approve>Đơn giá bồi thường (đ)<input class="form-control" name="price" type="number" min="1" max="1000000000" step="1"></label>
-                                <label class="sc-field sc-wide">Lý do<input class="form-control" name="note" maxlength="500" required></label>
-                                <label class="sc-wide" data-review-approve><input type="checkbox" class="form-check-input" name="notified" value="yes"> Đã thông báo căn cứ và số tiền cho khách</label>
+                                <label class="eq-field">Quyết định
+                                    <select name="decision" required>
+                                        <option value="">Chọn cách xử lý</option>
+                                        <option value="approve" ${reviewForm.decision eq 'approve' ? 'selected' : ''}>Duyệt bồi thường</option>
+                                        <option value="reject" ${reviewForm.decision eq 'reject' ? 'selected' : ''}>Đóng, không thu</option>
+                                    </select>
+                                </label>
+                                <div class="eq-review-context sc-wide" data-review-context hidden></div>
+                                <label class="eq-field" data-review-approve>Đơn giá duyệt mỗi chiếc (₫)
+                                    <input name="price" type="number" min="1" max="1000000000" step="1" value="<c:out value='${reviewForm.price}'/>">
+                                </label>
+                                <label class="eq-field sc-wide">Lý do
+                                    <input name="note" maxlength="500" value="<c:out value='${reviewForm.note}'/>" required>
+                                </label>
+                                <label class="sc-wide" data-review-approve>
+                                    <input type="checkbox" class="form-check-input" name="notified" value="yes" ${reviewForm.notified eq 'yes' ? 'checked' : ''}>
+                                    Đã thông báo căn cứ và số tiền cho khách
+                                </label>
                                 <div class="sc-submit sc-wide">
-                                    <output aria-label="Tổng bồi thường" aria-live="polite" data-review-total hidden>0 đ</output>
-                                    <button class="btn btn-primary">Lưu quyết định</button>
+                                    <output aria-label="Tổng bồi thường" aria-live="polite" data-review-total hidden></output>
+                                    <button class="eq-button eq-button--primary">Lưu quyết định</button>
                                 </div>
                             </form>
                         </div>

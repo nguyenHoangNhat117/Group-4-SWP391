@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.stream.Collectors;
 import model.Booking;
 import model.BookingContact;
 import model.BookingDetail;
@@ -371,18 +370,11 @@ public class BookingDAO extends DBContext {
                     lockRoomType(conn, line.getTypeId());
                 }
                 Map<Integer, List<Integer>> rooms = validateOnlineSelection(conn, draft, lines, percent, payable);
-                List<EquipmentRental> rentals = draft.getEquipmentByRoom().values().stream()
-                        .flatMap(List::stream).collect(Collectors.toList());
-                String changedEquipment = EquipmentDAO.checkAndLock(conn, draft.getCheckIn(), draft.getCheckOut(), rentals);
-                if (changedEquipment != null) {
-                    throw new SelectionConflict("equipment", changedEquipment, 0);
-                }
                 int bookingId = insertOnlineSelection(conn, customerId, draft, percent);
-                String sql = "SET NOCOUNT ON; DECLARE @details TABLE(ID INT); "
-                        + "INSERT BookingDetail(BookingID,RoomTypeID,RoomNumber,CheckInDate,CheckOutDate,"
+                String sql = "INSERT BookingDetail(BookingID,RoomTypeID,RoomNumber,CheckInDate,CheckOutDate,"
                         + "PricePerNight,GuestCount,BookedAdults,BookedChildren,BookedInfants,ChargedChildren,"
-                        + "ChildSurchargePerNight,IsProvisionalRoom,BookedRoomTypeName) OUTPUT INSERTED.BookingDetailID INTO @details "
-                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,(SELECT Name FROM RoomType WHERE RoomTypeID=?)); SELECT ID FROM @details;";
+                        + "ChildSurchargePerNight,IsProvisionalRoom,BookedRoomTypeName) "
+                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,(SELECT Name FROM RoomType WHERE RoomTypeID=?))";
                 try (PreparedStatement ps = conn.prepareStatement(sql)) {
                     for (OnlineBookingDraft.RoomLine line : lines) {
                         ps.setInt(1, bookingId);
@@ -401,15 +393,9 @@ public class BookingDAO extends DBContext {
                             ps.setInt(11, line.extraChildren(party));
                             ps.setBigDecimal(12, line.surcharge(party));
                             ps.setInt(13, line.getTypeId());
-                            int detailId;
-                            try (ResultSet row = ps.executeQuery()) {
-                                if (!row.next()) {
-                                    throw new SQLException("Missing BookingDetailID");
-                                }
-                                detailId = row.getInt(1);
+                            if (ps.executeUpdate() != 1) {
+                                throw new SQLException("Unable to insert booking detail");
                             }
-                            EquipmentDAO.saveRentals(conn, detailId, draft.getEquipmentByRoom()
-                                    .getOrDefault(OnlineBookingDraft.roomKey(line.getTypeId(), room), List.of()));
                         }
                     }
                 }

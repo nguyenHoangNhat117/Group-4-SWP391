@@ -1,0 +1,61 @@
+<%@ page pageEncoding="UTF-8" %>
+<form class="eq-surface eq-editor" method="post" action="${equipmentUrl}" enctype="multipart/form-data" data-eq-validate>
+    <input type="hidden" name="action" value="save">
+    <input type="hidden" name="csrfToken" value="${equipmentCsrf}">
+    <input type="hidden" name="id" value="${equipmentSubmitted ? equipmentEditId : (empty equipmentItem ? 0 : equipmentItem.id)}">
+    <c:if test="${not empty param.setupType}">
+        <input type="hidden" name="setupType" value="<c:out value='${param.setupType}'/>">
+    </c:if>
+    <c:if test="${not empty equipmentError}">
+        <div class="eq-notice eq-notice--error" role="alert"><c:out value="${equipmentError}"/></div>
+    </c:if>
+    <div class="eq-notice eq-notice--error" data-eq-errors role="alert" tabindex="-1" hidden></div>
+    <c:set var="selectedCategory" value="${equipmentSubmitted ? param.category : equipmentItem.categoryId}"/>
+    <c:set var="selectedBrand" value="${equipmentSubmitted ? param.brand : equipmentItem.brandId}"/>
+    <div class="eq-editor-grid">
+        <label class="eq-field eq-full">Tên thiết bị
+            <input name="name" maxlength="150" required value="<c:out value='${equipmentSubmitted ? param.name : equipmentItem.name}'/>">
+        </label>
+        <label class="eq-field">Loại thiết bị
+            <select name="category" required>
+                <option value="">Chọn loại thiết bị</option>
+                <c:forEach var="option" items="${equipmentCategories}">
+                    <option value="${option.key}" ${not empty selectedCategory and option.key.toString() eq selectedCategory.toString() ? 'selected' : ''}><c:out value="${option.value}"/></option>
+                </c:forEach>
+            </select>
+        </label>
+        <label class="eq-field">Thương hiệu
+            <select name="brand" required>
+                <option value="">Chọn thương hiệu</option>
+                <c:forEach var="option" items="${equipmentBrands}">
+                    <option value="${option.key}" ${not empty selectedBrand and option.key.toString() eq selectedBrand.toString() ? 'selected' : ''}><c:out value="${option.value}"/></option>
+                </c:forEach>
+            </select>
+        </label>
+        <label class="eq-field">Bồi thường tối đa mỗi chiếc (₫)
+            <input name="compensation" type="number" min="0" max="1000000000" step="1" required
+                   value="<c:out value='${equipmentSubmitted ? param.compensation : equipmentCompensation}'/>">
+            <small>Nhập một số nguyên đồng từ 0 đến 1 tỷ.</small>
+        </label>
+        <label class="eq-field eq-full">Mô tả
+            <textarea name="description" maxlength="500" rows="3"><c:out value="${equipmentSubmitted ? param.description : equipmentItem.description}"/></textarea>
+        </label>
+        <label class="eq-field eq-full eq-upload">Ảnh thiết bị
+            <input type="file" name="photo" accept="image/jpeg,image/png" data-eq-photo>
+            <small>JPEG hoặc PNG, tối đa 5 MB.</small>
+            <c:if test="${not empty equipmentItem and equipmentItem.id gt 0}">
+                <span class="eq-upload-preview"><ui:equipmentPhoto slot="${equipmentItem.photoSlot}" uploadId="${equipmentItem.uploadedPhoto ? equipmentItem.id : 0}"/></span>
+            </c:if>
+        </label>
+    </div>
+    <div class="eq-footer-actions">
+        <c:choose>
+            <c:when test="${not empty param.setupType}">
+                <c:url var="cancelEdit" value="/equipment"><c:param name="view" value="setup"/><c:param name="type" value="${param.setupType}"/></c:url>
+            </c:when>
+            <c:otherwise><c:set var="cancelEdit" value="${equipmentUrl}"/></c:otherwise>
+        </c:choose>
+        <a class="eq-button eq-button--secondary" href="${cancelEdit}">Hủy</a>
+        <button type="submit" class="eq-button eq-button--primary">Lưu thiết bị</button>
+    </div>
+</form>
