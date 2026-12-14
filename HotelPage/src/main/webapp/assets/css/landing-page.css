@@ -256,7 +256,7 @@ body.luxe-home .main-wrapper {
         linear-gradient(112deg, #392214, #674329 42%, #895e35 62%, #55331c 89%) padding-box;
     box-shadow: 0 14px 32px #502c151c;
 }
-.luxe-home #call-to-action h2 { font-family: "Playfair Display", "Times New Roman", serif; font-size: clamp(2rem, 3vw, 3.25rem); margin: 0; }
+.luxe-home #call-to-action h2 { font-family: var(--lx-sans); font-size: clamp(2rem, 3vw, 3.25rem); margin: 0; }
 
 @media (max-width: 960px) {
     .luxe-home #room-container { grid-auto-columns: calc((100% - 24px) / 2); }

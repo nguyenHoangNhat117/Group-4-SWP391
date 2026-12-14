@@ -14,7 +14,7 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1">
 
-    <title>Ví khách sạn - Luxe Escape</title>
+    <title>Ví khách sạn | Quản lý ví - Luxe Escape</title>
 
     <link rel="stylesheet"
           href="${pageContext.request.contextPath}/assets/css/bootstrap.min.css">
@@ -32,49 +32,13 @@
           href="${pageContext.request.contextPath}/assets/css/luxe-ui.css">
 
     <style>
-        .wallet-shortcuts {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-            gap: 16px;
-        }
-
-        .wallet-shortcut {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 18px 20px;
-            border: 1px solid #d9e5de;
-            border-radius: 14px;
-            background: #edf3ef;
-            color: #245940;
-            font-weight: 600;
-            text-decoration: none;
-        }
-
-        .wallet-shortcut:hover {
-            background: #dfece4;
-            color: #18392f;
-        }
-
-        .wallet-shortcut:focus-visible {
-            outline: 2px solid #245940;
-            outline-offset: 3px;
-        }
-
         body {
             background: #faf7f2;
             color: #32291f;
         }
 
-        .hotel-wallet-container {
-            max-width: 1250px;
-            margin: 50px auto;
-            padding: 20px;
-        }
-
         .hotel-wallet-title {
-            font-family: Georgia, serif;
+            font-family: var(--lx-sans);
             font-size: 38px;
             margin-bottom: 10px;
         }
@@ -84,7 +48,7 @@
             grid-template-columns:
                 repeat(auto-fit, minmax(220px, 1fr));
             gap: 20px;
-            margin: 30px 0;
+            margin: 0 0 24px;
         }
 
         .wallet-stat {
@@ -115,15 +79,39 @@
             margin-top: 25px;
         }
 
-        .wallet-table th {
+        .wallet-table thead th {
             background: #f4eee6;
             color: #745e47;
             padding: 15px;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .wallet-table thead .management-sort {
+            font: inherit;
+            letter-spacing: inherit;
+            text-transform: inherit;
+        }
+
+        .wallet-table thead .management-sort > [aria-hidden="true"] {
+            display: none;
         }
 
         .wallet-table td {
             padding: 15px;
             vertical-align: middle;
+        }
+
+        .wallet-table .wallet-amount-cell {
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .wallet-table .report-timestamp {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            white-space: nowrap;
         }
 
         .wallet-link {
@@ -140,7 +128,7 @@
             color: white;
         }
     </style>
-<link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
+    <link rel="stylesheet" href="<c:url value='/assets/css/management.css?v=wallet-tabs-1'/>">
     <%@ include file="/WEB-INF/include/date-picker.jsp" %>
 </head>
 
@@ -148,18 +136,9 @@
 
 <jsp:include page="/WEB-INF/include/header.jsp"/>
 
-<main class="hotel-wallet-container">
-
-    <div class="management-hero"><div><div class="eyebrow">LUXE ESCAPE</div><h1><span>Ví khách sạn</span></h1><p><span>Tổng quan tài chính và lịch sử thanh toán của khách hàng.</span></p></div></div>
-
-
-
-    <div class="wallet-shortcuts">
-        <a class="wallet-shortcut" href="${pageContext.request.contextPath}/wallet-management">
-            <span>Quản lý ví khách hàng</span>
-            <span aria-hidden="true">→</span>
-        </a>
-    </div>
+<main class="admin-wallet">
+    <c:set var="walletSection" value="hotel"/>
+    <%@ include file="wallet-admin-nav.jspf" %>
 
     <div class="wallet-summary">
 
@@ -168,8 +147,7 @@
             <div class="amount">
                 <fmt:formatNumber
                     value="${totalPayments}"
-                    maxFractionDigits="0"/>
-                VND
+                    maxFractionDigits="0"/>&nbsp;đ
             </div>
         </div>
 
@@ -178,8 +156,7 @@
             <div class="amount">
                 <fmt:formatNumber
                     value="${totalRefunds}"
-                    maxFractionDigits="0"/>
-                VND
+                    maxFractionDigits="0"/>&nbsp;đ
             </div>
         </div>
 
@@ -188,8 +165,7 @@
             <div class="amount">
                 <fmt:formatNumber
                     value="${activePayments}"
-                    maxFractionDigits="0"/>
-                VND
+                    maxFractionDigits="0"/>&nbsp;đ
             </div>
         </div>
 
@@ -198,8 +174,7 @@
             <div class="amount">
                 <fmt:formatNumber
                     value="${customerBalances}"
-                    maxFractionDigits="0"/>
-                VND
+                    maxFractionDigits="0"/>&nbsp;đ
             </div>
         </div>
 
@@ -216,13 +191,15 @@
 
                 <thead>
                     <tr>
-                        <th><span>Mã thanh toán</span></th>
-                        <th><span>Mã đặt phòng</span></th>
-                        <th><button type="button" class="management-sort" data-sort><span>Số tiền</span></button></th>
-                        <th><span>Phương thức</span></th>
-                        <th><span>Trạng thái thanh toán</span></th>
-                        <th><span>Trạng thái đặt phòng</span></th>
-                        <th><span>Ngày thanh toán</span></th>
+                        <th scope="col"><span>Mã thanh toán</span></th>
+                        <th scope="col"><span>Mã đặt phòng</span></th>
+                        <th scope="col">
+                            <button type="button" class="management-sort" data-sort title="Sắp xếp theo số tiền"><span>Số tiền</span></button>
+                        </th>
+                        <th scope="col"><span>Phương thức</span></th>
+                        <th scope="col"><span>Trạng thái thanh toán</span></th>
+                        <th scope="col"><span>Trạng thái đặt phòng</span></th>
+                        <th scope="col"><span>Ngày thanh toán</span></th>
                     </tr>
                 </thead>
 
@@ -231,35 +208,34 @@
                     <c:forEach var="p" items="${payments}">
 
                         <tr>
-                            <td>
+                            <td class="text-center">
                                 <c:out value="${p.paymentId}"/>
                             </td>
 
-                            <td>
+                            <td class="text-center">
                                 #<c:out value="${p.bookingId}"/>
                             </td>
 
-                            <td>
+                            <td class="wallet-amount-cell">
                                 <fmt:formatNumber
                                     value="${p.amount}"
-                                    maxFractionDigits="0"/>
-                                VND
+                                    maxFractionDigits="0"/>&nbsp;đ
                             </td>
 
-                            <td>
+                            <td class="text-center">
                                 <ui:displayLabel value="${p.method}"/>
                             </td>
 
-                            <td>
+                            <td class="text-center">
                                 <ui:displayLabel value="${p.status}"/>
                             </td>
 
-                            <td>
+                            <td class="text-center">
                                 <ui:displayLabel value="${p.bookingStatus}"/>
                             </td>
 
                             <td>
-                                <c:out value="${p.date}"/>
+                                <ui:reportTimestamp value="${p.date == null ? null : p.date.toLocalDateTime()}"/>
                             </td>
                         </tr>
 

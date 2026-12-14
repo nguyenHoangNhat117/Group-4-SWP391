@@ -710,14 +710,35 @@ public class DiscountDAO extends DBContext {
         }
     }
 
+    public List<Discount> getPublicPromotions() throws SQLException {
+        try (Connection conn = getConnection()) {
+            return loadPromotions(conn, true);
+        }
+    }
+
     private List<Discount> getActivePromotions(Connection conn) throws SQLException {
+        return loadPromotions(conn, false);
+    }
+
+    private List<Discount> loadPromotions(Connection conn, boolean publicCards) throws SQLException {
         List<Discount> list =
                 new ArrayList<>();
 
+        String details = publicCards
+                ? ", " + USED_QUANTITY + " AS UsedQuantity, " + RESERVED_QUANTITY + " AS ReservedQuantity, "
+                + "(SELECT STRING_AGG(NULLIF(TRIM(CONVERT(nvarchar(max), r.Name)), N''), N', ') "
+                + "WITHIN GROUP (ORDER BY r.Name) FROM DiscountRoomType dr "
+                + "JOIN RoomType r ON dr.RoomTypeID=r.RoomTypeID "
+                + "WHERE dr.DiscountID=Discount.DiscountID AND r.IsActive=1) AS RoomNames"
+                : "";
         String sql =
-                "SELECT " + VOUCHER_COLUMNS + " "
+                "SELECT " + VOUCHER_COLUMNS + details + " "
                 + "FROM Discount "
-                + "WHERE IsActive = 1 "
+                + "WHERE IsActive = 1 AND IsArchived = 0 "
+                + "AND NULLIF(TRIM(Code), '') IS NOT NULL "
+                + "AND (MinimumAmount IS NULL OR MinimumAmount >= 0) "
+                + "AND (ProgramName IS NULL OR (NULLIF(TRIM(ProgramName), N'') IS NOT NULL "
+                + "AND PerCustomerLimit > 0 AND SaleOff <= 100)) "
                 + "AND Quantity > 0 "
                 + "AND SaleOff > 0 "
                 + "AND (MaximumDiscount IS NULL OR MaximumDiscount >= 1) "
@@ -733,7 +754,17 @@ public class DiscountDAO extends DBContext {
             ps.setBigDecimal(4, VoucherPolicy.MAX_RATE);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    list.add(mapDiscount(rs));
+                    Discount offer = mapDiscount(rs);
+                    if (publicCards) {
+                        offer.setUsedQuantity(rs.getLong("UsedQuantity"));
+                        offer.setReservedQuantity(rs.getLong("ReservedQuantity"));
+                        if (offer.getProgramName() != null) {
+                            String names = rs.getNString("RoomNames");
+                            if (names == null || names.isBlank()) continue;
+                            offer.setApplicableRoomNames(names);
+                        }
+                    }
+                    list.add(offer);
                 }
             }
 
@@ -791,7 +822,12 @@ public class DiscountDAO extends DBContext {
                 new Discount();
         d.setProgramName(rs.getNString("ProgramName"));
         d.setPerCustomerLimit(rs.getObject("PerCustomerLimit", Integer.class));
-        d.setCampaign(VoucherCampaign.valueOf(rs.getString("Campaign")));
+        String campaign = rs.getString("Campaign");
+        try {
+            d.setCampaign(VoucherCampaign.valueOf(campaign == null ? "" : campaign));
+        } catch (IllegalArgumentException ex) {
+            throw new SQLException("Invalid voucher campaign", ex);
+        }
         d.setArchived(rs.getBoolean("IsArchived"));
 
         d.setId(

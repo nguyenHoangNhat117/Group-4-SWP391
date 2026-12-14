@@ -22,7 +22,7 @@ body{
     margin:0;
     background:#f3eee6;
     color:var(--ink);
-    font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif
+    font:14px/1.5 var(--lx-sans)
 }
 .sprite{
     position:absolute;
@@ -58,7 +58,7 @@ body{
 }
 .brand-mark{
     color:#f3d4a6;
-    font:600 24px Georgia,serif;
+    font:600 24px var(--lx-sans);
     text-decoration:none;
     position:relative;
     letter-spacing:-2px
@@ -895,7 +895,7 @@ body{
     box-shadow:0 0 0 35px #f3d4a60a,0 0 0 70px #f3d4a60a
 }
 .page-heading h1{
-    font-family:Georgia,'Times New Roman',serif;
+    font-family:var(--lx-sans);
     font-size:32px;
     font-weight:600;
     letter-spacing:-.5px;
@@ -990,7 +990,7 @@ body{
 }
 .glass-modal .modal-title{
     color:#fff8ed;
-    font-family:Georgia,'Times New Roman',serif;
+    font-family:var(--lx-sans);
     font-size:24px!important;
     font-weight:600
 }

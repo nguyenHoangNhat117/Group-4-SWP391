@@ -15,8 +15,14 @@ public class PromotionServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
-        DiscountDAO discountDAO = new DiscountDAO();
-        request.setAttribute("promotions", discountDAO.getActivePromotions());
+        response.setHeader("Cache-Control", "no-store");
+        try {
+            request.setAttribute("promotions", new DiscountDAO().getPublicPromotions());
+        } catch (java.sql.SQLException ex) {
+            getServletContext().log("Unable to load offers", ex);
+            response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+            request.setAttribute("promotionLoadFailed", true);
+        }
         request.getRequestDispatcher("/WEB-INF/promotion/promotions.jsp")
                 .forward(request, response);
     }

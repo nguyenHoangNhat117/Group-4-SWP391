@@ -39,8 +39,13 @@ public final class RoomOccupancySql {
     }
 
     public static String noMaintenance(String roomAlias, String to, String from) {
+        return noMaintenance(roomAlias, to, from, false);
+    }
+
+    public static String noMaintenance(String roomAlias, String to, String from, boolean excludePeriod) {
         return "NOT EXISTS (SELECT 1 FROM RoomMaintenance m WHERE m.RoomNumber=" + alias(roomAlias)
-                + ".RoomNumber AND m.CancelledAt IS NULL AND m.EndedAt IS NULL AND m.StartsOn<" + to + " AND m.ReopensOn>" + from + ")";
+                + ".RoomNumber AND m.CancelledAt IS NULL AND m.EndedAt IS NULL AND m.StartsOn<" + to + " AND m.ReopensOn>" + from
+                + (excludePeriod ? " AND m.MaintenanceID<>?" : "") + ")";
     }
 
     public static String active(String bookingAlias) {

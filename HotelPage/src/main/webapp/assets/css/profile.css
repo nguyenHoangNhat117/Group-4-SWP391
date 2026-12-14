@@ -122,7 +122,7 @@ body:has(.management-profile-header) { background: color-mix(in srgb, var(--mana
     display: inline-flex;
     align-items: center;
     gap: 12px;
-    font: 700 26px/1.2 Georgia, serif;
+    font: 700 26px/1.2 var(--lx-sans);
     color: white;
     text-decoration: none;
 }

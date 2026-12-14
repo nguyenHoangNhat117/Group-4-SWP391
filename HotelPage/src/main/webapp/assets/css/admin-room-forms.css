@@ -13,7 +13,7 @@ body.luxe-admin-types main.room-types-page, main.room-create {
     width: 100%;
     max-width: 1400px;
     padding: 18px clamp(16px,2.4vw,36px) 48px;
-    font-family: Inter, "Segoe UI", sans-serif;
+    font-family: var(--lx-sans);
     font-variant-numeric: tabular-nums;
     color: #153831;
 }
@@ -25,7 +25,7 @@ body.luxe-admin-types main.room-types-page, main.room-create {
     font-size: 13px;
 }
 body.luxe-admin-types .room-types-edit-heading h1, .room-create-heading h1 {
-    font: 600 clamp(28px,2.6vw,38px)/1.2 var(--lx-serif, Georgia, serif);
+    font: 600 clamp(28px,2.6vw,38px)/1.2 var(--lx-sans);
     letter-spacing: -.03em;
     color: #12382f;
     margin: 0;
@@ -59,7 +59,7 @@ body.luxe-admin-types .room-types-edit-heading h1, .room-create-heading h1 {
     align-items: center;
     gap: 10px;
     margin: 0 0 18px;
-    font: 700 18px/1.35 Inter, "Segoe UI", sans-serif;
+    font: 700 18px/1.35 var(--lx-sans);
     color: #153831;
 }
 :is(.room-create-picker legend,.floor-summary h2,.room-types-form-card h2)::before {
@@ -167,7 +167,7 @@ body.luxe-admin-types .room-types-edit-heading h1, .room-create-heading h1 {
 .room-types-page .room-type-fieldset legend, .room-types-page .capacity-heading {
     float: none;
     grid-column: 1 / -1;
-    font: 700 16px/1.45 Inter, "Segoe UI", sans-serif;
+    font: 700 16px/1.45 var(--lx-sans);
     color: #183d33;
     margin: 0 0 12px;
 }

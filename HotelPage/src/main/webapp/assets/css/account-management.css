@@ -33,7 +33,7 @@
 .users-hero h1 {
     margin: 0;
     color: inherit;
-    font-family: Cambria, 'Times New Roman', serif;
+    font-family: var(--lx-sans);
     font-size: clamp(2rem, 4.7vw, 3.6rem);
     line-height: 1.07;
     letter-spacing: -.035em;

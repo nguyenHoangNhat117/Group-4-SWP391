@@ -7,6 +7,36 @@
 .management-hero h1,.management-hero h2 {color:#fff!important;margin:0;font-size:clamp(1.7rem,3vw,2.5rem);font-weight:700;letter-spacing:-.035em}
 .management-hero p {color:#e0ebe4!important;margin:10px 0 0}
 .management-hero .eyebrow {color:#c5d8ca;text-transform:uppercase;letter-spacing:.16em;font-size:.75rem;margin-bottom:10px}
+
+.admin-wallet {
+    max-width: 1250px;
+    margin: clamp(16px, 3vw, 40px) auto;
+    padding: 0 clamp(12px, 2vw, 20px);
+}
+
+.admin-wallet-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+    padding: 6px;
+    border: 1px solid #dce5df;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.admin-wallet-tabs > a {
+    padding: 10px 16px;
+    border-radius: 9px;
+    color: #245940;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.admin-wallet-tabs > a:hover { background: #edf3ef; color: #245940; }
+.admin-wallet-tabs > a[aria-current="page"] { background: #245940; color: #fff; }
+.admin-wallet-tabs > a:focus-visible { outline: 2px solid #245940; outline-offset: 2px; }
+
 .management-filters {display:flex;flex-wrap:wrap;align-items:end;gap:16px;padding:24px;background:#fff;border:1px solid #e3e9e4;border-radius:16px;margin-bottom:24px}
 .management-filters>div {flex:1 1 150px}
 .management-filters label {display:block;font-weight:600;font-size:.85rem;margin-bottom:8px;color:#44574d}

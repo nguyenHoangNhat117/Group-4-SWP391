@@ -10,6 +10,9 @@ public class Discount {
     }
 
     private String programName;
+    private String applicableRoomNames;
+    public String getApplicableRoomNames() { return applicableRoomNames; }
+    public void setApplicableRoomNames(String names) { applicableRoomNames = names; }
     private Integer perCustomerLimit;
     private VoucherCampaign campaign = VoucherCampaign.GENERAL;
     private long usedQuantity;
