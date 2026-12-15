@@ -291,6 +291,11 @@ main.room-admin, main.admin-overview {
 
 [data-management-role] .dashboard-links svg { flex: none; }
 
+/* Let the shared ivory background show through the management layout. */
+body:has([data-management-role]) :is(.body-wrapper, .body-wrapper > main) {
+    background: transparent;
+}
+
 /* Same content width and title panel across management screens. */
 body:has([data-management-role]) :is(main,.booking-list-shell):has(> .workspace-banner) {
     box-sizing: border-box;
@@ -355,34 +360,3 @@ body main .workspace-banner a:hover { background: #f4dfb4 !important; }
         margin-bottom: 16px;
     }
 }
-
-.action-symbols { position: absolute; pointer-events: none; }
-.row-action {
-    display: inline-grid;
-    vertical-align: middle;
-    text-decoration: none;
-    flex: none;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    padding: 0;
-    border: 1px solid #e3d5c2;
-    border-radius: .5rem;
-    background: #fffdfa;
-    color: #775839;
-    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
-}
-.row-action.inspect { color: #35604e; border-color: #d5e4da; }
-.row-action.danger { color: #a4384a; border-color: #ead3d4; }
-.row-action:is(a, button):hover { background: #f0e5d5; border-color: #ad8f66; color: #55371f; }
-.row-action.danger:hover { background: #f9e6e6; border-color: #d39ca5; color: #942b40; }
-.row-action:focus-visible { outline: 2px solid #876539; outline-offset: 2px; }
-.row-action.unavailable, .row-action:disabled { opacity: .42; }
-.action-tooltip .tooltip-inner { max-width: 13rem; padding: .42rem .65rem; border-radius: .45rem; background: #322a22; color: #fff9ef; font-size: 12px; }
-.action-tooltip.bs-tooltip-top .tooltip-arrow::before { border-top-color: #322a22; }
-.action-tooltip.bs-tooltip-bottom .tooltip-arrow::before { border-bottom-color: #322a22; }
-.row-actions { display: flex; align-items: center; gap: 5px; justify-content: center; }
-.row-actions form { margin: 0; }
-.row-action[aria-disabled="true"] { cursor: not-allowed; }
-.row-action svg { pointer-events: none; }
-.row-action[data-bs-toggle="dropdown"]::after { display: none; }

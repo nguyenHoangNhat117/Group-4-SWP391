@@ -1,3 +1,15 @@
+document.querySelectorAll('[data-payment-toggle]').forEach(button => {
+    const detail = document.getElementById(button.getAttribute('aria-controls'));
+    button.addEventListener('click', () => {
+        detail.hidden = !detail.hidden;
+        button.setAttribute('aria-expanded', String(!detail.hidden));
+        const label = detail.hidden ? 'Xem chi tiết thanh toán' : 'Thu gọn chi tiết thanh toán';
+        button.setAttribute('aria-label', label);
+        if (button.hasAttribute('data-bs-original-title')) button.dataset.bsOriginalTitle = label;
+        else button.title = label;
+    });
+});
+
 if (window.bootstrap?.Dropdown) {
     document.querySelectorAll(".payment-history-filter select").forEach(select => {
         const label = select.labels[0];

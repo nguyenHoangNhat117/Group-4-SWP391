@@ -1,5 +1,6 @@
 package controller;
 
+import dao.DiscountDAO;
 import dao.RoomTypeDAO;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -27,6 +28,12 @@ public class HomeServlet extends HttpServlet {
             }
         }
         request.setAttribute("roomTypes", new RoomTypeDAO().getAllActive());
+        try {
+            new DiscountDAO().getPublicPromotions().stream().findFirst()
+                    .ifPresent(offer -> request.setAttribute("featuredOffer", offer));
+        } catch (java.sql.SQLException ex) {
+            getServletContext().log("Unable to load the featured promotion", ex);
+        }
         request.getRequestDispatcher("/WEB-INF/home/index.jsp").forward(request, response);
     }
 }

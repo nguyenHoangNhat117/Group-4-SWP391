@@ -17,7 +17,6 @@
             <link href="<c:url value='/assets/css/room-create.css?v=6'/>" rel="stylesheet">
         </c:if>
         <link href="<c:url value='/assets/css/admin-room-types.css?v=8'/>" rel="stylesheet">
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/ivory-background.css?v=1">
         <link rel="stylesheet" href="<c:url value='/assets/css/admin-room-forms.css?v=3'/>">
     </head>
     <body class="luxe-admin-suite luxe-admin-types ${editing ? '' : 'room-type-create-page'}">

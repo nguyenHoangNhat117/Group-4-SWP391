@@ -6,8 +6,7 @@
     padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 3vw, 2rem);
 }
 
-.payment-history-back,
-.payment-history-bookings-link {
+.payment-history-back {
     display: inline-flex;
     align-items: center;
     gap: .6rem;
@@ -49,17 +48,6 @@
     margin: 0;
     font-size: clamp(2rem, 4.8vw, 3.25rem);
     color: var(--lx-ivory);
-}
-
-.payment-history-bookings-link {
-    border: 1px solid var(--lx-gold-2);
-    background: #fffdf9;
-    color: var(--lx-espresso);
-}
-
-.payment-history-bookings-link:hover {
-    background: var(--lx-cream);
-    color: var(--lx-ink);
 }
 
 .payment-history-search {
@@ -165,33 +153,12 @@
     margin-bottom: 0;
 }
 
-.payment-history-list,
 .payment-history-stays {
     list-style: none;
     margin: 0;
     padding: 0;
 }
 
-.payment-history-list {
-    display: grid;
-    gap: .75rem;
-}
-
-.payment-history-grid {
-    display: grid;
-    grid-template-columns: .75fr 1.05fr 1.25fr 1fr 1.15fr;
-    align-items: start;
-    gap: .75rem;
-    padding: .85rem 1.25rem;
-}
-
-.payment-history-columns {
-    color: #645649;
-    font-size: .82rem;
-    font-weight: 600;
-}
-
-.payment-history-card,
 .payment-history-state {
     background: #fff;
     border: 1px solid var(--lx-line);
@@ -203,26 +170,11 @@
     padding: 1.5rem;
 }
 
-.payment-history-overview {
-    align-items: center;
-    margin-bottom: 0;
-}
-
 .payment-history dt {
     color: #645649;
     font-size: .8rem;
     font-weight: 600;
     margin-bottom: .25rem;
-}
-
-.payment-history-overview dt {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
 }
 
 .payment-history dd {
@@ -253,58 +205,14 @@
 .payment-history-status.status-failed { background: #fbe5e5; color: #8b2929; }
 .payment-history-status.status-refunded { background: #ebe8f8; color: #534382; }
 
-.payment-history-details {
-    border-top: 1px solid var(--lx-line);
+.history-table .payment-history-detail > td {
+    padding: 0;
+    background: #fcfaf6;
 }
 
-.payment-history-details summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .75rem;
-    min-height: 44px;
-    padding: .65rem 1.25rem;
-    border-radius: 0 0 var(--lx-r) var(--lx-r);
-    background: var(--lx-ivory);
-    color: var(--lx-espresso);
-    cursor: pointer;
-    font-size: .87rem;
-    font-weight: 600;
-}
-
-.payment-history-details summary::-webkit-details-marker {
-    display: none;
-}
-
-.payment-history-details summary:hover,
-.payment-history-details[open] summary {
-    background: #f6efe5;
-}
-
-.payment-history-details[open] summary {
-    border-radius: 0;
-}
-
-.payment-history-hide,
-.payment-history-details[open] .payment-history-show {
-    display: none;
-}
-
-.payment-history-details[open] .payment-history-hide {
-    display: inline;
-}
-
-.payment-history-chevron {
-    width: .55rem;
-    height: .55rem;
-    margin-inline-end: .25rem;
-    border: solid currentColor;
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
-}
-
-.payment-history-details[open] .payment-history-chevron {
-    transform: rotate(225deg);
+.payment-history [data-payment-toggle][aria-expanded="true"] {
+    color: white;
+    background: #234c3e;
 }
 
 .payment-history-expanded {
@@ -470,24 +378,6 @@
 @media (max-width: 767px) {
     .payment-history-expanded {
         grid-template-columns: minmax(0, 1fr);
-    }
-
-    .payment-history-columns {
-        display: none;
-    }
-
-    .payment-history-overview {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: start;
-    }
-
-    .payment-history-overview dt {
-        position: static;
-        width: auto;
-        height: auto;
-        overflow: visible;
-        clip-path: none;
-        white-space: normal;
     }
 }
 

@@ -32,7 +32,6 @@
             <ui:dashboardLink path="/history" query="?view=payments" label="Lịch sử thanh toán"/>
             <ui:dashboardLink path="/wallet" label="Ví của tôi"/>
             <ui:dashboardLink path="/notifications" label="Thông báo"/>
-            <ui:dashboardLink path="/change-password" label="Đổi mật khẩu"/>
         </nav>
         <div class="dashboard-session-actions">
             <form method="post" action="<c:url value='/logout'/>" class="dashboard-logout">

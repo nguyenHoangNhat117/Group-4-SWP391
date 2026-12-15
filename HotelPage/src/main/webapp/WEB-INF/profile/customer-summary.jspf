@@ -36,8 +36,6 @@
         <dl>
             <div><dt>Tên đăng nhập</dt><dd><c:out value="${empty loggedUser.username ? 'Chưa cập nhật' : loggedUser.username}"/></dd></div>
             <div><dt>Tên hiển thị</dt><dd><c:out value="${empty loggedUser.displayName ? 'Chưa cập nhật' : loggedUser.displayName}"/></dd></div>
-            <div><dt>Họ</dt><dd><c:out value="${empty customer.lastName ? 'Chưa cập nhật' : customer.lastName}"/></dd></div>
-            <div><dt>Tên</dt><dd><c:out value="${empty customer.firstName ? 'Chưa cập nhật' : customer.firstName}"/></dd></div>
         </dl>
     </section>
     <section>

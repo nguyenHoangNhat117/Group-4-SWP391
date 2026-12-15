@@ -137,7 +137,6 @@
     <link rel="stylesheet" href="<c:url value='/assets/css/room-search-form.css?v=4'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=10'/>">
     <c:if test="${sessionScope.loggedUser.role == 'admin'}">
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/ivory-background.css?v=1">
         <link rel="stylesheet" href="<c:url value='/assets/css/room-admin.css?v=8'/>">
     </c:if>
     <link rel="stylesheet" href="<c:url value='/assets/css/equipment.css?v=6'/>">

@@ -265,6 +265,9 @@ header.luxe-header-v5 .luxe-account-panel {
     top: calc(100% + 10px);
     right: 0;
     z-index: 1070;
+    transform: none;
+    max-height: calc(100dvh - 100px);
+    overflow-y: auto;
     width: 274px;
     max-width: calc(100vw - 24px);
     padding: 8px;

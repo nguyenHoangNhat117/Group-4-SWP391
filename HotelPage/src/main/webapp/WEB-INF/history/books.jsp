@@ -20,7 +20,7 @@
                     <c:if test="${ownHistory}">
                         <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=2'/>">
                     </c:if>
-                    <link rel="stylesheet" href="<c:url value='/assets/css/customer-bookings.css?v=20'/>">
+                    <link rel="stylesheet" href="<c:url value='/assets/css/customer-bookings.css?v=22'/>">
                 </head>
 
                 <body class="${ownHistory ? 'customer-bookings-page booking-journey' : 'staff-bookings-history-page'}">
@@ -249,10 +249,24 @@
 
                                             <c:choose>
                                                 <c:when test="${ownHistory}">
-                                                    <div class="booking-card-stack">
-                                                        <c:forEach var="booking" items="${requestScope.bookings}">
-                                                            <%@ include file="customer-booking-summary.jspf" %>
-                                                        </c:forEach>
+                                                    <div class="history-table-wrap">
+                                                        <table class="history-table" aria-label="Lịch sử đặt phòng">
+                                                            <thead>
+                                                                <tr>
+                                                                    <th scope="col">Mã đơn</th>
+                                                                    <th scope="col">Phòng / Lưu trú</th>
+                                                                    <th scope="col" class="text-center">Trạng thái</th>
+                                                                    <th scope="col">Thanh toán</th>
+                                                                    <th scope="col" class="text-end">Tổng đơn</th>
+                                                                    <th scope="col" class="text-center">Thao tác</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                <c:forEach var="booking" items="${requestScope.bookings}">
+                                                                    <%@ include file="customer-booking-summary.jspf" %>
+                                                                </c:forEach>
+                                                            </tbody>
+                                                        </table>
                                                     </div>
                                                 </c:when>
                                                 <%-- STAFF / ADMIN VIEW: REFINED DATA TABLE --%>

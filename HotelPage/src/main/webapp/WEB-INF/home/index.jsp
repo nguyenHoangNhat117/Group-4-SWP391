@@ -1,4 +1,5 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <!DOCTYPE html>
 <html lang="vi">
@@ -13,39 +14,50 @@
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-shared-shell.css" />
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css?v=shared-footer" />
         <link rel="stylesheet"
-              href="${pageContext.request.contextPath}/assets/css/luxe-home-motion.css?v=lobby-parallax">
+              href="${pageContext.request.contextPath}/assets/css/luxe-home-motion.css?v=home-showcase-1">
         <link rel="stylesheet" href="<c:url value='/assets/css/room-detail-content.css?v=6'/>">
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/equipment.css?v=6">
         <c:if test="${empty sessionScope.loggedUser or sessionScope.loggedUser.role == 'customer'}">
             <link rel="stylesheet" href="<c:url value='/assets/css/customer-room-preview.css?v=1'/>">
         </c:if>
-        <link rel="stylesheet" href="<c:url value='/assets/css/landing-page.css?v=home-brand-5'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/landing-page.css?v=home-showcase-1'/>">
     </head>
     <body class="luxe-home ${cookie.animation.value == 'disable' ? 'disable-animation' : ''}">
+        <c:set var="homePage" scope="request" value="true"/>
         <%@include file="/WEB-INF/include/header.jsp" %>
         <main>
             <div class="main-wrapper">
-                <section id="hero">
-                    <div class="hero-wrapper">
-                        <p class="home-location">Cần Thơ · Việt Nam</p>
-                        <h1 id="hero-heading">
-                            <span class="hero-brand text right ${cookie.animation.value == "enable" ? "hidden" : ""}">Luxe Escape</span>
-                        </h1>
-                        <div id="hero-content" class="text left ${cookie.animation.value == "enable" ? "hidden" : ""}">
-                            <div id="hero-text">
-                                <p class="mb-0"><span>Không gian sang trọng. Trải nghiệm trọn vẹn</span></p>
-                            </div>
-                            <div class="home-actions">
-                                <a href="./booking" class="home-book" id="hero-cta">Đặt phòng ngay <span aria-hidden="true">→</span></a>
-                            </div>
-                        </div>
-                    </div>
-                    <div id="hero-img" class="card">
-                        <img
-                            src="${pageContext.request.contextPath}/assets/img/lobby.jpg"
-                            class="lobby-photo"
-                            alt="sảnh khách sạn"
-                           />
+                <section id="hero" class="home-showcase" aria-label="Khám phá Luxe Escape">
+                    <h1 class="visually-hidden">Luxe Escape</h1>
+                    <a class="home-tile featured-rooms" href="${pageContext.request.contextPath}/room" aria-label="Tìm phòng">
+                        <c:forEach var="type" items="${roomTypes}" varStatus="slide">
+                            <c:url var="cover" value="/assets/img/${empty type.displayPicture or type.displayPicture eq 'avatar.jpg' ? 'lobby.jpg' : type.displayPicture}"/>
+                            <span class="featured-room${slide.first ? ' is-current' : ''}" aria-hidden="true">
+                                <img src="<c:out value='${cover}'/>" alt="" decoding="async">
+                                <span class="home-caption">
+                                    <span class="home-kicker">Hạng phòng</span>
+                                    <strong><c:out value="${type.name}"/></strong>
+                                </span>
+                            </span>
+                        </c:forEach>
+                        <c:if test="${empty roomTypes}">
+                            <span class="home-caption"><strong>Tìm phòng</strong></span>
+                        </c:if>
+                    </a>
+                    <a class="home-tile home-offer" href="${pageContext.request.contextPath}/promotions">
+                        <span class="home-kicker">Ưu đãi</span>
+                        <c:choose>
+                            <c:when test="${not empty featuredOffer}">
+                                <strong>Giảm <span><fmt:formatNumber value="${featuredOffer.applicableSaleOff}" maxFractionDigits="2"/>%</span></strong>
+                                <span class="offer-rooms" title="<c:out value='${featuredOffer.applicableRoomNames}'/>">
+                                    <c:out value="${featuredOffer.applicableRoomNames}" default="Tất cả hạng phòng"/>
+                                </span>
+                            </c:when>
+                            <c:otherwise><strong>Ưu đãi nghỉ dưỡng</strong></c:otherwise>
+                        </c:choose>
+                    </a>
+                    <div class="home-tile home-dining">
+                        <strong>Ẩm thực Luxe Escape</strong>
                     </div>
                 </section>
                 <section id="rooms">
@@ -55,10 +67,10 @@
                             <div class="rooms-navigation" hidden>
                                 <button type="button" data-room-prev aria-controls="room-container" aria-disabled="true">
                                     <span aria-hidden="true">&larr;</span>
-                                    <span>Trước</span>
+                                    <span class="visually-hidden">Trước</span>
                                 </button>
                                 <button type="button" data-room-next aria-controls="room-container">
-                                    <span>Tiếp</span>
+                                    <span class="visually-hidden">Tiếp</span>
                                     <span aria-hidden="true">&rarr;</span>
                                 </button>
                             </div>
@@ -89,9 +101,9 @@
                                         <div class="room-description">
                                             <p class="room-name"><c:out value="${roomType.name}"/></p>
                                             <p class="room-specs">
-                                                <span>${roomType.beds} giường</span>
+                                                <span><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6" aria-hidden="true"><path d="M3 12V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6M2 20v-6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6M2 17h20M12 5v7"/></svg> ${roomType.beds} giường</span>
                                                 <c:if test="${roomType.maxTotalGuests gt 0}">
-                                                    <span>Tối đa ${roomType.maxTotalGuests} khách</span>
+                                                    <span><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 6 0 0 1 14 0M15 5a3.5 3.5 0 0 1 0 7m2 2a6 6 0 0 1 5 6"/></svg> Tối đa ${roomType.maxTotalGuests} khách</span>
                                                 </c:if>
                                             </p>
                                             <button type="button"
@@ -102,8 +114,7 @@
                                                     data-preview-url="<c:out value='${previewUrl}'/>"
                                                     aria-haspopup="dialog"
                                                     aria-controls="room-preview">
-                                                Xem chi tiết <span aria-hidden="true">→</span>
-                                                <span class="visually-hidden"><c:out value="${roomType.name}"/></span>
+                                                <span class="visually-hidden">Xem chi tiết <c:out value="${roomType.name}"/></span>
                                             </button>
                                         </div>
                                     </div>
@@ -167,7 +178,7 @@
         </c:if>
         <script src="<%= request.getContextPath()%>/assets/js/bootstrap.bundle.min.js"></script>
         <script type="module"
-                src="${pageContext.request.contextPath}/script/index.js?v=room-preview-3">
+                src="${pageContext.request.contextPath}/script/index.js?v=home-showcase-1">
         </script>
     </body>
 </html>

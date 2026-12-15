@@ -8,11 +8,15 @@
 <c:set var="customerWorkspace" value="${headerRole eq 'customer' and (
         headerPath eq '/profile' or headerPath eq '/history' or headerPath eq '/history/cancel-booking'
         or headerPath eq '/wallet' or headerPath eq '/wallet/top-up' or headerPath eq '/notifications'
-        or headerPath eq '/change-password' or headerPath eq '/review')}"/>
+        or headerPath eq '/review')}"/>
 <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/form-controls.css">
+<c:if test="${managementUser or customerWorkspace}">
+    <link rel="stylesheet" href="<c:url value='/assets/css/dashboard-layout.css?v=role-menu-8'/>">
+    <%@ include file="action-symbols.jspf" %>
+</c:if>
 <c:if test="${managementUser}">
-    <link rel="stylesheet" href="<c:url value='/assets/css/dashboard-layout.css?v=role-menu-6'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/admin-workspace.css?v=6'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/ivory-background.css?v=1'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/admin-workspace.css?v=7'/>">
 </c:if>
 <c:choose>
     <c:when test="${managementUser and headerPath == '/profile'}">
@@ -23,7 +27,6 @@
         <jsp:include page="/WEB-INF/include/dashboard-sidebar.jsp"/>
     </c:when>
     <c:when test="${customerWorkspace}">
-        <link rel="stylesheet" href="<c:url value='/assets/css/dashboard-layout.css?v=role-menu-6'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/customer-dashboard.css?v=customer-covers-1'/>">
         <c:set var="dashboardSection" scope="request" value="${headerPath}"/>
         <jsp:include page="/WEB-INF/include/customer-sidebar.jsp"/>
