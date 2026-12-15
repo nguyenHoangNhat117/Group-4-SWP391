@@ -76,11 +76,7 @@
                                             </div>
                                         </c:when>
                                         <c:otherwise>
-                                            <header class="luxe-history-hero">
-                                                <div class="luxe-history-hero__content">
-                                                    <h1>Lịch sử đặt phòng</h1>
-                                                </div>
-                                            </header>
+                                            <div class="guest-cover guest-panel"><h1>Lịch sử đặt phòng</h1></div>
                                         </c:otherwise>
                                     </c:choose>
 

@@ -1,3 +1,4 @@
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:url var="customerListUrl" value="/customers"><c:param name="view" value="list"/></c:url>
@@ -16,7 +17,7 @@
 <body class="cm-body"><div class="body-wrapper">
 <%@ include file="/WEB-INF/include/header.jsp" %>
 <main class="cm-page" aria-labelledby="cm-title">
-    <div class="cm-hero"><p class="cm-eyebrow">Luxe Escape · Chăm sóc khách hàng</p><h1 id="cm-title">Quản lý khách hàng</h1><p>Tra cứu hồ sơ và theo dõi lịch sử đặt phòng của khách hàng.</p></div>
+    <ui:workspaceBanner section="Chăm sóc khách hàng" title="Quản lý khách hàng" headingId="cm-title"/>
     <c:choose><c:when test="${param.message eq 'invalid-data'}"><div class="cm-notice cm-notice-error" role="alert">Thông tin khách hàng không hợp lệ.</div></c:when><c:when test="${param.message eq 'customer-not-found'}"><div class="cm-notice cm-notice-error" role="alert">Không tìm thấy khách hàng.</div></c:when></c:choose>
     <form class="cm-filters" action="<c:url value='/customers'/>" method="get" role="search" aria-label="Tìm khách hàng">
         <input type="hidden" name="view" value="list">
@@ -35,7 +36,7 @@
                         <td class="cm-nowrap"><c:choose><c:when test="${not empty customer.phone}"><c:out value="${customer.phone}"/></c:when><c:otherwise>—</c:otherwise></c:choose></td>
                         <td><c:choose><c:when test="${customer.user.id gt 0}"><c:out value="${customer.user.username}"/></c:when><c:otherwise><span class="cm-muted">Chưa có tài khoản</span></c:otherwise></c:choose></td>
                         <td class="cm-status-column"><c:choose><c:when test="${customer.user.id le 0}"><span class="cm-status cm-status-none">Chưa có tài khoản</span></c:when><c:when test="${customer.user.accountStatus eq 'active'}"><span class="cm-status cm-status-active">Đang hoạt động</span></c:when><c:when test="${customer.user.accountStatus eq 'locked'}"><span class="cm-status cm-status-locked">Đã khóa</span></c:when><c:when test="${customer.user.accountStatus eq 'inactive'}"><span class="cm-status cm-status-inactive">Ngừng hoạt động</span></c:when><c:otherwise><span class="cm-status cm-status-none">Chưa xác định</span></c:otherwise></c:choose></td>
-                        <td class="cm-actions-column"><a class="cm-button cm-button-small cm-button-outline" href="<c:out value='${customerDetailUrl}'/>">Chi tiết</a></td>
+                        <td class="cm-actions-column"><a href="<c:out value='${customerDetailUrl}'/>" class="row-action inspect" aria-label="Xem chi tiết khách hàng" title="Xem chi tiết khách hàng"><ui:actionIcon name="eye"/></a></td>
                     </tr>
                 </c:forEach>
             </tbody></table></div>
@@ -51,4 +52,5 @@
         <c:otherwise><div class="cm-empty" role="status"><h2>Không tìm thấy khách hàng</h2><p>Thử thay đổi từ khóa hoặc trạng thái tài khoản.</p></div></c:otherwise>
     </c:choose>
 </main><%@ include file="/WEB-INF/include/footer.jsp" %>
-</div></body></html>
+</div><script src="<c:url value='/assets/js/bootstrap.bundle.min.js'/>"></script>
+</body></html>

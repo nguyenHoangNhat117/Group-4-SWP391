@@ -40,7 +40,7 @@
         <c:choose><c:when test="${customerDetail.user.id eq 0}"><p class="cm-accountless-note">Hồ sơ khách chưa có tài khoản website.</p></c:when><c:otherwise><div class="cm-current-status"><span>Trạng thái hiện tại</span><span class="cm-status cm-status-${customerDetail.user.accountStatus}"><ui:displayLabel value="${customerDetail.user.accountStatus}"/></span></div><p class="cm-helper cm-helper-last">Thông tin tài khoản do Admin quản lý.</p></c:otherwise></c:choose>
     </section>
     <section id="booking-history" class="cm-booking-history" aria-labelledby="cm-history-title">
-        <div class="cm-section-heading cm-history-heading"><div><h2 id="cm-history-title">Lịch sử đặt phòng</h2><p>Theo dõi kỳ lưu trú, trạng thái đặt phòng và chi tiết thanh toán của khách hàng.</p></div></div>
+        <div class="cm-section-heading cm-history-heading"><div><h2 id="cm-history-title">Lịch sử đặt phòng</h2></div></div>
         <c:if test="${not empty historyNotice}"><p class="cm-notice cm-notice-warning" role="status"><c:out value="${historyNotice}"/></p></c:if>
         <c:choose>
             <c:when test="${historyUnavailable}"><div class="cm-empty" role="status"><h3>Chưa thể tải lịch sử đặt phòng</h3><p>Vui lòng thử lại sau ít phút.</p></div></c:when>

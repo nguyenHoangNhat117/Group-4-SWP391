@@ -20,29 +20,19 @@
 <div class="body-wrapper">
     <%@ include file="/WEB-INF/include/header.jsp" %>
     <main class="notification-page" aria-labelledby="notification-page-title">
-        <a class="notification-back" href="${pageContext.request.contextPath}/">Về trang chủ</a>
-        <div class="notification-heading-row">
-            <div>
-                <p class="notification-eyebrow">Tài khoản của bạn</p>
-                <h1 id="notification-page-title">Thông báo</h1>
-                <p class="notification-intro">Cập nhật về kỳ nghỉ, giao dịch và những tin mới từ Luxe Escape.</p>
-            </div>
-            <c:if test="${not notificationUnavailable and unreadCount gt 0}">
+        <div class="guest-cover guest-panel"><h1 id="notification-page-title">Thông báo</h1></div>
+        <c:if test="${not notificationUnavailable and unreadCount gt 0}">
+            <div class="notification-heading-row">
+                <div class="notification-unread-summary mb-0" aria-live="polite">
+                    <span class="notification-unread-dot" aria-hidden="true"></span>
+                    <span>Bạn có <strong><c:out value="${unreadCount}"/></strong> thông báo chưa đọc.</span>
+                </div>
                 <form class="notification-read-all-form" action="<c:out value='${notificationHomeUrl}'/>" method="post">
                     <input type="hidden" name="action" value="read-all">
                     <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}'/>">
                     <input type="hidden" name="filter" value="<c:out value='${notificationFilter}'/>">
                     <button class="notification-button notification-button-outline" type="submit">Đánh dấu tất cả đã đọc</button>
                 </form>
-            </c:if>
-        </div>
-        <c:if test="${not notificationUnavailable}">
-            <div class="notification-unread-summary" aria-live="polite">
-                <span class="notification-unread-dot" aria-hidden="true"></span>
-                <c:choose>
-                    <c:when test="${unreadCount gt 0}">Bạn có <strong><c:out value="${unreadCount}"/></strong> thông báo chưa đọc.</c:when>
-                    <c:otherwise>Bạn đã xem hết thông báo mới.</c:otherwise>
-                </c:choose>
             </div>
         </c:if>
         <nav class="notification-filters" aria-label="Lọc thông báo">

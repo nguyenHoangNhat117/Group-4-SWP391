@@ -7,14 +7,6 @@
             bootstrap.Modal.getOrCreateInstance(element).show();
         });
 
-        document.querySelectorAll('.users-page [data-bs-toggle="tooltip"]').forEach(action => {
-            bootstrap.Tooltip.getOrCreateInstance(action, {
-                container: document.body,
-                customClass: 'users-tooltip',
-                delay: {show: 140, hide: 70}
-            });
-        });
-
         document.querySelectorAll('[data-users-dropdown]').forEach(select => {
             const wrapper = document.createElement('div');
             wrapper.className = 'dropdown users-dropdown';

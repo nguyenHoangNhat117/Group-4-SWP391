@@ -39,7 +39,6 @@
                 <section class="booking-search-hero" aria-labelledby="booking-search-title">
                     <div class="booking-search-intro">
                         <h1 class="booking-page-title" id="booking-search-title">Tìm phòng cho kỳ nghỉ của bạn</h1>
-                        <p>Chọn ngày lưu trú và số khách để xem các hạng phòng còn trống.</p>
                     </div>
                     <div class="booking-search-photo" aria-hidden="true"></div>
                 </section>

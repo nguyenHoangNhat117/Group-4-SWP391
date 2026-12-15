@@ -23,9 +23,7 @@
 <body class="management-page hotel-reports-body staff-reviews-page">
     <%@ include file="/WEB-INF/include/header.jsp" %>
     <main class="staff-review-main">
-        <header class="management-hero">
-            <div><h1>Quản lý đánh giá</h1><p>Xem và kiểm duyệt phản hồi của khách hàng.</p></div>
-        </header>
+        <ui:workspaceBanner section="Phản hồi khách hàng" title="Quản lý đánh giá"/>
         <c:choose>
             <c:when test="${reviewLoadError or requestScope.totalReviews == null}">
                 <p class="alert alert-warning" role="alert">Chưa thể tải đánh giá. <a href="${reviewsUrl}">Thử lại</a></p>
@@ -207,9 +205,11 @@
                                                                     <input type="hidden" name="page" value="${currentPage}">
                                                                     <input type="hidden" name="rating" value="${selectedRating}">
                                                                     <input type="hidden" name="reviewStatus" value="${selectedStatus}">
-                                                                    <button type="submit" class="btn btn-sm ${approve ? 'btn-outline-success' : 'btn-outline-danger'}">
-                                                                        ${approve ? 'Duyệt' : 'Từ chối'}
-                                                                    </button>
+                                                                    <button type="submit" class="row-action ${approve ? 'inspect' : 'danger'}"
+                                                                    aria-label="${approve ? 'Duyệt đánh giá' : 'Từ chối đánh giá'}"
+                                                                    title="${approve ? 'Duyệt đánh giá' : 'Từ chối đánh giá'}">
+                                                                <ui:actionIcon name="${approve ? 'check' : 'close'}"/>
+                                                            </button>
                                                                 </form>
                                                             </c:forEach>
                                                         </div>

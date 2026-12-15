@@ -1,3 +1,4 @@
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ page import="model.AdminAccount,model.User,util.AuthSupport,util.DisplayLabels,java.text.NumberFormat,java.time.format.DateTimeFormatter,java.util.*" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
@@ -73,7 +74,7 @@
     <link rel="stylesheet" href="<%=ctx%>/assets/css/luxe-ui.css">
     <link rel="stylesheet" href="<%=ctx%>/assets/css/hotel-reports.css">
     <link rel="stylesheet" href="<%=ctx%>/assets/css/management.css">
-    <link rel="stylesheet" href="<%=ctx%>/assets/css/account-management.css?v=account-summary-4">
+    <link rel="stylesheet" href="<%=ctx%>/assets/css/account-management.css?v=actions-1">
 </head>
 <body class="management-page hotel-reports-body users-page">
     <svg class="users-icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -83,17 +84,10 @@
         <symbol id="users-icon-staff" viewBox="0 0 24 24"><path d="M3 18h18M5 18v-3a7 7 0 0 1 14 0v3M12 8V4m-2 0h4M2 21h20"/></symbol>
         <symbol id="users-icon-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></symbol>
         <symbol id="users-icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-        <symbol id="users-icon-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
-        <symbol id="users-icon-edit" viewBox="0 0 24 24"><path d="m16 3 5 5-12 12-6 1 1-6Zm-2 2 5 5"/></symbol>
-        <symbol id="users-icon-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 4v3"/></symbol>
-        <symbol id="users-icon-unlock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0m-4 8v3"/></symbol>
-        <symbol id="users-icon-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
     </svg>
     <%@ include file="/WEB-INF/include/header.jsp" %>
     <main class="users-main">
-        <header class="users-hero">
-            <h1>Quản lý người dùng</h1>
-        </header>
+        <ui:workspaceBanner section="Tài khoản" title="Quản lý người dùng"/>
 
         <% if (request.getAttribute("flash") != null) { %>
             <p class="alert alert-<%="warning".equals(request.getAttribute("flashKind")) ? "warning" : "success"%>" role="status">
@@ -259,28 +253,28 @@
                             <td class="users-row-actions" role="cell">
                                 <span class="users-cell-label" aria-hidden="true">Thao tác</span>
                                 <div class="users-actions">
-                                    <a class="users-action inspect" data-bs-toggle="tooltip" aria-label="Xem chi tiết tài khoản <%=h(row.username)%>"
-                                       title="Xem chi tiết tài khoản" href="<%=h(listUrl + "&inspect=" + row.id)%>"><%=icon("eye")%></a>
-                                    <a class="users-action edit" data-bs-toggle="tooltip" aria-label="Chỉnh sửa tài khoản <%=h(row.username)%>"
-                                       title="Chỉnh sửa tài khoản" href="<%=h(listUrl + "&mode=edit&id=" + row.id)%>"><%=icon("edit")%></a>
+                                    <a class="row-action inspect" data-bs-toggle="tooltip" aria-label="Xem chi tiết tài khoản <%=h(row.username)%>"
+                                       title="Xem chi tiết tài khoản" href="<%=h(listUrl + "&inspect=" + row.id)%>"><ui:actionIcon name="eye"/></a>
+                                    <a class="row-action edit" data-bs-toggle="tooltip" aria-label="Chỉnh sửa tài khoản <%=h(row.username)%>"
+                                       title="Chỉnh sửa tài khoản" href="<%=h(listUrl + "&mode=edit&id=" + row.id)%>"><ui:actionIcon name="edit"/></a>
                                     <% if (!self && !inactive) { %>
                                         <form method="post" action="<%=base%>" data-confirm="<%=locked ? "Mở khóa tài khoản này?" : "Khóa tài khoản này?"%>">
                                             <%=state%><%=target%><input type="hidden" name="action" value="toggle">
-                                            <button type="submit" class="users-action" data-bs-toggle="tooltip" title="<%=locked ? "Mở khóa tài khoản" : "Khóa tài khoản"%>"
-                                                    aria-label="<%=locked ? "Mở khóa tài khoản" : "Khóa tài khoản"%> <%=h(row.username)%>"><%=icon(locked ? "unlock" : "lock")%></button>
+                                            <button type="submit" class="row-action" data-bs-toggle="tooltip" title="<%=locked ? "Mở khóa tài khoản" : "Khóa tài khoản"%>"
+                                                    aria-label="<%=locked ? "Mở khóa tài khoản" : "Khóa tài khoản"%> <%=h(row.username)%>"><ui:actionIcon name='<%=locked ? "unlock" : "lock"%>'/></button>
                                         </form>
                                     <% } else { %>
-                                        <span class="users-action unavailable" data-bs-toggle="tooltip" role="button" aria-disabled="true" tabindex="0"
-                                              aria-label="Không thể khóa tài khoản" title="<%=self ? "Bạn không thể tự khóa tài khoản" : "Tài khoản đang ngừng hoạt động"%>"><%=icon("lock")%></span>
+                                        <span class="row-action unavailable" data-bs-toggle="tooltip" role="button" aria-disabled="true" tabindex="0"
+                                              aria-label="Không thể khóa tài khoản" title="<%=self ? "Bạn không thể tự khóa tài khoản" : "Tài khoản đang ngừng hoạt động"%>"><ui:actionIcon name="lock"/></span>
                                     <% } %>
                                     <% if (canDelete) { %>
                                         <form method="post" action="<%=base%>" data-confirm="Xóa vĩnh viễn tài khoản này?">
                                             <%=state%><%=target%><input type="hidden" name="action" value="delete">
-                                            <button type="submit" class="users-action danger" data-bs-toggle="tooltip" title="Xóa tài khoản" aria-label="Xóa tài khoản <%=h(row.username)%>"><%=icon("trash")%></button>
+                                            <button type="submit" class="row-action danger" data-bs-toggle="tooltip" title="Xóa tài khoản" aria-label="Xóa tài khoản <%=h(row.username)%>"><ui:actionIcon name="trash"/></button>
                                         </form>
                                     <% } else { %>
-                                        <span class="users-action unavailable" data-bs-toggle="tooltip" role="button" aria-disabled="true" tabindex="0"
-                                              aria-label="Không thể xóa tài khoản" title="<%=self ? "Bạn không thể xóa tài khoản của mình" : "Tài khoản có dữ liệu liên kết"%>"><%=icon("trash")%></span>
+                                        <span class="row-action unavailable" data-bs-toggle="tooltip" role="button" aria-disabled="true" tabindex="0"
+                                              aria-label="Không thể xóa tài khoản" title="<%=self ? "Bạn không thể xóa tài khoản của mình" : "Tài khoản có dữ liệu liên kết"%>"><ui:actionIcon name="trash"/></span>
                                     <% } %>
                                 </div>
                             </td>
@@ -400,7 +394,7 @@
     <%@ include file="/WEB-INF/include/footer.jsp" %>
     <script src="<%=ctx%>/assets/js/bootstrap.bundle.min.js"></script>
     <script src="<%=ctx%>/assets/js/management.js"></script>
-    <script src="<%=ctx%>/assets/js/admin-users.js?v=account-controls-2"></script>
+    <script src="<%=ctx%>/assets/js/admin-users.js?v=account-controls-3"></script>
     <%@ include file="/WEB-INF/include/date-picker.jsp" %>
 </body>
 </html>

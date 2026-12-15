@@ -42,15 +42,11 @@
 
             <main class="staff-desk reservations"><div class="booking-list-shell">
                 <fmt:setLocale value="vi_VN" scope="page"/>
-                <header class="desk-heading">
-                    <div>
-                        <p>Lễ tân · Lưu trú</p>
-                        <h1>Quản lý đặt phòng</h1>
-                    </div>
+                <ui:workspaceBanner section="Lễ tân · Lưu trú" title="Quản lý đặt phòng">
                     <a class="btn btn-primary" href="<c:url value='/departure-follow-up'/>">
                         <i class="bi bi-clock-history" aria-hidden="true"></i> Quá hạn chưa bàn giao
                     </a>
-                </header>
+                </ui:workspaceBanner>
                 <c:set var="deskToday" value="<%= util.ReportPeriod.today().toString() %>"/>
                 <nav class="desk-shortcuts" aria-label="Tra cứu nhanh đơn đặt phòng">
                     <a aria-current="${empty selectedStatus and empty param['from-date'] and empty param['to-date'] ? 'page' : 'false'}" href="<c:url value='/booking-management'/>"><i class="bi bi-list-ul" aria-hidden="true"></i>Tất cả đơn</a>
@@ -257,7 +253,7 @@
                                                     <ui:bookingStay details="${booking.details}" showStayLabel="${booking.status eq 'checked_in'}"/>
                                                 </td>
 
-                                                <td class="text-end text-nowrap">
+                                                <td class="text-end text-nowrap fw-semibold">
                                                     <fmt:formatNumber value="${booking.totalPrice}" maxFractionDigits="0"/>&nbsp;đ
                                                 </td>
 
@@ -309,8 +305,7 @@
 
                                         <td class="text-center">
                                             <a href="${pageContext.request.contextPath}/booking-management?view=detail&amp;id=${booking.id}"
-                                               class="btn btn-outline-primary btn-sm">
-                                                <span>Chi tiết</span>
+                                               class="row-action inspect" aria-label="Xem chi tiết đặt phòng" title="Xem chi tiết đặt phòng"><ui:actionIcon name="eye"/>
                                             </a>
                                         </td>
                                         </tr>

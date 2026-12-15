@@ -26,7 +26,6 @@
                         <span aria-hidden="true">←</span> Quản lý phòng
                     </a>
                     <h1>Thêm phòng</h1>
-                    <p class="editor-lead">Chọn số lượng theo tầng và kiểm tra số phòng dự kiến trước khi lưu.</p>
                 </header>
 
                 <c:if test="${not empty createError}">

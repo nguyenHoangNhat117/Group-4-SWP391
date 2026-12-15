@@ -153,10 +153,7 @@
                                     <td>
 
 
-                                        <a class="wallet-btn"
-                                           href="${pageContext.request.contextPath}/wallet-management?customerId=${w.customerId}#transactions">
-                                            Xem giao dịch
-                                        </a>
+                                        <a href="${pageContext.request.contextPath}/wallet-management?customerId=${w.customerId}#transactions" class="row-action inspect" aria-label="Xem giao dịch của khách hàng" title="Xem giao dịch của khách hàng"><ui:actionIcon name="eye"/></a>
                                     </td>
                                 </tr>
                             </c:forEach>

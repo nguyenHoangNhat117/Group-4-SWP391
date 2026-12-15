@@ -36,14 +36,7 @@
         <%@ include file="/WEB-INF/include/header.jsp" %>
 
         <main class="wallet-wrap">
-            <div class="wallet-eyebrow">
-                <span>Luxe Escape / Tài khoản</span>
-            </div>
-
-
-            <h1 class="wallet-heading">
-                <span>Ví của tôi</span>
-            </h1>
+            <div class="guest-cover guest-panel"><h1>Ví của tôi</h1></div>
             <section class="wallet-balance">
 
                 <div class="wallet-balance-label">
@@ -57,7 +50,7 @@
                         maxFractionDigits="0"/>
 
                     <span class="wallet-currency">
-                        VND
+                        đ
                     </span>
                 </div>
 
@@ -82,7 +75,6 @@
             <section class="wallet-panel" id="transactions">
                 <div class="wallet-panel-head">
                     <h2><span>Lịch sử giao dịch</span></h2>
-                    <p class="text-muted mb-0">Theo dõi các giao dịch trong ví của bạn</p>
                 </div>
 
                 <div class="wallet-filter">
@@ -136,7 +128,7 @@
                         <thead>
                             <tr>
                                 <th>Mã giao dịch / Ngày</th>
-                                <th class="wallet-amount-heading">Số tiền (VND)</th>
+                                <th class="wallet-amount-heading">Số tiền (đ)</th>
                                 <th class="wallet-status-heading">Trạng thái</th>
                             </tr>
                         </thead>

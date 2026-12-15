@@ -32,39 +32,23 @@
                 </c:choose></span>
             </nav>
         </c:if>
-        <header class="eq-hero ${equipmentView eq 'list' or equipmentView eq 'setup' ? 'eq-hero--catalog' : ''}">
-            <div class="eq-hero-copy">
-                <h1><c:choose>
-                    <c:when test="${equipmentView eq 'setup'}">Thiết bị theo hạng phòng</c:when>
-                    <c:when test="${equipmentView eq 'detail'}"><c:out value="${equipmentItem.name}"/></c:when>
-                    <c:when test="${equipmentView eq 'editor'}">${equipmentItem.id gt 0 or equipmentEditId gt 0 ? 'Sửa thiết bị' : 'Thêm thiết bị'}</c:when>
-                    <c:otherwise>Trang thiết bị</c:otherwise>
-                </c:choose></h1>
-                <c:choose>
-                    <c:when test="${equipmentView eq 'list'}"><p>Danh mục thiết bị đi kèm phòng và mức bồi thường tối đa.</p></c:when>
-                    <c:when test="${equipmentView eq 'setup'}"><p>Chọn những thiết bị có sẵn cho mỗi phòng thuộc hạng này.</p></c:when>
-                    <c:when test="${equipmentView eq 'detail'}"><p><c:out value="${equipmentItem.category}"/> · <c:out value="${equipmentItem.brand}"/></p></c:when>
-                    <c:otherwise><p>Mức bồi thường tối đa áp dụng cho một chiếc.</p></c:otherwise>
-                </c:choose>
-            </div>
-            <c:choose>
-                <c:when test="${equipmentView eq 'list'}">
-                    <div class="eq-hero-photos" aria-hidden="true">
-                        <span><ui:equipmentPhoto slot="${12}"/></span>
-                        <span><ui:equipmentPhoto slot="${18}"/></span>
-                        <span><ui:equipmentPhoto slot="${16}"/></span>
+        <c:choose>
+            <c:when test="${equipmentView eq 'list' or equipmentView eq 'setup'}">
+                <ui:workspaceBanner section="Vận hành khách sạn" title="${equipmentView eq 'setup' ? 'Thiết bị theo hạng phòng' : 'Trang thiết bị'}"/>
+            </c:when>
+            <c:otherwise>
+                <header class="eq-hero">
+                    <div class="eq-hero-copy">
+                        <h1><c:choose>
+                            <c:when test="${equipmentView eq 'detail'}"><c:out value="${equipmentItem.name}"/></c:when>
+                            <c:when test="${equipmentView eq 'editor'}">${equipmentItem.id gt 0 or equipmentEditId gt 0 ? 'Sửa thiết bị' : 'Thêm thiết bị'}</c:when>
+                            <c:otherwise>Trang thiết bị</c:otherwise>
+                        </c:choose></h1>
+                        <c:if test="${equipmentView eq 'detail'}"><p><c:out value="${equipmentItem.category}"/> · <c:out value="${equipmentItem.brand}"/></p></c:if>
                     </div>
-                </c:when>
-                <c:when test="${equipmentView eq 'setup' and not empty equipmentSetup.types}">
-                    <div class="eq-hero-photos" aria-hidden="true">
-                        <c:forEach var="room" items="${equipmentSetup.types}" end="2">
-                            <c:url var="heroRoomPhoto" value="/assets/img/${empty room.DisplayPicture ? 'avatar.jpg' : room.DisplayPicture}"/>
-                            <span><img src="<c:out value='${heroRoomPhoto}'/>" alt="" decoding="async"></span>
-                        </c:forEach>
-                    </div>
-                </c:when>
-            </c:choose>
-        </header>
+                </header>
+            </c:otherwise>
+        </c:choose>
         <c:if test="${not empty equipmentFlash}">
             <div class="eq-notice ${equipmentFlash.error ? 'eq-notice--error' : 'eq-notice--success'}"
                  role="${equipmentFlash.error ? 'alert' : 'status'}"><c:out value="${equipmentFlash.text}"/></div>

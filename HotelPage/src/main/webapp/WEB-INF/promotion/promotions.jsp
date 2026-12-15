@@ -28,7 +28,6 @@
                     <span aria-current="page">Ưu đãi</span>
                 </nav>
                 <h1 id="offers-heading">Ưu đãi nghỉ dưỡng</h1>
-                <p>Khám phá các chương trình ưu đãi cho kỳ nghỉ của bạn.</p>
             </div>
             <c:if test="${promotionLoadFailed}"><div class="offers-empty" role="alert">Không thể tải ưu đãi. <a href="promotions">Thử lại</a></div></c:if>
             <c:if test="${not promotionLoadFailed}">

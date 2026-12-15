@@ -52,7 +52,6 @@
                         </c:when>
                         <c:otherwise>
                             <h1><c:out value="${pageTitle}"/></h1>
-                            <p class="editor-lead">Thiết lập giá mỗi đêm, sức chứa và ảnh hiển thị cho khách.</p>
                         </c:otherwise>
                     </c:choose>
                 </div>
