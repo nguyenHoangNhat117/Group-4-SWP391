@@ -16,6 +16,12 @@ public class BookingDetail {
     private String roomTypeName;
     private LocalDate checkInDate;
     private LocalDate checkOutDate;
+    private java.time.LocalDate originalCheckOutDate;
+    private BigDecimal extensionTotal = BigDecimal.ZERO;
+    public java.time.LocalDate getOriginalCheckOutDate() { return originalCheckOutDate; }
+    public void setOriginalCheckOutDate(java.time.LocalDate date) { originalCheckOutDate = date; }
+    public BigDecimal getExtensionTotal() { return extensionTotal; }
+    public void setExtensionTotal(BigDecimal amount) { extensionTotal = amount; }
     private BigDecimal pricePerNight;
     private int guestCount;
     private Integer bookedAdults;

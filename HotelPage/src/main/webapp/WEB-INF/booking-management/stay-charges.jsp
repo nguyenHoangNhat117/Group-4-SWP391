@@ -48,18 +48,19 @@
                     </c:if>
                 </a>
                 <a href="${chargeUrl}?tab=exceptions" aria-current="${review ? 'page' : 'false'}">Ngoại lệ lưu trú
-                    <c:if test="${not empty exceptionQueue and not exceptionQueue.unavailable}">
-                        <span title="Đơn chờ duyệt miễn phụ phí">${fn:length(exceptionQueue.cases)}</span>
+                    <c:if test="${cancelCount gt 0 or (not empty exceptionQueue and not exceptionQueue.unavailable)}">
+                        <span title="Yêu cầu chờ duyệt">${fn:length(exceptionQueue.cases) + cancelCount}</span>
                     </c:if>
                 </a>
             </nav>
         </c:if>
         <c:if test="${not empty message and empty reviewForm}">
-            <div class="eq-notice ${stayMessageError ? 'eq-notice--error' : 'eq-notice--success'}"
+            <div id="extension-result" class="eq-notice ${stayMessageError ? 'eq-notice--error' : 'eq-notice--success'}"
                  role="${stayMessageError ? 'alert' : 'status'}"><c:out value="${message}"/></div>
         </c:if>
         <c:choose>
             <c:when test="${reviewer and empty bookingId and review}">
+                <%@ include file="extension-requests.jspf" %>
                 <section class="sc-panel" aria-labelledby="exception-title">
                     <h2 id="exception-title">Miễn phụ phí trả phòng muộn</h2>
                     <%@ include file="departure-cases.jspf" %>
@@ -158,8 +159,11 @@
                 <dl class="sc-totals">
                     <div><dt>Tổng tiền đơn</dt><dd><ui:money amount="${stay.TotalPrice}"/></dd></div>
                     <div><dt>Đã thu sau hoàn</dt><dd><ui:money amount="${stay.Paid}"/></dd></div>
-                    <div class="sc-totals-accent"><dt>${stay.refund gt 0 ? 'Cần hoàn' : 'Còn phải thu'}</dt><dd><ui:money amount="${stay.refund gt 0 ? stay.refund : stay.remaining}"/></dd></div>
+                    <div class="sc-totals-accent"><dt>${stay.refund gt 0 ? 'Được phép hoàn' : 'Còn phải thu'}</dt><dd><ui:money amount="${stay.refund gt 0 ? stay.refund : stay.remaining}"/></dd></div>
                 </dl>
+                <c:if test="${stay.awaitingRefund gt 0}">
+                    <p class="alert alert-warning">Tiền dư chưa được duyệt hoàn · <ui:money amount="${stay.awaitingRefund}"/></p>
+                </c:if>
                 <c:if test="${not reviewer and stay.inHouse}">
                     <section class="sc-panel" aria-labelledby="sc-new-title">
                         <h2 id="sc-new-title">Ghi phát sinh</h2>
@@ -230,7 +234,7 @@
                                     <tbody>
                                         <c:forEach var="line" items="${stay.items}">
                                             <c:if test="${reviewer and line.Status eq 'pending'}"><c:set var="hasReviewable" value="${true}"/></c:if>
-                                            <c:if test="${reviewer and stay.Status ne 'completed' and line.Status eq 'posted' and line.Kind ne 'adjustment'
+                                            <c:if test="${reviewer and stay.Status ne 'completed' and line.Status eq 'posted' and line.Kind ne 'adjustment' and line.Kind ne 'extension'
                                                 and (line.Balance gt 0 or (line.Kind eq 'rental' and not line.StockReleased))}">
                                                 <c:set var="hasAdjustable" value="${true}"/>
                                                 <c:if test="${line.Kind eq 'rental' and not line.StockReleased}"><c:set var="hasReleasable" value="${true}"/></c:if>
@@ -240,6 +244,7 @@
                                                     <span class="sc-ledger-title"><c:out value="${line.Title}"/></span>
                                                     <span class="sc-ledger-type">
                                                         <c:choose>
+                                                            <c:when test="${line.Kind eq 'extension'}">Gia hạn</c:when>
                                                             <c:when test="${line.Kind eq 'service'}">Dịch vụ</c:when>
                                                             <c:when test="${line.Kind eq 'rental'}">Thuê thiết bị</c:when>
                                                             <c:when test="${line.Kind eq 'damage'}">Hư hỏng / mất</c:when>
@@ -250,6 +255,9 @@
                                                         <span class="sc-ledger-caption">${line.RentalFrom} – ${line.RentalTo}<c:if test="${line.StockReleased}"> · Đã trả tồn kho</c:if></span>
                                                     </c:if>
                                                     <c:if test="${not empty line.Note}"><span class="sc-ledger-caption"><c:out value="${line.Note}"/></span></c:if>
+                                                    <c:if test="${not empty line.CancelReason}">
+                                                        <span class="sc-ledger-caption">Lý do · <c:out value="${line.CancelReason}"/></span>
+                                                    </c:if>
                                                     <c:if test="${not empty line.ReviewNote}">
                                                         <span class="sc-ledger-caption"><c:out value="${line.ReviewNote}"/></span>
                                                         <c:if test="${not empty line.ReviewedAt}">
@@ -260,7 +268,7 @@
                                                 <td class="sc-ledger-room">${empty line.RoomNumber ? 'Toàn đơn' : '#'}${line.RoomNumber}</td>
                                                 <td class="sc-ledger-price">
                                                     <c:choose>
-                                                        <c:when test="${line.Kind eq 'service' or line.Kind eq 'rental' or (line.Kind eq 'damage' and line.Status eq 'posted')}">
+                                                        <c:when test="${line.Kind eq 'extension' or line.Kind eq 'service' or line.Kind eq 'rental' or (line.Kind eq 'damage' and line.Status eq 'posted')}">
                                                             ${line.Quantity} × <ui:money amount="${line.UnitPrice}"/>${line.Kind eq 'rental' ? '/ngày' : ''}
                                                         </c:when>
                                                         <c:when test="${line.Kind eq 'damage'}">${line.Quantity}</c:when>
@@ -293,6 +301,58 @@
                                                         <c:when test="${line.Status eq 'rejected'}"><span class="sc-ledger-type">Không thu phí</span></c:when>
                                                         <c:otherwise>
                                                             <strong class="${line.Kind eq 'adjustment' ? 'sc-ledger-credit' : ''}"><ui:money amount="${line.Amount}"/></strong>
+                                                            <c:if test="${line.Kind eq 'extension'}">
+                                                                <c:if test="${not empty line.ExtensionRequestType}">
+                                                                    <span class="sc-ledger-caption">
+                                                                        ${line.ExtensionRequestType eq 'refund' ? 'Hoàn tiền' : 'Giảm phí'} · <ui:money amount="${line.ExtensionRequestAmount}"/> ·
+                                                                        ${line.CancelState eq 'pending' ? 'Chờ duyệt' : (line.CancelState eq 'approved' ? 'Đã duyệt' : 'Đã từ chối')}
+                                                                    </span>
+                                                                    <c:if test="${reviewer and line.CancelState eq 'pending'}">
+                                                                        <a href="${chargeUrl}?tab=exceptions#cancel-${line.ChargeID}">Xem yêu cầu</a>
+                                                                    </c:if>
+                                                                </c:if>
+                                                                <c:if test="${not reviewer and (stay.inHouse or stay.Status eq 'checked_out')}">
+                                                                    <c:set var="cancelNow" value="${stay.inHouse and line.canCancel and line.Balance eq line.Amount}"/>
+                                                                    <c:set var="requestReduction" value="${line.started and line.Balance gt 0}"/>
+                                                                    <c:set var="retryRefund" value="${line.ExtensionRequestType eq 'refund' and line.CancelState eq 'rejected' and stay.awaitingRefund gt 0}"/>
+                                                                    <c:choose>
+                                                                        <c:when test="${not stay.cancelReview}">
+                                                                            <small>Cần cập nhật extension_finance_review.sql.</small>
+                                                                        </c:when>
+                                                                        <c:when test="${line.CancelState ne 'pending' and (cancelNow or requestReduction or retryRefund)}">
+                                                                            <details>
+                                                                                <summary>${cancelNow ? 'Hủy gia hạn' : (retryRefund ? 'Gửi lại yêu cầu hoàn' : 'Đề nghị giảm phí')}</summary>
+                                                                                <form method="post" action="${chargeUrl}" class="d-grid gap-2 mt-2">
+                                                                                    <%@ include file="stay-charge-token.jspf" %>
+                                                                                    <input type="hidden" name="chargeId" value="${line.ChargeID}">
+                                                                                    <c:choose>
+                                                                                        <c:when test="${cancelNow}">
+                                                                                            <input type="hidden" name="action" value="extension_cancel_now">
+                                                                                            <input type="hidden" name="amount" value="${stay.TotalPrice}">
+                                                                                            <input type="hidden" name="expectedCredit" value="${line.refundOnCancel}">
+                                                                                            <span>Ngày trả sau hủy · ${line.originalDate}</span>
+                                                                                            <span>Tổng mới <ui:money amount="${line.afterCancel}"/></span>
+                                                                                            <c:if test="${line.refundOnCancel gt 0}">
+                                                                                                <span>Gửi duyệt hoàn <ui:money amount="${line.refundOnCancel}"/></span>
+                                                                                            </c:if>
+                                                                                        </c:when>
+                                                                                        <c:when test="${retryRefund}">
+                                                                                            <input type="hidden" name="action" value="extension_resend">
+                                                                                            <input type="hidden" name="version" value="${line.CancelRequestKey}">
+                                                                                        </c:when>
+                                                                                        <c:otherwise>
+                                                                                            <input type="hidden" name="action" value="extension_reduce">
+                                                                                            <label>Số tiền giảm (đ)<input class="form-control" type="number" name="amount" min="1" max="${line.Balance}" step="1" required></label>
+                                                                                        </c:otherwise>
+                                                                                    </c:choose>
+                                                                                    <label>Lý do<input class="form-control" name="reason" required maxlength="250"></label>
+                                                                                    <button type="submit" class="btn btn-outline-primary">${cancelNow ? 'Xác nhận hủy' : 'Gửi yêu cầu'}</button>
+                                                                                </form>
+                                                                            </details>
+                                                                        </c:when>
+                                                                    </c:choose>
+                                                                </c:if>
+                                                            </c:if>
                                                         </c:otherwise>
                                                     </c:choose>
                                                 </td>
@@ -328,7 +388,7 @@
                                     <select class="form-select" name="chargeId" required>
                                         <option value="">Chọn khoản</option>
                                         <c:forEach var="line" items="${stay.items}">
-                                            <c:if test="${line.Status eq 'posted' and line.Kind ne 'adjustment' and (line.Balance gt 0 or (line.Kind eq 'rental' and not line.StockReleased))}">
+                                            <c:if test="${line.Status eq 'posted' and line.Kind ne 'adjustment' and line.Kind ne 'extension' and (line.Balance gt 0 or (line.Kind eq 'rental' and not line.StockReleased))}">
                                                 <option value="${line.ChargeID}" data-balance="${line.Balance}" data-release="${line.Kind eq 'rental' and not line.StockReleased}"><c:out value="${line.Title}"/> · ${empty line.RoomNumber ? 'Toàn đơn' : '#'}${line.RoomNumber} · <c:out value="${line.RecordedAt}"/></option>
                                             </c:if>
                                         </c:forEach>

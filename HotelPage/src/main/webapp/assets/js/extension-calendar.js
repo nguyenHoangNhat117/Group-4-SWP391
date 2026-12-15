@@ -29,17 +29,45 @@
         field.setAttribute('aria-expanded', String(open));
     }
 
+    let revision = 0, availableUntil = 0;
+    async function refresh() {
+        const current = ++revision;
+        availableUntil = 0;
+        limits();
+        const selected = rooms.filter(r => r.checked);
+        if (!selected.length || new Set(selected.map(r => r.dataset.checkout)).size !== 1) return;
+        hint.textContent = 'Đang kiểm tra lịch phòng…';
+        const data = new URLSearchParams(new FormData(form));
+        data.set('action','stay-extension-limit');
+        data.set('from',selected[0].dataset.checkout.slice(0,10));
+        try {
+            // The hidden input named "action" shadows form.action.
+            const response = await fetch(form.getAttribute('action'), {method: 'POST', body: data});
+            const raw = (await response.text()).trim();
+            if (current !== revision) return;
+            if (!response.ok || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+                hint.textContent = response.status === 409 ? raw : 'Không tải được lịch. Hãy tải lại trang.';
+                return;
+            }
+            availableUntil = Date.parse(raw);
+            limits();
+        } catch {
+            if (current === revision) hint.textContent = 'Không tải được lịch. Hãy chọn lại phòng.';
+        }
+    }
     function limits() {
         toggle(false);
         const dates = new Set(rooms.filter(r => r.checked).map(r => r.dataset.checkout.slice(0,10)));
         const end = Date.parse([...dates][0]);
-        min = Math.max(end + day, Date.parse(hotelDate.format(new Date())));
-        max = end + 365 * day;
+        const now = new Date();
+        const clock = now.toLocaleTimeString('en-GB',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'});
+        min = Math.max(end + day, Date.parse(hotelDate.format(now)) + (clock >= field.dataset.time ? day : 0));
+        max = availableUntil;
         field.disabled = dates.size !== 1 || !(min <= max);
         hint.textContent = !dates.size ? 'Chọn phòng trước khi chọn ngày.'
             : dates.size > 1 ? 'Hãy chọn các phòng có cùng ngày trả.'
             : field.disabled ? 'Không có ngày gia hạn hợp lệ.'
-            : 'Có thể chọn từ ' + display(min);
+            : 'Tối đa ' + display(max) + ' · Trả phòng ' + field.dataset.time;
         const selected = Date.parse(value.value);
         if (field.disabled || !(selected >= min && selected <= max)) value.value = '';
         submit.disabled = !value.value;
@@ -76,7 +104,7 @@
             grid.append(button);
         }
     }
-    rooms.forEach(room => room.addEventListener('change', limits));
+    rooms.forEach(room => room.addEventListener('change', refresh));
     field.onclick = () => {
         const open = panel.hidden;
         limits();
@@ -97,6 +125,6 @@
             field.focus();
         }
     });
-    window.addEventListener('pageshow', limits);
-    limits();
+    window.addEventListener('pageshow', refresh);
+    refresh();
 })();

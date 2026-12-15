@@ -12,8 +12,8 @@
               content="width=device-width, initial-scale=1">
 
         <title>Chi tiết đặt phòng</title>
-        <link rel="stylesheet" href="<c:url value='/assets/css/extension-calendar.css'/>">
-        <script defer src="<c:url value='/assets/js/extension-calendar.js'/>"></script>
+        <link rel="stylesheet" href="<c:url value='/assets/css/extension-calendar.css?v=4'/>">
+        <script defer src="<c:url value='/assets/js/extension-calendar.js?v=3'/>"></script>
 
         <link rel="stylesheet"
               href="${pageContext.request.contextPath}/assets/css/bootstrap.min.css">
@@ -354,108 +354,7 @@
                         </c:choose>
                     </section>
 
-                    <c:if test="${not empty stayExtensionMessage or (booking.status eq 'checked_in' and not empty booking.details)}">
-                        <section class="card booking-data-card mb-4" id="stay-extension" aria-labelledby="stay-extension-heading">
-                            <h2 class="card-header" id="stay-extension-heading">Gia hạn thời gian lưu trú</h2>
-                            <div class="card-body">
-                                <c:if test="${not empty stayExtensionMessage}">
-                                    <div class="alert alert-info" role="status"><c:out value="${stayExtensionMessage}"/></div>
-                                </c:if>
-                                <c:if test="${booking.status eq 'checked_in' and not empty booking.details}">
-                                    <c:choose>
-                                        <c:when test="${stayExtensionUnavailable}">
-                                            <p class="text-danger mb-0">Chưa tải được thông tin giữ phòng. Tải lại trước khi thu tiền gia hạn.</p>
-                                        </c:when>
-                                        <c:otherwise>
-                                            <c:set var="extension" value="${empty stayExtensionHold ? stayExtensionQuote : stayExtensionHold}"/>
-                                            <c:if test="${not empty extension}">
-                                                <dl class="row mb-3">
-                                                    <dt class="col-sm-3">Phòng</dt><dd class="col-sm-9"><c:out value="${extension.rooms}"/></dd>
-                                                    <dt class="col-sm-3">Ngày trả hiện tại</dt><dd class="col-sm-9"><c:out value="${extension.from}"/></dd>
-                                                    <dt class="col-sm-3">Ngày trả mới</dt><dd class="col-sm-9"><c:out value="${extension.to}"/></dd>
-                                                    <dt class="col-sm-3">Số đêm thêm</dt><dd class="col-sm-9"><c:out value="${extension.nights}"/></dd>
-                                                    <dt class="col-sm-3">Số tiền cần thu</dt><dd class="col-sm-9"><fmt:formatNumber value="${extension.amount}" maxFractionDigits="0"/> VND</dd>
-                                                </dl>
-                                            </c:if>
-                                            <c:choose>
-                                                <c:when test="${not empty stayExtensionHold}">
-                                                    <p>Giữ phòng đến <strong><c:out value="${stayExtensionHold.expiresAt}"/></strong> (giờ Việt Nam).</p>
-                                                    <p>Khi khách chuyển khoản, hướng dẫn khách quét mã QR tại quầy. Kiểm tra tài khoản khách sạn đã nhận đủ tiền trước khi xác nhận.</p>
-                                                    <form action="${pageContext.request.contextPath}/booking-management" method="post" class="row g-3 align-items-end">
-                                                        <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
-                                                        <input type="hidden" name="action" value="stay-extension-confirm">
-                                                        <input type="hidden" name="booking-id" value="${booking.id}">
-                                                        <input type="hidden" name="request-key" value="${stayExtensionHold.key}">
-                                                        <div class="col-md-4">
-                                                            <label class="form-label" for="extension-payment-method">Phương thức thu</label>
-                                                            <select class="form-select" id="extension-payment-method" name="payment-method" required>
-                                                                <option value="" selected disabled>Chọn phương thức thu</option>
-                                                                <option value="cash">Tiền mặt</option>
-                                                                <option value="bank_transfer">Chuyển khoản tại quầy</option>
-                                                            </select>
-                                                        </div>
-                                                        <div class="col-md-auto">
-                                                            <button class="btn btn-primary" type="submit">Đã nhận tiền và gia hạn</button>
-                                                        </div>
-                                                    </form>
-                                                    <p class="form-text mt-3">Nếu lượt giữ hết hạn, kiểm tra lại lịch phòng trước khi xử lý khoản đã nhận.</p>
-                                                    <form action="${pageContext.request.contextPath}/booking-management" method="post" class="mt-3">
-                                                        <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
-                                                        <input type="hidden" name="action" value="stay-extension-cancel">
-                                                        <input type="hidden" name="booking-id" value="${booking.id}">
-                                                        <input type="hidden" name="request-key" value="${stayExtensionHold.key}">
-                                                        <button class="btn btn-outline-secondary" type="submit">Hủy giữ phòng</button>
-                                                    </form>
-                                                </c:when>
-                                                <c:otherwise>
-                                                    <c:if test="${not empty stayExtensionQuote}">
-                                                        <form action="${pageContext.request.contextPath}/booking-management" method="post" class="mb-3">
-                                                            <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
-                                                            <input type="hidden" name="action" value="stay-extension-hold">
-                                                            <input type="hidden" name="booking-id" value="${booking.id}">
-                                                            <input type="hidden" name="request-key" value="${stayExtensionQuote.key}">
-                                                            <input type="hidden" name="quoted-from" value="${stayExtensionQuote.from}">
-                                                            <input type="hidden" name="new-checkout" value="${stayExtensionQuote.to}">
-                                                            <input type="hidden" name="quoted-amount" value="${stayExtensionQuote.amount}">
-                                                            <button class="btn btn-primary" type="submit">Giữ phòng để thanh toán</button>
-                                                        </form>
-                                                    </c:if>
-                                                    <form action="${pageContext.request.contextPath}/booking-management" method="post" class="row g-3 align-items-end">
-                                                        <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
-                                                        <input type="hidden" name="action" value="stay-extension-quote">
-                                                        <fieldset class="col-12"><legend class="fs-6">Chọn phòng gia hạn</legend>
-                                                            <c:forEach var="r" items="${operations.rooms}">
-                                                                <c:if test="${not empty r.StayStartedAt and empty r.StayEndedAt and empty r.HandedBackAt}">
-                                                                    <label class="me-3"><input type="checkbox" name="extensionRoom" value="${r.RoomNumber}" data-checkout="${r.CheckOutDate}"> #${r.RoomNumber}</label>
-                                                                </c:if>
-                                                            </c:forEach>
-                                                        </fieldset>
-                                                        <input type="hidden" name="booking-id" value="${booking.id}">
-                                                        <div class="col-md-4">
-                                                            <label class="form-label" for="new-checkout">Ngày trả phòng mới</label>
-                                                            <input class="form-control" type="date" id="new-checkout" name="new-checkout" value="${stayExtensionQuote.to}" required>
-                                                            <small id="extension-hint" role="status"></small>
-                                                            <div id="extension-calendar" hidden>
-                                                                <div class="ext-month">
-                                                                    <button type="button" aria-label="Tháng trước">‹</button>
-                                                                    <strong aria-live="polite"></strong>
-                                                                    <button type="button" aria-label="Tháng sau">›</button>
-                                                                </div>
-                                                                <div class="ext-days"></div>
-                                                            </div>
-                                                        </div>
-                                                        <div class="col-md-auto">
-                                                            <button class="btn btn-outline-primary" type="submit">Xem tiền gia hạn</button>
-                                                        </div>
-                                                    </form>
-                                                </c:otherwise>
-                                            </c:choose>
-                                        </c:otherwise>
-                                    </c:choose>
-                                </c:if>
-                            </div>
-                        </section>
-                    </c:if>
+                    <%@ include file="stay-extension.jspf" %>
 
                     <section class="card booking-data-card mb-4" aria-labelledby="payment-heading">
                         <h2 class="card-header" id="payment-heading"><span>Chi tiết thanh toán</span></h2>

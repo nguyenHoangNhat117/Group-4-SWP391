@@ -332,16 +332,12 @@ public class BookingManagementServlet
         if (detailSession != null) {
             request.setAttribute("stayExtensionMessage", detailSession.getAttribute("stayExtensionMessage:" + bookingId));
             detailSession.removeAttribute("stayExtensionMessage:" + bookingId);
+            request.setAttribute("extensionSuccess",detailSession.getAttribute("extensionSuccess:" + bookingId));
+            detailSession.removeAttribute("extensionSuccess:" + bookingId);
             request.setAttribute("stayExtensionQuote", detailSession.getAttribute("stayExtensionQuote:" + bookingId));
             detailSession.removeAttribute("stayExtensionQuote:" + bookingId);
-        }
-        if ("checked_in".equals(booking.getStatus())) {
-            try {
-                request.setAttribute("stayExtensionHold", new OfflineOperationsDAO().activeStayExtension(bookingId));
-            } catch (SQLException ex) {
-                log("Unable to load stay extension for booking " + bookingId, ex);
-                request.setAttribute("stayExtensionUnavailable", true);
-            }
+            request.setAttribute("extensionSelection", detailSession.getAttribute("extensionSelection:" + bookingId));
+            detailSession.removeAttribute("extensionSelection:" + bookingId);
         }
 
         try {
@@ -619,45 +615,55 @@ public class BookingManagementServlet
             return;
         }
         HttpSession session = request.getSession(false);
-        OfflineOperationsDAO dao = new OfflineOperationsDAO();
+        dao.StayExtensionDAO dao = new dao.StayExtensionDAO();
         String token = request.getParameter("request-key");
         String message = null;
         try {
             switch (action) {
+                case "stay-extension-limit":
                 case "stay-extension-quote":
                     String[] numbers = request.getParameterValues("extensionRoom");
                     if (numbers == null) throw new IllegalArgumentException("Chọn phòng gia hạn.");
                     java.util.Set<Integer> selected = new java.util.TreeSet<>();
                     for (String number : numbers) selected.add(Integer.valueOf(number));
                     String date = request.getParameter("new-checkout");
-                    Map<String,Object> quoted = dao.quoteStayExtension(id, staff, LocalDate.parse(date == null ? "" : date), selected);
+                    if ("stay-extension-limit".equals(action)) {
+                        response.setContentType("text/plain;charset=UTF-8");
+                        response.getWriter().print(dao.limit(id,staff,selected,LocalDate.parse(java.util.Objects.toString(request.getParameter("from"),""))));
+                        return;
+                    }
+                    Map<String,Object> quoted = dao.quote(id, staff, selected, LocalDate.parse(date == null ? "" : date));
                     session.setAttribute("stayExtensionQuote:" + id, quoted);
                     session.setAttribute("extensionRooms:" + id, quoted);
                     break;
-                case "stay-extension-hold":
-                    String from = request.getParameter("quoted-from");
-                    String to = request.getParameter("new-checkout");
-                    String amount = request.getParameter("quoted-amount");
-                    if (from == null || to == null || amount == null || amount.length() > 20) {
-                        throw new IllegalArgumentException("Báo giá không hợp lệ. Vui lòng xem lại giá.");
+                case "stay-extension-edit":
+                    Object pending = session.getAttribute("extensionRooms:" + id);
+                    if (pending instanceof Map<?, ?> && token != null && token.equals(((Map<?, ?>) pending).get("key"))) {
+                        session.setAttribute("extensionSelection:" + id, ((Map<?, ?>) pending).get("rooms"));
+                        session.removeAttribute("extensionRooms:" + id);
                     }
-                    Object selection = session.getAttribute("extensionRooms:" + id);
-                    if (!(selection instanceof java.util.Map<?,?>) || !java.util.Objects.equals(token, ((java.util.Map<?,?>)selection).get("key"))) throw new IllegalArgumentException("Vui lòng báo giá lại.");
-                    java.util.Set<Integer> held = new java.util.TreeSet<>();
-                    for (Object number : (java.util.Set<?>) ((java.util.Map<?,?>)selection).get("rooms")) held.add((Integer) number);
-                    dao.holdStayExtension(id, staff, token, LocalDate.parse(from), LocalDate.parse(to), new BigDecimal(amount), held);
                     break;
                 case "stay-extension-confirm":
-                    if (dao.flagExpiredExtension(id,staff,token)) {
-                        message = "Lượt giữ hết hạn. Đã chuyển đối soát, không thu thêm lần nữa.";
-                        break;
+                    @SuppressWarnings("unchecked")
+                    Map<String,Object> prior = (Map<String,Object>)session.getAttribute("extensionRooms:" + id);
+                    if (prior == null || !(prior.get("applied") instanceof BigDecimal)) {
+                        throw new IllegalArgumentException("Hãy xem lại báo giá.");
                     }
-                    BigDecimal received = dao.confirmStayExtension(id, staff, token, request.getParameter("payment-method"));
-                    message = "Đã gia hạn lưu trú và ghi nhận khoản thu " + received.stripTrailingZeros().toPlainString() + " VND.";
-                    break;
-                case "stay-extension-cancel":
-                    dao.cancelStayExtension(id, staff, token);
-                    message = "Đã hủy lượt giữ gia hạn.";
+                    boolean usesOffset = ((BigDecimal) prior.get("applied")).signum() > 0;
+                    String consent = request.getParameter("accepted");
+                    if (!(usesOffset ? "with-offset" : "yes").equals(consent)) {
+                        throw new IllegalArgumentException(usesOffset
+                                ? "Cần khách đồng ý báo giá và sử dụng tiền dư."
+                                : "Cần khách đồng ý báo giá.");
+                    }
+                    dao.confirm(id,staff,token,prior,request.getParameter("reason"),usesOffset);
+                    session.removeAttribute("extensionRooms:" + id);
+                    session.setAttribute("extensionSuccess:" + id, ((BigDecimal)prior.get("balance")).signum()>0);
+                    message = "Đã gia hạn đến " + prior.get("toLabel") + ". Khoản mới đã được ghi vào bảng kê.";
+                    if (((BigDecimal)prior.get("pendingUsed")).signum()>0) {
+                        message += ((BigDecimal)prior.get("waitingLeft")).signum()>0
+                                ? " Đã giảm số tiền chờ hoàn." : " Đã bù hết tiền chờ hoàn.";
+                    }
                     break;
                 default:
                     response.sendError(HttpServletResponse.SC_BAD_REQUEST);
@@ -671,7 +677,13 @@ public class BookingManagementServlet
             message = ex.getMessage();
         } catch (SQLException ex) {
             log("Unable to process stay extension for booking " + id, ex);
-            message = "Không thể xử lý gia hạn. Kiểm tra lại lượt giữ và khoản thu trước khi thử lại.";
+            message = "Không thể xử lý gia hạn. Kiểm tra lại lịch và bảng kê trước khi thử lại.";
+        }
+        if ("stay-extension-limit".equals(action)) {
+            response.setStatus(409);
+            response.setContentType("text/plain;charset=UTF-8");
+            response.getWriter().print(message);
+            return;
         }
         if (message != null) {
             session.setAttribute("stayExtensionMessage:" + id, message);

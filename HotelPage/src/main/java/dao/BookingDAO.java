@@ -621,6 +621,7 @@ public class BookingDAO extends DBContext {
                 = new ArrayList<>();
 
         String sql = "SELECT d.BookingDetailID,d.BookingID,CASE WHEN d.IsProvisionalRoom=0 THEN COALESCE(d.AssignedRoomNumber,d.RoomNumber) END AS RoomNumber,"
+                + "d.OriginalCheckOutDate,COALESCE((SELECT SUM(x.Amount) FROM StayCharge x WHERE x.BookingDetailID=d.BookingDetailID AND (x.Kind='extension' OR EXISTS(SELECT 1 FROM StayCharge a WHERE a.ChargeID=x.OriginalChargeID AND a.Kind='extension'))),0) AS ExtensionTotal,"
                 + "d.CheckInDate,d.CheckOutDate,d.PricePerNight,d.GuestCount,d.BookedAdults,d.BookedChildren,d.BookedInfants,"
                 + "d.SpecialRequest,d.BookedRoomTypeName AS RoomTypeName,d.StayStartedAt,d.StayEndedAt,d.HandedBackAt,d.MissedAt "
                 + "FROM BookingDetail d "
@@ -644,6 +645,8 @@ public class BookingDAO extends DBContext {
                             )
                     );
 
+                    detail.setOriginalCheckOutDate(rs.getObject("OriginalCheckOutDate", LocalDate.class));
+                    detail.setExtensionTotal(rs.getBigDecimal("ExtensionTotal"));
                     detail.setStayLabel(rs.getObject("MissedAt") != null ? "Khách không đến"
                             : rs.getObject("StayEndedAt") != null ? "Đã trả"
                             : rs.getObject("HandedBackAt") != null ? "Đã bàn giao"
