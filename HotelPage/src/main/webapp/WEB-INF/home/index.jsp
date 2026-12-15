@@ -32,6 +32,9 @@
                             <span class="hero-brand text right ${cookie.animation.value == "enable" ? "hidden" : ""}">Luxe Escape</span>
                         </h1>
                         <div id="hero-content" class="text left ${cookie.animation.value == "enable" ? "hidden" : ""}">
+                            <div id="hero-text">
+                                <p class="mb-0"><span>Không gian sang trọng. Trải nghiệm trọn vẹn</span></p>
+                            </div>
                             <div class="home-actions">
                                 <a href="./booking" class="home-book" id="hero-cta">Đặt phòng ngay <span aria-hidden="true">→</span></a>
                             </div>

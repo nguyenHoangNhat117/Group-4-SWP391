@@ -1,28 +1,50 @@
-<%@ page pageEncoding="UTF-8" import="java.time.format.DateTimeFormatter" %>
-<aside class="room-cart card p-3 p-xl-4" aria-labelledby="room-cart-heading">
-    <h2 id="room-cart-heading" class="booking-cart-title" tabindex="-1"><span>Giỏ phòng</span></h2>
+<%@ page pageEncoding="UTF-8" import="java.time.format.DateTimeFormatter,util.HotelStayHours" %>
+<aside class="room-cart" aria-labelledby="room-cart-heading">
+    <div class="cart-heading">
+        <h2 id="room-cart-heading" tabindex="-1">Giỏ phòng</h2>
+        <c:if test="${not empty cart}">
+            <span>${cart.roomCount} phòng</span>
+        </c:if>
+    </div>
     <c:choose>
         <c:when test="${empty cart}">
-            <p class="small text-muted mb-0"><span>Bạn chưa chọn phòng.</span></p>
+            <div class="cart-empty">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 12V6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6M2 19v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5M2 17h20M7 12V9h10v3M12 9v3"/>
+                </svg>
+                <p>Chưa có phòng nào</p>
+            </div>
         </c:when>
         <c:otherwise>
             <c:set var="cartDateFormat" value="${DateTimeFormatter.ofPattern('dd/MM/uuuu')}"/>
-            <p class="small booking-cart-dates">${cart.checkIn.format(cartDateFormat)} &ndash; ${cart.checkOut.format(cartDateFormat)}
-                &middot; ${cart.nights} <span>đêm</span></p>
-            <p class="small text-muted">Cần đặt thêm phòng? Hãy đổi số khách ở thanh tìm kiếm phía trên — các phòng đã chọn vẫn được giữ nguyên.</p>
-            <ul class="list-unstyled mb-3">
+            <div class="cart-stay">
+                <div>
+                    <span>Nhận phòng</span>
+                    <strong>${cart.checkIn.format(cartDateFormat)}</strong>
+                    ${HotelStayHours.checkInLabel()}
+                </div>
+                <div>
+                    <span>Trả phòng</span>
+                    <strong>${cart.checkOut.format(cartDateFormat)}</strong>
+                    ${HotelStayHours.checkOutLabel()}
+                </div>
+            </div>
+            <div class="cart-guests">
+                ${cart.nights} đêm · ${cart.adults} người lớn<c:if test="${cart.children > 0}"> · ${cart.children} trẻ em</c:if><c:if test="${cart.infants > 0}"> · ${cart.infants} bé&nbsp;dưới&nbsp;2&nbsp;tuổi</c:if>
+            </div>
+            <ul class="cart-rooms list-unstyled">
                 <c:forEach var="line" items="${cart.rooms}">
+                    <c:url var="cartPicture" value="/assets/img/${empty line.displayPicture ? 'avatar.jpg' : line.displayPicture}"/>
                     <c:forEach var="party" items="${line.parties}" varStatus="room">
-                        <li class="room-cart-party mb-2">
-                            <div class="cart-room-info">
+                        <li class="cart-item ${party eq requestScope.addedRoom ? 'is-added' : ''}">
+                            <img src="<c:out value='${cartPicture}'/>" alt="" width="80" height="76">
+                            <div class="cart-details">
                                 <strong><c:out value="${line.name}"/></strong>
-                                <div><ui:money amount="${line.nightly(party)}"/> / đêm</div>
+                                <div><ui:money amount="${line.nightly(party)}"/> × ${cart.nights} đêm</div>
                             </div>
-                            <div class="cart-party-count">
-                                <span>${party.adults} người lớn</span>
-                                <span>${party.children} trẻ em</span>
-                                <span>${party.infants} bé dưới 2 tuổi</span>
-                            </div>
+                            <strong class="cart-amount"><ui:money amount="${line.nightly(party) * cart.nights}"/></strong>
+                                <div class="cart-party">${party.adults} người lớn<c:if test="${party.children > 0}"> · ${party.children} trẻ em</c:if><c:if test="${party.infants > 0}"> · ${party.infants} bé&nbsp;dưới&nbsp;2&nbsp;tuổi</c:if></div>
                             <form method="post" action="<c:url value='/room?action=cart'/>">
                                 <input type="hidden" name="csrfToken" value="${selectionCsrfToken}">
                                 <input type="hidden" name="operation" value="remove">
@@ -33,8 +55,7 @@
                                         aria-label="Xóa phòng <c:out value='${line.name}'/> thứ ${room.count} khỏi giỏ">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                          stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M4 6h16M9 6V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V6"/>
-                                        <path d="m6 6 .9 13a2 2 0 0 0 2 1.9h6.2a2 2 0 0 0 2-1.9L18 6M10 10v7m4-7v7"/>
+                                        <path d="M6 6l12 12M18 6 6 18"/>
                                     </svg>
                                 </button>
                             </form>
@@ -42,18 +63,18 @@
                     </c:forEach>
                 </c:forEach>
             </ul>
-            <div class="border-top pt-3 mb-3 d-flex justify-content-between gap-2">
-                <strong><span>Tạm tính</span></strong>
+            <div class="cart-actions">
+                <button type="submit" form="cart-checkout" name="operation" value="clear">Xóa tất cả</button>
+            </div>
+            <div class="cart-total">
+                <span>Tổng tạm tính</span>
                 <strong><ui:money amount="${cart.total}"/></strong>
             </div>
-            <form method="post" action="<c:url value='/room?action=cart'/>">
+            <form id="cart-checkout" method="post" action="<c:url value='/room?action=cart'/>">
                 <input type="hidden" name="csrfToken" value="${selectionCsrfToken}">
                 <input type="hidden" name="cartVersion" value="${cart.token}">
                 <button type="submit" class="btn booking-primary w-100" name="operation" value="checkout">
-                    <span>Xác nhận thông tin</span>
-                </button>
-                <button type="submit" class="btn btn-link room-action-link w-100 mt-2" name="operation" value="clear">
-                    <span>Xóa giỏ phòng</span>
+                    <span>Tiếp tục đặt phòng <span aria-hidden="true">→</span></span>
                 </button>
             </form>
         </c:otherwise>

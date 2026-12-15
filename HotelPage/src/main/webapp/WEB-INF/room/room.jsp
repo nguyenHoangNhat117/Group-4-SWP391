@@ -82,7 +82,7 @@
             }
             .room-selection-layout {
                 display: grid;
-                grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+                grid-template-columns: minmax(0, 1fr) clamp(372px, 33%, 408px);
                 gap: 24px;
                 align-items: start;
             }
@@ -109,45 +109,6 @@
                 --bs-btn-active-color: #38281b;
                 text-underline-offset: .2em;
             }
-            .room-cart-party {
-                display: grid;
-                grid-template-columns: minmax(0, 1fr) auto;
-                align-items: center;
-                gap: .25rem .5rem;
-                padding: .375rem .5rem .375rem .625rem;
-                border-radius: .5rem;
-                background: #f7f4ef;
-                color: #51473e;
-                font-size: .875rem;
-            }
-            .cart-room-info { overflow-wrap: anywhere; }
-            .room-cart-party form { grid-area: 1 / 2; margin: 0; }
-            .cart-party-count {
-                grid-column: 1 / -1;
-                display: flex;
-                flex-wrap: wrap;
-                gap: .2rem .55rem;
-                font-size: .8125rem;
-            }
-            .cart-party-count span { white-space: nowrap; }
-            .room-cart-party .room-cart-remove {
-                display: grid;
-                place-items: center;
-                width: 44px;
-                height: 44px;
-                padding: 0;
-                border: 0;
-                border-radius: 50%;
-                background: transparent;
-                color: #d32f2f;
-            }
-            .room-cart-remove:is(:hover, :focus-visible, :active) svg {
-                color: #932f32;
-            }
-            .room-cart-remove:focus-visible {
-                outline: 2px solid #80433b;
-                outline-offset: 1px;
-            }
             html.room-selection-page body.modal-open .lx-top {
                 visibility: hidden;
             }
@@ -168,13 +129,13 @@
                 <script type="module" src="<c:url value='/assets/js/admin-room-lifecycle.js?v=5'/>"></script>
             </c:when>
             <c:otherwise>
-                <script type="module" src="<c:url value='/assets/js/room-selection.js?v=14'/>"></script>
+                <script type="module" src="<c:url value='/assets/js/room-selection.js?v=16'/>"></script>
             </c:otherwise>
         </c:choose>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
     <link rel="stylesheet" href="<c:url value='/assets/css/online-booking-select.css?v=4'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/room-search-form.css?v=4'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=6'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=10'/>">
     <c:if test="${sessionScope.loggedUser.role == 'admin'}">
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/ivory-background.css?v=1">
         <link rel="stylesheet" href="<c:url value='/assets/css/room-admin.css?v=8'/>">
@@ -633,7 +594,7 @@
                                                 </c:choose>
                                             </span>
                                         </button>
-                                        <div class="card-body d-flex flex-column p-3 p-sm-4">
+                                        <div class="card-body p-3 p-sm-4">
                                             <h2 class="booking-room-title">
                                                 <button type="button" class="btn btn-link room-action-link p-0 text-start text-decoration-none fw-bold"
                                                         data-room-name data-preview-open aria-haspopup="dialog"><c:out value="${type.name}"/></button>
@@ -650,27 +611,27 @@
                                                     </c:otherwise>
                                                 </c:choose>
                                             </div>
-                                            <p class="text-muted small"><span><c:out value="${type.description}"/></span></p>
-                                            <div class="room-card-specs text-muted small mt-auto mb-3">
+                                            <p class="room-card-description text-muted small"><c:out value="${type.description}"/></p>
+                                            <div class="room-card-specs text-muted small mb-3">
                                                 <span><i class="bi bi-moon-stars me-1" aria-hidden="true"></i><span>Số giường</span> ${type.beds}</span>
                                                 <span class="text-wrap"><i class="bi bi-people me-1" aria-hidden="true"></i>
-                                                    <ui:roomCapacity type="${type}"/>
+                                                    <ui:roomCapacity type="${type}" hideZero="true"/>
                                                 </span>
                                             </div>
-                                            <c:choose>
-                                                <c:when test="${nightlyPrices[type.id] > type.pricePerNight}">
-                                                    <p class="small text-muted">
-                                                        <span>Phụ thu trẻ em đã tính vào giá mỗi đêm</span>
-                                                        <ui:money amount="${nightlyPrices[type.id] - type.pricePerNight}"/>
-                                                    </p>
-                                                </c:when>
-                                                <c:when test="${type.maxChildren > 0 and type.childSurchargePerNight > 0}">
-                                                    <p class="small text-muted">
-                                                        <span>Suất trẻ em bổ sung</span>
-                                                        <ui:money amount="${type.childSurchargePerNight}"/> / <span>bé / đêm</span>
-                                                    </p>
-                                                </c:when>
-                                            </c:choose>
+                                            <p class="room-card-policy small text-muted">
+                                                <c:choose>
+                                                    <c:when test="${nightlyPrices[type.id] > type.pricePerNight}">
+                                                        Đã bao gồm phụ thu trẻ em <ui:money amount="${nightlyPrices[type.id] - type.pricePerNight}"/> / đêm
+                                                    </c:when>
+                                                    <c:when test="${type.maxChildren == 0 or type.maxTotalGuests <= type.capacity}">
+                                                        Không áp dụng suất trẻ em bổ sung
+                                                    </c:when>
+                                                    <c:when test="${type.childSurchargePerNight > 0}">
+                                                        Suất trẻ em bổ sung <ui:money amount="${type.childSurchargePerNight}"/> / bé / đêm
+                                                    </c:when>
+                                                    <c:otherwise>Không phụ thu trẻ em</c:otherwise>
+                                                </c:choose>
+                                            </p>
                                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top pt-3">
                                                 <span><strong class="room-price"><ui:money amount="${nightlyPrices[type.id]}"/></strong> <span>/đêm</span></span>
                                                 <form method="post" action="<c:url value='/room?action=cart'/>">
@@ -680,7 +641,7 @@
                                                     <input type="hidden" name="cartVersion" value="${cart.token}">
                                                     <input type="hidden" name="criteria" value="<c:out value='${searchCriteria}'/>">
                                                     <button type="submit" class="btn booking-primary" data-add-room
-                                                            ${cartQuantities[type.id] >= result.available ? 'disabled' : ''}>
+                                                            ${result.available <= 0 or cartQuantities[type.id] >= result.available ? 'disabled' : ''}>
                                                         <span>Thêm vào giỏ</span>
                                                     </button>
                                                 </form>

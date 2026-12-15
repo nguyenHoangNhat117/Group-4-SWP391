@@ -42,6 +42,24 @@ if (resetCart && changeStay) {
 }
 
 if (selection) {
+    const rooms = selection.querySelector('.cart-rooms');
+    if (rooms) {
+        const updateFade = () => {
+            const remaining = rooms.scrollHeight - rooms.clientHeight - rooms.scrollTop;
+            rooms.classList.toggle('has-more', remaining > 1);
+        };
+        rooms.addEventListener('scroll', updateFade, {passive: true});
+        const observer = new ResizeObserver(updateFade);
+        observer.observe(rooms);
+        for (const item of rooms.children) observer.observe(item);
+        updateFade();
+    }
+
+    const addedRoom = selection.querySelector('.cart-item.is-added');
+    if (addedRoom && window.matchMedia('(min-width: 992px)').matches) {
+        addedRoom.scrollIntoView({block: 'nearest', behavior: 'instant'});
+    }
+
     const sortSelect = document.getElementById('sort-by');
     if (sortSelect) {
         enhanceBookingSelect(sortSelect);

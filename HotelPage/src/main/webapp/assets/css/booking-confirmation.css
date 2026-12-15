@@ -267,13 +267,7 @@ details[open] > .confirmation-disclosure::after { transform: translateY(.12rem) 
 .confirmation-totals dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .confirmation-discount { color: var(--lx-espresso); }
 
-.confirmation-discount span {
-    margin-inline-start: .3rem;
-    padding: .12rem .32rem;
-    border-radius: .25rem;
-    background: var(--lx-cream);
-    font-size: .78rem;
-}
+.confirmation-discount dt { overflow-wrap: anywhere; }
 
 .confirmation-total dt,
 .confirmation-total dd { font-weight: 750; }

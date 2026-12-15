@@ -59,7 +59,7 @@
             <form method="post" action="<c:url value='/logout'/>" class="dashboard-logout">
                 <input type="hidden" name="csrfToken" value="<%= AuthSupport.token(session) %>">
                 <button type="submit">Đăng xuất</button>
-            </form>
+            </form>    
         </div>
     </div>
 </aside>

@@ -14,7 +14,7 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/online-booking-select.css?v=4'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/booking-confirmation.css?v=9'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-confirmation.css?v=10'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=2'/>">
     </head>
     <body class="body-wrapper">
@@ -189,7 +189,7 @@
                         <dl class="confirmation-totals">
                             <div><dt><span>Tiền phòng</span></dt><dd><ui:money amount="${confirmationDraft.roomTotal}"/></dd></div>
                             <div id="confirmation-discount-row" class="confirmation-discount" ${discountAmount == 0 ? 'hidden' : ''}>
-                                <dt><span>Giảm giá</span> <span id="confirmation-voucher-code"><c:out value="${selectedVoucher}"/></span></dt>
+                                <dt>Mã giảm giá: <span id="confirmation-voucher-code"><c:out value="${selectedVoucher}"/></span></dt>
                                 <dd id="confirmation-discount">&minus;<ui:money amount="${discountAmount}"/></dd>
                             </div>
                             <div class="confirmation-total">

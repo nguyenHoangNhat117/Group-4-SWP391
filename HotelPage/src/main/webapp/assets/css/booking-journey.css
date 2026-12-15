@@ -92,6 +92,12 @@
 
 html:has(.booking-search-page) { scroll-snap-type: none; }
 
+/* Keep the animated main stacking context above the positioned footer. */
+.booking-search-page .booking-shell {
+    position: relative;
+    z-index: 1;
+}
+
 .booking-search-hero {
     display: grid;
     grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
@@ -144,11 +150,15 @@ html:has(.booking-search-page) { scroll-snap-type: none; }
 }
 
 .booking-search-panel { margin: 1.25rem 0 0; }
-.booking-search-page .booking-search-panel.calendar-above .room-search-form__date-control .litepicker {
-    top: auto !important;
-    bottom: calc(100% + .65rem) !important;
+@media (min-width: 768px) {
+    .booking-search-panel {
+        margin: -3rem 3.25% 0;
+        border-radius: 1.25rem;
+        box-shadow: 0 12px 28px -10px #49351e38, 0 3px 8px #49351e0d;
+    }
 }
 .booking-search-page .booking-search-panel .litepicker {
+    bottom: auto !important;
     max-width: calc(100vw - 6rem);
     max-height: calc(100dvh - 7rem);
     overflow: auto;
@@ -241,17 +251,186 @@ html:has(.booking-search-page) { scroll-snap-type: none; }
 .booking-room-title .room-action-link { color: var(--booking-text); font: 650 1.35rem/1.2 var(--lx-sans); }
 .room-selection-page .booking-journey .room-price { color: var(--booking-forest); }
 
-.room-selection-page .booking-journey .room-cart {
-    border: 1px solid var(--booking-rule);
-    border-top: 3px solid var(--booking-forest);
-    border-radius: var(--booking-radius);
-    background: #fff;
-    box-shadow: var(--booking-shadow);
+.room-card .card-body {
+    display: flex;
+    flex-direction: column;
+}
+.room-card-description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    line-height: 1.5;
+    height: 4.5em;
+    flex-shrink: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+.room-card .room-card-specs {
+    flex-direction: column;
+    justify-content: flex-start;
+}
+.room-card-specs,
+.room-card-policy {
+    border-top: 1px solid #263e351a;
+    padding-top: .875rem;
+}
+.room-card-policy { flex-grow: 1; }
+
+/* Share the photo and seven body rows between cards in each desktop pair. */
+@supports (grid-template-rows: subgrid) {
+    @media (min-width: 768px) {
+        [data-room-catalog].row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        [data-room-catalog] > .col-12 { width: 100%; }
+        [data-room-catalog] > :not([data-room-type]) { grid-column: 1 / -1; }
+        [data-room-catalog] > [data-room-type],
+        [data-room-catalog] .room-card,
+        [data-room-catalog] .card-body {
+            display: grid;
+            grid-template-rows: subgrid;
+            grid-row: span 8;
+            min-width: 0;
+        }
+        [data-room-catalog] .card-body { grid-row: span 7; }
+        [data-room-catalog] .card-body > button { justify-self: start; }
+    }
 }
 
-.booking-cart-title { margin: 0 0 .75rem; font: 650 1.4rem/1.2 var(--lx-sans); }
-.booking-cart-dates { color: var(--booking-forest); font-weight: 650; }
-.room-selection-page .booking-journey .room-cart-remove { min-width: 2.75rem; min-height: 2.75rem; }
+.room-cart {
+    display: flex;
+    flex-direction: column;
+    gap: .875rem;
+    min-width: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--booking-rule);
+    border-radius: var(--booking-radius);
+    background: #fffefa;
+    color: #374151;
+    box-shadow: 0 12px 36px #263e3512;
+    font: 400 1rem/1.5 var(--lx-sans);
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+}
+.room-cart > :not(.cart-rooms) { flex: none; }
+.cart-heading, .cart-actions, .cart-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+.cart-heading h2 {
+    margin: 0;
+    font: 700 1.5rem/1.25 var(--lx-sans);
+    color: #111827;
+}
+.cart-heading span {
+    background: var(--booking-leaf);
+    border-radius: 2rem;
+    padding: .3rem .75rem;
+    font-size: .875rem;
+    font-weight: 600;
+}
+.cart-empty { text-align: center; border-top: 1px solid var(--booking-rule); padding: 2rem 0 1rem; }
+.cart-empty p { margin: .75rem 0 0; color: #6b7280; }
+.cart-stay {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    text-align: center;
+    padding: .875rem 0;
+    background: var(--booking-forest);
+    color: white;
+    border-radius: .875rem;
+    font-size: .875rem;
+}
+.cart-stay div + div { border-left: 1px solid #ffffff40; }
+.cart-stay span {
+    color: #f1dfbf;
+    text-transform: uppercase;
+    letter-spacing: 0;
+    font-size: .75rem;
+    font-weight: 400;
+}
+.cart-stay strong { display: block; font-size: 1rem; font-weight: 600; margin: .15rem 0; }
+.cart-guests { text-align: center; font-size: .875rem; }
+.cart-rooms {
+    margin: 0 -.5rem;
+    min-height: 7rem;
+    overflow-y: auto;
+    scroll-padding-bottom: 1.5rem;
+    border-block: 1px solid var(--booking-rule);
+}
+.cart-rooms.has-more {
+    mask-image: linear-gradient(to bottom, black calc(100% - 1.5rem), transparent);
+}
+.cart-rooms::-webkit-scrollbar { width: 4px; }
+.cart-rooms::-webkit-scrollbar-button { display: none; height: 0; }
+.cart-rooms::-webkit-scrollbar-track { background: transparent; }
+.cart-rooms::-webkit-scrollbar-thumb { background: #c9c2b5; border-radius: 4px; }
+.cart-rooms::-webkit-scrollbar-thumb:hover { background: #948c7d; }
+@supports (-moz-appearance: none) {
+    .cart-rooms { scrollbar-width: thin; scrollbar-color: #c9c2b5 transparent; }
+}
+.cart-item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 26% minmax(0, 1fr);
+    gap: .2rem .75rem;
+    padding: .625rem .5rem;
+}
+.cart-item + .cart-item { border-top: 1px solid var(--booking-rule); }
+.cart-item img { width: 100%; height: 76px; object-fit: cover; border-radius: .625rem; grid-row: span 2; }
+.cart-details { color: #6b7280; font-size: .875rem; overflow-wrap: anywhere; }
+.cart-details strong {
+    display: block;
+    padding-right: 2rem;
+    margin-bottom: .25rem;
+    font: 600 1.125rem/1.25 var(--lx-sans);
+    color: #111827;
+}
+.cart-amount { justify-self: end; font-weight: 600; }
+.cart-party {
+    grid-column: 1 / -1;
+    margin-top: .25rem;
+    font-size: .875rem;
+    white-space: nowrap;
+}
+.cart-item form { position: absolute; top: .125rem; right: 0; }
+.room-cart-remove {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #6b7280;
+}
+.room-cart-remove:is(:hover, :focus-visible) { color: #932f32; background: #f9edeb; }
+.room-cart-remove:focus-visible { outline-offset: -3px; }
+.cart-actions { margin-block: -.75rem; justify-content: flex-end; }
+.cart-actions button, #cart-checkout .booking-primary {
+    font: 600 .875rem/1.5 var(--lx-sans);
+    letter-spacing: 0;
+}
+.cart-actions button { min-height: 44px; padding: 0; background: none; border: none; color: #6b7280; }
+.cart-actions button:hover { text-decoration: underline; text-underline-offset: .2em; }
+.cart-total { border-top: 1px solid var(--booking-rule); padding-top: .875rem; font-weight: 600; }
+.cart-total strong { font: 600 1.25rem/1.25 var(--lx-sans); color: #111827; }
+#cart-checkout .booking-primary { min-height: 52px; }
+#cart-checkout [aria-hidden] { margin-left: .5rem; }
+.cart-item.is-added { animation: cart-added 1.5s ease-out; }
+@keyframes cart-added {
+    0%, 65% { background: var(--booking-leaf); box-shadow: inset 3px 0 #b89b68; }
+    100% { background: transparent; box-shadow: inset 3px 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cart-item.is-added { animation-timing-function: step-end; }
+}
 .booking-room-empty { padding: 2rem 1rem; border: 1px dashed var(--booking-rule); border-radius: var(--booking-radius); background: #fff; text-align: center; }
 .room-selection-page #room-preview .modal-content { overflow: hidden; border: 1px solid var(--booking-rule); border-radius: var(--booking-radius); }
 .room-selection-page #room-preview .modal-header { background: var(--booking-paper); border-color: var(--booking-rule); }
