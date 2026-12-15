@@ -99,8 +99,9 @@
                                         <h5><c:out value="${line.name}" default="Hạng phòng"/></h5>
                                         <p class="booking-detail-calculation">
                                             ${line.quantity} phòng &times;
-                                            ${line.nights} đêm &times;
+                                            ${line.baseNights} đêm &times;
                                             <ui:money amount="${line.nightly}"/>
+                                            <c:if test="${line.extensionTotal gt 0}"> · Gia hạn +<ui:money amount="${line.extensionTotal}"/></c:if>
                                         </p>
                                     </div>
                                     <strong class="booking-detail-room-price"><ui:money amount="${line.subtotal}"/></strong>

@@ -136,6 +136,12 @@ public final class NotificationEventSynchronizer {
                     events.add(new Event("booking", id, state, rows.getInt(2), "booking", title, body, "/history?view=bookings"));
                 });
 
+        query(connection, "SELECT s.ChargeID,u.UserID,s.Title,s.Amount,b.BookingID FROM dbo.StayCharge s"
+                + " JOIN dbo.Booking b ON b.BookingID=s.BookingID" + owner
+                + " AND (s.Kind='extension' OR EXISTS(SELECT 1 FROM dbo.StayCharge x WHERE x.ChargeID=s.OriginalChargeID AND x.Kind='extension'))",
+                rows -> events.add(new Event("stay_extension",rows.getLong(1),"posted",rows.getInt(2),
+                    "booking","Cập nhật lưu trú đơn #"+rows.getInt(5),
+                    rows.getString(3)+" · "+rows.getBigDecimal(4).toPlainString()+" đ", "/history?view=bookings")));
         query(connection, "SELECT p.PaymentID,u.UserID,p.PaymentStatus,p.Amount,b.BookingID,b.Status"
                 + " FROM dbo.Payment p JOIN dbo.Booking b ON b.BookingID=p.BookingID" + owner,
                 rows -> {

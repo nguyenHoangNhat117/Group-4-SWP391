@@ -3,7 +3,7 @@
     <section id="late-checkout" class="late-checkout" aria-labelledby="late-checkout-title"
              data-free-until="${lateCheckout.freeUntil}" data-nightly-total="${lateCheckout.nightlyTotal}" data-deadline="${lateCheckout.deadlineMillis}">
         <header class="late-checkout-header">
-            <h2 id="late-checkout-title">Trả phòng muộn</h2>
+            <div><h2 id="late-checkout-title">Trả phòng muộn</h2><small><c:out value="${lateCheckout.dueGroup}"/></small></div>
             <c:if test="${not empty lateCheckout and not lateCheckout.unavailable}">
                 <c:choose>
                     <c:when test="${lateCheckout.handedOver}">

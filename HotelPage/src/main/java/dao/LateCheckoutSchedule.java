@@ -36,9 +36,9 @@ final class LateCheckoutSchedule {
     }
 
     static LateCheckoutSchedule load(Connection c, int bookingId) throws SQLException {
-        String sql = "SELECT d.CheckOutDate,d.PricePerNight,r.RoomNumber,r.RoomTypeID,d.IsProvisionalRoom "
+        String sql = "SELECT d.CheckOutDate,"+StayExtensionDAO.LAST_RATE+",r.RoomNumber,r.RoomTypeID,d.IsProvisionalRoom "
                 + "FROM BookingDetail d LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber "
-                + "WHERE d.BookingID=? AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL AND d.HandedBackAt IS NULL ORDER BY d.BookingDetailID";
+                + "WHERE d.BookingID=? AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL AND d.HandedBackAt IS NULL ORDER BY d.CheckOutDate,d.BookingDetailID";
         LocalDate date = null;
         BigDecimal total = BigDecimal.ZERO;
         Map<Integer, List<Integer>> rooms = new LinkedHashMap<>();
@@ -47,10 +47,10 @@ final class LateCheckoutSchedule {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     LocalDate checkout = rs.getObject(1, LocalDate.class);
+                    if (date != null && !date.equals(checkout)) break;
                     BigDecimal nightly = rs.getBigDecimal(2);
                     Integer room = rs.getObject(3, Integer.class);
-                    if (checkout == null || nightly == null || room == null || rs.getBoolean(5)
-                            || (date != null && !date.equals(checkout))) {
+                    if (checkout == null || nightly == null || room == null || rs.getBoolean(5)) {
                         return null;
                     }
                     date = checkout;
@@ -111,11 +111,12 @@ final class LateCheckoutSchedule {
                 until = until.plusDays(1);
             }
             String maintenanceSql = "SELECT d.RoomNumber FROM BookingDetail d JOIN Room r ON r.RoomNumber=d.RoomNumber "
-                    + "WHERE d.BookingID=? AND NOT " + RoomOccupancySql.noMaintenance("r", "?", "?");
+                    + "WHERE d.BookingID=? AND d.CheckOutDate=? AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL AND d.HandedBackAt IS NULL AND NOT " + RoomOccupancySql.noMaintenance("r", "?", "?");
             try (PreparedStatement ps = c.prepareStatement(maintenanceSql)) {
                 ps.setInt(1, bookingId);
-                ps.setObject(2, until);
-                ps.setObject(3, date);
+                ps.setObject(2, date);
+                ps.setObject(3, until);
+                ps.setObject(4, date);
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         messages.add("Phòng #" + rs.getInt(1) + " có lịch tạm ngừng bán để sửa chữa.");
@@ -140,10 +141,15 @@ final class LateCheckoutSchedule {
                     Integer type = rs.getObject(2, Integer.class);
                     LocalDate arrival = rs.getObject(3, LocalDate.class);
                     List<Integer> currentRooms = roomsByType.get(type);
+                    if (currentRooms != null && arrival.equals(date) && currentRooms.contains(room)
+                            && !rs.getBoolean(4) && handover.isAfter(date.atTime(HotelStayHours.CHECK_OUT))) {
+                        messages.add("Phòng #" + room + " đã xếp cho khách nhận cùng ngày.");
+                        continue;
+                    }
                     if (currentRooms == null || !ready.isAfter(arrival.atTime(HotelStayHours.CHECK_IN))) {
                         continue;
                     }
-                    if (room == null || (currentRooms.contains(room) && rs.getBoolean(4))) {
+                    if (room == null || rs.getBoolean(4)) {
                         unassignedTypes.computeIfAbsent(arrival, day -> new LinkedHashSet<>()).add(type);
                     } else if (currentRooms.contains(room)) {
                         messages.add("Phòng #" + room + " có khách nhận lúc " + arrivalLabel(arrival) + ".");

@@ -3,6 +3,8 @@ package controller;
 import dao.EquipmentDAO;
 import dao.OfflineOperationsDAO;
 import dao.StayChargeDAO;
+import dao.StayExtensionDAO;
+import dao.StayExtensionDAO.Operation;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -39,6 +41,19 @@ public class StayChargeServlet extends HttpServlet {
             if (admin && rawId.isEmpty()) {
                 request.setAttribute("review", exceptions);
                 try {
+                    StayExtensionDAO extensions = new StayExtensionDAO();
+                    if (exceptions) {
+                        java.util.List<Map<String,Object>> pending = extensions.pendingReviews();
+                        request.setAttribute("cancelQueue",pending);
+                        request.setAttribute("cancelCount",pending.size());
+                    } else {
+                        request.setAttribute("cancelCount",extensions.pendingCount());
+                    }
+                } catch (SQLException ex) {
+                    log("Unable to load extension finance requests",ex);
+                    request.setAttribute("cancelLoadError",true);
+                }
+                try {
                     request.setAttribute("damageQueue", dao.reviewQueue());
                 } catch (SQLException ex) {
                     if (!exceptions) throw ex;
@@ -69,6 +84,12 @@ public class StayChargeServlet extends HttpServlet {
                 String messageKey = exceptions ? DepartureFollowUpServlet.MESSAGE : MESSAGE;
                 request.setAttribute("message", session.getAttribute(messageKey));
                 session.removeAttribute(messageKey);
+                if (exceptions && session.getAttribute("extensionDecisionMessage")!=null) {
+                    request.setAttribute("message",session.getAttribute("extensionDecisionMessage"));
+                    request.setAttribute("stayMessageError",session.getAttribute("extensionDecisionError"));
+                    session.removeAttribute("extensionDecisionMessage");
+                    session.removeAttribute("extensionDecisionError");
+                }
                 if (!exceptions && !rawId.isEmpty()) {
                     request.setAttribute("stayMessageError", session.getAttribute(MESSAGE + ":error:" + rawId));
                     request.setAttribute("reviewForm", session.getAttribute(MESSAGE + ":review:" + rawId));
@@ -97,6 +118,18 @@ public class StayChargeServlet extends HttpServlet {
             saveDamageRate(request, response, session);
             return;
         }
+        boolean cancelDecision="extension_approve_wallet".equals(action) || "extension_reject".equals(action);
+        if ("extension_approve".equals(action)) {
+            session.setAttribute("extensionDecisionMessage","Quy trình duyệt đã thay đổi. Kiểm tra số tiền trước khi duyệt hoàn vào ví.");
+            session.setAttribute("extensionDecisionError",true);
+            response.setStatus(HttpServletResponse.SC_SEE_OTHER);
+            response.setHeader("Location",request.getContextPath()+URL+"?tab=exceptions#extension-result");
+            return;
+        }
+        if (cancelDecision && !"admin".equals(user(session).getRole())) {
+            response.sendError(403);
+            return;
+        }
         int id = 0;
         String message;
         boolean error = false;
@@ -106,6 +139,24 @@ public class StayChargeServlet extends HttpServlet {
             String key = request.getParameter("requestKey");
             StayChargeDAO dao = new StayChargeDAO();
             switch (action) {
+                case "extension_cancel_now":
+                case "extension_reduce":
+                case "extension_resend":
+                case "extension_approve_wallet":
+                case "extension_reject":
+                    Operation operation;
+                    switch (action) {
+                        case "extension_cancel_now": operation=Operation.CANCEL; break;
+                        case "extension_reduce": operation=Operation.REDUCE; break;
+                        case "extension_resend": operation=Operation.RESEND; break;
+                        case "extension_approve_wallet": operation=Operation.APPROVE; break;
+                        default: operation=Operation.REJECT;
+                    }
+                    message = new StayExtensionDAO().process(id,actor,key,Integer.parseInt(text(request,"chargeId")),
+                            text(request,"reason"),operation,text(request,"version"),
+                            operation==Operation.APPROVE || operation==Operation.CANCEL ? decimal(request,"expectedCredit") : null,
+                            operation==Operation.REDUCE || operation==Operation.CANCEL ? decimal(request,"amount") : null);
+                    break;
                 case "extension_resolved":
                     dao.resolveExtension(id,actor,key,text(request,"reason"));
                     message = "Đã lưu kết quả đối soát.";
@@ -197,6 +248,13 @@ public class StayChargeServlet extends HttpServlet {
         }
         if (id <= 0) {
             response.sendError(400, "Mã đơn không hợp lệ.");
+            return;
+        }
+        if (cancelDecision) {
+            session.setAttribute("extensionDecisionMessage",message);
+            session.setAttribute("extensionDecisionError",error);
+            response.setStatus(HttpServletResponse.SC_SEE_OTHER);
+            response.setHeader("Location",request.getContextPath()+URL+"?tab=exceptions#extension-result");
             return;
         }
         session.setAttribute(MESSAGE, message);

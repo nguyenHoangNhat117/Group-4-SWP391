@@ -47,7 +47,7 @@ public final class BookingHistoryDetails {
         boolean missingRoom = false;
         for (BookingDetail detail : booking.getDetails()) {
             List<?> key = Arrays.asList(detail.getRoomTypeName(), detail.getCheckInDate(),
-                    detail.getCheckOutDate(), detail.getPricePerNight(), detail.getSpecialRequest());
+                    detail.getCheckOutDate(), detail.getPricePerNight(), detail.getSpecialRequest(), detail.getOriginalCheckOutDate());
             RoomLine line = grouped.computeIfAbsent(key, ignored -> new RoomLine(detail));
             line.details.add(detail);
             Integer roomNumber = detail.getRoomNumber();
@@ -202,8 +202,15 @@ public final class BookingHistoryDetails {
         public int getQuantity() { return details.size(); }
         public List<BookingDetail> getDetails() { return details; }
         public List<Integer> getRoomNumbers() { return roomNumbers; }
+        public long getBaseNights() {
+            return detail.getOriginalCheckOutDate()==null ? getNights() :
+                    ChronoUnit.DAYS.between(getCheckIn(),detail.getOriginalCheckOutDate());
+        }
+        public BigDecimal getExtensionTotal() {
+            return details.stream().map(BookingDetail::getExtensionTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
         public BigDecimal getSubtotal() {
-            return getNightly().multiply(BigDecimal.valueOf(getNights())).multiply(BigDecimal.valueOf(getQuantity()));
+            return getNightly().multiply(BigDecimal.valueOf(getBaseNights())).multiply(BigDecimal.valueOf(getQuantity())).add(getExtensionTotal());
         }
     }
 }

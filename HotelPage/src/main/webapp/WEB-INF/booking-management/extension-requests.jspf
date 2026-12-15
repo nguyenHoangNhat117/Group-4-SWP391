@@ -1,0 +1,51 @@
+<%@ page pageEncoding="UTF-8" %>
+<section id="extension-requests" class="sc-panel" aria-labelledby="extension-requests-title">
+    <h2 id="extension-requests-title">Hoàn tiền và giảm phí gia hạn</h2>
+    <c:choose>
+        <c:when test="${cancelLoadError}"><p role="alert">Chưa tải được yêu cầu. Vui lòng tải lại trang.</p></c:when>
+        <c:when test="${empty cancelQueue}"><p class="mb-0">Không có yêu cầu chờ duyệt.</p></c:when>
+        <c:otherwise>
+            <c:forEach var="req" items="${cancelQueue}">
+                <c:set var="refundRequest" value="${req.ExtensionRequestType eq 'refund'}"/>
+                <article class="border-top py-3" id="cancel-${req.ChargeID}">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <h3 class="fs-5 mb-0">${refundRequest ? 'Hoàn tiền' : 'Giảm phí'} · Đơn #${req.BookingID} · <c:out value="${req.Title}"/></h3>
+                        <a href="${chargeUrl}?bookingId=${req.BookingID}">Mở bảng kê</a>
+                    </div>
+                    <small class="text-muted"><c:out value="${req.StaffName}"/> · ${req.Sent}</small>
+                    <p class="my-2 text-break"><c:out value="${req.CancelReason}"/></p>
+                    <div class="d-flex flex-wrap gap-3 mb-3">
+                        <span>${refundRequest ? 'Yêu cầu hoàn' : 'Đề nghị giảm'} <strong><ui:money amount="${req.Amount}"/></strong></span>
+                        <span>Hoàn vào ví khi duyệt <strong><ui:money amount="${req.credit}"/></strong></span>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-start gap-3">
+
+                            <form method="post" action="${chargeUrl}">
+                                <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                                <input type="hidden" name="bookingId" value="${req.BookingID}">
+                                <input type="hidden" name="chargeId" value="${req.ChargeID}">
+                                <input type="hidden" name="requestKey" value="${req.decisionKey}">
+                                <input type="hidden" name="version" value="${req.CancelRequestKey}">
+                                <input type="hidden" name="expectedCredit" value="${req.credit}">
+                                <input type="hidden" name="action" value="extension_approve_wallet">
+                                <button class="btn btn-primary" type="submit">${req.credit gt 0 ? (refundRequest ? 'Duyệt và hoàn vào ví' : 'Duyệt giảm phí và hoàn vào ví') : (refundRequest ? 'Xác nhận không còn dư' : 'Duyệt giảm phí')}</button>
+                            </form>
+                        <details>
+                            <summary class="btn btn-outline-danger">Từ chối</summary>
+                            <form method="post" action="${chargeUrl}" class="d-grid gap-2 mt-2">
+                                <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                                <input type="hidden" name="bookingId" value="${req.BookingID}">
+                                <input type="hidden" name="chargeId" value="${req.ChargeID}">
+                                <input type="hidden" name="requestKey" value="${req.decisionKey}">
+                                <input type="hidden" name="version" value="${req.CancelRequestKey}">
+                                <input type="hidden" name="action" value="extension_reject">
+                                <label>Lý do từ chối<input name="reason" class="form-control" maxlength="250" required></label>
+                                <button class="btn btn-outline-danger" type="submit">Xác nhận từ chối</button>
+                            </form>
+                        </details>
+                    </div>
+                </article>
+            </c:forEach>
+        </c:otherwise>
+    </c:choose>
+</section>

@@ -50,7 +50,9 @@ public class StayChargeDAO extends OfflineOperationsDAO {
                         + " WHERE Active=1 ORDER BY ItemName"));
             }
             view.put("remaining", total.subtract(received).max(ZERO));
-            view.put("refund", refundable(c, id, received, total));
+            BigDecimal authorized = refundable(c,id,received,total);
+            view.put("refund",authorized);
+            BigDecimal awaiting = ZERO;
             view.put("canRefundToWallet", walletCustomer(c, id) != null);
             view.put("canCollectAfterDeparture", departed((String) view.get("Status"))
                     && total.compareTo(received) > 0 && (view.get("FolioOwner") != null || postStayCharges(c, id).compareTo(total.subtract(received)) >= 0));
@@ -59,7 +61,10 @@ public class StayChargeDAO extends OfflineOperationsDAO {
             view.put("rooms", rows(c, "SELECT BookingDetailID,RoomNumber,CheckOutDate FROM BookingDetail"
                     + " WHERE BookingID=? AND RoomNumber IS NOT NULL AND IsProvisionalRoom=0 ORDER BY RoomNumber", id));
             boolean inspections = RoomEquipmentDAO.installed(c);
-            view.put("items", rows(c, "SELECT s.ChargeID,s.Title,s.Kind,s.Status,s.Note,s.ReviewNote,s.Quantity,s.UnitPrice,"
+            boolean cancelReview = StayExtensionDAO.reviewInstalled(c);
+            view.put("cancelReview",cancelReview);
+            view.put("items", rows(c, "SELECT s.ChargeID,s.Title,s.Kind,s.Status,s.ExtensionFrom,s.ExtensionTo,d.CheckOutDate,d.StayEndedAt,d.HandedBackAt,s.Note,s.ReviewNote,s.Quantity,s.UnitPrice,"
+                    + (cancelReview ? "s.CancelState,s.CancelReason,s.ExtensionRequestType,s.ExtensionRequestAmount,s.CancelRequestKey," : "")
                     + (inspections ? "i.MaxCompensation AS EquipmentDamageCap," : "CAST(NULL AS decimal(12,0)) AS EquipmentDamageCap,")
                     + "s.Amount,s.StockReleased,s.DisputedAt,s.GuestResponse,s.OriginalChargeID,d.RoomNumber,u.DisplayName AS RecordedBy,"
                     + "reviewer.DisplayName AS ReviewedBy," + localTime("s.ReviewedAt") + " AS ReviewedAt,"
@@ -78,6 +83,24 @@ public class StayChargeDAO extends OfflineOperationsDAO {
                     + " UNION ALL SELECT EquipmentID,s.BookingDetailID,d.RoomNumber,s.Title,s.Quantity,s.Amount,0"
                     + " FROM StayCharge s JOIN BookingDetail d ON d.BookingDetailID=s.BookingDetailID"
                     + " WHERE s.BookingID=? AND s.Kind='rental' AND s.StockReleased=0", id, id));
+            LocalDateTime now = LocalDateTime.now(ReportPeriod.HOTEL_ZONE);
+            for (Object entry : (List<?>)view.get("items")) {
+                @SuppressWarnings("unchecked")
+                Map<String,Object> item = (Map<String,Object>)entry;
+                if (!"extension".equals(item.get("Kind"))) continue;
+                boolean started = startedExtension(item,now);
+                item.put("started",started);
+                if ("refund".equals(item.get("ExtensionRequestType")) && !"approved".equals(item.get("CancelState"))) {
+                    awaiting=awaiting.add((BigDecimal)item.get("ExtensionRequestAmount"));
+                }
+                BigDecimal price=(BigDecimal)item.get("Amount");
+                item.put("afterCancel",total.subtract(price));
+                item.put("refundOnCancel",StayExtensionDAO.cancellationCredit(total,received,price));
+                item.put("originalDate",LocalDate.parse(item.get("ExtensionFrom").toString()).format(LateCheckoutSchedule.DATE));
+                item.put("canCancel",!started && item.get("ExtensionTo").equals(item.get("CheckOutDate"))
+                        && item.get("StayEndedAt")==null && item.get("HandedBackAt")==null);
+            }
+            view.put("awaitingRefund",StayExtensionDAO.availableCredit(total,received,authorized,awaiting));
             view.put("otherCharges", rows(c, "SELECT c.Description AS Title,c.Amount FROM OfflineCharge c WHERE c.BookingID=?"
                     + " AND NOT EXISTS (SELECT 1 FROM StayCharge s WHERE s.RequestKey=c.RequestKey)"
                     + " UNION ALL SELECT Note,Amount FROM OfflineBookingEvent WHERE BookingID=? AND Action='stay_extension'", id, id));
@@ -333,6 +356,10 @@ public class StayChargeDAO extends OfflineOperationsDAO {
         });
     }
 
+    private static boolean startedExtension(Map<String,Object> row, LocalDateTime now) {
+        return !now.isBefore(LocalDate.parse(row.get("ExtensionFrom").toString()).atTime(util.HotelStayHours.CHECK_OUT));
+    }
+
     public void adjust(int id, int user, String key, int chargeId, BigDecimal reduction, String reason,
             boolean releaseEquipment) throws SQLException {
         String basis = note(reason);
@@ -342,12 +369,13 @@ public class StayChargeDAO extends OfflineOperationsDAO {
             boolean admin = userHasRole(c, user, "admin");
             require(admin && (IN_HOUSE.equals(b.status) || departed(b.status)), "Chỉ quản trị viên được điều chỉnh khoản đã ghi.");
             requireSettledPayments(c, id);
-            List<Map<String, Object>> records = rows(c, "SELECT s.BookingDetailID,s.Title,s.Kind,s.StockReleased,s.EquipmentID,"
+            List<Map<String, Object>> records = rows(c, "SELECT s.BookingDetailID,s.Title,s.Kind,s.ExtensionFrom,s.StockReleased,s.EquipmentID,"
                     + "s.Amount+COALESCE((SELECT SUM(a.Amount) FROM StayCharge a WHERE a.OriginalChargeID=s.ChargeID),0) AS Balance"
                     + " FROM StayCharge s WHERE s.BookingID=? AND s.ChargeID=? AND s.Status='posted' AND s.Kind<>'adjustment'",
                     id, chargeId);
             require(!records.isEmpty(), "Chọn khoản đã ghi nhận trên đơn.");
             Map<String, Object> original = records.get(0);
+            require(!"extension".equals(original.get("Kind")), "Duyệt giảm phí gia hạn tại Ngoại lệ lưu trú.");
             BigDecimal balance = (BigDecimal) original.get("Balance");
             require(decrease.compareTo(balance) <= 0, "Mức giảm vượt số tiền còn lại của khoản gốc.");
             BigDecimal received = paid(c, id);
@@ -378,17 +406,30 @@ public class StayChargeDAO extends OfflineOperationsDAO {
             requireSettledPayments(c, id);
             BigDecimal amount = refundable(c, id, paid(c, id), b.total);
             require(amount.signum() > 0 && amount.compareTo(expected) == 0, "Khoản hoàn đã thay đổi. Tải lại bảng kê.");
-            if (wallet) {
-                Integer customer = walletCustomer(c, id);
-                require(customer != null, "Đơn chưa liên kết tài khoản khách hàng đang hoạt động.");
-                require(amount.stripTrailingZeros().scale() <= 0, "Số tiền hoàn vào ví phải là số nguyên VND.");
-                BookingDAO.creditStayChargeRefund(c, id, customer, amount);
-            }
-            allocateCounterRefund(c, id, amount);
-            execute(c, "INSERT StayChargeRefund(BookingID,Amount,Method,Reference,CreatedBy,RequestKey) VALUES(?,?,?,?,?,?)",
-                    id, amount, method, bankRef, staff, token);
+            recordRefund(c,id,staff,token,method,bankRef,amount);
             return new Entry(bankRef == null ? method : bankRef, amount);
         });
+    }
+
+    // Called only inside the locked approval transaction. Never sweep unrelated refund credits.
+    static void refundApprovedExtension(Connection c, int id, int admin, String token,
+            BigDecimal amount, BigDecimal newTotal) throws SQLException {
+        require(amount.signum()>0 && refundable(c,id,paid(c,id),newTotal).compareTo(amount)>=0,
+                "Số tiền được hoàn đã thay đổi. Vui lòng kiểm tra lại.");
+        recordRefund(c,id,admin,token,"e_wallet",null,amount);
+    }
+
+    private static void recordRefund(Connection c, int id, int actor, String token, String method,
+            String bankRef, BigDecimal amount) throws SQLException {
+        if ("e_wallet".equals(method)) {
+            Integer customer = walletCustomer(c, id);
+            require(customer != null, "Đơn chưa liên kết tài khoản khách hàng đang hoạt động.");
+            require(amount.stripTrailingZeros().scale() <= 0, "Số tiền hoàn vào ví phải là số nguyên VND.");
+            BookingDAO.creditStayChargeRefund(c, id, customer, amount);
+        }
+        allocateCounterRefund(c, id, amount);
+        require(execute(c, "INSERT StayChargeRefund(BookingID,Amount,Method,Reference,CreatedBy,RequestKey) VALUES(?,?,?,?,?,?)",
+                id, amount, method, bankRef, actor, token)==1, "Không thể lưu phiếu hoàn tiền.");
     }
 
     private static Integer walletCustomer(Connection c, int id) throws SQLException {
@@ -461,7 +502,7 @@ public class StayChargeDAO extends OfflineOperationsDAO {
         return refundable(c, id, received, b.total).min(amount);
     }
 
-    private static BigDecimal refundable(Connection c, int id, BigDecimal received, BigDecimal total) throws SQLException {
+    static BigDecimal refundable(Connection c, int id, BigDecimal received, BigDecimal total) throws SQLException {
         BigDecimal credit = money(c, "SELECT COALESCE(SUM(RefundCredit-CreditUsed),0) FROM StayCharge WHERE BookingID=?", id);
         BigDecimal refunded = money(c, "SELECT COALESCE(SUM(Amount),0) FROM StayChargeRefund WHERE BookingID=?", id);
         credit = credit.add(money(c,"SELECT COALESCE(SUM(MissedCredit),0) FROM BookingDetail WHERE BookingID=?",id));
