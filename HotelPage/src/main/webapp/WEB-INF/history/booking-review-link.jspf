@@ -3,4 +3,13 @@
     <c:param name="booking-id" value="${booking.id}"/>
     <c:param name="page" value="${currentPage}"/>
 </c:url>
-<a class="btn luxe-btn-review" href="<c:out value='${reviewUrl}'/>">${reviewActions[booking.id] ? 'Xem đánh giá' : 'Đánh giá kỳ nghỉ'}</a>
+<c:set var="reviewLabel" value="${reviewActions[booking.id] ? 'Xem đánh giá' : 'Đánh giá kỳ nghỉ'}"/>
+<c:choose>
+    <c:when test="${empty selectedBooking}">
+        <a class="row-action" href="<c:out value='${reviewUrl}'/>" title="${reviewLabel}"
+           aria-label="${reviewLabel} cho đơn #${booking.id}"><ui:actionIcon name="star"/></a>
+    </c:when>
+    <c:otherwise>
+        <a class="btn luxe-btn-review" href="<c:out value='${reviewUrl}'/>">${reviewLabel}</a>
+    </c:otherwise>
+</c:choose>

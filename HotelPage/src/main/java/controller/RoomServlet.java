@@ -234,11 +234,17 @@ public class RoomServlet extends HttpServlet {
             return;
         }
 
-        // UC06 Assumption: Clean up expired pending reservations before checking availability
-        new dao.BookingDAO().expirePendingBookings();
-
         LocalDate checkIn = session == null ? null : (LocalDate) session.getAttribute("checkInDate");
         LocalDate checkOut = session == null ? null : (LocalDate) session.getAttribute("checkOutDate");
+
+        // Direct visits from the homepage start with the date picker.
+        if (checkIn == null && checkOut == null) {
+            request.setAttribute("roomTypes", new RoomTypeDAO().getAllActive());
+            request.getRequestDispatcher("/WEB-INF/booking/search.jsp").forward(request, response);
+            return;
+        }
+
+        new dao.BookingDAO().expirePendingBookings();
 
         // BR-14 revalidation on session dates
         if (!OnlineStayDates.isValid(checkIn, checkOut, ReportPeriod.today())) {

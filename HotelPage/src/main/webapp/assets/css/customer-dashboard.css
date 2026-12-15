@@ -119,14 +119,6 @@ body .customer-sidebar ~ main:has(.guest-cover) {
     border-radius: 21px;
     box-shadow: 0 7px 26px #69431309;
 }
-.customer-sidebar ~ main .payment-history-nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 20px;
-}
 .customer-sidebar ~ main :is(.payment-history-back, .notification-back) { margin-bottom: 0; }
 @media (max-width: 760px), (min-width: 901px) and (max-width: 1030px) {
     body .customer-sidebar ~ main:has(.guest-cover) { padding: 18px; --profile-gutter: 20px; }
@@ -140,43 +132,9 @@ body .customer-sidebar ~ main:has(.guest-cover) {
     }
 }
 
-.customer-sidebar ~ main :is(.wallet-panel,.glass-card), .customer-password .form-box {
+.customer-sidebar ~ main :is(.wallet-panel,.glass-card) {
     background: #fffdf9;
     border: 1px solid var(--cream-line);
     border-radius: 18px;
     box-shadow: 0 8px 26px #714a1c0a;
 }
-.customer-password .btn {
-    background: #76502c;
-    color: white;
-    padding: 11px 20px;
-    border-radius: 10px;
-}
-.customer-password .btn:hover {
-    background: #54351e;
-}
-
-.customer-password .form-box {
-    padding: clamp(18px, 3vw, 36px);
-    max-width: 560px;
-    margin: auto;
-}
-.customer-password .input-box {
-    position: relative;
-    display: flex;
-    flex-direction: column-reverse;
-    gap: 6px;
-    margin: 22px 0;
-}
-.customer-password .input-box label { color: var(--espresso); }
-.customer-password .input-box input {
-    border: 1px solid #d8c2a7;
-    border-radius: 10px;
-    padding: 10px 12px;
-    width: 100%;
-    height: 46px;
-}
-.customer-password .input-box .auth-password-toggle { top: auto; bottom: 2px; transform: none; }
-.customer-password .btn { width: 100%; }
-.customer-password .login-register { text-align: center; }
-.customer-password .login-register a { color: var(--bronze); }

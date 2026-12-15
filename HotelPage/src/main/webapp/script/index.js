@@ -6,18 +6,10 @@ import { createRoomPreview } from "../assets/js/room-preview.js";
 (function () {
     "use strict";
 
-    const hero = document.getElementById("hero");
-
-    if (!hero) {
-        return;
-    }
-
     const body = document.body;
-    const main = hero.closest("main");
-
-    if (!main) {
-        return;
-    }
+    const main = document.querySelector("main");
+    const hero = main?.querySelector(".featured-rooms");
+    if (!hero) return;
 
     document.documentElement.classList.add("luxe-home-page");
 
@@ -39,9 +31,7 @@ import { createRoomPreview } from "../assets/js/room-preview.js";
 
     initRoomsCarousel(main, animationsDisabled || reducedMotion);
 
-    if (!animationsDisabled) {
-        initLobbyParallax(hero.querySelector("#hero-img"));
-    }
+    if (!animationsDisabled && !reducedMotion) initFeaturedRooms(hero);
 
     if (animationsDisabled
             || reducedMotion
@@ -92,41 +82,23 @@ import { createRoomPreview } from "../assets/js/room-preview.js";
     });
 })();
 
-function initLobbyParallax(frame) {
-    if (!frame) {
-        return;
-    }
+function initFeaturedRooms(hero) {
+    const slides = hero.querySelectorAll(".featured-room");
+    if (slides.length < 2) return;
 
-    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
-    frame.classList.add("lobby-parallax");
-    const travel = 14;
-    let updatePending = false;
-
-    function scheduleUpdate() {
-        if (updatePending || !motion.matches) {
-            return;
-        }
-
-        updatePending = true;
-        requestAnimationFrame(() => {
-            updatePending = false;
-            const { top, height } = frame.getBoundingClientRect();
-            const progress = (window.innerHeight - top) / (window.innerHeight + height);
-            const offset = (2 * Math.max(0, Math.min(1, progress)) - 1) * travel;
-            frame.style.setProperty("--lobby-offset", `${offset}px`);
-        });
-    }
-
-    window.addEventListener("scroll", scheduleUpdate, { passive: true });
-    window.addEventListener("resize", scheduleUpdate);
-    motion.addEventListener("change", scheduleUpdate);
-    scheduleUpdate();
+    let index = 0;
+    window.setInterval(() => {
+        if (document.hidden || hero.matches(":focus, :hover") || document.body.classList.contains("modal-open")) return;
+        slides[index].classList.remove("is-current");
+        index = (index + 1) % slides.length;
+        slides[index].classList.add("is-current");
+    }, 2000);
 }
 
 function initRoomsCarousel(main, instantScroll) {
     const track = main.querySelector(".rooms-carousel");
     // Reveal the local cover even if an image failed before this module loaded.
-    track?.querySelectorAll(".room-img-wrap img").forEach((photo) => {
+    main.querySelectorAll(".room-img-wrap img, .featured-room img").forEach((photo) => {
         photo.addEventListener("error", () => photo.remove(), { once: true });
         if (photo.complete && !photo.naturalWidth) photo.remove();
     });
