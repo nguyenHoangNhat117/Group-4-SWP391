@@ -265,7 +265,12 @@ public class RoomServlet extends HttpServlet {
         } catch (SQLException ex) {
             throw new ServletException("Unable to load room inventory", ex);
         }
-        OnlineBookingDraft cart = cart(session);
+        OnlineBookingDraft cart;
+        synchronized (session) {
+            cart = cart(session);
+            request.setAttribute("addedRoom", session.getAttribute("addedRoom"));
+            session.removeAttribute("addedRoom");
+        }
         Map<Integer, Integer> cartQuantities = new HashMap<>();
         if (cart != null) {
             for (OnlineBookingDraft.RoomLine line : cart.getRooms()) {
@@ -348,6 +353,7 @@ public class RoomServlet extends HttpServlet {
                     selected.put(line.getTypeId(), new ArrayList<>(line.getParties()));
                 }
             }
+            OnlineBookingDraft.RoomParty addedRoom = null;
             if (adding) {
                 OnlineBookingDraft.RoomParty party = searchParty(session);
                 Integer typeId = positiveInt(request.getParameter("roomTypeId"));
@@ -357,6 +363,7 @@ public class RoomServlet extends HttpServlet {
                     return;
                 }
                 selected.computeIfAbsent(typeId, ignored -> new ArrayList<>()).add(party);
+                addedRoom = party;
             }
             long guests = selected.values().stream().flatMap(List::stream)
                     .mapToLong(OnlineBookingDraft.RoomParty::getGuestCount).sum();
@@ -393,6 +400,7 @@ public class RoomServlet extends HttpServlet {
                 draft.copyContactFrom(previous);
             }
             session.setAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE, draft);
+            session.setAttribute("addedRoom", addedRoom);
             redirect(request, response, checkout ? draft.getPath() : "/room");
         }
     }

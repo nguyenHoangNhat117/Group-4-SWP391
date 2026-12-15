@@ -50,13 +50,6 @@
     background: #fff;
     box-shadow: 0 .75rem 1.8rem #382b2126;
 }
-.booking-search-page .booking-search-panel .room-guest-picker__panel {
-    position: static;
-    margin-top: .5rem;
-}
-.booking-search-page .booking-search-panel .room-search-form:has(.room-guest-picker[open]) {
-    align-items: start;
-}
 .room-guest-picker__row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 5.25rem;

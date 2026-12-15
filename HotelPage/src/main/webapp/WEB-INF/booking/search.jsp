@@ -25,9 +25,9 @@
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css" />
 
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/search-calendar.css">
-        <link rel="stylesheet" href="<c:url value='/assets/css/room-search-form.css?v=6'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=8'/>">
-        <script src="<c:url value='/assets/js/search-calendar.js?v=4'/>" defer></script>
+        <link rel="stylesheet" href="<c:url value='/assets/css/room-search-form.css?v=7'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=13'/>">
+        <script src="<c:url value='/assets/js/search-calendar.js?v=6'/>" defer></script>
         <script src="<c:url value='/assets/js/room-guest-picker.js?v=1'/>" defer></script>
     </head>
 

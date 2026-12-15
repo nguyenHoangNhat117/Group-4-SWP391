@@ -54,6 +54,7 @@ public final class OnlineBookingDraft {
     public int getInfants() { return rooms.stream().mapToInt(RoomLine::getInfants).sum(); }
     public boolean hasDates(LocalDate from, LocalDate to) { return checkIn.equals(from) && checkOut.equals(to); }
     public List<RoomLine> getRooms() { return rooms; }
+    public int getRoomCount() { return rooms.stream().mapToInt(RoomLine::getQuantity).sum(); }
     public long getNights() { return ChronoUnit.DAYS.between(checkIn, checkOut); }
     public String getPath() { return PATH + "?draft=" + token; }
     public Map<String, String> getContactFields() { return contactFields; }
@@ -127,6 +128,7 @@ public final class OnlineBookingDraft {
     public static final class RoomLine {
         private final int typeId;
         private final String name;
+        private final String displayPicture;
         private final BigDecimal baseNightly;
         private final BigDecimal childSurcharge;
         private final int includedGuests;
@@ -135,6 +137,7 @@ public final class OnlineBookingDraft {
         public RoomLine(RoomType type, List<RoomParty> parties) {
             this.typeId = type.getId();
             this.name = type.getName();
+            this.displayPicture = type.getDisplayPicture();
             this.baseNightly = type.getPricePerNight();
             this.childSurcharge = type.getChildSurchargePerNight();
             this.includedGuests = type.getCapacity();
@@ -144,6 +147,7 @@ public final class OnlineBookingDraft {
         private RoomLine(RoomLine source, List<RoomParty> parties) {
             this.typeId = source.typeId;
             this.name = source.name;
+            this.displayPicture = source.displayPicture;
             this.baseNightly = source.baseNightly;
             this.childSurcharge = source.childSurcharge;
             this.includedGuests = source.includedGuests;
@@ -158,6 +162,7 @@ public final class OnlineBookingDraft {
 
         public int getTypeId() { return typeId; }
         public String getName() { return name; }
+        public String getDisplayPicture() { return displayPicture; }
         public int getQuantity() { return parties.size(); }
         public List<RoomParty> getParties() { return parties; }
         public int getAdults() { return parties.stream().mapToInt(party -> party.adults).sum(); }
