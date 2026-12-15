@@ -58,8 +58,8 @@ final class RoomTypeInventory {
         });
         String end = RoomOccupancySql.endDate("b", "d");
         sql = "SELECT d.BookingDetailID,d.RoomNumber,d.CheckInDate," + end + " AS EndDate,"
-                + "CASE WHEN d.IsProvisionalRoom=1 AND b.Status IN ('pending','confirmed') THEN 1 ELSE 0 END "
-                + "FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
+                + "CASE WHEN d.IsProvisionalRoom=1 AND b.Status IN ('pending','confirmed') THEN 1 ELSE 0 END,"
+                + "b.BookingID FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
                 + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber WHERE COALESCE(d.RoomTypeID,r.RoomTypeID)=? "
                 + "AND " + RoomOccupancySql.active("b") + " AND " + end + ">? "
                 + "AND " + end + ">d.CheckInDate ORDER BY d.CheckInDate,d.BookingDetailID";
@@ -71,12 +71,12 @@ final class RoomTypeInventory {
                     Integer room = rows.getObject(2, Integer.class);
                     LocalDate arrival = rows.getObject(3, LocalDate.class);
                     LocalDate departure = rows.getObject(4, LocalDate.class);
-                    Stay stay = new Stay(arrival, departure, rows.getInt(1), null);
+                    Stay stay = new Stay(arrival, departure, rows.getInt(1), null, rows.getInt(6));
                     boolean moving = room != null && rows.getBoolean(5)
                             && (room.equals(removedRoom)
                             || !isFree(inventory.maintenance.getOrDefault(room, List.of()), stay));
                     if (moving) {
-                        stay = new Stay(arrival, departure, stay.id, room);
+                        stay = new Stay(arrival, departure, stay.id, room, stay.bookingId);
                     }
                     // A provisional assignment can use another room of the same type.
                     boolean flexibleArrival = room != null && rows.getBoolean(5)
@@ -115,10 +115,16 @@ final class RoomTypeInventory {
         }
     }
 
-    static boolean hasLateCheckoutBlock(Connection conn, int typeId, int roomNumber, LocalDate from, LocalDate to)
-            throws SQLException {
-        return !isFree(approvedLateCheckoutBlocks(conn, typeId, from).getOrDefault(roomNumber, List.of()),
-                new Stay(from, to, 0, null));
+    static List<Integer> lateCheckoutConflicts(Connection conn, int typeId, int roomNumber,
+            LocalDate from, LocalDate to) throws SQLException {
+        return approvedLateCheckoutBlocks(conn, typeId, from).getOrDefault(roomNumber, List.of()).stream()
+                .filter(block -> from.isBefore(block.to) && block.from.isBefore(to))
+                .map(block -> block.bookingId).distinct().collect(java.util.stream.Collectors.toList());
+    }
+
+    List<Integer> affectedBookings(Stay conflict) {
+        return connectedHolds(conflict.from, conflict.to).stream()
+                .map(stay -> stay.bookingId).distinct().collect(java.util.stream.Collectors.toList());
     }
 
     private static Map<Integer, List<Stay>> approvedLateCheckoutBlocks(Connection conn, int typeId, LocalDate from)
@@ -127,7 +133,7 @@ final class RoomTypeInventory {
         if (!LateCheckoutSchedule.installed(conn)) {
             return blocks;
         }
-        String sql = "SELECT d.RoomNumber,l.CheckoutDate,l.ApprovedTime "
+        String sql = "SELECT d.RoomNumber,l.CheckoutDate,l.ApprovedTime,b.BookingID "
                 + "FROM BookingLateCheckout l JOIN Booking b ON b.BookingID=l.BookingID AND b.Status='checked_in' "
                 + "JOIN BookingDetail d ON d.BookingID=b.BookingID AND d.CheckOutDate=l.CheckoutDate AND d.StayEndedAt IS NULL AND d.StayStartedAt IS NOT NULL "
                 + "JOIN Room r ON r.RoomNumber=d.RoomNumber "
@@ -145,7 +151,7 @@ final class RoomTypeInventory {
                     }
                     if (checkout.isBefore(until) && from.isBefore(until)) {
                         blocks.computeIfAbsent(rows.getInt(1), room -> new ArrayList<>())
-                                .add(new Stay(checkout, until, 0, null));
+                                .add(new Stay(checkout, until, 0, null, rows.getInt(4)));
                     }
                 }
             }
@@ -324,7 +330,14 @@ final class RoomTypeInventory {
         private final int id;
         private final Integer sourceRoom;
 
+        private final int bookingId;
+
         private Stay(LocalDate from, LocalDate to, int id, Integer sourceRoom) {
+            this(from, to, id, sourceRoom, 0);
+        }
+
+        private Stay(LocalDate from, LocalDate to, int id, Integer sourceRoom, int bookingId) {
+            this.bookingId = bookingId;
             this.from = from;
             this.to = to;
             this.id = id;

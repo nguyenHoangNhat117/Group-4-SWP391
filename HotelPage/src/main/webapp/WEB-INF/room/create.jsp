@@ -12,6 +12,7 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/room-create.css?v=6'/>">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/ivory-background.css?v=1">
         <link rel="stylesheet" href="<c:url value='/assets/css/admin-room-forms.css?v=2'/>">
     </head>
     <body class="management-page bg-light">
@@ -45,8 +46,8 @@
                                 <div class="room-plan" data-room-floor="${plan.floor}"
                                      data-available-numbers="${plan.availableNumbers}">
                                     <div>
-                                        <h2>Tầng ${plan.floor} <span>${plan.registered}/10 phòng</span></h2>
-                                        <progress class="floor-meter" aria-label="Phòng đã đăng ký ở tầng ${plan.floor}" max="10" value="${plan.registered}"></progress>
+                                        <h2>Tầng ${plan.floor} <span>${plan.registered}/${plan.maxRooms} phòng</span></h2>
+                                        <progress class="floor-meter" aria-label="Phòng đã đăng ký ở tầng ${plan.floor}" max="${plan.maxRooms > 0 ? plan.maxRooms : 1}" value="${plan.registered}"></progress>
                                         <p>${plan.operating} hoạt động · ${plan.maintenance} bảo trì · ${plan.retired} ngừng khai thác</p>
                                         <c:if test="${not empty plan.availableNumbers}">
                                             <p>Còn thêm được ${plan.availableNumbers.size()} phòng</p>
@@ -55,7 +56,7 @@
                                     <div>
                                         <c:choose>
                                             <c:when test="${empty plan.availableNumbers}">
-                                                <span class="room-plan-full">${plan.registered eq 10 ? 'Đã đủ 10/10' : 'Hết số phòng có thể cấp'}</span>
+                                                <span class="room-plan-full">${plan.registered ge plan.maxRooms ? 'Đã đủ phòng' : 'Hết số phòng có thể cấp'}</span>
                                             </c:when>
                                             <c:otherwise>
                                                 <label class="room-plan-quantity-label" for="quantity-${plan.floor}">Số lượng thêm<span class="visually-hidden"> ở tầng ${plan.floor}</span></label>

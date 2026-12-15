@@ -30,6 +30,7 @@
 
 <template id="room-maintenance-template">
     <form data-room-form="schedule-maintenance">
+        <input type="hidden" name="maintenance-id" disabled>
         <div class="room-maintenance-dates">
             <div>
                 <label class="form-label" for="room-maintenance-start">Bắt đầu</label>
@@ -42,7 +43,7 @@
                 </div>
             </div>
             <div>
-                <label class="form-label" for="room-maintenance-reopen">Ngày bán lại</label>
+                <label class="form-label" for="room-maintenance-reopen">Ngày mở lại</label>
                 <div class="room-maintenance-date-input">
                     <input id="room-maintenance-reopen" name="reopens-on" class="form-control"
                            placeholder="dd/mm/yyyy" maxlength="10" required aria-describedby="room-maintenance-reopen-help">
@@ -50,12 +51,13 @@
                         <i class="bi bi-calendar3" aria-hidden="true"></i>
                     </button>
                 </div>
-                <p id="room-maintenance-reopen-help" class="form-text">Phòng nhận khách lại từ ngày này.</p>
+                <p id="room-maintenance-reopen-help" class="form-text">Tối đa một năm từ hôm nay. Nếu cần đóng lâu hơn, chọn Ngừng khai thác.</p>
             </div>
         </div>
         <label class="form-label" for="room-maintenance-reason">Lý do</label>
         <input id="room-maintenance-reason" name="reason" class="form-control" placeholder="Sửa điều hòa, sơn lại tường..." maxlength="250" required>
         <div class="room-lifecycle-actions">
+            <button type="button" class="btn btn-outline-secondary" data-cancel-edit hidden>Hủy sửa</button>
             <button type="submit" class="btn room-lifecycle-primary">Lưu lịch</button>
         </div>
     </form>

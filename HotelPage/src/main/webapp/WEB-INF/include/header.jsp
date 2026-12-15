@@ -24,15 +24,16 @@
     </c:when>
     <c:when test="${customerWorkspace}">
         <link rel="stylesheet" href="<c:url value='/assets/css/dashboard-layout.css?v=role-menu-6'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/customer-dashboard.css'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/customer-dashboard.css?v=customer-covers-1'/>">
         <c:set var="dashboardSection" scope="request" value="${headerPath}"/>
         <jsp:include page="/WEB-INF/include/customer-sidebar.jsp"/>
     </c:when>
-    <c:otherwise>
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/customer-background.css?v=6">
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/customer-header.css?v=1">
-        <jsp:include page="/WEB-INF/include/public-header.jsp"/>
-    </c:otherwise>
+   <c:otherwise>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/ivory-background.css?v=1">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/customer-background.css?v=6">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/customer-header.css?v=1">
+    <jsp:include page="/WEB-INF/include/public-header.jsp"/>
+</c:otherwise>
 </c:choose>
 <script type="module" src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"></script>
 <script nomodule src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.js"></script>

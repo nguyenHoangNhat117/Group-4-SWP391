@@ -17,6 +17,7 @@
             <link href="<c:url value='/assets/css/room-create.css?v=6'/>" rel="stylesheet">
         </c:if>
         <link href="<c:url value='/assets/css/admin-room-types.css?v=8'/>" rel="stylesheet">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/ivory-background.css?v=1">
         <link rel="stylesheet" href="<c:url value='/assets/css/admin-room-forms.css?v=3'/>">
     </head>
     <body class="luxe-admin-suite luxe-admin-types ${editing ? '' : 'room-type-create-page'}">
@@ -95,7 +96,7 @@
                                 <div>
                                     <label for="description" class="form-label"><span>Mô tả</span></label>
                                     <textarea class="form-control" id="description" name="description"
-                                              rows="4" maxlength="500" required><c:out value="${formValues.description}"/></textarea>
+                                              rows="4" maxlength="250" required><c:out value="${formValues.description}"/></textarea>
                                 </div>
                                 <div class="room-types-numbers">
                                     <div>
@@ -107,33 +108,33 @@
                                     <div>
                                         <label for="beds" class="form-label"><span>Số giường</span></label>
                                         <input type="number" class="form-control" id="beds" name="beds"
-                                               value="<c:out value='${formValues.beds}'/>" inputmode="numeric" min="1" required>
+                                               value="<c:out value='${formValues.beds}'/>" inputmode="numeric" min="1" max="10" step="1" required>
                                     </div>
                                     <h3 class="capacity-heading">Sức chứa và phụ thu trẻ em</h3>
                                     <div>
-                                        <label for="capacity" class="form-label"><span>Người lớn tối đa (từ 12 tuổi)</span></label>
+                                        <label for="capacity" class="form-label"><span>Số khách tiêu chuẩn (từ 2 tuổi)</span></label>
                                         <input type="number" class="form-control" id="capacity" name="capacity"
-                                               value="<c:out value='${formValues.capacity}'/>" inputmode="numeric" min="1" required>
+                                               value="<c:out value='${formValues.capacity}'/>" inputmode="numeric" min="1" max="10" step="1" required>
                                     </div>
                                     <div>
-                                        <label for="maxChildren" class="form-label"><span>Trẻ em tối đa (2–11 tuổi)</span></label>
+                                        <label for="maxChildren" class="form-label"><span>Suất trẻ em bổ sung (2–11 tuổi)</span></label>
                                         <input type="number" class="form-control" id="maxChildren" name="maxChildren"
-                                               value="<c:out value='${formValues.maxChildren}'/>" inputmode="numeric" min="0" required>
+                                               value="<c:out value='${formValues.maxChildren}'/>" inputmode="numeric" min="0" max="5" step="1" required>
                                     </div>
                                     <div>
                                         <label for="maxInfants" class="form-label"><strong>Số bé dưới 2 tuổi tối đa</strong> <span class="infant-note">(miễn phí)</span></label>
                                         <input type="number" class="form-control" id="maxInfants" name="maxInfants"
-                                               value="<c:out value='${formValues.maxInfants}'/>" min="0" max="999" required>
+                                               value="<c:out value='${formValues.maxInfants}'/>" min="0" max="4" required>
                                     </div>
                                     <div>
                                         <label for="maxTotalGuests" class="form-label"><span>Tổng số khách tối đa từ 2 tuổi trở lên</span></label>
                                         <input type="number" class="form-control" id="maxTotalGuests" name="maxTotalGuests"
-                                               value="<c:out value='${formValues.maxTotalGuests}'/>" min="1" max="1000" required>
+                                               value="<c:out value='${formValues.maxTotalGuests}'/>" min="1" max="15" readonly>
                                     </div>
                                     <div>
                                         <label for="childSurchargePerNight" class="form-label"><span>Phụ thu mỗi trẻ bổ sung / đêm (VND)</span></label>
                                         <input type="number" class="form-control" id="childSurchargePerNight" name="childSurchargePerNight"
-                                               value="<c:out value='${formValues.childSurchargePerNight}'/>" min="0" step="1" required>
+                                               value="<c:out value='${formValues.childSurchargePerNight}'/>" min="0" max="100000000" step="1" required>
                                     </div>
                                 </div>
                             </div>
@@ -185,8 +186,6 @@
         </div>
         <script src="${pageContext.request.contextPath}/assets/js/bootstrap.bundle.min.js"></script>
         <script src="<c:url value='/assets/js/admin-room-type-image.js?v=4'/>"></script>
-        <c:if test="${not editing}">
-            <script src="<c:url value='/assets/js/admin-room-type-create.js?v=1'/>"></script>
-        </c:if>
+        <script src="<c:url value='/assets/js/admin-room-type-create.js?v=2'/>"></script>
     </body>
 </html>

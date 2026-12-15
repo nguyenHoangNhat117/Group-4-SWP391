@@ -22,6 +22,7 @@
         const charge = surcharge.value === "" && !surcharge.validity.badInput ? 0 : readNumber(surcharge);
         const maxGuests = standard === null || additional === null ? null : standard + additional;
         total.value = maxGuests ?? "";
+        if (!summary) return;
 
         if (standard === null && !capacity.validity.badInput && capacity.value === "") {
             summary.textContent = "Nhập số khách tiêu chuẩn để xem quy tắc sức chứa và phụ thu.";

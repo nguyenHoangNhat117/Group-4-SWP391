@@ -165,7 +165,7 @@
         <c:choose>
             <c:when test="${sessionScope.loggedUser.role == 'admin'}">
                 <script type="module" src="<c:url value='/assets/js/admin-room-controls.js?v=6'/>"></script>
-                <script type="module" src="<c:url value='/assets/js/admin-room-lifecycle.js?v=4'/>"></script>
+                <script type="module" src="<c:url value='/assets/js/admin-room-lifecycle.js?v=5'/>"></script>
             </c:when>
             <c:otherwise>
                 <script type="module" src="<c:url value='/assets/js/room-selection.js?v=14'/>"></script>
@@ -176,6 +176,7 @@
     <link rel="stylesheet" href="<c:url value='/assets/css/room-search-form.css?v=4'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=6'/>">
     <c:if test="${sessionScope.loggedUser.role == 'admin'}">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/ivory-background.css?v=1">
         <link rel="stylesheet" href="<c:url value='/assets/css/room-admin.css?v=8'/>">
     </c:if>
     <link rel="stylesheet" href="<c:url value='/assets/css/equipment.css?v=6'/>">
@@ -235,7 +236,8 @@
                             </c:forEach>
                         </c:forEach>
                         <section class="ops-counts" aria-label="Thống kê theo bộ lọc">
-                            <div><i class="bi bi-door-open" aria-hidden="true"></i><span>Phòng theo bộ lọc</span><strong>${matchedRooms}</strong></div>
+                            <c:set var="hasRoomFilter" value="${invalidRoomNumber or not empty adminRoomNumber or not empty adminRoomTypeId or not empty adminFloor or not empty adminStatus}"/>
+                            <div><i class="bi bi-door-open" aria-hidden="true"></i><span>${hasRoomFilter ? 'Phòng khớp bộ lọc' : 'Tổng phòng'}</span><strong>${matchedRooms}</strong></div>
                             <div><i class="bi bi-people" aria-hidden="true"></i><span>Đang có khách</span><strong>${occupiedRooms}</strong></div>
                             <div><i class="bi bi-stars" aria-hidden="true"></i><span>Cần dọn phòng</span><strong>${dirtyRooms}</strong></div>
                             <div><i class="bi bi-tools" aria-hidden="true"></i><span>Đang bảo trì</span><strong>${maintenanceRooms}</strong></div>
@@ -339,8 +341,9 @@
                                             </div>
                                             <div class="category-specs">
                                                 <span><i class="bi bi-lamp" aria-hidden="true"></i> ${group.beds} giường</span>
-                                                <span><i class="bi bi-people" aria-hidden="true"></i> ${group.capacity} người lớn</span>
-                                                <span><i class="bi bi-person" aria-hidden="true"></i> ${group.maxChildren} trẻ em</span>
+                                                <span><i class="bi bi-people" aria-hidden="true"></i> Tiêu chuẩn: ${group.capacity} khách</span>
+                                                <span>• Thêm tối đa: +${group.maxChildren} trẻ (2–11t)</span>
+                                                <span>• ${group.maxInfants} bé (&lt;2t)</span>
                                             </div>
                                         </div>
                                         <dl class="category-metrics">
@@ -386,7 +389,17 @@
                                                 <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                                                 <input type="hidden" name="id" value="${group.id}">
                                                 <input type="hidden" name="page-index" value="${pageIndex}">
-                                                <button class="dropdown-item" type="submit"><span><c:out value="${saleAction}"/></span></button>
+                                                <c:choose>
+                                                    <c:when test="${not group.active and group.roomCount == 0}">
+                                                        <button class="dropdown-item" type="button" data-sale-unavailable
+                                                                aria-haspopup="dialog" aria-controls="sale-unavailable">
+                                                            <span><c:out value="${saleAction}"/></span>
+                                                        </button>
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        <button class="dropdown-item" type="submit"><span><c:out value="${saleAction}"/></span></button>
+                                                    </c:otherwise>
+                                                </c:choose>
                                             </form>
                                             <c:if test="${group.roomCount == 0 and group.bookingCount == 0}">
                                                 <form method="post" action="<c:url value='/room-type?action=delete'/>"
@@ -741,6 +754,26 @@
 
         <c:if test="${sessionScope.loggedUser.role == 'admin'}">
             <%@include file="room-lifecycle.jspf" %>
+            <dialog id="sale-unavailable" class="management-confirm" aria-labelledby="sale-unavailable-title"
+                    aria-describedby="sale-unavailable-message">
+                <h2 id="sale-unavailable-title">Không thể mở bán</h2>
+                <p id="sale-unavailable-message">Hạng phòng phải có ít nhất một phòng đang hoạt động để mở bán.</p>
+                <form method="dialog" class="confirm-actions">
+                    <button type="submit" class="btn btn-outline-secondary" autofocus>Đóng</button>
+                </form>
+            </dialog>
+            <script>
+                const saleUnavailable = document.getElementById('sale-unavailable');
+                document.querySelectorAll('[data-sale-unavailable]').forEach(button => {
+                    button.addEventListener('click', () => saleUnavailable.showModal());
+                });
+                if (${param.error == 'no-operating-room'}) {
+                    saleUnavailable.showModal();
+                    const currentUrl = new URL(window.location.href);
+                    currentUrl.searchParams.delete('error');
+                    history.replaceState(history.state, '', currentUrl);
+                }
+            </script>
         </c:if>
         <script src="${pageContext.request.contextPath}/assets/js/bootstrap.bundle.min.js"></script>
     <script src="${pageContext.request.contextPath}/assets/js/management.js"></script>
