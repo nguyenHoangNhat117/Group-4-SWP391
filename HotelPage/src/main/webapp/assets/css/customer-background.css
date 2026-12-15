@@ -1,17 +1,4 @@
 /* Loaded by the shared header for guests and customers only. */
-@media screen and (min-width: 1024px) {
-    html {
-        zoom: 95%;
-    }
-
-    /* Anchor all edges so Bootstrap's 100vw/100vh do not shrink with zoom. */
-    body .modal-backdrop {
-        inset: 0;
-        width: auto;
-        height: auto;
-    }
-}
-
 @media screen and (forced-colors: none) {
     body {
         isolation: isolate;

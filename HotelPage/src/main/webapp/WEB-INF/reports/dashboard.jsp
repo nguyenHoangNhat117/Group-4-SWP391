@@ -208,20 +208,12 @@
     <c:choose>
         <c:when test="${recordsView}">
 
-            <div class="report-heading management-hero">
-                <div>
-                    <p class="report-eyebrow eyebrow">
-                        LUXE ESCAPE
-                    </p>
-
-                    <h1><c:out value="${title}"/></h1>
-                </div>
-
+            <ui:workspaceBanner section="Báo cáo" title="${title}">
                 <a class="btn btn-light"
                    href="<c:out value='${dashboardUrl}'/>">
                     Tổng quan
                 </a>
-            </div>
+            </ui:workspaceBanner>
 
             <div class="report-tabs">
                 <a href="<c:out value='${bookingsUrl}'/>"
@@ -349,23 +341,7 @@
 
         <c:otherwise>
 
-            <div class="report-heading management-hero">
-                <div>
-                    <p class="report-eyebrow eyebrow">
-                        LUXE ESCAPE
-                    </p>
-
-                    <h1><c:out value="${title}"/></h1>
-
-                    <c:if test="${revenueView}">
-                        <p class="report-description">
-                            ${vi
-                              ? 'Đối soát theo ngày thanh toán gốc và dữ liệu đã lưu.'
-                              : 'Reconcile original payment dates and stored records.'}
-                        </p>
-                    </c:if>
-                </div>
-
+            <ui:workspaceBanner section="${revenueView ? 'Báo cáo' : 'Tổng quan'}" title="${title}">
                 <c:choose>
                     <c:when test="${revenueView}">
                         <a class="btn btn-light" href="${ctx}/dashboard">Tổng quan</a>
@@ -374,7 +350,7 @@
                         <a class="report-button primary" href="<c:out value='${bookingsUrl}'/>">Báo cáo</a>
                     </c:otherwise>
                 </c:choose>
-            </div>
+            </ui:workspaceBanner>
 
             <c:choose>
                 <c:when test="${revenueView}">

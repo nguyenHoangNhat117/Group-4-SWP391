@@ -158,6 +158,8 @@ header.luxe-header-v5 .luxe-account-details {
 }
 
 header.luxe-header-v5 .luxe-account-trigger {
+    text-decoration: none;
+    color: #3f2e20;
     display: flex;
     align-items: center;
     gap: 9px;

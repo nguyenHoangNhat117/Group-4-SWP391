@@ -1,3 +1,4 @@
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ page import="java.time.format.DateTimeFormatter" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ page contentType="text/html" pageEncoding="UTF-8" %>
@@ -19,11 +20,7 @@
 <div class="body-wrapper">
     <%@ include file="/WEB-INF/include/header.jsp" %>
     <main class="container-fluid px-5 py-5 min-vh-100">
-        <div class="luxe-admin-banner" aria-label="Ưu đãi và quà tặng">
-          <span class="luxe-admin-banner-eyebrow">LUXE ESCAPE <span aria-hidden="true">/</span> <span>KHUYẾN MÃI</span></span>
-          <span class="luxe-admin-banner-title"><span>Ưu đãi và quà tặng</span></span>
-          <span class="luxe-admin-banner-art" aria-hidden="true"></span>
-        </div>
+        <ui:workspaceBanner section="Khuyến mãi" title="Ưu đãi và quà tặng"/>
 
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h2><span>Quản lý khuyến mãi</span></h2>
@@ -87,21 +84,21 @@
                             </c:choose>
                         </td>
                         <td>
-                            <div class="d-flex flex-wrap align-items-center gap-2 text-nowrap">
+                            <div class="row-actions">
                                 <a href="${pageContext.request.contextPath}/discounts?view=detail&amp;id=${discount.id}"
-                                   class="btn btn-outline-primary btn-sm">Chi tiết</a>
+                                   class="row-action inspect" aria-label="Xem chi tiết khuyến mãi" title="Xem chi tiết khuyến mãi"><ui:actionIcon name="eye"/></a>
                                 <c:if test="${sessionScope.loggedUser.role eq 'admin'}">
                                     <a href="${pageContext.request.contextPath}/discounts?view=update&amp;id=${discount.id}"
-                                       class="btn btn-primary btn-sm">Chỉnh sửa</a>
+                                       class="row-action" aria-label="Chỉnh sửa khuyến mãi" title="Chỉnh sửa khuyến mãi"><ui:actionIcon name="edit"/></a>
                                     <form class="m-0" method="post" action="${pageContext.request.contextPath}/discounts">
                                         <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                                         <input type="hidden" name="action" value="set-active">
                                         <input type="hidden" name="id" value="${discount.id}">
                                         <input type="hidden" name="target-active" value="${not discount.active}">
-                                        <button type="submit" class="btn btn-outline-secondary btn-sm">${discount.active ? 'Tắt' : 'Bật'}</button>
+                                        <button type="submit" class="row-action" aria-label="${discount.active ? 'Tắt khuyến mãi' : 'Bật khuyến mãi'}" title="${discount.active ? 'Tắt khuyến mãi' : 'Bật khuyến mãi'}"><ui:actionIcon name="power"/></button>
                                     </form>
                                     <a href="${pageContext.request.contextPath}/discounts?view=delete&amp;id=${discount.id}"
-                                       class="btn btn-outline-danger btn-sm">Ngừng áp dụng</a>
+                                       class="row-action danger" aria-label="Ngừng áp dụng và gỡ khuyến mãi" title="Ngừng áp dụng và gỡ khuyến mãi"><ui:actionIcon name="trash"/></a>
                                 </c:if>
                             </div>
                         </td>

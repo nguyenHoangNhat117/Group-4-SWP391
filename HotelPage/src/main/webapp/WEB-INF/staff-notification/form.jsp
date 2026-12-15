@@ -9,7 +9,7 @@
 <%@ include file="/WEB-INF/include/header.jsp" %>
 <main class="sn-page" aria-labelledby="sn-title">
     <a class="sn-back" href="<c:out value='${staffNotificationUrl}'/>">Về danh sách thông báo</a>
-    <div class="sn-heading"><div><p class="sn-eyebrow">Thông báo thủ công</p><h1 id="sn-title">${editing ? 'Chỉnh sửa bản nháp' : 'Soạn thông báo'}</h1><p class="sn-intro">Chọn mẫu để điền nhanh, sau đó điều chỉnh nội dung theo tình huống thực tế.</p></div></div>
+    <div class="sn-heading"><div><p class="sn-eyebrow">Thông báo thủ công</p><h1 id="sn-title">${editing ? 'Chỉnh sửa bản nháp' : 'Soạn thông báo'}</h1></div></div>
     <c:if test="${not empty formError}"><div class="sn-notice sn-notice-error" role="alert"><c:out value="${formError}"/></div></c:if>
     <form class="sn-compose" action="<c:out value='${staffNotificationUrl}'/>" method="post" data-sn-compose>
         <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}'/>">

@@ -183,7 +183,6 @@
                             </div>
 
                             <div class="card-body">
-                                <p class="small text-muted mb-3"><span>Các thao tác khả dụng phụ thuộc vào trạng thái hiện tại của đơn.</span></p>
                                 <form id="booking-status-form" action="${pageContext.request.contextPath}/booking-management"
                                       method="post"
                                       class="row g-3 align-items-end">

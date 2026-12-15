@@ -1,4 +1,4 @@
-@import url("site-typography.css");
+@import url("site-typography.css?v=2");
 
 /* ==========================================================================
    Luxe Escape - Modern UI layer (2026)
@@ -6,11 +6,11 @@
    Palette kept from project: champagne gold #b29a7b / cream #edeae7 / espresso.
    ========================================================================== */
 :root{
-  --lx-ink:#241d17;
+  --lx-ink:var(--heading-color);
   --lx-admin-primary:#255944;
   --lx-admin-primary-hover:#193f30;
-  --lx-text:#4a4037;
-  --lx-muted:#7d7165;
+  --lx-text:var(--body-color);
+  --lx-muted:var(--secondary-color);
   --lx-gold:#b29a7b;
   --lx-gold-2:#c9b08a;
   --lx-gold-dark:#8a7152;

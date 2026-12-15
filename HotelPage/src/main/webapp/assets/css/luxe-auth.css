@@ -1,4 +1,4 @@
-@import url("site-typography.css");
+@import url("site-typography.css?v=2");
 
 /* Luxe Escape - modern auth screens (login / register / forgot / OTP / reset). Presentation only. */
 :root{--lx-gold:#b29a7b;--lx-gold-2:#d4bd96;--lx-grad:linear-gradient(135deg,#d4bd96 0%,#b29a7b 50%,#8f7654 100%);--lx-ease:cubic-bezier(.22,.8,.26,1)}

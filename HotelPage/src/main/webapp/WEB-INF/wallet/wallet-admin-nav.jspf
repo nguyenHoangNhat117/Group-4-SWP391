@@ -1,7 +1,6 @@
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ page pageEncoding="UTF-8" %>
-<div class="management-hero">
-    <h1>Quản lý ví</h1>
-</div>
+<ui:workspaceBanner section="Tài chính" title="Quản lý ví"/>
 
 <nav class="admin-wallet-tabs" aria-label="Các mục quản lý ví">
     <a href="<c:url value='/hotel-wallet'/>" aria-current="${walletSection == 'hotel' ? 'page' : 'false'}">Ví khách sạn</a>

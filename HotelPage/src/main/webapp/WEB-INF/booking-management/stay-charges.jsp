@@ -36,10 +36,10 @@
                 <c:url var="backUrl" value="/booking-management"><c:param name="view" value="detail"/><c:param name="id" value="${bookingId}"/></c:url>
             </c:otherwise>
         </c:choose>
-        <header class="sc-page-heading">
-            <h1>${reviewer and empty bookingId ? 'Quản lý phụ phí lưu trú' : 'Phụ phí lưu trú'} <c:if test="${not empty bookingId}"><span>#${bookingId}</span></c:if></h1>
+        <c:set var="chargeHeading">${reviewer and empty bookingId ? 'Quản lý phụ phí lưu trú' : 'Phụ phí lưu trú'}<c:if test="${not empty bookingId}"> #${bookingId}</c:if></c:set>
+        <ui:workspaceBanner section="Lưu trú" title="${chargeHeading}">
             <a class="btn btn-outline-secondary" href="${backUrl}">${reviewer ? 'Quay lại' : 'Chi tiết đặt phòng'}</a>
-        </header>
+        </ui:workspaceBanner>
         <c:if test="${reviewer and empty bookingId}">
             <nav class="sc-review-tabs" aria-label="Nhóm phụ phí lưu trú">
                 <a href="${chargeUrl}" aria-current="${review ? 'false' : 'page'}">Sự cố &amp; Bồi thường
@@ -347,7 +347,7 @@
                     <c:if test="${hasReviewable}">
                         <div id="stay-review" class="sc-ledger-action eq-review">
                             <div class="eq-section-heading">
-                                <div><h3>Duyệt bồi thường</h3><p>Xử lý khoản hư hại ngay trên bảng kê của đơn.</p></div>
+                                <div><h3>Duyệt bồi thường</h3></div>
                             </div>
                             <c:if test="${not empty reviewForm and not empty message}">
                                 <div class="eq-notice eq-notice--error" role="alert"><c:out value="${message}"/></div>

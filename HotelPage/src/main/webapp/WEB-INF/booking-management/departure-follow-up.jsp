@@ -1,3 +1,4 @@
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <!doctype html>
@@ -18,10 +19,9 @@
 <div class="body-wrapper">
     <%@ include file="/WEB-INF/include/header.jsp" %>
     <main class="container departure-page py-4 py-lg-5">
-        <div class="departure-page-heading">
-            <h1 class="mb-0">${review ? 'Duyệt ngoại lệ phụ phí' : 'Theo dõi bàn giao phòng'}</h1>
+        <ui:workspaceBanner section="Lễ tân" title="${review ? 'Duyệt ngoại lệ phụ phí' : 'Theo dõi bàn giao phòng'}">
             <a class="btn btn-outline-secondary" href="${pageContext.request.contextPath}${review ? '/dashboard' : '/booking-management'}">Quay lại</a>
-        </div>
+        </ui:workspaceBanner>
         <c:if test="${not empty message}"><p role="status" class="alert alert-info"><c:out value="${message}"/></p></c:if>
         <%@ include file="departure-cases.jspf" %>
     </main>

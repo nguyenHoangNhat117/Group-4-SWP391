@@ -40,7 +40,6 @@ html.offers-page { scroll-snap-type: none !important; }
     font: 600 clamp(32px,3.6vw,52px)/1.2 var(--lx-sans);
     letter-spacing: -.025em;
 }
-.offers-intro p { color: #655748; font-size: 16px; }
 .offers-toolbar, .offer-heading, .offer-terms > div, .offer-code-row {
     display: flex;
     align-items: center;

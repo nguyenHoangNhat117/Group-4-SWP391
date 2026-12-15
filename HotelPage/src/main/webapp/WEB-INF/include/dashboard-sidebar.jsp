@@ -11,6 +11,17 @@
     <c:when test="${section == '/staff/dashboard' or section == '/counter-payment'}"><c:set var="dashboardSection" scope="request" value="/booking-management"/></c:when>
     <c:when test="${section == '/wallet-management'}"><c:set var="dashboardSection" scope="request" value="/hotel-wallet"/></c:when>
 </c:choose>
+<svg class="action-symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="action-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="action-edit" viewBox="0 0 24 24"><path d="m16 3 5 5-12 12-6 1 1-6Zm-2 2 5 5"/></symbol>
+    <symbol id="action-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 4v3"/></symbol>
+    <symbol id="action-unlock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0m-4 8v3"/></symbol>
+    <symbol id="action-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+    <symbol id="action-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="action-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="action-more" viewBox="0 0 24 24"><path stroke-width="4" d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+    <symbol id="action-power" viewBox="0 0 24 24"><path d="M12 2v10M6 5a9 9 0 1 0 12 0"/></symbol>
+</svg>
 <aside class="dashboard-sidebar" data-management-role="${user.role}" aria-label="Menu ${roleLabel}">
     <div class="dashboard-brand-row">
         <a class="dashboard-brand" href="<c:url value='/'/>"><span>Luxe Escape</span></a>
@@ -52,4 +63,4 @@
         </div>
     </div>
 </aside>
-<script defer src="<c:url value='/assets/js/dashboard-menu.js'/>"></script>
+<script defer src="<c:url value='/assets/js/dashboard-menu.js?v=2'/>"></script>

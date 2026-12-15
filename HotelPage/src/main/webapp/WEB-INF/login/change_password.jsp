@@ -12,6 +12,7 @@
     String contextPath = request.getContextPath();
     String error = (String) request.getAttribute("error");
 %>
+<c:set var="customerPassword" value="${sessionScope.loggedUser.role eq 'customer'}"/>
 <!DOCTYPE html>
 <html lang="vi">
     <head>
@@ -23,17 +24,24 @@
 
         <link href="<%= contextPath%>/assets/css/bootstrap.min.css"
               rel="stylesheet">
-        <link href="<%= contextPath%>/assets/css/login.css"
-              rel="stylesheet">
-        <link href="<%= contextPath%>/assets/css/luxe-auth.css"
-              rel="stylesheet">
+        <c:choose>
+            <c:when test="${customerPassword}">
+                <link rel="stylesheet" href="<c:url value='/assets/css/general.css'/>">
+            </c:when>
+            <c:otherwise>
+                <link rel="stylesheet" href="<c:url value='/assets/css/login.css'/>">
+                <link rel="stylesheet" href="<c:url value='/assets/css/luxe-auth.css'/>">
+            </c:otherwise>
+        </c:choose>
         <link href="<%= contextPath%>/assets/img/favicon.png"
               rel="icon" type="image/png">
 
         <%@include file="/WEB-INF/include/auth-password-toggle.jsp"%>
     </head>
 
-    <body class="page-login password-change-page">
+    <body class="${customerPassword ? 'customer-password' : 'page-login password-change-page'}">
+        <c:if test="${customerPassword}"><jsp:include page="/WEB-INF/include/header.jsp"/></c:if>
+        <c:if test="${not customerPassword}">
         <header>
             <span>
                 <a href="<%= contextPath%>/">Luxe Escape</a>
@@ -42,6 +50,7 @@
                 <a class="password-dashboard-link" href="<c:url value='${AuthSupport.homeForRole(sessionScope.loggedUser.role)}'/>">← Quay lại dashboard</a>
             </c:if>
         </header>
+        </c:if>
 
         <main class="form-signin wrapper show">
             <div class="form-box">
@@ -109,7 +118,7 @@
                     </button>
 
                     <div class="login-register mt-3">
-                        <a href="<c:url value='${AuthSupport.homeForRole(sessionScope.loggedUser.role)}'/>">
+                        <a href="<c:url value='${customerPassword ? "/profile" : AuthSupport.homeForRole(sessionScope.loggedUser.role)}'/>">
                             <span>Hủy</span>
                         </a>
                     </div>
@@ -117,8 +126,8 @@
             </div>
         </main>
 
-        <footer>
+        <c:if test="${not customerPassword}"><footer>
             <span>© 2026 Đại học FPT SE2001 Nhóm 4. Bảo lưu mọi quyền.</span>
-        </footer>
+        </footer></c:if>
     </body>
 </html>

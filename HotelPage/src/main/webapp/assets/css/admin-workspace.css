@@ -95,47 +95,6 @@ main.room-admin, main.admin-overview {
     --room-wash: #f4f7f6;
     --room-accent: #185744;
 }
-.room-admin .room-admin-hero, .admin-overview .report-heading.management-hero {
-    padding: 0;
-    margin: 0 0 21px;
-    background: none;
-    color: inherit;
-    box-shadow: none;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 14px;
-}
-.room-admin .room-admin-hero h1, .admin-overview .report-heading h1 {
-    font: 600 clamp(28px,2.6vw,38px)/1.2 var(--lx-sans);
-    letter-spacing: -.03em;
-    margin: 0;
-    color: #12382f !important;
-}
-.room-admin .ops-caption, .admin-overview .report-heading .eyebrow {
-    font: 700 11px/1.4 var(--lx-sans);
-    text-transform: uppercase;
-    letter-spacing: .14em;
-    color: #886531 !important;
-    margin: 0 0 6px;
-}
-.admin-overview .report-heading .report-description { color: var(--ops-muted) !important; margin: 5px 0 0; }
-.room-admin .room-admin-hero-actions .btn, .admin-overview .report-button {
-    font-size: 14px;
-    font-weight: 600;
-    border: 1px solid #ccd9d2;
-    background: white;
-    color: #184d3c;
-    padding: 10px 16px;
-}
-.room-admin .room-admin-hero-actions .room-admin-hero-primary, .admin-overview .report-button.primary {
-    background: #185744;
-    border-color: #185744;
-    color: white;
-}
-.room-admin .room-admin-hero-actions .btn:hover, .admin-overview .report-button:hover {
-    background: #113e32;
-    color: white;
-}
 :is(.admin-overview,.room-admin) :is(a,button,input,select):focus-visible {
     outline: 3px solid #aa792f;
     outline-offset: 2px;
@@ -194,7 +153,6 @@ main.room-admin, main.admin-overview {
     background: currentColor;
 }
 .room-admin .room-admin-row-buttons { flex-wrap: nowrap; }
-.room-admin .room-admin-row-buttons [data-admin-room-preview] { border-color: transparent; }
 .room-admin .dropdown-menu {
     border: 1px solid var(--ops-line);
     border-radius: 12px;
@@ -332,3 +290,99 @@ main.room-admin, main.admin-overview {
 
 
 [data-management-role] .dashboard-links svg { flex: none; }
+
+/* Same content width and title panel across management screens. */
+body:has([data-management-role]) :is(main,.booking-list-shell):has(> .workspace-banner) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1520px;
+    margin: 0 auto;
+    padding: clamp(16px, 3vw, 48px) !important;
+    min-width: 0;
+}
+body.luxe-admin-suite main.staff-desk:has(> .booking-list-shell) { padding: 0; }
+
+.workspace-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    min-height: 134px;
+    margin: 0 0 24px;
+    padding: 24px clamp(20px, 3.5vw, 45px);
+    border-radius: 20px;
+    background: linear-gradient(90deg, #18392f 28%, #18392fe6 51%, #18392f33),
+                #18392f url("../img/lobby.jpg") center / cover;
+    box-shadow: 0 10px 24px #18392f18;
+    color: white;
+}
+.users-main .workspace-banner { margin-bottom: 0; }
+.workspace-banner > div { min-width: 0; }
+.workspace-section {
+    display: block;
+    color: #e0ebe4;
+    text-transform: uppercase;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    margin-bottom: 8px;
+}
+.workspace-section span { margin-inline: 8px; }
+body main .workspace-banner h1 {
+    color: white !important;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+body main .workspace-banner a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 10px 16px;
+    background: #fff6e3 !important;
+    border: 0;
+    border-radius: 10px;
+    color: #143e35 !important;
+    text-decoration: none;
+}
+body main .workspace-banner a:hover { background: #f4dfb4 !important; }
+@media (max-width: 760px) {
+    .workspace-banner {
+        background-image: linear-gradient(90deg, #18392ff5, #18392faa), url("../img/lobby.jpg");
+        border-radius: 14px;
+        margin-bottom: 16px;
+    }
+}
+
+.action-symbols { position: absolute; pointer-events: none; }
+.row-action {
+    display: inline-grid;
+    vertical-align: middle;
+    text-decoration: none;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid #e3d5c2;
+    border-radius: .5rem;
+    background: #fffdfa;
+    color: #775839;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.row-action.inspect { color: #35604e; border-color: #d5e4da; }
+.row-action.danger { color: #a4384a; border-color: #ead3d4; }
+.row-action:is(a, button):hover { background: #f0e5d5; border-color: #ad8f66; color: #55371f; }
+.row-action.danger:hover { background: #f9e6e6; border-color: #d39ca5; color: #942b40; }
+.row-action:focus-visible { outline: 2px solid #876539; outline-offset: 2px; }
+.row-action.unavailable, .row-action:disabled { opacity: .42; }
+.action-tooltip .tooltip-inner { max-width: 13rem; padding: .42rem .65rem; border-radius: .45rem; background: #322a22; color: #fff9ef; font-size: 12px; }
+.action-tooltip.bs-tooltip-top .tooltip-arrow::before { border-top-color: #322a22; }
+.action-tooltip.bs-tooltip-bottom .tooltip-arrow::before { border-bottom-color: #322a22; }
+.row-actions { display: flex; align-items: center; gap: 5px; justify-content: center; }
+.row-actions form { margin: 0; }
+.row-action[aria-disabled="true"] { cursor: not-allowed; }
+.row-action svg { pointer-events: none; }
+.row-action[data-bs-toggle="dropdown"]::after { display: none; }

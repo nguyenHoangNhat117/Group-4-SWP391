@@ -1,0 +1,58 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:set var="profileName" value="${fn:trim(loggedUser.displayName)}"/>
+<c:if test="${empty profileName}"><c:set var="profileName" value="${loggedUser.username}"/></c:if>
+<c:set var="fullName">${customer.lastName} ${customer.firstName}</c:set>
+<c:set var="nameParts" value="${fn:split(profileName, ' ')}"/>
+<c:set var="initials" value="${fn:substring(nameParts[0], 0, 1)}"/>
+<c:if test="${fn:length(nameParts) gt 1}">
+    <c:set var="initials">${initials}${fn:substring(nameParts[fn:length(nameParts) - 1], 0, 1)}</c:set>
+</c:if>
+
+<div class="guest-cover"><h1>Hồ sơ của tôi</h1></div>
+<div class="guest-identity">
+    <form class="guest-avatar" action="<c:url value='/avatar'/>" method="post" enctype="multipart/form-data">
+        <span aria-hidden="true"><c:out value="${fn:toUpperCase(initials)}"/></span>
+        <c:if test="${not empty fn:trim(customer.avatar)}">
+            <img src="<c:url value='/avatar/image'/>" alt="Ảnh đại diện" width="98" height="98">
+        </c:if>
+        <label class="guest-camera" title="Đổi ảnh đại diện">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h6l2 3h3q2 0 2 2v8q0 2-2 2H4q-2 0-2-2v-8q0-2 2-2h3Z"/><circle cx="12" cy="13.5" r="3.3"/></svg>
+            <input type="file" id="avatarFile" name="img" accept=".png,.jpg,.jpeg" aria-label="Đổi ảnh đại diện" aria-describedby="avatarError">
+        </label>
+    </form>
+    <div class="guest-name">
+        <h2><c:out value="${empty fn:trim(fullName) ? profileName : fn:trim(fullName)}"/></h2>
+        <span>@<c:out value="${loggedUser.username}"/></span>
+    </div>
+    <button type="button" id="editBtn" class="guest-edit" aria-controls="form-1">
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M13 6H5a2 2 0 0 0-2 2v11q0 2 2 2h11q2 0 2-2v-8"/><path d="m17 3 4 4-10 10-5 1 1-5Z"/></svg>
+        Chỉnh sửa hồ sơ
+    </button>
+</div>
+<div id="avatarError" class="small text-danger d-none" role="alert"></div>
+<div class="guest-details" id="profileSummary">
+    <section>
+        <h3><span><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span>Thông tin cá nhân</h3>
+        <dl>
+            <div><dt>Tên đăng nhập</dt><dd><c:out value="${empty loggedUser.username ? 'Chưa cập nhật' : loggedUser.username}"/></dd></div>
+            <div><dt>Tên hiển thị</dt><dd><c:out value="${empty loggedUser.displayName ? 'Chưa cập nhật' : loggedUser.displayName}"/></dd></div>
+            <div><dt>Họ</dt><dd><c:out value="${empty customer.lastName ? 'Chưa cập nhật' : customer.lastName}"/></dd></div>
+            <div><dt>Tên</dt><dd><c:out value="${empty customer.firstName ? 'Chưa cập nhật' : customer.firstName}"/></dd></div>
+        </dl>
+    </section>
+    <section>
+        <h3><span><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>Liên hệ</h3>
+        <dl>
+            <div><dt>Email</dt><dd><c:out value="${empty customer.email ? 'Chưa cập nhật' : customer.email}"/></dd></div>
+            <div><dt>Số điện thoại</dt><dd><c:out value="${empty customer.phone ? 'Chưa cập nhật' : customer.phone}"/></dd></div>
+        </dl>
+    </section>
+    <section>
+        <h3><span><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg></span>Địa chỉ</h3>
+        <dl>
+            <div><dt>Quốc gia</dt><dd><c:out value="${empty customer.country ? 'Chưa cập nhật' : customer.country}"/></dd></div>
+            <div><dt>Thành phố</dt><dd><c:out value="${empty customer.city ? 'Chưa cập nhật' : customer.city}"/></dd></div>
+            <div><dt>Đường</dt><dd><c:out value="${empty customer.street ? 'Chưa cập nhật' : customer.street}"/></dd></div>
+        </dl>
+    </section>
+</div>

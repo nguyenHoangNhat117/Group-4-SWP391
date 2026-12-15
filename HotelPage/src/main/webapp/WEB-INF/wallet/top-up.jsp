@@ -33,10 +33,10 @@
                         <form method="post" action="${createUrl}">
                             <input type="hidden" name="csrfToken" value="${fn:escapeXml(csrfToken)}">
                             <input type="hidden" name="formKey" value="${fn:escapeXml(formKey)}">
-                            <label class="form-label" for="topUpAmount">Số tiền (VND)</label>
+                            <label class="form-label" for="topUpAmount">Số tiền (đ)</label>
                             <input id="topUpAmount" class="form-control" type="text" inputmode="numeric" autocomplete="off" placeholder="100.000" aria-describedby="topUpHint" required>
                             <input type="hidden" id="topUpRawAmount" name="amount" value="">
-                            <small id="topUpHint">Từ 2.000 đến 50.000.000 VND</small>
+                            <small id="topUpHint">Từ 2.000 đến 50.000.000 đ</small>
                             <div class="wallet-top-up-presets">
                                 <button type="button" data-amount="50000">50.000</button>
                                 <button type="button" data-amount="100000">100.000</button>
@@ -45,7 +45,7 @@
                             </div>
                             <div class="wallet-top-up-summary">
                                 <span>Số tiền nạp</span>
-                                <strong id="topUpPreview" aria-live="polite">0 VND</strong>
+                                <strong id="topUpPreview" aria-live="polite">0 đ</strong>
                             </div>
                             <div class="wallet-top-up-actions">
                                 <button type="submit" class="wallet-btn">Thanh toán qua PayOS</button>
@@ -61,7 +61,7 @@
             </c:when>
             <c:otherwise>
                 <h2>Giao dịch NAP-<c:out value="${topUp.topUpId}"/></h2>
-                <p class="wallet-top-up-amount"><fmt:formatNumber value="${topUp.amount}" maxFractionDigits="0"/> VND</p>
+                <p class="wallet-top-up-amount"><fmt:formatNumber value="${topUp.amount}" maxFractionDigits="0"/> đ</p>
                 <c:choose>
                     <c:when test="${topUp.status == 'paid'}"><p class="wallet-status paid">Thanh toán thành công. Tiền đã được cộng vào ví.</p></c:when>
                     <c:when test="${topUp.status == 'failed'}"><p class="wallet-status failed">Thanh toán thất bại hoặc đã hết hạn.</p></c:when>
@@ -116,7 +116,7 @@
             const formatted = format(digits);
             amount.value = formatted;
             raw.value = digits;
-            preview.textContent = (formatted || '0') + ' VND';
+            preview.textContent = (formatted || '0') + ' đ';
             amount.setCustomValidity('');
             presets.forEach(button => {
                 const selected = button.dataset.amount === digits;
@@ -154,7 +154,7 @@
             const value = Number(raw.value);
             if (!raw.value || !Number.isSafeInteger(value) || value < 2000 || value > 50000000) {
                 event.preventDefault();
-                amount.setCustomValidity('Nhập số tiền từ 2.000 đến 50.000.000 VND.');
+                amount.setCustomValidity('Nhập số tiền từ 2.000 đến 50.000.000 đ.');
                 amount.reportValidity();
                 return;
             }

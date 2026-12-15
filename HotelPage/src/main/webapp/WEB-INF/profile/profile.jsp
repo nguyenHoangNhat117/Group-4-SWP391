@@ -19,10 +19,8 @@
         <!-- Bootstrap & Custom CSS -->
         <link href="<%= request.getContextPath()%>/assets/css/bootstrap.min.css" rel="stylesheet">
         <link href="<%= request.getContextPath()%>/assets/css/general.css" rel="stylesheet">
-        <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/profile.css?v=profile-actions-2">
+        <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/profile.css?v=profile-cover-3">
 
-        <!-- FontAwesome Icons -->
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-modern.css" />
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-shared-shell.css" />
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css" />
@@ -32,72 +30,26 @@
 
         <%@include file="/WEB-INF/include/header.jsp" %>
 
-        <div class="profile-container">
-            <!-- Left Sidebar for Avatar and Basic Info -->
-            <div class="profile-sidebar glass-card">
-                <form action="<%= request.getContextPath()%>/avatar" method="post" enctype="multipart/form-data">
-                    <!-- Display avatar or default image -->
-
-                    <%
-                        String avatar = customer.getAvatar();
-
-                        boolean hasAvatar = avatar != null
-                                && !avatar.trim().isEmpty();
-                    %>
-
-                    <img
-                        src="<%= request.getContextPath()
-                                + (hasAvatar
-                                        ? "/avatar/image"
-                                        : "/assets/img/avatar.jpg")%>"
-                        alt="Avatar"
-                        class="img-thumbnail"
-                        width="150"
-                        height="150"
-                        style="object-fit: cover; border-radius: 50%;"
-                        >
-
-
-                    <!-- Upload avatar trigger -->
-                    <c:if test="${sessionScope.loggedUser.role == 'customer'}"><label for="avatarFile" class="upload-label">
-                        <i class="fas fa-camera upload-icon"></i>
-                        <span><span>Tải ảnh đại diện</span></span>
-                    </label></c:if>
-                    <input type="file" id="avatarFile" name="img" accept=".png, .jpg, .jpeg" class="d-none">
-                    <div id="avatarError" class="small text-danger mt-2 d-none" role="alert">
+        <main class="${customerWorkspace ? 'guest-profile' : 'profile-container'}">
+            <c:if test="${managementUser}">
+                <div class="profile-sidebar glass-card">
+                    <img src="<%= request.getContextPath() + (customer.getAvatar() != null && !customer.getAvatar().trim().isEmpty()
+                            ? "/avatar/image" : "/assets/img/avatar.jpg")%>" alt="Ảnh đại diện" class="img-thumbnail">
+                    <h4><c:out value="${empty loggedUser.displayName ? loggedUser.username : loggedUser.displayName}"/></h4>
+                    <p><c:out value="${customer.email}"/></p>
+                    <div class="account-section">
+                        <button class="account-btn active"><span>Chi tiết tài khoản</span></button>
+                            <a class="profile-password-link" href="<c:url value='/change-password'/>">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                    <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                                </svg>
+                                Đổi mật khẩu
+                            </a>
                     </div>
-                </form>
-
-                <!-- Display customer name and email -->
-
-                <h4>
-                    <c:choose>
-                        <c:when test="${managementUser}">
-                            <c:out value="${empty loggedUser.displayName ? loggedUser.username : loggedUser.displayName}"/>
-                        </c:when>
-                        <c:otherwise>${fn:escapeXml(customer.firstName)} ${fn:escapeXml(customer.lastName)}</c:otherwise>
-                    </c:choose>
-                </h4>
-
-                <p>${fn:escapeXml(customer.email)}</p>
-
-
-                <div class="account-section">
-                    <button class="account-btn active"><span>Chi tiết tài khoản</span></button>
-                    <c:if test="${managementUser}">
-                        <a class="profile-password-link" href="<c:url value='/change-password'/>">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>
-                            </svg>
-                            Đổi mật khẩu
-                        </a>
-                    </c:if>
                 </div>
-            </div>
+            </c:if>
 
-            <!-- Main Profile Form Area -->
-            <div class="profile-main glass-card">
-
+            <div class="${customerWorkspace ? 'guest-profile-card' : 'profile-main glass-card'}">
                 <%
                     String success = request.getParameter("success");
                     String error = request.getParameter("error");
@@ -109,25 +61,25 @@
                 </div>
                 <%
                 } else if (error != null) {
-                    String message = "Unable to update profile.";
+                    String message = "Không thể cập nhật hồ sơ.";
 
                     switch (error) {
                         case "invalid-name":
-                            message = "Display name is invalid.";
+                            message = "Vui lòng kiểm tra tên hiển thị và độ dài các trường.";
                             break;
                         case "invalid-email":
-                            message = "Please enter a valid email.";
+                            message = "Vui lòng nhập email hợp lệ.";
                             break;
                         case "update-failed":
-                            message = "Update failed. No changes were saved.";
+                            message = "Cập nhật không thành công. Thông tin cũ vẫn được giữ nguyên.";
                             break;
 
                         case "avatar-too-large":
-                            message = "Image must not exceed 5 MB.";
+                            message = "Ảnh không được vượt quá 5 MB.";
                             break;
 
                         case "avatar-invalid-request":
-                            message = "Invalid upload request. Please try again.";
+                            message = "Không thể tải ảnh lên. Vui lòng thử lại.";
                             break;
 
                     }
@@ -139,21 +91,24 @@
                     }
                 %>
 
-                <form id="form-1" method="post" action="<%= request.getContextPath()%>/profile">
+                <c:if test="${customerWorkspace}">
+                    <%@ include file="customer-summary.jspf" %>
+                </c:if>
+                <form id="form-1" method="post" action="<c:url value='/profile'/>" ${customerWorkspace ? 'hidden' : ''}>
 <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                     <!-- Personal Details Section -->
                     <div class="form-section">
                         <h5><span>Thông tin cá nhân</span></h5>
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label"><span>Tên đăng nhập</span></label>
-                                <input type="text" class="form-control" name="username" value="${fn:escapeXml(loggedUser.username)}" readonly>
+                                <label class="form-label" for="username">Tên đăng nhập</label>
+                                <input type="text" class="form-control" id="username" name="username" value="${fn:escapeXml(loggedUser.username)}" readonly>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label"><span>Tên hiển thị</span></label>
+                                <label class="form-label" for="displayName">Tên hiển thị</label>
                                 <input type="text"
                                        class="form-control input_type"
-                                       name="displayName"
+                                       id="displayName" name="displayName"
                                        value="${fn:escapeXml(loggedUser.displayName)}"
                                        maxlength="100"
                                        required
@@ -163,23 +118,23 @@
 
                         <div class="row g-3 mt-3">
                             <div class="col-md-6">
-                                <label class="form-label"><span>Tên</span></label>
-                                <input type="text" class="form-control input_type" name="firstName" value="${fn:escapeXml(customer.firstName)}" readonly>
+                                <label class="form-label" for="firstName">Tên</label>
+                                <input type="text" class="form-control input_type" id="firstName" name="firstName" maxlength="50" value="${fn:escapeXml(customer.firstName)}" readonly>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label"><span>Họ</span></label>
-                                <input type="text" class="form-control input_type" name="lastName" value="${fn:escapeXml(customer.lastName)}" readonly>
+                                <label class="form-label" for="lastName">Họ</label>
+                                <input type="text" class="form-control input_type" id="lastName" name="lastName" maxlength="50" value="${fn:escapeXml(customer.lastName)}" readonly>
                             </div>
                         </div>
 
                         <div class="row g-3 mt-3">
                             <div class="col-md-6">
-                                <label class="form-label"><span>Email</span></label>
-                                <input type="email" class="form-control input_type" name="email" value="${fn:escapeXml(customer.email)}" readonly>
+                                <label class="form-label" for="email">Email</label>
+                                <input type="email" class="form-control input_type" id="email" name="email" maxlength="100" value="${fn:escapeXml(customer.email)}" readonly>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label"><span>Điện thoại</span></label>
-                                <input type="text" class="form-control input_type" name="phone" value="${fn:escapeXml(customer.phone)}" readonly>
+                                <label class="form-label" for="phone">Điện thoại</label>
+                                <input type="text" class="form-control input_type" id="phone" name="phone" maxlength="20" value="${fn:escapeXml(customer.phone)}" readonly>
                             </div>
                         </div>
                     </div>
@@ -189,7 +144,7 @@
                         <h5><span>Địa chỉ</span></h5>
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label"><span>Quốc gia</span></label>
+                                <label class="form-label" for="country">Quốc gia</label>
 
                                 <select id="country"
                                         name="country"
@@ -199,14 +154,14 @@
                                     <option value="${fn:escapeXml(customer.country)}"
                                             selected>
                                         ${empty customer.country
-                                          ? '-- Select Country --'
+                                          ? 'Chọn quốc gia'
                                           : fn:escapeXml(customer.country)}
                                     </option>
                                 </select>
 
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label"><span>Thành phố</span></label>
+                                <label class="form-label" for="city">Thành phố</label>
 
                                 <select id="city"
                                         name="city"
@@ -216,7 +171,7 @@
                                     <option value="${fn:escapeXml(customer.city)}"
                                             selected>
                                         ${empty customer.city
-                                          ? '-- Select City --'
+                                          ? 'Chọn thành phố'
                                           : fn:escapeXml(customer.city)}
                                     </option>
                                 </select>
@@ -231,21 +186,23 @@
 
                         <div class="row g-3 mt-3">
                             <div class="col-12">
-                                <label class="form-label"><span>Đường</span></label>
-                                <input type="text" class="form-control input_type" name="street" value="${fn:escapeXml(customer.street)}" readonly>
+                                <label class="form-label" for="street">Đường</label>
+                                <input type="text" class="form-control input_type" id="street" name="street" maxlength="100" value="${fn:escapeXml(customer.street)}" readonly>
                             </div>
                         </div>
                     </div>
 
                     <!-- Action Buttons -->
                     <div class="form-actions">
-                        <a id="cancelBtn" class="btn btn-cancel-custom d-none" href="#"><span>Hủy</span></a>
-                        <button id="editBtn" type="button" class="btn btn-save-custom"><span>Chỉnh sửa hồ sơ</span></button>
+                        <a id="cancelBtn" class="btn btn-cancel-custom d-none" href="<c:url value='/profile'/>"><span>Hủy</span></a>
+                        <c:if test="${not customerWorkspace}">
+                            <button id="editBtn" type="button" class="btn btn-save-custom"><span>Chỉnh sửa hồ sơ</span></button>
+                        </c:if>
                         <button id="saveBtn" type="submit" class="btn btn-save-custom d-none"><span>Lưu</span></button>
                     </div>
                 </form>
             </div>
-        </div>
+        </main>
 
         <!-- Include common site footer -->
         <%@include file="/WEB-INF/include/footer.jsp" %>
@@ -256,13 +213,29 @@
         <!-- Toggle Edit Mode Script -->
         <script type="text/javascript">
             window.addEventListener('DOMContentLoaded', function () {
-                const inputElements = document.querySelectorAll(".input_type");
+                const form = document.getElementById("form-1");
+                const inputElements = form.querySelectorAll(".input_type");
                 const cancelBtn = document.getElementById("cancelBtn");
                 const editBtn = document.getElementById("editBtn");
                 const saveBtn = document.getElementById("saveBtn");
 
+                const summary = document.getElementById("profileSummary");
+                if (summary) {
+                    const avatar = document.querySelector(".guest-avatar img");
+                    if (avatar) {
+                        const showInitials = () => avatar.hidden = true;
+                        avatar.addEventListener("error", showInitials);
+                        if (avatar.complete && !avatar.naturalWidth) showInitials();
+                    }
+                }
                 // Enable inputs when 'Edit Profile' is clicked
                 editBtn.addEventListener("click", function () {
+                    if (summary) {
+                        summary.hidden = true;
+                        document.querySelector(".guest-camera").hidden = true;
+                        document.getElementById("avatarError").classList.add("d-none");
+                        form.hidden = false;
+                    }
                     inputElements.forEach(x => {
                         x.readOnly = false;
                         x.classList.add("default_input");
@@ -275,12 +248,7 @@
                     cancelBtn.classList.remove("d-none");
                     saveBtn.classList.remove("d-none");
                     editBtn.classList.add("d-none");
-                });
-
-                // Reload page on cancel
-                cancelBtn.addEventListener("click", function (e) {
-                    e.preventDefault();
-                    location.reload();
+                    if (summary) form.elements.displayName.focus();
                 });
             });
         </script>
@@ -288,8 +256,7 @@
         <!-- Auto-submit avatar on file change -->
 
         <script>
-            document.getElementById("avatarFile")
-                    .addEventListener("change", function () {
+            document.getElementById("avatarFile")?.addEventListener("change", function () {
 
                         const file = this.files[0];
                         const errorBox = document.getElementById("avatarError");
@@ -314,19 +281,19 @@
                         ];
 
                         if (!allowedTypes.includes(file.type)) {
-                            showError("Only JPG and PNG images are allowed.");
+                            showError("Chỉ chấp nhận ảnh JPG hoặc PNG.");
                             this.value = "";
                             return;
                         }
 
                         if (file.size > maxSize) {
-                            showError("Image size must not exceed 5 MB.");
+                            showError("Ảnh không được vượt quá 5 MB.");
                             this.value = "";
                             return;
                         }
 
                         if (file.size === 0) {
-                            showError("Please select a non-empty image.");
+                            showError("Vui lòng chọn tệp ảnh có nội dung.");
                             this.value = "";
                             return;
                         }
@@ -411,7 +378,7 @@
                                     country,
                                     names,
                                     savedCountry,
-                                    "-- Select Country --"
+                                    "Chọn quốc gia"
                                     );
 
                             showError("");
@@ -432,12 +399,12 @@
                             country,
                             [],
                             savedCountry,
-                            "-- Select Country --"
+                            "Chọn quốc gia"
                             );
 
                     showError(
-                            "Cannot load country list. " +
-                            "Please check your connection and try again."
+                            "Không thể tải danh sách quốc gia. " +
+                            "Vui lòng kiểm tra kết nối và thử lại."
                             );
                 }
 
@@ -446,7 +413,7 @@
                     const requestId = ++countryRequest;
 
                     if (!selectedCountry) {
-                        setOptions(city, [], "", "-- Select City --");
+                        setOptions(city, [], "", "Chọn thành phố");
                         cityReady = true;
                         return;
                     }
@@ -454,7 +421,7 @@
                     cityReady = false;
 
                     if (!initialLoad) {
-                        setOptions(city, [], "", "Loading cities...");
+                        setOptions(city, [], "", "Đang tải thành phố…");
                     }
 
                     try {
@@ -494,7 +461,7 @@
                                 city,
                                 data.data,
                                 selected,
-                                "-- Select City --"
+                                "Chọn thành phố"
                                 );
 
                         cityReady = true;
@@ -508,25 +475,25 @@
                         if (selectedCountry === savedCountry) {
                             setOptions(
                                     city, [], savedCity,
-                                    "-- Select City --"
+                                    "Chọn thành phố"
                                     );
                             cityReady = true;
 
                             showError(
-                                    "City list is unavailable. " +
-                                    "Your saved city is preserved."
+                                    "Không thể tải danh sách thành phố. " +
+                                    "Thành phố đã lưu vẫn được giữ nguyên."
                                     );
                         } else {
                             setOptions(
                                     city, [], "",
-                                    "-- Select City --"
+                                    "Chọn thành phố"
                                     );
 
                             cityReady = false;
 
                             showError(
-                                    "Cannot load cities for this country. " +
-                                    "Please try again."
+                                    "Không thể tải danh sách thành phố cho quốc gia này. " +
+                                    "Vui lòng thử lại."
                                     );
                         }
                 }
@@ -544,7 +511,7 @@
                         event.preventDefault();
 
                         showError(
-                                "Please select a valid city before saving."
+                                "Vui lòng chọn thành phố trước khi lưu."
                                 );
 
                         return;
@@ -557,18 +524,22 @@
                 // Restore the saved state before API calls.
                 setOptions(
                         country, [], savedCountry,
-                        "-- Select Country --"
+                        "Chọn quốc gia"
                         );
 
                 setOptions(
                         city, [], savedCity,
-                        "-- Select City --"
+                        "Chọn thành phố"
                         );
 
-                loadCountries();
-
-                if (savedCountry) {
-                    loadCities(savedCountry, true);
+                function loadLocations() {
+                    loadCountries();
+                    if (savedCountry) loadCities(savedCountry, true);
+                }
+                if (form.hidden) {
+                    document.getElementById("editBtn").addEventListener("click", loadLocations, {once: true});
+                } else {
+                    loadLocations();
                 }
             });
         </script>

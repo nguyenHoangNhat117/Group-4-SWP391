@@ -25,7 +25,6 @@
             <div>
                 <p class="notification-eyebrow">Tài khoản của bạn</p>
                 <h1 id="notification-page-title">Thông báo</h1>
-                <p class="notification-intro">Cập nhật về kỳ nghỉ, giao dịch và những tin mới từ Luxe Escape.</p>
             </div>
             <c:if test="${not notificationUnavailable and unreadCount gt 0}">
                 <form class="notification-read-all-form" action="<c:out value='${notificationHomeUrl}'/>" method="post">

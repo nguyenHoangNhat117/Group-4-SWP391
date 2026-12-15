@@ -5,10 +5,14 @@
 <c:set var="headerPath" value="${requestScope['jakarta.servlet.forward.servlet_path']}"/>
 <c:set var="headerRole" value="${sessionScope.loggedUser.role}"/>
 <c:set var="managementUser" value="${headerRole == 'admin' or headerRole == 'staff'}"/>
+<c:set var="customerWorkspace" value="${headerRole eq 'customer' and (
+        headerPath eq '/profile' or headerPath eq '/history' or headerPath eq '/history/cancel-booking'
+        or headerPath eq '/wallet' or headerPath eq '/wallet/top-up' or headerPath eq '/notifications'
+        or headerPath eq '/change-password' or headerPath eq '/review')}"/>
 <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/form-controls.css">
 <c:if test="${managementUser}">
     <link rel="stylesheet" href="<c:url value='/assets/css/dashboard-layout.css?v=role-menu-6'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/admin-workspace.css?v=5'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/admin-workspace.css?v=6'/>">
 </c:if>
 <c:choose>
     <c:when test="${managementUser and headerPath == '/profile'}">
@@ -18,8 +22,14 @@
         <c:set var="dashboardSection" scope="request" value="${headerPath}"/>
         <jsp:include page="/WEB-INF/include/dashboard-sidebar.jsp"/>
     </c:when>
+    <c:when test="${customerWorkspace}">
+        <link rel="stylesheet" href="<c:url value='/assets/css/dashboard-layout.css?v=role-menu-6'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/customer-dashboard.css'/>">
+        <c:set var="dashboardSection" scope="request" value="${headerPath}"/>
+        <jsp:include page="/WEB-INF/include/customer-sidebar.jsp"/>
+    </c:when>
     <c:otherwise>
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/customer-background.css?v=5">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/customer-background.css?v=6">
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/customer-header.css?v=1">
         <jsp:include page="/WEB-INF/include/public-header.jsp"/>
     </c:otherwise>

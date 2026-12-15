@@ -193,11 +193,7 @@
                 <c:when test="${sessionScope.loggedUser.role == 'admin'}">
                     <main class="room-admin">
 
-                        <header class="room-admin-hero">
-                            <div>
-                                <p class="ops-caption">Vận hành khách sạn</p>
-                                <h1><span>Quản lý phòng</span></h1>
-                            </div>
+                        <ui:workspaceBanner section="Vận hành khách sạn" title="Quản lý phòng">
                             <div class="room-admin-hero-actions">
                                 <a class="btn room-admin-hero-primary" href="<c:url value='/room-type?view=create'/>">
                                     <i class="bi bi-plus-lg" aria-hidden="true"></i> <span>Thêm hạng phòng</span>
@@ -208,7 +204,7 @@
                                     </a>
                                 </c:if>
                             </div>
-                        </header>
+                        </ui:workspaceBanner>
 
                         <p id="room-action-notice" class="alert alert-success" role="status" hidden></p>
                         <c:if test="${not empty createdRooms}">
@@ -360,10 +356,7 @@
                                         </dl>
                                     </div>
                                     <div class="dropdown room-admin-group-actions">
-                                        <button class="btn room-admin-group-menu dropdown-toggle" type="button"
-                                                data-bs-toggle="dropdown" aria-expanded="false"
-                                                aria-label="Quản lý hạng phòng">
-                                            <span aria-hidden="true">⋯</span>
+                                        <button type="button" data-bs-toggle="dropdown" aria-expanded="false" class="row-action" aria-label="Quản lý hạng phòng" title="Quản lý hạng phòng"><ui:actionIcon name="more"/>
                                         </button>
                                         <div class="dropdown-menu dropdown-menu-end">
                                             <c:url var="addRoomUrl" value="/room">
@@ -475,18 +468,17 @@
                                                                         <c:param name="view" value="preview"/>
                                                                         <c:param name="roomNumber" value="${room.roomNumber}"/>
                                                                     </c:url>
-                                                                    <button type="button" class="btn room-admin-icon"
+                                                                    <button type="button" class="row-action inspect"
                                                                             data-admin-room-preview data-preview-url="<c:out value='${adminPreviewUrl}'/>"
                                                                             data-preview-name="#${room.roomNumber} · <c:out value='${group.name}'/>"
                                                                             aria-haspopup="dialog" aria-controls="room-preview"
                                                                             aria-label="Xem chi tiết #${room.roomNumber}"
-                                                                            data-bs-toggle="tooltip" title="Xem chi tiết">
-                                                                        <span>Xem</span>
+                                                                            title="Xem chi tiết phòng">
+                                                                            <ui:actionIcon name="eye"/>
                                                                     </button>
-                                                                    <button type="button" class="btn room-admin-edit-link" data-room-action="update" aria-haspopup="dialog">Sửa</button>
+                                                                    <button type="button" data-room-action="update" aria-haspopup="dialog" class="row-action" aria-label="Chỉnh sửa phòng" title="Chỉnh sửa phòng"><ui:actionIcon name="edit"/></button>
                                                                     <div class="dropdown">
-                                                                        <button type="button" class="btn room-admin-icon" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Thao tác khác với phòng ${room.roomNumber}">
-                                                                            <span aria-hidden="true">•••</span>
+                                                                        <button type="button" data-bs-toggle="dropdown" aria-expanded="false" class="row-action" aria-label="Thao tác khác với phòng ${room.roomNumber}" title="Thao tác khác với phòng ${room.roomNumber}"><ui:actionIcon name="more"/>
                                                                         </button>
                                                                         <div class="dropdown-menu dropdown-menu-end">
                                                                             <c:if test="${room.status != 'out_of_service'}">
@@ -751,14 +743,6 @@
             <%@include file="room-lifecycle.jspf" %>
         </c:if>
         <script src="${pageContext.request.contextPath}/assets/js/bootstrap.bundle.min.js"></script>
-        <script>
-            // Khởi tạo Tooltip của Bootstrap cho các nút Icon của Admin
-            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-                return new bootstrap.Tooltip(tooltipTriggerEl);
-            });
-
-        </script>
     <script src="${pageContext.request.contextPath}/assets/js/management.js"></script>
 </body>
 </html>
