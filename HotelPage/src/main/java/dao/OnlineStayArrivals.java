@@ -1,5 +1,11 @@
 package dao;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import util.OnlineStayPolicy;
+import util.ReportPeriod;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -32,10 +38,12 @@ final class OnlineStayArrivals {
         boolean grouped = OnlineArrivalParty.installed(c);
         String sql = "SELECT d.BookingDetailID,r.RoomNumber,d.ActualGuestCount,t.Capacity,"
                 + "d.BookedAdults,d.BookedChildren,t.MaxChildren,d.GuestCount,d.BookedInfants,t.MaxInfants,t.MaxTotalGuests"
+                + ",d.StayStartedAt,d.CheckOutDate,d.HandedBackAt,d.PricePerNight-COALESCE(d.ChildSurchargePerNight,0) AS BasePrice"
                 + (grouped ? ",d.ActualAdults,d.ActualChildren,d.ActualInfants" : "") + " FROM BookingDetail d "
                 + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber AND d.IsProvisionalRoom=0 "
                 + "LEFT JOIN RoomType t ON t.RoomTypeID=r.RoomTypeID "
                 + "WHERE d.BookingID=? AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL ORDER BY d.BookingDetailID";
+        LocalDate today = ReportPeriod.today();
         List<Room> rooms = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, bookingId);
@@ -45,11 +53,18 @@ final class OnlineStayArrivals {
                     int limit = rs.getObject("BookedInfants") == null
                             ? roomLimit(booked, rs.getInt("Capacity"), rs.getInt("MaxChildren"), rs.getInt("BookedChildren"))
                             : roomLimitWithInfants(booked, rs.getInt("MaxTotalGuests"), rs.getInt("BookedInfants"));
-                    rooms.add(new Room(rs.getInt("BookingDetailID"), rs.getObject("RoomNumber", Integer.class), limit,
+                    Room room = new Room(rs.getInt("BookingDetailID"), rs.getObject("RoomNumber", Integer.class), limit,
                             booked, rs.getObject("ActualGuestCount", Integer.class),
                             grouped ? OnlineArrivalParty.read(rs, "Booked") : null,
                             grouped ? OnlineArrivalParty.read(rs, "Actual") : null,
-                            rs.getInt("Capacity"), rs.getInt("MaxChildren"), rs.getInt("MaxInfants"), rs.getInt("MaxTotalGuests")));
+                            rs.getInt("Capacity"), rs.getInt("MaxChildren"), rs.getInt("MaxInfants"), rs.getInt("MaxTotalGuests"));
+                    LocalDate started = rs.getObject("StayStartedAt", java.time.LocalDateTime.class)
+                            .atOffset(ZoneOffset.UTC).atZoneSameInstant(ReportPeriod.HOTEL_ZONE).toLocalDate();
+                    if (started.isBefore(today) && rs.getObject("HandedBackAt") == null) {
+                        room.nightsLeft = (int) ChronoUnit.DAYS.between(today, rs.getDate("CheckOutDate").toLocalDate());
+                        room.adultRate = OnlineStayPolicy.laterAdultRate(rs.getBigDecimal("BasePrice"));
+                    }
+                    rooms.add(room);
                 }
             }
         }
@@ -118,6 +133,10 @@ final class OnlineStayArrivals {
             view.put("arrived", needsBaseline ? null : currentCount(room));
             view.put("bookedParty", room.bookedParty);
             view.put("displayParty", displayParty(room));
+            if (canCharge(room)) {
+                view.put("adultRate", room.adultRate);
+                view.put("nightsLeft", room.nightsLeft);
+            }
             view.put("editable", needsBaseline || roomEditable(room));
             views.put(room.id, view);
         }
@@ -130,6 +149,44 @@ final class OnlineStayArrivals {
             numbers.put(room.id, room.number);
         }
         return numbers;
+    }
+
+    private boolean canCharge(Room room) {
+        OnlineArrivalParty previous = displayParty(room);
+        return !needsBaseline && room.nightsLeft > 0 && room.bookedParty != null
+                && previous != null && previous.getAdults() > 0
+                && previous.getAdults() < room.bookedParty.getAdults();
+    }
+
+    // Called only on later arrivals, under the booking lock and in the guest update transaction.
+    BigDecimal postAdultFees(Connection c, int bookingId, int staff, Update update,
+            Map<String, String[]> form) throws SQLException {
+        BigDecimal total = BigDecimal.ZERO;
+        if (!update.audit.isEmpty()) return total;
+        for (Room room : rooms) {
+            OnlineArrivalParty next = update.parties.get(room.id);
+            if (next == null || !canCharge(room)) continue;
+            int added = next.getAdults() - displayParty(room).getAdults();
+            if (added <= 0) continue;
+            String[] values = form.get("adult-nights-" + room.id);
+            if (values == null || values.length != 1 || !values[0].matches("[1-9][0-9]{0,5}")
+                    || Integer.parseInt(values[0]) > room.nightsLeft) {
+                throw new IllegalArgumentException("Phòng #" + room.number + ": nhập từ 1 đến "
+                        + room.nightsLeft + " đêm cho người lớn đến sau.");
+            }
+            int nights = Integer.parseInt(values[0]);
+            int quantity = added * nights;
+            BigDecimal amount = room.adultRate.multiply(BigDecimal.valueOf(quantity));
+            String title = "Phụ thu người lớn đến sau · Phòng #" + room.number + " · " + added + " người × " + nights + " đêm";
+            OfflineOperationsDAO.execute(c, "INSERT StayCharge(BookingID,BookingDetailID,Kind,Status,Title,"
+                    + "Quantity,UnitPrice,Amount,CreatedBy,RequestKey) VALUES(?,?,'service','posted',?,?,?,?,?,NEWID())",
+                    bookingId, room.id, title, quantity, room.adultRate, amount, staff);
+            total = total.add(amount);
+        }
+        if (total.signum() > 0) {
+            OfflineOperationsDAO.execute(c, "UPDATE Booking SET TotalPrice=TotalPrice+? WHERE BookingID=?", total, bookingId);
+        }
+        return total;
     }
 
     Update changes(Map<String, String[]> form) {
@@ -261,6 +318,8 @@ final class OnlineStayArrivals {
         private final Integer savedCount;
         private final OnlineArrivalParty bookedParty, savedParty;
         private final int maxAdults, maxChildren, maxInfants, maxTotal;
+        private int nightsLeft;
+        private BigDecimal adultRate;
 
         Room(int id, Integer number, int limit, int booked, Integer savedCount,
                 OnlineArrivalParty bookedParty, OnlineArrivalParty savedParty,

@@ -1,0 +1,34 @@
+<%@ page pageEncoding="UTF-8" %>
+<div>
+    <label class="form-label" for="capacity">Số khách tiêu chuẩn tối đa (từ 2 tuổi)</label>
+    <input class="form-control" type="number" id="capacity" name="capacity"
+           value="<c:out value='${formValues.capacity}'/>" inputmode="numeric" min="1" max="10" step="1"
+           aria-describedby="room-type-capacity-help" required>
+    <p class="room-types-help" id="room-type-capacity-help">Đã gồm trong giá gốc. Đây cũng là số người lớn (12+) tối đa.</p>
+</div>
+<div>
+    <label class="form-label" for="maxChildren">Số trẻ em bổ sung tối đa (2–11 tuổi)</label>
+    <input class="form-control" type="number" id="maxChildren" name="maxChildren"
+           value="<c:out value='${empty formValues.maxChildren ? 0 : formValues.maxChildren}'/>"
+           inputmode="numeric" min="0" max="5" step="1" required>
+</div>
+<div>
+    <label class="form-label" for="maxInfants"><strong>Số bé dưới 2 tuổi tối đa</strong> <span class="infant-note">(miễn phí)</span></label>
+    <input class="form-control" type="number" id="maxInfants" name="maxInfants"
+           value="<c:out value='${empty formValues.maxInfants ? 0 : formValues.maxInfants}'/>"
+           inputmode="numeric" min="0" max="4" step="1" required>
+</div>
+<div>
+    <label class="form-label" for="maxTotalGuests">Tổng sức chứa (kể cả bé dưới 2 tuổi)</label>
+    <input class="form-control" type="text" id="maxTotalGuests" placeholder="Tự động tính" readonly>
+</div>
+<div>
+    <label class="form-label" for="childSurchargePerNight">Phụ thu mỗi trẻ em bổ sung / đêm (10%)</label>
+    <input class="form-control" type="text" id="childSurchargePerNight" placeholder="Tự động tính" readonly>
+</div>
+<div>
+    <label class="form-label" for="adultSurchargePerNight">Phụ thu mỗi người lớn đến sau / đêm (20%)</label>
+    <input class="form-control" type="text" id="adultSurchargePerNight" placeholder="Tự động tính"
+           aria-describedby="adult-fee-help" readonly>
+    <p class="room-types-help" id="adult-fee-help">Chỉ tính khi người lớn đã đăng ký đến ở thêm từ ngày sau ngày nhận phòng. Không cộng khi đặt phòng.</p>
+</div>

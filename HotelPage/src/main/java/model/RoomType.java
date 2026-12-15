@@ -14,7 +14,6 @@ public class RoomType {
     private int maxChildren;
     private int maxInfants;
     private int maxTotalGuests;
-    private BigDecimal childSurchargePerNight = BigDecimal.ZERO;
     private boolean active = true;
     private int roomCount;
     private int bookingCount;
@@ -122,10 +121,15 @@ public class RoomType {
     public void setMaxChildren(int maxChildren) { this.maxChildren = maxChildren; }
     public int getMaxInfants() { return maxInfants; }
     public void setMaxInfants(int maxInfants) { this.maxInfants = maxInfants; }
+    // MaxTotalGuests in SQL limits guests aged 2 and up.
+    public int getMaxGuestsIncludingInfants() { return maxTotalGuests + maxInfants; }
     public int getMaxTotalGuests() { return maxTotalGuests; }
     public void setMaxTotalGuests(int maxTotalGuests) { this.maxTotalGuests = maxTotalGuests; }
-    public BigDecimal getChildSurchargePerNight() { return childSurchargePerNight; }
-    public void setChildSurchargePerNight(BigDecimal surcharge) { this.childSurchargePerNight = surcharge; }
+    public BigDecimal getLaterAdultRate() { return util.OnlineStayPolicy.laterAdultRate(pricePerNight); }
+    public BigDecimal getChildSurchargePerNight() {
+        return maxChildren == 0 ? BigDecimal.ZERO : pricePerNight.movePointLeft(1)
+                .setScale(0, java.math.RoundingMode.HALF_UP);
+    }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
     public int getRoomCount() { return roomCount; }

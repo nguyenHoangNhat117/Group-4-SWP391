@@ -363,7 +363,6 @@ public class RoomTypeDAO extends DBContext {
         type.setMaxChildren(row.getInt("MaxChildren"));
         type.setMaxInfants(row.getInt("MaxInfants"));
         type.setMaxTotalGuests(row.getInt("MaxTotalGuests"));
-        type.setChildSurchargePerNight(row.getBigDecimal("ChildSurchargePerNight"));
         type.setActive(row.getBoolean("IsActive"));
         return type;
     }

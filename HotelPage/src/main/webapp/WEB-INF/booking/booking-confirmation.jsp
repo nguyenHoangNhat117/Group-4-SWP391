@@ -46,7 +46,7 @@
                                 <strong>${selectionConflict.available}</strong> <span>phòng</span>.
                             </c:when>
                             <c:when test="${selectionConflict.reason == 'price'}"><span>Giá phòng đã thay đổi. Quay lại chọn phòng để kiểm tra giá mới.</span></c:when>
-                            <c:when test="${selectionConflict.reason == 'capacity'}"><span>Giỏ phòng chưa đủ chỗ cho số người lớn. Hãy chọn thêm phòng hoặc đổi hạng phòng.</span></c:when>
+                            <c:when test="${selectionConflict.reason == 'capacity'}"><span>Số khách hoặc nhóm tuổi không phù hợp với sức chứa của phòng. Hãy chọn thêm phòng hoặc đổi hạng phòng.</span></c:when>
                             <c:when test="${selectionConflict.reason == 'children'}"><span>Số trẻ em vượt giới hạn của các phòng đã chọn. Hãy chọn thêm phòng hoặc đổi hạng phòng.</span></c:when>
                             <c:otherwise><span>Vui lòng kiểm tra số phòng và sức chứa.</span></c:otherwise>
                         </c:choose>
@@ -141,7 +141,7 @@
                                                             ${party.children} <span>trẻ em</span> &middot;
                                                             ${party.infants} <span>bé dưới 2 tuổi</span></p>
                                                         <c:if test="${line.extraChildren(party) > 0}">
-                                                            <p><span>Phụ thu suất trẻ em mỗi đêm</span> <ui:money amount="${line.surcharge(party)}"/></p>
+                                                            <p>Phụ thu ${line.extraChildren(party)} trẻ em / đêm: <ui:money amount="${line.surcharge(party)}"/></p>
                                                         </c:if>
                                                     </div>
                                                     <span class="confirmation-nightly">
@@ -238,6 +238,7 @@
                         </c:choose>
                         <details class="confirmation-policy">
                             <summary class="confirmation-disclosure"><span>Điều khoản đặt phòng &amp; Chính sách hủy phòng</span></summary>
+                            <p>Người lớn đã đăng ký đến ở sau ngày nhận phòng chịu phụ thu 20% giá phòng gốc mỗi người mỗi đêm thực ở. Khoản này được tính tại quầy khi khách đến.</p>
                             <c:set var="policyCheckIn" value="${confirmationDraft.checkIn}"/>
                             <c:set var="policyCheckOut" value="${confirmationDraft.checkOut}"/>
                             <ul>

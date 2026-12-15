@@ -37,7 +37,7 @@ import util.RoomTypeValidator;
 public class RoomTypeServlet extends HttpServlet {
 
     private static final Logger LOGGER = Logger.getLogger(RoomTypeServlet.class.getName());
-    private static final List<String> FIELDS = List.of("name", "description", "pricePerNight", "beds", "capacity", "maxChildren", "maxInfants", "maxTotalGuests", "childSurchargePerNight");
+    private static final List<String> FIELDS = List.of("name", "description", "pricePerNight", "beds", "capacity", "maxChildren", "maxInfants");
     private static final long MAX_IMAGE_BYTES = 10L * 1024 * 1024;
 
     @Override
@@ -53,7 +53,7 @@ public class RoomTypeServlet extends HttpServlet {
             if (view.isEmpty()) {
                 redirectToList(request, response, "", HttpServletResponse.SC_FOUND);
             } else if ("create".equals(view)) {
-                showForm(request, response, null, Map.of("maxChildren", "0", "maxInfants", "0", "childSurchargePerNight", "0"));
+                showForm(request, response, null, Map.of("maxChildren", "0", "maxInfants", "0"));
             } else if ("update".equals(view)) {
                 RoomType type = findType(request, response, dao);
                 if (type == null) {
@@ -193,7 +193,6 @@ public class RoomTypeServlet extends HttpServlet {
             showError(request, response, existing, values, hasImage, ex.getMessage());
             return;
         }
-        values.put("maxTotalGuests", String.valueOf(type.getMaxTotalGuests()));
 
         if (existing == null && !hasImage) {
             showError(request, response, existing, values, false, "Ảnh Hạng Phòng là bắt buộc khi tạo hạng phòng.");
@@ -319,9 +318,7 @@ public class RoomTypeServlet extends HttpServlet {
                 "pricePerNight", type.getPricePerNight().stripTrailingZeros().toPlainString(),
                 "beds", String.valueOf(type.getBeds()), "capacity", String.valueOf(type.getCapacity()),
                 "maxChildren", String.valueOf(type.getMaxChildren()),
-                "maxInfants", String.valueOf(type.getMaxInfants()),
-                "maxTotalGuests", String.valueOf(type.getMaxTotalGuests()),
-                "childSurchargePerNight", type.getChildSurchargePerNight().stripTrailingZeros().toPlainString());
+                "maxInfants", String.valueOf(type.getMaxInfants()));
     }
 
     private static int positiveInt(String input) {

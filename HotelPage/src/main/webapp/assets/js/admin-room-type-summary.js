@@ -9,10 +9,10 @@
         const guests = document.getElementById('maxTotalGuests');
         const specs = [];
         if (beds.value && beds.validity.valid) specs.push(beds.value + ' giường');
-        if (guests.value && guests.validity.valid) specs.push('Tối đa ' + guests.value + ' khách từ 2 tuổi');
+        if (guests.value && guests.validity.valid) specs.push('Tối đa ' + guests.value + ' khách');
         recap.querySelector('[data-type-name]').textContent = name;
         recap.querySelector('[data-type-price]').textContent = price.value && price.validity.valid
-            ? money.format(price.valueAsNumber) + ' / đêm' : '';
+            ? money.format(Number(price.value.replaceAll('.', ''))) + ' / đêm' : '';
         recap.querySelector('[data-type-capacity]').textContent = specs.join(' · ');
         recap.hidden = !recap.textContent.trim();
     }

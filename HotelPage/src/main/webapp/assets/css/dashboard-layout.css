@@ -213,7 +213,6 @@ body:has(.dashboard-sidebar) { padding-inline-start: var(--dashboard-rail); }
 .history-table :is(th, td) {
     padding: 1rem clamp(0.5rem, 1vw, 1rem);
     vertical-align: middle;
-    border-bottom: 1px solid rgba(120, 98, 70, 0.18);
 }
 
 .history-table th {
@@ -224,10 +223,11 @@ body:has(.dashboard-sidebar) { padding-inline-start: var(--dashboard-rail); }
 .history-table thead th {
     color: #000;
     text-transform: uppercase;
+    border-bottom: 1px solid rgba(120, 98, 70, 0.18);
 }
 
-.history-table tbody tr:nth-last-child(1 of :not([hidden])) > * {
-    border-bottom: 0;
+.history-table tbody tr:not([hidden]) ~ tr:not([hidden]) > * {
+    border-top: 1px solid rgba(120, 98, 70, 0.18);
 }
 
 .history-table tbody tr:hover {
