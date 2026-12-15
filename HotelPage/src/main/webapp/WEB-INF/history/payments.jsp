@@ -47,18 +47,22 @@
     <%@ include file="/WEB-INF/include/header.jsp" %>
 
     <main class="payment-history container" aria-labelledby="payment-history-title">
-        <a class="payment-history-back" href="<c:out value='${pageContext.request.contextPath}'/>/">
-            <span aria-hidden="true">←</span>
-            <span><c:out
-                value="${'Về trang chủ'}"
-                default="Về trang chủ"/></span>
-        </a>
-        <div class="payment-history-heading">
-            <h1 id="payment-history-title"><span>Lịch sử thanh toán</span></h1>
-            <a class="payment-history-bookings-link" href="<c:out value='${bookingHistoryUrl}'/>">
-                <span>Lịch sử đặt phòng</span>
-                <span aria-hidden="true">→</span>
+        <c:if test="${customerWorkspace}">
+            <div class="guest-cover guest-panel"><h1 id="payment-history-title">Lịch sử thanh toán</h1></div>
+        </c:if>
+        <div class="payment-history-nav">
+            <a class="payment-history-back" href="<c:url value='/'/>">
+                <span aria-hidden="true">←</span> Về trang chủ
             </a>
+            <div class="${customerWorkspace ? 'payment-history-shortcut' : 'payment-history-heading'}">
+                <c:if test="${not customerWorkspace}">
+                    <h1 id="payment-history-title"><span>Lịch sử thanh toán</span></h1>
+                </c:if>
+                <a class="payment-history-bookings-link" href="<c:out value='${bookingHistoryUrl}'/>">
+                    <span>Lịch sử đặt phòng</span>
+                    <span aria-hidden="true">→</span>
+                </a>
+            </div>
         </div>
 
         <form class="payment-history-search" method="get" action="<c:out value='${pageContext.request.contextPath}'/>/history" role="search"

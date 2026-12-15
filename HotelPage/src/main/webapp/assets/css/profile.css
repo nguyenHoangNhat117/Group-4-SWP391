@@ -282,9 +282,6 @@ select.form-control:not(:disabled) {
 .customer-sidebar ~ main.guest-profile {
     --profile-line: #eaddcd;
     --profile-green: #244f41;
-    --profile-gutter: clamp(24px, 3vw, 38px);
-    max-width: 1190px;
-    padding: 42px clamp(24px, 3.75vw, 54px) 32px;
 }
 .guest-profile-card {
     border: 1px solid var(--profile-line);
@@ -293,13 +290,6 @@ select.form-control:not(:disabled) {
     background: #fffefa;
     box-shadow: 0 7px 26px #69431309;
 }
-.guest-cover {
-    min-height: 178px;
-    padding: 43px var(--profile-gutter) 60px;
-    background: linear-gradient(90deg, #1a302bde, #263a2e65 52%, #77522405),
-        #244f41 url("../img/roomType/premium-ocean-view.jpeg") center 52% / cover;
-}
-main.guest-profile .guest-cover h1 { color: white; margin: 0; }
 
 .guest-identity {
     position: relative;
@@ -425,7 +415,6 @@ main.guest-profile .guest-cover h1 { color: white; margin: 0; }
 .guest-profile [hidden] { display: none !important; }
 
 @media (max-width: 760px), (min-width: 901px) and (max-width: 1030px) {
-    .customer-sidebar ~ main.guest-profile { padding: 18px; --profile-gutter: 20px; }
     .guest-details { grid-template-columns: minmax(0, 1fr); }
     .guest-details section { padding: 0; }
     .guest-details section + section {
@@ -439,7 +428,6 @@ main.guest-profile .guest-cover h1 { color: white; margin: 0; }
     .guest-details h3 { margin-bottom: 16px; }
 }
 @media (max-width: 600px) {
-    .guest-cover { min-height: 144px; padding-top: 28px; }
     .guest-identity { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; }
     .guest-avatar { width: 84px; height: 84px; font-size: 26px; }
     .guest-edit { grid-column: 1 / -1; margin: 0; }

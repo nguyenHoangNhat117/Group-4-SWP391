@@ -36,14 +36,7 @@
         <%@ include file="/WEB-INF/include/header.jsp" %>
 
         <main class="wallet-wrap">
-            <div class="wallet-eyebrow">
-                <span>Luxe Escape / Tài khoản</span>
-            </div>
-
-
-            <h1 class="wallet-heading">
-                <span>Ví của tôi</span>
-            </h1>
+            <div class="guest-cover guest-panel"><h1>Ví của tôi</h1></div>
             <section class="wallet-balance">
 
                 <div class="wallet-balance-label">
