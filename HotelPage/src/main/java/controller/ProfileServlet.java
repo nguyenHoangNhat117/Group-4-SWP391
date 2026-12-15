@@ -1,14 +1,15 @@
 package controller;
 
-import dao.CustomerDAO;
+import jakarta.servlet.http.HttpSession;
+import java.sql.SQLException;
+import java.util.Optional;
+import util.AuthSupport;
 import java.io.IOException;
-import java.io.PrintWriter;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import dao.UserDAO;
 import model.Customer;
 import model.User;
 import dao.ProfileDAO;
@@ -16,183 +17,141 @@ import dao.ProfileDAO;
 @WebServlet(name = "ProfileServlet", urlPatterns = {"/profile"})
 public class ProfileServlet extends HttpServlet {
 
-    /**
-     * Processes both HTTP GET and POST requests. Currently used as a
-     * placeholder with sample HTML output.
-     *
-     * @param request the HttpServletRequest object that contains the request
-     * the client made
-     * @param response the HttpServletResponse object that contains the response
-     * the servlet returns
-     * @throws ServletException if a servlet-specific error occurs
-     * @throws IOException if an input or output error is detected
-     */
-    protected void processRequest(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        response.setContentType("text/html;charset=UTF-8");
+    private final ProfileDAO profiles;
 
-        try (PrintWriter out = response.getWriter()) {
-            // Simple demo HTML output (not used in real scenario)
-            out.println("<!DOCTYPE html>");
-            out.println("<html>");
-            out.println("<head>");
-            out.println("<title>Servlet ProfileServlet</title>");
-            out.println("</head>");
-            out.println("<body>");
-            out.println("<h1>Servlet ProfileServlet at " + request.getContextPath() + "</h1>");
-            out.println("</body>");
-            out.println("</html>");
-        }
+    public ProfileServlet() {
+        this(new ProfileDAO());
     }
 
-    /**
-     * Handles the HTTP GET method. Retrieves the current logged-in user's
-     * customer profile and forwards it to the profile JSP page.
-     *
-     * @param request the HttpServletRequest object with session information
-     * @param response the HttpServletResponse object used to forward or
-     * redirect
-     * @throws ServletException if servlet-specific error occurs
-     * @throws IOException if an input/output error occurs
-     */
+    ProfileServlet(ProfileDAO profiles) {
+        this.profiles = profiles;
+    }
+
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        // Get logged-in user from session
-        User loggedUser = (User) request.getSession().getAttribute("loggedUser");
+        render(request, response, null);
+    }
 
-        // If user is not logged in, redirect to login page
-        if (loggedUser == null) {
-            response.sendRedirect("./login");
+    private void render(HttpServletRequest request, HttpServletResponse response, Customer draft)
+            throws ServletException, IOException {
+        HttpSession session = request.getSession(false);
+        Object account = session == null ? null : session.getAttribute("loggedUser");
+        if (!(account instanceof User)) {
+            response.sendRedirect(request.getContextPath() + "/login");
+            return;
+        }
+        User user = (User) account;
+        if (!AuthSupport.isSupportedRole(user.getRole()) || user.getId() <= 0) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
 
-        // Get customer information based on user's ID
-        CustomerDAO dao = new CustomerDAO();
-        Customer customer;
-        util.AuthSupport.token(request.getSession());
+        Optional<Customer> contact;
         try {
-            customer = "customer".equals(loggedUser.getRole())
-                    ? dao.getCustomerByUserID(loggedUser.getId())
-                    : new ProfileDAO().getStaffProfile(loggedUser.getId());
-        } catch (java.sql.SQLException ex) {
-            throw new ServletException("Unable to load profile", ex);
+            contact = profiles.findProfile(user.getId(), user.getRole());
+        } catch (SQLException ex) {
+            request.getServletContext().log("Unable to read own profile", ex);
+            response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+            if (draft == null) {
+                request.getRequestDispatcher("/WEB-INF/profile/unavailable.jsp").forward(request, response);
+                return;
+            }
+            // Keep the submitted fields accessible even when the database is offline.
+            contact = Optional.of(draft);
         }
 
-        // Set customer object as request attribute and forward to JSP
-        request.setAttribute("customer", customer);
+        if (contact.isEmpty() && "customer".equalsIgnoreCase(user.getRole())) {
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            request.setAttribute("missingProfile", true);
+            request.getRequestDispatcher("/WEB-INF/profile/unavailable.jsp").forward(request, response);
+            return;
+        }
+        // Staff and admin can create their first contact via Edit Profile.
+        AuthSupport.token(session);
+        request.setAttribute("missingContact", contact.isEmpty());
+        Customer profile = contact.orElseGet(Customer::new);
+        if (draft != null && draft != profile) {
+            draft.setAvatar(profile.getAvatar());
+            profile = draft;
+        }
+        request.setAttribute("customer", profile);
         request.getRequestDispatcher("/WEB-INF/profile/profile.jsp").forward(request, response);
     }
 
-    /**
-     * Handles the HTTP POST method. Updates the profile of the logged-in user
-     * with the provided form data.
-     *
-     * @param request the HttpServletRequest containing form data for profile
-     * update
-     * @param response the HttpServletResponse used to redirect after update
-     * @throws ServletException if servlet-specific error occurs
-     * @throws IOException if an input/output error occurs
-     */
     @Override
-    protected void doPost(
-            HttpServletRequest request,
-            HttpServletResponse response)
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-
         request.setCharacterEncoding("UTF-8");
-
-        User loggedUser = (User) request.getSession()
-                .getAttribute("loggedUser");
-
-        if (loggedUser == null) {
-            response.sendRedirect(
-                    request.getContextPath() + "/login");
+        HttpSession session = request.getSession(false);
+        Object account = session == null ? null : session.getAttribute("loggedUser");
+        if (!(account instanceof User)) {
+            response.sendRedirect(request.getContextPath() + "/login");
             return;
         }
-
-        if (!util.AuthSupport.checkCsrf(request, response)) return;
-        int userId = loggedUser.getId();
-
-        String displayName = trim(
-                request.getParameter("displayName"));
-        String firstName = trim(
-                request.getParameter("firstName"));
-        String lastName = trim(
-                request.getParameter("lastName"));
-        String email = trim(
-                request.getParameter("email"));
-        String phone = trim(
-                request.getParameter("phone"));
-        String country = trim(
-                request.getParameter("country"));
-        String city = trim(
-                request.getParameter("city"));
-        String street = trim(
-                request.getParameter("street"));
-
-        // Basic validation
-        if (displayName.isEmpty()
-                || displayName.length() > 100) {
-
-            response.sendRedirect(
-                    request.getContextPath()
-                    + "/profile?error=invalid-name");
+        User user = (User) account;
+        if (user.getId() <= 0 || !AuthSupport.isSupportedRole(user.getRole())) {
+            response.sendError(403);
             return;
         }
+        if (!AuthSupport.checkCsrf(request, response)) return;
 
-        if (!email.isEmpty()
-                && !email.matches(
-                        "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
-
-            response.sendRedirect(
-                    request.getContextPath()
-                    + "/profile?error=invalid-email");
-            return;
+        // An explicit empty value clears a field. Missing or repeated fields are ambiguous.
+        for (String key : new String[]{"displayName", "firstName", "lastName", "email",
+                "phone"}) {
+            String[] values = request.getParameterValues(key);
+            if (values == null || values.length != 1) {
+                response.sendError(400, "Dữ liệu hồ sơ không đầy đủ hoặc bị lặp.");
+                return;
+            }
         }
+        String name = request.getParameter("displayName").strip();
+        Customer draft = new Customer();
+        draft.setFirstName(request.getParameter("firstName").strip());
+        draft.setLastName(request.getParameter("lastName").strip());
+        draft.setEmail(request.getParameter("email").strip());
+        draft.setPhone(request.getParameter("phone").strip());
 
-        if (firstName.length() > 50 || lastName.length() > 50 || email.length() > 100
-                || phone.length() > 20 || country.length() > 50 || city.length() > 50 || street.length() > 100) {
-            response.sendRedirect(request.getContextPath() + "/profile?error=invalid-name");
-            return;
+        String error = validate(name, draft);
+        int status = 400;
+        if (error == null) {
+            try {
+                ProfileDAO.Result result = profiles.save(user.getId(), user.getRole(), name, draft);
+                if (result == ProfileDAO.Result.UPDATED) {
+                    user.setDisplayName(name);
+                    response.sendRedirect(request.getContextPath() + "/profile?success=updated");
+                    return;
+                }
+                status = 409;
+                error = result == ProfileDAO.Result.EMAIL_TAKEN
+                        ? "Email này đã được sử dụng. Vui lòng chọn email khác."
+                        : "Không thể xác nhận hồ sơ. Vui lòng tải lại trang.";
+            } catch (SQLException ex) {
+                request.getServletContext().log("Profile update failed", ex);
+                status = 503;
+                error = "Không thể xác nhận cập nhật. Vui lòng kiểm tra lại hồ sơ trước khi thử lại.";
+            }
         }
-        // Save both tables in one transaction
-        ProfileDAO profileDAO = new ProfileDAO();
-
-        boolean success = !"customer".equals(loggedUser.getRole())
-                ? profileDAO.updateStaffProfile(userId, displayName, firstName, lastName, email, phone, country, city, street)
-                : profileDAO.updateProfile(
-                userId,
-                displayName,
-                firstName,
-                lastName,
-                email,
-                phone,
-                country,
-                city,
-                street
-        );
-
-        if (!success) {
-            response.sendRedirect(
-                    request.getContextPath()
-                    + "/profile?error=update-failed");
-            return;
-        }
-
-        // Update Session only after DB success
-        loggedUser.setDisplayName(displayName);
-
-        request.getSession().setAttribute(
-                "loggedUser", loggedUser);
-
-        response.sendRedirect(
-                request.getContextPath()
-                + "/profile?success=updated");
+        response.setStatus(status);
+        request.setAttribute("profileError", error);
+        request.setAttribute("draftName", name);
+        request.setAttribute("editing", true);
+        render(request, response, draft);
     }
 
-    private String trim(String value) {
-        return value == null ? "" : value.trim();
+    static String validate(String name, Customer c) {
+        if (name.isBlank() || name.length() > 100) return "Tên hiển thị phải có từ 1 đến 100 ký tự.";
+        if (c.getFirstName().length() > 50) return "Tên không được vượt quá 50 ký tự.";
+        if (c.getLastName().length() > 50) return "Họ không được vượt quá 50 ký tự.";
+        String email = c.getEmail();
+        if (email.length() > 100 || (!email.isEmpty() && !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"))) {
+            return "Email phải đúng định dạng và không vượt quá 100 ký tự.";
+        }
+        String phone = c.getPhone();
+        if (!phone.isEmpty() && (phone.length() > 20 || !phone.matches("\\+?[0-9][0-9 .-]*[0-9]")
+                || !phone.replaceAll("[^0-9]", "").matches("[0-9]{7,15}"))) {
+            return "Số điện thoại cần 7–15 chữ số, có thể bắt đầu bằng + và dài tối đa 20 ký tự.";
+        }
+        return null;
     }
-
 }

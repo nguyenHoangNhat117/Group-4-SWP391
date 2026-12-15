@@ -127,6 +127,12 @@ public class AuthenticationFilter implements Filter {
             current = loadCurrentUser(user.getId());
 
         } catch (IllegalStateException e) {
+            if ("/profile".equals(servletPath) && "GET".equals(req.getMethod())) {
+                req.getServletContext().log("Unable to verify profile session", e);
+                res.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                req.getRequestDispatcher("/WEB-INF/profile/unavailable.jsp").forward(req, res);
+                return;
+            }
             res.sendError(
                     HttpServletResponse.SC_SERVICE_UNAVAILABLE,
                     "Authentication is temporarily unavailable."

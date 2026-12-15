@@ -171,9 +171,6 @@ public class AdminUserServlet extends HttpServlet {
         a.lastName = text(r, "lastName");
         a.email = text(r, "email");
         a.phone = text(r, "phone");
-        a.country = text(r, "country");
-        a.city = text(r, "city");
-        a.street = text(r, "street");
         a.role = text(r, "accountRole");
         a.status = text(r, "accountStatus");
         a.version = text(r, "version");

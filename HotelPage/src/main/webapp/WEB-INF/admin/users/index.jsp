@@ -328,9 +328,6 @@
                                     <%=options(AdminAccount.ROLES, form.role)%>
                                 </select>
                             </div>
-                            <%=field("Quốc gia", "country", form.country, "text", 50, false, false, errors)%>
-                            <%=field("Thành phố", "city", form.city, "text", 50, false, false, errors)%>
-                            <%=field("Đường", "street", form.street, "text", 100, false, false, errors)%>
                             <% if (!creating) { %>
                                 <div class="col-md-6">
                                     <label class="form-label" for="accountStatus">Trạng thái</label>
@@ -342,7 +339,7 @@
                         </div>
                         <% if (creating) { %><p class="form-text mt-3 mb-0">Người dùng sẽ nhận được liên kết thiết lập mật khẩu qua email.</p><% } %>
                     </div>
-                    <footer class="modal-footer">
+                    <footer class="modal-footer d-flex flex-row flex-nowrap justify-content-center gap-2">
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
                         <button type="submit" class="btn btn-primary"><%=creating ? "Tạo tài khoản" : "Lưu thay đổi"%></button>
                     </footer>
@@ -352,8 +349,6 @@
     <% } %>
 
     <% if (inspect != null) {
-        String address = String.join(", ", Arrays.stream(new String[] {inspect.street, inspect.city, inspect.country})
-                .filter(value -> !value.isEmpty()).toArray(String[]::new));
     %>
         <div class="modal fade users-modal" id="inspectModal" tabindex="-1" aria-labelledby="inspectUserTitle"
              data-return-url="<%=h(listUrl)%>">
@@ -372,7 +367,6 @@
                             <div><dt>Ngày tạo</dt><dd><%=inspect.createdAt.format(JOINED)%></dd></div>
                             <div><dt>Email</dt><dd><%=inspect.email.isEmpty() ? "—" : h(inspect.email)%></dd></div>
                             <div><dt>Điện thoại</dt><dd><%=inspect.phone.isEmpty() ? "—" : h(inspect.phone)%></dd></div>
-                            <div><dt>Địa chỉ</dt><dd><%=address.isEmpty() ? "—" : h(address)%></dd></div>
                         </dl>
                     </div>
                     <footer class="modal-footer justify-content-between">

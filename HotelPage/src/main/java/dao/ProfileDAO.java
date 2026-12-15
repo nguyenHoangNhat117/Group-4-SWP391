@@ -2,158 +2,136 @@
 package dao;
 
 import db.DBContext;
+import java.sql.ResultSet;
+import java.util.Optional;
+import model.Customer;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 public class ProfileDAO extends DBContext {
 
-    private static final Logger LOG =
-            Logger.getLogger(ProfileDAO.class.getName());
+    public enum Result { UPDATED, EMAIL_TAKEN, MISSING }
 
-    public boolean updateProfile(
-            int userId,
-            String displayName,
-            String firstName,
-            String lastName,
-            String email,
-            String phone,
-            String country,
-            String city,
-            String street) {
-
-        String userSql =
-                "UPDATE [User] SET DisplayName = ? "
-                + "WHERE UserID = ? AND [Role] = 'customer'";
-
-        String customerSql =
-                "UPDATE Customer SET "
-                + "FirstName = ?, "
-                + "LastName = ?, "
-                + "Email = ?, "
-                + "Phone = ?, "
-                + "Country = ?, "
-                + "City = ?, "
-                + "Street = ? "
-                + "WHERE UserID = ?";
-
+    public Result save(int id, String role, String displayName, Customer contact) throws SQLException {
+        boolean customer = "customer".equalsIgnoreCase(role);
+        if (!customer && !"staff".equalsIgnoreCase(role) && !"admin".equalsIgnoreCase(role)) {
+            throw new IllegalArgumentException("Unsupported profile role");
+        }
+        String table = customer ? "Customer" : "AccountContact";
         try (Connection conn = getConnection()) {
-
             conn.setAutoCommit(false);
-
             try {
-                // Update User
-                try (PreparedStatement ps =
-                        conn.prepareStatement(userSql)) {
-
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "UPDATE [User] SET DisplayName=? WHERE UserID=? AND [Role]=?")) {
                     ps.setString(1, displayName);
-                    ps.setInt(2, userId);
-
+                    ps.setInt(2, id);
+                    ps.setString(3, role);
                     if (ps.executeUpdate() != 1) {
                         conn.rollback();
-                        return false;
+                        return Result.MISSING;
                     }
                 }
-
-                // Update Customer
-                try (PreparedStatement ps =
-                        conn.prepareStatement(customerSql)) {
-
-                    ps.setString(1, emptyToNull(firstName));
-                    ps.setString(2, emptyToNull(lastName));
-                    ps.setString(3, emptyToNull(email));
-                    ps.setString(4, emptyToNull(phone));
-                    ps.setString(5, emptyToNull(country));
-                    ps.setString(6, emptyToNull(city));
-                    ps.setString(7, emptyToNull(street));
-                    ps.setInt(8, userId);
-
+                if (!customer) {
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "IF NOT EXISTS (SELECT 1 FROM AccountContact WITH (UPDLOCK,HOLDLOCK) WHERE UserID=?) "
+                            + "INSERT INTO AccountContact(UserID) VALUES (?)")) {
+                        ps.setInt(1, id);
+                        ps.setInt(2, id);
+                        ps.executeUpdate();
+                    }
+                }
+                try (PreparedStatement ps = conn.prepareStatement("UPDATE " + table
+                        + " SET FirstName=?,LastName=?,Email=?,Phone=? WHERE UserID=?")) {
+                    String[] values = {contact.getFirstName(), contact.getLastName(), contact.getEmail(),
+                        contact.getPhone()};
+                    for (int i = 0; i < values.length; i++) {
+                        ps.setString(i + 1, emptyToNull(values[i]));
+                    }
+                    ps.setInt(values.length + 1, id);
                     if (ps.executeUpdate() != 1) {
                         conn.rollback();
-                        return false;
+                        return Result.MISSING;
                     }
                 }
-
                 conn.commit();
-                return true;
-
+                return Result.UPDATED;
             } catch (SQLException ex) {
-                try {
-                    conn.rollback();
-                } catch (SQLException rollbackEx) {
-                    LOG.log(Level.SEVERE,
-                            "Profile rollback failed",
-                            rollbackEx);
+                conn.rollback();
+                for (SQLException e = ex; e != null; e = e.getNextException()) {
+                    if ((e.getErrorCode() == 2601 || e.getErrorCode() == 2627)
+                            && String.valueOf(e.getMessage()).contains("UX_" + table + "_Email")) {
+                        return Result.EMAIL_TAKEN;
+                    }
                 }
-
-                LOG.log(Level.SEVERE,
-                        "Profile update failed", ex);
-                return false;
+                throw ex;
             }
-
-        } catch (SQLException ex) {
-            LOG.log(Level.SEVERE,
-                    "Profile database connection failed", ex);
-            return false;
         }
     }
 
-
-    public model.Customer getStaffProfile(int userId) throws SQLException {
-        model.Customer profile = new model.Customer();
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(
-                "SELECT FirstName,LastName,Email,Phone,Country,City,Street FROM AccountContact WHERE UserID=?")) {
+    // Only contact fields are needed. Account identity comes from AuthenticationFilter.
+    public Optional<Customer> findProfile(int userId, String role) throws SQLException {
+        boolean customer = "customer".equalsIgnoreCase(role);
+        if (!customer && !"staff".equalsIgnoreCase(role) && !"admin".equalsIgnoreCase(role)) {
+            throw new IllegalArgumentException("Unsupported profile role");
+        }
+        String sql = "SELECT FirstName, LastName, Email, Phone"
+                + (customer ? ", Avatar FROM Customer" : " FROM AccountContact")
+                + " WHERE UserID = ?";
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, userId);
-            try (java.sql.ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    profile.setFirstName(rs.getString("FirstName"));
-                    profile.setLastName(rs.getString("LastName"));
-                    profile.setEmail(rs.getString("Email"));
-                    profile.setPhone(rs.getString("Phone"));
-                    profile.setCountry(rs.getString("Country"));
-                    profile.setCity(rs.getString("City"));
-                    profile.setStreet(rs.getString("Street"));
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
                 }
+                Customer profile = new Customer();
+                profile.setFirstName(rs.getString("FirstName"));
+                profile.setLastName(rs.getString("LastName"));
+                profile.setEmail(rs.getString("Email"));
+                profile.setPhone(rs.getString("Phone"));
+                if (customer) {
+                    profile.setAvatar(rs.getString("Avatar"));
+                }
+                if (rs.next()) {
+                    throw new SQLException("Ambiguous profile ownership");
+                }
+                return Optional.of(profile);
             }
         }
-        return profile;
     }
 
-    public boolean updateStaffProfile(int userId, String displayName, String firstName, String lastName,
-            String email, String phone, String country, String city, String street) {
-        try (Connection conn = getConnection()) {
+    // Compare the previous filename so concurrent changes cannot overwrite one another.
+    public boolean replaceAvatar(int id, String previous, String filename) throws SQLException {
+        String sql = "UPDATE c SET Avatar=? FROM Customer c JOIN [User] u ON c.UserID=u.UserID "
+                + "WHERE c.UserID=? AND u.[Role]='customer' AND "
+                + (previous == null ? "c.Avatar IS NULL" : "c.Avatar=?");
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             conn.setAutoCommit(false);
             try {
-                try (PreparedStatement ps = conn.prepareStatement(
-                        "UPDATE [User] SET DisplayName=? WHERE UserID=? AND Role IN ('admin','staff')")) {
-                    ps.setString(1, displayName);
-                    ps.setInt(2, userId);
-                    if (ps.executeUpdate() != 1) { conn.rollback(); return false; }
-                }
-                try (PreparedStatement ps = conn.prepareStatement(
-                        "IF NOT EXISTS (SELECT 1 FROM AccountContact WITH (UPDLOCK,HOLDLOCK) WHERE UserID=?) "
-                        + "INSERT INTO AccountContact(UserID) VALUES (?)")) {
-                    ps.setInt(1, userId); ps.setInt(2, userId); ps.executeUpdate();
-                }
-                try (PreparedStatement ps = conn.prepareStatement(
-                        "UPDATE AccountContact SET FirstName=?,LastName=?,Email=?,Phone=?,Country=?,City=?,Street=? WHERE UserID=?")) {
-                    String[] values = {firstName,lastName,email,phone,country,city,street};
-                    for (int i=0;i<values.length;i++) ps.setString(i+1, emptyToNull(values[i]));
-                    ps.setInt(8,userId);
-                    if (ps.executeUpdate()!=1) { conn.rollback(); return false; }
+                ps.setString(1, filename);
+                ps.setInt(2, id);
+                if (previous != null) ps.setString(3, previous);
+                if (ps.executeUpdate() != 1) {
+                    conn.rollback();
+                    return false;
                 }
                 conn.commit();
                 return true;
             } catch (SQLException ex) {
                 conn.rollback();
-                LOG.log(Level.WARNING, "Staff profile update failed", ex);
-                return false;
+                throw ex;
             }
-        } catch (SQLException ex) {
-            LOG.log(Level.WARNING, "Staff profile unavailable", ex);
-            return false;
+        }
+    }
+
+    public boolean avatarInUse(String filename) throws SQLException {
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(
+                "SELECT 1 FROM Customer WHERE Avatar IN (?,?)")) {
+            ps.setString(1, filename);
+            ps.setString(2, "avatar/" + filename);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
         }
     }
 

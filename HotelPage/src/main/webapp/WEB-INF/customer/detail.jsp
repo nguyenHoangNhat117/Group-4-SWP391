@@ -30,9 +30,6 @@
             <div><dt>Điện thoại</dt><dd><c:choose><c:when test="${not empty customerDetail.phone}"><c:out value="${customerDetail.phone}"/></c:when><c:otherwise><span class="cm-muted">Chưa cung cấp</span></c:otherwise></c:choose></dd></div>
             <div><dt>Tên đăng nhập</dt><dd><c:choose><c:when test="${customerDetail.user.id gt 0}"><c:out value="${customerDetail.user.username}"/></c:when><c:otherwise><span class="cm-muted">Chưa có tài khoản website</span></c:otherwise></c:choose></dd></div>
             <div><dt>Tên hiển thị</dt><dd><c:choose><c:when test="${not empty customerDetail.user.displayName}"><c:out value="${customerDetail.user.displayName}"/></c:when><c:otherwise><span class="cm-muted">Chưa cung cấp</span></c:otherwise></c:choose></dd></div>
-            <div><dt>Quốc gia</dt><dd><c:choose><c:when test="${not empty customerDetail.country}"><c:out value="${customerDetail.country}"/></c:when><c:otherwise><span class="cm-muted">Chưa cung cấp</span></c:otherwise></c:choose></dd></div>
-            <div><dt>Thành phố</dt><dd><c:choose><c:when test="${not empty customerDetail.city}"><c:out value="${customerDetail.city}"/></c:when><c:otherwise><span class="cm-muted">Chưa cung cấp</span></c:otherwise></c:choose></dd></div>
-                    <div class="cm-field-wide"><dt>Đường / địa chỉ</dt><dd><c:choose><c:when test="${not empty customerDetail.street}"><c:out value="${customerDetail.street}"/></c:when><c:otherwise><span class="cm-muted">Chưa cung cấp</span></c:otherwise></c:choose></dd></div>
         </dl>
     </section>
     <section id="account-status" class="cm-panel cm-account-status" aria-labelledby="account-status-title">

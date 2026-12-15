@@ -1,6 +1,7 @@
 package controller;
 
-import dao.CustomerDAO;
+import dao.ProfileDAO;
+import java.sql.SQLException;
 import model.Customer;
 import model.User;
 import dao.ReviewDAO;
@@ -69,15 +70,18 @@ protected void doGet(HttpServletRequest request,
             return;
         }
 
-        CustomerDAO dao = new CustomerDAO();
-        Customer customer = dao.getCustomerByUserID(user.getId());
-
-        if (customer == null) {
+        if (!"customer".equalsIgnoreCase(user.getRole())) {
             response.sendError(404);
             return;
         }
-
-        filename = customer.getAvatar();
+        try {
+            filename = new ProfileDAO().findProfile(user.getId(), user.getRole())
+                    .map(Customer::getAvatar).orElse(null);
+        } catch (SQLException ex) {
+            getServletContext().log("Unable to load profile avatar", ex);
+            response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+            return;
+        }
     }
 
     if (filename == null || filename.isBlank()) {
