@@ -29,7 +29,7 @@
                            value="${pickerChildren}" data-guest-unit="trẻ em">
                 </div>
                 <div class="room-guest-picker__row">
-                    <label for="search-infants"><span>Bé dưới 2 tuổi</span></label>
+                    <label for="search-infants"><span>Bé dưới 2 tuổi (miễn phí)</span></label>
                     <input class="form-control" type="number" id="search-infants" name="infants" min="0" max="1000" step="1" required
                            value="${pickerInfants}" data-guest-unit="bé dưới 2 tuổi">
                 </div>

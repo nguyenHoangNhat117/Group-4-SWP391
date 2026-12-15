@@ -349,9 +349,10 @@ public class OfflineOperationsDAO extends DBContext {
                 OnlineStayArrivals arrivals = OnlineStayArrivals.load(c, id, (Integer) booking.get("ActualGuestCount"));
                 OnlineStayArrivals.Update changes = arrivals.changes(form);
                 if (!changes.counts.isEmpty()) {
+                    BigDecimal fees = arrivals.postAdultFees(c, id, staff, changes, form);
                     changes.save(c, id);
                     recordArrivalUpdate(c, id, staff, token, arrivals.totalAfter(changes.counts),
-                            changes.counts, arrivals.roomNumbers(), changes.parties, changes.audit);
+                            changes.counts, arrivals.roomNumbers(), changes.parties, changes.audit, fees);
                 }
                 return null;
             }
@@ -395,13 +396,13 @@ public class OfflineOperationsDAO extends DBContext {
             Map<Integer, Object> roomNumbers = new LinkedHashMap<>();
             rooms.forEach((detailId, room) -> roomNumbers.put(detailId, room.get("roomNumber")));
             OfflineChildStayDAO.saveArrivalGuests(c, id, changes);
-            recordArrivalUpdate(c, id, staff, token, total, changes, roomNumbers, Map.of(), "");
+            recordArrivalUpdate(c, id, staff, token, total, changes, roomNumbers, Map.of(), "", BigDecimal.ZERO);
             return null;
         });
     }
 
     private static void recordArrivalUpdate(Connection c, int id, int staff, String token, int total,
-            Map<Integer, Integer> changes, Map<Integer, ?> roomNumbers, Map<Integer, OnlineArrivalParty> parties, String audit)
+            Map<Integer, Integer> changes, Map<Integer, ?> roomNumbers, Map<Integer, OnlineArrivalParty> parties, String audit, BigDecimal fees)
             throws SQLException {
         require(execute(c, "UPDATE Booking SET ActualGuestCount=? WHERE BookingID=? AND Status='checked_in'",
                 total, id) == 1, "Trạng thái đơn vừa thay đổi. Vui lòng mở lại đơn.");
@@ -417,7 +418,7 @@ public class OfflineOperationsDAO extends DBContext {
             }
             note.append(roomNote);
         }
-        event(c, id, staff, token, "update_arrived_guests", note.toString(), BigDecimal.ZERO);
+        event(c, id, staff, token, "update_arrived_guests", note.toString(), fees);
     }
 
     private static final int EXTENSION_HOLD_MINUTES = 10;

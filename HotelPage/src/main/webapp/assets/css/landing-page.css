@@ -37,8 +37,14 @@ body.luxe-home .main-wrapper {
     text-decoration: none;
 }
 .home-showcase a:focus-visible { outline: 3px solid #956429; outline-offset: 3px; }
-.featured-rooms {
+.room-banner {
     grid-row: span 2;
+    position: relative;
+    container-type: inline-size;
+}
+.featured-rooms {
+    display: block;
+    height: 100%;
     background: #453021 url("../img/lobby.jpg") center / cover;
 }
 .featured-room, .featured-room img, .featured-room::after {
@@ -58,7 +64,7 @@ body.luxe-home .main-wrapper {
     position: absolute;
     z-index: 1;
     left: 5.8%;
-    right: 5%;
+    right: calc(5.8% + 15rem);
     bottom: 10%;
     text-shadow: 0 2px 9px #25160766;
 }
@@ -128,6 +134,23 @@ body.luxe-home .main-wrapper {
 }
 .home-book span { font-size: 1.45rem; }
 .luxe-home .home-book:hover { background: #ffebc6; }
+.room-banner .home-book {
+    position: absolute;
+    right: 5.8%;
+    bottom: 10%;
+    font-size: 1rem;
+}
+@container (max-width: 540px) {
+    .home-caption { right: 5.8%; bottom: calc(10% + 56px); }
+    .room-banner .home-book {
+        left: 5.8%;
+        right: auto;
+        min-height: 44px;
+        padding-inline: 18px;
+        gap: 16px;
+        font-size: .875rem;
+    }
+}
 /* Room gallery */
 .luxe-home #rooms { margin-block: clamp(18px, 2.7svh, 30px) var(--home-space); }
 .rooms-header, .rooms-navigation:not([hidden]) { display: flex; align-items: center; gap: 12px; }
@@ -297,7 +320,7 @@ body.luxe-home .main-wrapper {
         height: clamp(330px, 88vw, 470px);
         font-size: clamp(12px, 3.25vw, 16px);
     }
-    .featured-rooms { grid-row: 1; grid-column: 1 / -1; }
+    .room-banner { grid-row: 1; grid-column: 1 / -1; }
     .home-offer { background-position: center, 68% center; }
     .home-offer strong { font-size: 1.65em; }
     .offer-rooms { max-width: 100%; font-size: .94em; -webkit-line-clamp: 3; }

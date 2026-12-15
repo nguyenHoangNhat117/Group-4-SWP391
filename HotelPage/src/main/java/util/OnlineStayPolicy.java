@@ -21,6 +21,10 @@ public final class OnlineStayPolicy {
         return now.toLocalDate().minusDays(now.toLocalTime().isBefore(NO_SHOW_TIME) ? 2 : 1);
     }
 
+    public static BigDecimal laterAdultRate(BigDecimal bookedBasePrice) {
+        return bookedBasePrice.divide(BigDecimal.valueOf(5), 0, RoundingMode.HALF_UP);
+    }
+
     public static int extraChildren(int adults, int children, int includedGuests) {
         return Math.max(0, adults + children - includedGuests);
     }

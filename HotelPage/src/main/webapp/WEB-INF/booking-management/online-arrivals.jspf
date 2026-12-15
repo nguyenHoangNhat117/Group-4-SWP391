@@ -2,6 +2,7 @@
 <c:if test="${not summary.offline and summary.status eq 'checked_in'
               and sessionScope.loggedUser.role eq 'staff' and not counterUnavailable}">
     <c:set var="canEditArrivals" value="${operations.onlineArrivalCanUpdate and not operations.onlineArrivalCountsUnavailable and empty activeQr}"/>
+    <script defer src="<c:url value='/assets/js/later-adult-fees.js'/>"></script>
     <section class="online-arrivals" id="online-arrivals" aria-labelledby="online-arrivals-heading">
         <header class="online-arrivals-header">
             <h2 id="online-arrivals-heading">Khách đang lưu trú</h2>
@@ -66,6 +67,16 @@
                                         <c:set var="partyEditable" value="${canEditArrivals and arrivalRoom.editable}"/>
                                         <c:set var="partyCheckIn" value="${false}"/>
                                         <%@include file="arrival-party-fields.jspf"%>
+                                        <c:if test="${partyEditable and arrivalRoom.nightsLeft gt 0}">
+                                            <div class="arrival-room-note" data-later-adults="${partyActual.adults}"
+                                                 data-rate="${arrivalRoom.adultRate}" data-room="${partyId}">
+                                                <span>Người lớn đến sau: <ui:money amount="${arrivalRoom.adultRate}"/> / người / đêm (20% giá gốc).</span>
+                                                <label for="adult-nights-${partyId}">Số đêm ở thêm (tối đa ${arrivalRoom.nightsLeft})</label>
+                                                <input class="arrival-party-input" type="number" min="1" max="${arrivalRoom.nightsLeft}"
+                                                       id="adult-nights-${partyId}" name="adult-nights-${partyId}" inputmode="numeric">
+                                                <output aria-live="polite"></output>
+                                            </div>
+                                        </c:if>
                                     </c:when>
                                     <c:when test="${canEditArrivals and arrivalRoom.editable}">
                                         <label class="arrival-legacy-input" for="later-arrived-${arrivalRoom.id}">

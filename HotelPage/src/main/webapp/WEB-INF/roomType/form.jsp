@@ -19,7 +19,7 @@
         <link href="<c:url value='/assets/css/admin-room-types.css?v=8'/>" rel="stylesheet">
         <link rel="stylesheet" href="<c:url value='/assets/css/admin-room-forms.css?v=3'/>">
     </head>
-    <body class="luxe-admin-suite luxe-admin-types ${editing ? '' : 'room-type-create-page'}">
+    <body class="luxe-admin-suite luxe-admin-types room-type-create-page">
         <div class="body-wrapper">
             <%@include file="/WEB-INF/include/header.jsp" %>
 
@@ -80,66 +80,7 @@
                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
 
                     <div class="room-types-edit-grid">
-                    <c:if test="${not editing}">
-                        <%@include file="create-fields.jspf" %>
-                    </c:if>
-                    <c:if test="${editing}">
-                        <section class="room-types-panel room-types-form-card room-types-details" aria-labelledby="room-details-title">
-                            <h2 id="room-details-title"><span>Thông tin hạng phòng</span></h2>
-                            <div class="room-types-field-grid">
-                                <div>
-                                    <label for="name" class="form-label"><span>Tên hạng phòng</span></label>
-                                    <input type="text" class="form-control" id="name" name="name"
-                                           value="<c:out value='${formValues.name}'/>" maxlength="50" required>
-                                </div>
-                                <div>
-                                    <label for="description" class="form-label"><span>Mô tả</span></label>
-                                    <textarea class="form-control" id="description" name="description"
-                                              rows="4" maxlength="250" required><c:out value="${formValues.description}"/></textarea>
-                                </div>
-                                <div class="room-types-numbers">
-                                    <div>
-                                        <label for="pricePerNight" class="form-label"><span>Giá mỗi đêm</span> (VND)</label>
-                                        <input type="number" class="form-control" id="pricePerNight" name="pricePerNight"
-                                               value="<c:out value='${formValues.pricePerNight}'/>" inputmode="numeric" min="1000" max="100000000" step="1" aria-describedby="room-type-price-help" required>
-                                        <p class="room-types-help" id="room-type-price-help">Nhập số nguyên từ 1.000 đến 100.000.000 VND.</p>
-                                    </div>
-                                    <div>
-                                        <label for="beds" class="form-label"><span>Số giường</span></label>
-                                        <input type="number" class="form-control" id="beds" name="beds"
-                                               value="<c:out value='${formValues.beds}'/>" inputmode="numeric" min="1" max="10" step="1" required>
-                                    </div>
-                                    <h3 class="capacity-heading">Sức chứa và phụ thu trẻ em</h3>
-                                    <div>
-                                        <label for="capacity" class="form-label"><span>Số khách tiêu chuẩn (từ 2 tuổi)</span></label>
-                                        <input type="number" class="form-control" id="capacity" name="capacity"
-                                               value="<c:out value='${formValues.capacity}'/>" inputmode="numeric" min="1" max="10" step="1" required>
-                                    </div>
-                                    <div>
-                                        <label for="maxChildren" class="form-label"><span>Suất trẻ em bổ sung (2–11 tuổi)</span></label>
-                                        <input type="number" class="form-control" id="maxChildren" name="maxChildren"
-                                               value="<c:out value='${formValues.maxChildren}'/>" inputmode="numeric" min="0" max="5" step="1" required>
-                                    </div>
-                                    <div>
-                                        <label for="maxInfants" class="form-label"><strong>Số bé dưới 2 tuổi tối đa</strong> <span class="infant-note">(miễn phí)</span></label>
-                                        <input type="number" class="form-control" id="maxInfants" name="maxInfants"
-                                               value="<c:out value='${formValues.maxInfants}'/>" min="0" max="4" required>
-                                    </div>
-                                    <div>
-                                        <label for="maxTotalGuests" class="form-label"><span>Tổng số khách tối đa từ 2 tuổi trở lên</span></label>
-                                        <input type="number" class="form-control" id="maxTotalGuests" name="maxTotalGuests"
-                                               value="<c:out value='${formValues.maxTotalGuests}'/>" min="1" max="15" readonly>
-                                    </div>
-                                    <div>
-                                        <label for="childSurchargePerNight" class="form-label"><span>Phụ thu mỗi trẻ bổ sung / đêm (VND)</span></label>
-                                        <input type="number" class="form-control" id="childSurchargePerNight" name="childSurchargePerNight"
-                                               value="<c:out value='${formValues.childSurchargePerNight}'/>" min="0" max="100000000" step="1" required>
-                                    </div>
-                                </div>
-                            </div>
-                        </section>
-
-                    </c:if>
+                    <%@include file="create-fields.jspf" %>
                     <section class="room-types-panel room-types-form-card room-types-photo" aria-labelledby="room-picture-title">
                         <h2 id="room-picture-title">Ảnh Hạng Phòng</h2>
                         <c:if test="${not editing}">
@@ -185,6 +126,6 @@
         </div>
         <script src="${pageContext.request.contextPath}/assets/js/bootstrap.bundle.min.js"></script>
         <script src="<c:url value='/assets/js/admin-room-type-image.js?v=4'/>"></script>
-        <script src="<c:url value='/assets/js/admin-room-type-create.js?v=2'/>"></script>
+        <script src="<c:url value='/assets/js/admin-room-type-create.js?v=6'/>"></script>
     </body>
 </html>

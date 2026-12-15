@@ -20,7 +20,7 @@
         <c:if test="${empty sessionScope.loggedUser or sessionScope.loggedUser.role == 'customer'}">
             <link rel="stylesheet" href="<c:url value='/assets/css/customer-room-preview.css?v=1'/>">
         </c:if>
-        <link rel="stylesheet" href="<c:url value='/assets/css/landing-page.css?v=home-showcase-1'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/landing-page.css?v=home-showcase-2'/>">
     </head>
     <body class="luxe-home ${cookie.animation.value == 'disable' ? 'disable-animation' : ''}">
         <c:set var="homePage" scope="request" value="true"/>
@@ -29,21 +29,24 @@
             <div class="main-wrapper">
                 <section id="hero" class="home-showcase" aria-label="Khám phá Luxe Escape">
                     <h1 class="visually-hidden">Luxe Escape</h1>
-                    <a class="home-tile featured-rooms" href="${pageContext.request.contextPath}/room" aria-label="Tìm phòng">
-                        <c:forEach var="type" items="${roomTypes}" varStatus="slide">
-                            <c:url var="cover" value="/assets/img/${empty type.displayPicture or type.displayPicture eq 'avatar.jpg' ? 'lobby.jpg' : type.displayPicture}"/>
-                            <span class="featured-room${slide.first ? ' is-current' : ''}" aria-hidden="true">
-                                <img src="<c:out value='${cover}'/>" alt="" decoding="async">
-                                <span class="home-caption">
-                                    <span class="home-kicker">Hạng phòng</span>
-                                    <strong><c:out value="${type.name}"/></strong>
+                    <div class="room-banner">
+                        <a class="home-tile featured-rooms" href="${pageContext.request.contextPath}/room" aria-label="Tìm phòng">
+                            <c:forEach var="type" items="${roomTypes}" varStatus="slide">
+                                <c:url var="cover" value="/assets/img/${empty type.displayPicture or type.displayPicture eq 'avatar.jpg' ? 'lobby.jpg' : type.displayPicture}"/>
+                                <span class="featured-room${slide.first ? ' is-current' : ''}" aria-hidden="true">
+                                    <img src="<c:out value='${cover}'/>" alt="" decoding="async">
+                                    <span class="home-caption">
+                                        <span class="home-kicker">Hạng phòng</span>
+                                        <strong><c:out value="${type.name}"/></strong>
+                                    </span>
                                 </span>
-                            </span>
-                        </c:forEach>
-                        <c:if test="${empty roomTypes}">
-                            <span class="home-caption"><strong>Tìm phòng</strong></span>
-                        </c:if>
-                    </a>
+                            </c:forEach>
+                            <c:if test="${empty roomTypes}">
+                                <span class="home-caption"><strong>Tìm phòng</strong></span>
+                            </c:if>
+                        </a>
+                        <a class="home-book" href="<c:url value='/booking'/>">Đặt phòng ngay <span aria-hidden="true">→</span></a>
+                    </div>
                     <a class="home-tile home-offer" href="${pageContext.request.contextPath}/promotions">
                         <span class="home-kicker">Ưu đãi</span>
                         <c:choose>
@@ -102,8 +105,8 @@
                                             <p class="room-name"><c:out value="${roomType.name}"/></p>
                                             <p class="room-specs">
                                                 <span><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6" aria-hidden="true"><path d="M3 12V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6M2 20v-6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6M2 17h20M12 5v7"/></svg> ${roomType.beds} giường</span>
-                                                <c:if test="${roomType.maxTotalGuests gt 0}">
-                                                    <span><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 6 0 0 1 14 0M15 5a3.5 3.5 0 0 1 0 7m2 2a6 6 0 0 1 5 6"/></svg> Tối đa ${roomType.maxTotalGuests} khách</span>
+                                                <c:if test="${roomType.maxGuestsIncludingInfants gt 0}">
+                                                    <span><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 6 0 0 1 14 0M15 5a3.5 3.5 0 0 1 0 7m2 2a6 6 0 0 1 5 6"/></svg> Tối đa ${roomType.maxGuestsIncludingInfants} khách</span>
                                                 </c:if>
                                             </p>
                                             <button type="button"

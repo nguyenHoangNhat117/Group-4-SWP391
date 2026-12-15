@@ -37,38 +37,9 @@
         </fieldset>
 
         <fieldset class="room-type-fieldset">
-            <legend>Sức chứa và phụ thu trẻ em</legend>
+            <legend>Sức chứa và phụ thu</legend>
             <div class="room-type-fields">
-                <div>
-                    <label class="form-label" for="capacity">Số khách tiêu chuẩn (từ 2 tuổi)</label>
-                    <input class="form-control" type="number" id="capacity" name="capacity"
-                           value="<c:out value='${formValues.capacity}'/>" inputmode="numeric" min="1" max="10" step="1"
-                           aria-describedby="room-type-capacity-help" required>
-                    <p class="room-types-help" id="room-type-capacity-help">Đã gồm trong giá gốc. Đây cũng là số người lớn (12+) tối đa.</p>
-                </div>
-                <div>
-                    <label class="form-label" for="maxChildren">Số trẻ em bổ sung (2–11 tuổi)</label>
-                    <input class="form-control" type="number" id="maxChildren" name="maxChildren"
-                           value="<c:out value='${empty formValues.maxChildren ? 0 : formValues.maxChildren}'/>"
-                           inputmode="numeric" min="0" max="5" step="1" required>
-                </div>
-                <div>
-                    <label class="form-label" for="childSurchargePerNight">Phụ thu mỗi suất trẻ em bổ sung / đêm (VND)</label>
-                    <input class="form-control" type="number" id="childSurchargePerNight" name="childSurchargePerNight"
-                           value="<c:out value='${empty formValues.childSurchargePerNight ? 0 : formValues.childSurchargePerNight}'/>"
-                           inputmode="numeric" min="0" max="100000000" step="1"
-                           ${empty formValues.maxChildren or formValues.maxChildren eq '0' ? 'disabled' : ''}>
-                </div>
-                <div>
-                    <label class="form-label" for="maxInfants"><strong>Số bé dưới 2 tuổi tối đa</strong> <span class="infant-note">(miễn phí)</span></label>
-                    <input class="form-control" type="number" id="maxInfants" name="maxInfants"
-                           value="<c:out value='${empty formValues.maxInfants ? 0 : formValues.maxInfants}'/>"
-                           inputmode="numeric" min="0" max="4" step="1" required>
-                </div>
-                <div class="room-type-field-wide">
-                    <label class="form-label" for="maxTotalGuests">Tổng số khách tối đa (từ 2 tuổi)</label>
-                    <input class="form-control" type="text" id="maxTotalGuests" placeholder="Tự động tính" readonly>
-                </div>
+                <%@include file="capacity-fields.jspf" %>
             </div>
             <div class="room-type-rule-preview">
                 <h3>Quy tắc lưu trú</h3>

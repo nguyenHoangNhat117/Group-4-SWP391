@@ -42,10 +42,25 @@ public final class LateCheckoutIntegrationCheck {
                         for (String batch : migration.split("(?im)^GO\\s*$")) execute(c, batch);
                     }
                 }
+                execute(c, "ALTER TABLE BookingDepartureFollowUp ADD ResolvedByExtension bit NOT NULL DEFAULT 0");
                 seed(c);
                 execute(c,"ALTER TABLE Booking ADD ActualCheckInAt datetime2,OnlinePaymentPercent int,StayExtensionKey varchar(36),ExtensionReview bit,FolioOwner int,FolioDue date,FolioReason nvarchar(300);"
                         + "ALTER TABLE BookingDetail ADD StayStartedAt datetime2,StayEndedAt datetime2,HandedBackAt datetime2,MissedAt datetime2,MissedReduction decimal(18,2),ArrivalUntil datetime2,ExtensionToken varchar(36)");
                 execute(c,"UPDATE BookingDetail SET StayStartedAt=DATEADD(day,-1,SYSUTCDATETIME()) WHERE BookingID IN (1,3,5,6)");
+                if (args.length == 1 && "--later-adults".equals(args[0])) {
+                    execute(c, "ALTER TABLE Booking ADD ActualGuestCount int,Adults int;"
+                            + "ALTER TABLE BookingDetail ADD ActualGuestCount int,GuestCount int,BookedAdults int,"
+                            + "BookedChildren int,BookedInfants int,ChildSurchargePerNight decimal(18,2)");
+                    execute(c, Files.readString(Path.of("src/main/resources/db/online_arrival_party.sql")));
+                    execute(c, "INSERT RoomType(RoomTypeID,Name,Capacity,MaxChildren,MaxInfants,MaxTotalGuests) VALUES(60,'Family',6,1,0,7);"
+                            + "INSERT Room(RoomNumber,RoomTypeID,Status) VALUES(903,60,'available');"
+                            + "INSERT Booking(BookingID,Status,TotalPrice,OnlineDepositPolicy) VALUES(21,'checked_in',7000000,1);"
+                            + "INSERT BookingDetail(BookingDetailID,BookingID,RoomNumber,RoomTypeID,IsProvisionalRoom,BookedChildren,BookedInfants)"
+                            + " VALUES(22,21,903,60,0,0,0)");
+                    laterAdults(c, name);
+                    System.out.println("PASS: later adults billing and replay");
+                    return;
+                }
                 scenarios(c, name);
                 followUpScenarios(c, name);
                 availabilityAfterApproval(c, name);
@@ -215,8 +230,7 @@ public final class LateCheckoutIntegrationCheck {
                 + "UPDATE Booking SET TotalPrice=910000 WHERE BookingID=1");
         rejected(() -> staffDesk.complete(1, STAFF, key()), "Còn tiền phải thu");
         execute(c, "UPDATE Booking SET TotalPrice=900000 WHERE BookingID=1;"
-                + "CREATE TABLE StayCharge(BookingID int,Kind varchar(20),Status varchar(20));"
-                + "INSERT StayCharge VALUES(1,'damage','pending')");
+                + "INSERT StayCharge(BookingID,Kind,Status) VALUES(1,'damage','pending')");
         rejected(() -> staffDesk.complete(1, STAFF, key()), "chờ duyệt");
         execute(c, "UPDATE StayCharge SET Status='rejected' WHERE BookingID=1");
         String complete = key();
@@ -248,7 +262,7 @@ public final class LateCheckoutIntegrationCheck {
         execute(c, "ALTER TABLE Booking ADD ActualGuestCount int, Adults int, Children int, Infants int,"
                 + " IdentityVerifiedBy int;"
                 + "ALTER TABLE BookingDetail ADD ActualGuestCount int CHECK(ActualGuestCount BETWEEN 1 AND 1000),"
-                + " GuestCount int, BookedAdults int, BookedChildren int, BookedInfants int, SpecialRequest nvarchar(250);");
+                + " GuestCount int, BookedAdults int, BookedChildren int, BookedInfants int, SpecialRequest nvarchar(250), ChildSurchargePerNight decimal(18,2);");
         String migration = Files.readString(Path.of("src/main/resources/db/online_arrival_party.sql"));
         execute(c, migration);
         execute(c, migration);
@@ -328,6 +342,37 @@ public final class LateCheckoutIntegrationCheck {
         expect(displayed.getAdults() == 1 && oneAdult.canUpdate()
                 && value(c, "SELECT COUNT(*) FROM BookingDetail WHERE BookingDetailID=22 AND ActualAdults IS NULL") == 1,
                 "A fully arrived one-adult legacy room is displayed without another confirmation or a database write");
+    }
+
+    private static void laterAdults(Connection c, String name) throws Exception {
+        execute(c, "UPDATE RoomType SET Capacity=6,MaxTotalGuests=7 WHERE RoomTypeID=60;"
+                + "UPDATE Booking SET ActualGuestCount=4,Adults=6,TotalPrice=7000000 WHERE BookingID=21;"
+                + "UPDATE BookingDetail SET StayStartedAt=DATEADD(day,-2,SYSUTCDATETIME()),"
+                + "CheckInDate='" + TODAY.minusDays(2) + "',CheckOutDate='" + TODAY.plusDays(5) + "',"
+                + "PricePerNight=1000000,BookedAdults=6,GuestCount=6,ActualAdults=4,ActualChildren=0,"
+                + "ActualInfants=0,ActualGuestCount=4 WHERE BookingDetailID=22");
+        OfflineOperationsDAO staff = desk(name, LocalTime.NOON);
+        Map<String,String[]> form = new java.util.HashMap<>();
+        form.put("party-22-adults", new String[]{"6"});
+        execute(c, "UPDATE BookingDetail SET StayStartedAt=SYSUTCDATETIME() WHERE BookingDetailID=22");
+        expect(!OnlineStayArrivals.load(c, 21, 4).roomViews().get(22).containsKey("adultRate"),
+                "No fees on the check-in date");
+        execute(c, "UPDATE BookingDetail SET StayStartedAt=DATEADD(day,-2,SYSUTCDATETIME()),"
+                + " PricePerNight=1100000,ChildSurchargePerNight=100000 WHERE BookingDetailID=22");
+        expect(((BigDecimal) OnlineStayArrivals.load(c, 21, 4).roomViews().get(22).get("adultRate")).intValueExact() == 200000,
+                "Exclude child fees from the booked price");
+        execute(c, "UPDATE BookingDetail SET PricePerNight=1000000,ChildSurchargePerNight=0 WHERE BookingDetailID=22");
+        form.put("adult-nights-22", new String[]{"6"});
+        rejected(() -> staff.updateArrivedGuests(21, STAFF, key(), true, form), "đêm");
+        form.put("adult-nights-22", new String[]{"4"});
+        String request = key();
+        staff.updateArrivedGuests(21, STAFF, request, true, form);
+        staff.updateArrivedGuests(21, STAFF, request, true, form);
+        staff.updateArrivedGuests(21, STAFF, key(), true, form);
+        expect(value(c, "SELECT COUNT(*) FROM StayCharge WHERE BookingDetailID=22 AND Amount=1600000"
+                + " AND Quantity=8 AND UnitPrice=200000") == 1
+                && value(c, "SELECT TotalPrice FROM Booking WHERE BookingID=21") == 8600000,
+                "Only two later adults pay four nights once");
     }
 
     private static void roomOperations(Connection c, String name) throws Exception {
@@ -490,7 +535,6 @@ public final class LateCheckoutIntegrationCheck {
         expect(types.getAdminRoomType(77).getActiveBookingCount() == 1, "H19 agrees with the admin list");
         model.RoomType proposed = new model.RoomType(77, "Standard", "Test", BigDecimal.valueOf(100000), 1, 1);
         proposed.setMaxTotalGuests(1);
-        proposed.setChildSurchargePerNight(BigDecimal.ZERO);
         try {
             types.saveRoomType(proposed);
             throw new AssertionError("H19 must check occupied rooms on departure day");
@@ -532,6 +576,9 @@ public final class LateCheckoutIntegrationCheck {
                 + "Quantity int,DailyRentalPrice decimal(18,2),RentalStartDate date,RentalEndDate date);"
                 + "CREATE TABLE Payment(BookingID int, Amount decimal(18,2), RefundedAmount decimal(18,2), PaymentStatus varchar(20));"
                 + "CREATE TABLE CounterQrCheckout(BookingID int, Active bit, State varchar(20));"
+                + "CREATE TABLE StayCharge(ChargeID int IDENTITY,BookingID int,BookingDetailID int,Kind varchar(20),"
+                + "Status varchar(20),Title nvarchar(250),Quantity int,UnitPrice decimal(18,2),Amount decimal(18,2),"
+                + "CreatedBy int,RequestKey uniqueidentifier,ExtensionTo date,OriginalChargeID int,StockReleased bit);"
                 + "CREATE TABLE OfflineCharge(BookingID int, Description nvarchar(500), Amount decimal(18,2),"
                 + "CreatedByUserID int, RequestKey varchar(36) PRIMARY KEY);"
                 + "CREATE TABLE OfflineBookingEvent(BookingID int, ActorUserID int, RequestKey varchar(36) PRIMARY KEY,"
