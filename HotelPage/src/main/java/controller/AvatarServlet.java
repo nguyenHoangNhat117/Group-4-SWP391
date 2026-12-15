@@ -1,158 +1,137 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Servlet.java to edit this template
- */
 package controller;
 
-import dao.CustomerDAO;
-import model.Customer;
-import model.User;
-
+import dao.ProfileDAO;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
-
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.*;
+import java.sql.SQLException;
+import java.util.Iterator;
 import java.util.UUID;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import model.Customer;
+import model.User;
+import util.AuthSupport;
 
 @WebServlet("/avatar")
-@MultipartConfig(maxFileSize = 5 * 1024 * 1024)
+@MultipartConfig(maxFileSize = 5 * 1024 * 1024, maxRequestSize = 6 * 1024 * 1024)
 public class AvatarServlet extends HttpServlet {
+    private final ProfileDAO profiles = new ProfileDAO();
 
     @Override
-    protected void doPost(HttpServletRequest request,
-            HttpServletResponse response)
-            throws ServletException, IOException {
-
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
         HttpSession session = request.getSession(false);
-
-        User user = session == null
-                ? null
-                : (User) session.getAttribute("loggedUser");
-
-        if (user == null) {
-            response.sendRedirect(request.getContextPath() + "/login");
+        Object account = session == null ? null : session.getAttribute("loggedUser");
+        if (!(account instanceof User)) {
+            response.sendError(401);
             return;
         }
-
-        CustomerDAO dao = new CustomerDAO();
-        Customer customer = dao.getCustomerByUserID(user.getId());
-
-        if (customer == null) {
-            response.sendError(403, "Không tìm thấy khách hàng");
+        User user = (User) account;
+        if (user.getId() <= 0 || !"customer".equalsIgnoreCase(user.getRole())) {
+            response.sendError(403);
             return;
         }
 
         Part file;
-
         try {
             file = request.getPart("img");
-
-        } catch (IllegalStateException e) {
-            // Multipart request exceeds configured limits.
-            getServletContext().log(
-                    "Avatar upload size limit exceeded", e);
-
-            response.sendRedirect(
-                    request.getContextPath()
-                    + "/profile?error=avatar-too-large");
+            if (!AuthSupport.checkCsrf(request, response)) return;
+        } catch (IllegalStateException ex) {
+            response.sendError(413);
             return;
-
-        } catch (ServletException e) {
-            // Invalid or unprocessable multipart request.
-            getServletContext().log(
-                    "Invalid avatar multipart request", e);
-
-            response.sendRedirect(
-                    request.getContextPath()
-                    + "/profile?error=avatar-invalid-request");
+        } catch (ServletException | IOException ex) {
+            response.sendError(400);
             return;
         }
-
         if (file == null || file.getSize() == 0) {
-            response.sendError(400, "Vui lòng chọn ảnh");
+            response.sendError(400);
             return;
         }
-
-        if (file.getSize() > 5 * 1024 * 1024) {
-            response.sendError(400, "Ảnh phải nhỏ hơn 5 MB");
+        String format = "image/jpeg".equals(file.getContentType()) ? "jpg"
+                : "image/png".equals(file.getContentType()) ? "png" : null;
+        if (format == null) {
+            response.sendError(415);
             return;
         }
-
-        String type = file.getContentType();
-        String extension;
-
-        if ("image/jpeg".equals(type)) {
-            extension = ".jpg";
-        } else if ("image/png".equals(type)) {
-            extension = ".png";
-        } else {
-            response.sendError(400, "Chỉ chấp nhận ảnh JPG hoặc PNG");
+        BufferedImage image;
+        try (InputStream input = file.getInputStream()) {
+            image = decode(input, format);
+        } catch (IOException | IllegalArgumentException ex) {
+            response.sendError(415);
             return;
         }
-
-        // Configure this folder outside the deployed WAR.
-        String storagePath
-                = getServletContext().getInitParameter("avatarStoragePath");
-
-        if (storagePath == null || storagePath.isBlank()) {
-            response.sendError(500, "Chưa cấu hình nơi lưu ảnh đại diện");
+        if (image == null) {
+            response.sendError(415);
             return;
         }
-
-        Path folder = Paths.get(storagePath);
-        Files.createDirectories(folder);
-
-        String filename = UUID.randomUUID() + extension;
-        Path target = folder.resolve(filename);
-
+        String storage = request.getServletContext().getInitParameter("avatarStoragePath");
+        if (storage == null || storage.isBlank()) {
+            response.sendError(503);
+            return;
+        }
+        Path target = null;
         try {
-            // Check file signature, not only Content-Type.
-            try (InputStream input = file.getInputStream()) {
-                byte[] signature = input.readNBytes(8);
-
-                boolean jpeg = extension.equals(".jpg")
-                        && signature.length >= 3
-                        && (signature[0] & 0xff) == 0xff
-                        && (signature[1] & 0xff) == 0xd8
-                        && (signature[2] & 0xff) == 0xff;
-
-                boolean png = extension.equals(".png")
-                        && signature.length == 8
-                        && java.util.Arrays.equals(
-                                signature,
-                                new byte[]{
-                                    (byte) 137, 80, 78, 71,
-                                    13, 10, 26, 10
-                                });
-
-                if (!jpeg && !png) {
-                    response.sendError(400, "Tệp ảnh không hợp lệ");
-                    return;
-                }
-            }
-
-            try (InputStream input = file.getInputStream()) {
-                Files.copy(input, target);
-            }
-
-            // The database stores a filename, not a local disk path.
-            if (!dao.updateAvatar(customer.getCustomerID(), filename)) {
-                Files.deleteIfExists(target);
-                response.sendError(500, "Không thể cập nhật ảnh đại diện");
+            Customer owner = profiles.findProfile(user.getId(), user.getRole()).orElse(null);
+            if (owner == null) {
+                response.sendError(404);
                 return;
             }
-
-        } catch (Exception e) {
-            Files.deleteIfExists(target);
-            getServletContext().log("Avatar upload failed", e);
-            response.sendError(500, "Không thể tải ảnh đại diện lên");
-            return;
+            Path folder = Files.createDirectories(Paths.get(storage));
+            String filename = UUID.randomUUID() + "." + format;
+            Path path = folder.resolve(filename);
+            try (OutputStream out = Files.newOutputStream(path, StandardOpenOption.CREATE_NEW)) {
+                target = path;
+                if (!ImageIO.write(image, format, out)) throw new IOException("Image encoder unavailable");
+            }
+            if (!profiles.replaceAvatar(user.getId(), owner.getAvatar(), filename)) {
+                cleanup(target);
+                response.sendError(409);
+                return;
+            }
+            response.setStatus(204);
+            String old = owner.getAvatar();
+            if (old != null && old.matches("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.(jpg|png)")) {
+                cleanup(folder.resolve(old));
+            }
+        } catch (SQLException | IOException | InvalidPathException | SecurityException ex) {
+            getServletContext().log("Avatar update failed", ex);
+            if (target != null) cleanup(target);
+            response.sendError(503);
         }
+    }
 
-        response.sendRedirect(request.getContextPath() + "/profile");
+    // Only remove files confirmed unreferenced, including after an uncertain commit.
+    private void cleanup(Path path) {
+        try {
+            if (!profiles.avatarInUse(path.getFileName().toString())) Files.deleteIfExists(path);
+        } catch (SQLException | IOException | SecurityException ex) {
+            getServletContext().log("Avatar cleanup deferred", ex);
+        }
+    }
+
+    static BufferedImage decode(InputStream input, String format) throws IOException {
+        try (ImageInputStream stream = ImageIO.createImageInputStream(input)) {
+            if (stream == null) return null;
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(stream);
+            if (!readers.hasNext()) return null;
+            ImageReader reader = readers.next();
+            try {
+                if (!reader.getFormatName().equalsIgnoreCase("jpg".equals(format) ? "JPEG" : "PNG")) return null;
+                reader.setInput(stream);
+                int width = reader.getWidth(0);
+                int height = reader.getHeight(0);
+                if (width > 8192 || height > 8192 || (long) width * height > 16_000_000) return null;
+                return reader.read(0);
+            } finally {
+                reader.dispose();
+            }
+        }
     }
 }

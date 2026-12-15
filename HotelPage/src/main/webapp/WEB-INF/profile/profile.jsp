@@ -1,14 +1,6 @@
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
-<%@ page import="model.Customer" %>
-<%
-    // Get customer object from request (used to render user profile)
-    Customer customer = (Customer) request.getAttribute("customer");
-    if (customer == null) {
-        customer = new Customer();
-    }
-%>
 <!DOCTYPE html>
 <html lang="vi">
     <head>
@@ -33,10 +25,16 @@
         <main class="${customerWorkspace ? 'guest-profile' : 'profile-container'}">
             <c:if test="${managementUser}">
                 <div class="profile-sidebar glass-card">
-                    <img src="<%= request.getContextPath() + (customer.getAvatar() != null && !customer.getAvatar().trim().isEmpty()
-                            ? "/avatar/image" : "/assets/img/avatar.jpg")%>" alt="Ảnh đại diện" class="img-thumbnail">
+                    <img
+                        src="${pageContext.request.contextPath}${empty fn:trim(customer.avatar) ? '/assets/img/avatar.jpg' : '/avatar/image'}"
+                        alt="Avatar"
+                        class="img-thumbnail"
+                        width="150"
+                        height="150"
+                        style="object-fit: cover; border-radius: 50%;"
+                        >
                     <h4><c:out value="${empty loggedUser.displayName ? loggedUser.username : loggedUser.displayName}"/></h4>
-                    <p><c:out value="${customer.email}"/></p>
+                <p>${empty fn:trim(customer.email) ? 'Chưa cập nhật email' : fn:escapeXml(customer.email)}</p>
                     <div class="account-section">
                         <button class="account-btn active"><span>Chi tiết tài khoản</span></button>
                             <a class="profile-password-link" href="<c:url value='/change-password'/>">
@@ -50,66 +48,37 @@
             </c:if>
 
             <div class="${customerWorkspace ? 'guest-profile-card' : 'profile-main glass-card'}">
-                <%
-                    String success = request.getParameter("success");
-                    String error = request.getParameter("error");
+                <c:choose>
+                    <c:when test="${not empty profileError}">
+                        <div class="alert alert-danger" role="alert"><c:out value="${profileError}"/></div>
+                    </c:when>
+                    <c:when test="${param.success == 'updated'}">
+                        <div class="alert alert-success" role="status">Cập nhật hồ sơ thành công.</div>
+                    </c:when>
+                </c:choose>
 
-                    if ("updated".equals(success)) {
-                %>
-                <div class="alert alert-success" role="alert">
-                    Cập nhật hồ sơ thành công.
-                </div>
-                <%
-                } else if (error != null) {
-                    String message = "Không thể cập nhật hồ sơ.";
-
-                    switch (error) {
-                        case "invalid-name":
-                            message = "Vui lòng kiểm tra tên hiển thị và độ dài các trường.";
-                            break;
-                        case "invalid-email":
-                            message = "Vui lòng nhập email hợp lệ.";
-                            break;
-                        case "update-failed":
-                            message = "Cập nhật không thành công. Thông tin cũ vẫn được giữ nguyên.";
-                            break;
-
-                        case "avatar-too-large":
-                            message = "Ảnh không được vượt quá 5 MB.";
-                            break;
-
-                        case "avatar-invalid-request":
-                            message = "Không thể tải ảnh lên. Vui lòng thử lại.";
-                            break;
-
-                    }
-                %>
-                <div class="alert alert-danger" role="alert">
-                    <%= message%>
-                </div>
-                <%
-                    }
-                %>
-
+                <c:if test="${missingContact}">
+                    <p role="status">Chưa có thông tin liên hệ. Chọn “Chỉnh sửa hồ sơ” để bổ sung.</p>
+                </c:if>
                 <c:if test="${customerWorkspace}">
                     <%@ include file="customer-summary.jspf" %>
                 </c:if>
                 <form id="form-1" method="post" action="<c:url value='/profile'/>" ${customerWorkspace ? 'hidden' : ''}>
-<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                    <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                     <!-- Personal Details Section -->
                     <div class="form-section">
                         <h5><span>Thông tin cá nhân</span></h5>
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label" for="username">Tên đăng nhập</label>
-                                <input type="text" class="form-control" id="username" name="username" value="${fn:escapeXml(loggedUser.username)}" readonly>
+                                <label class="form-label"><span>Tên đăng nhập</span></label>
+                                <input type="text" class="form-control" name="username" value="${fn:escapeXml(loggedUser.username)}" readonly>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label" for="displayName">Tên hiển thị</label>
+                                <label class="form-label"><span>Tên hiển thị</span></label>
                                 <input type="text"
                                        class="form-control input_type"
-                                       id="displayName" name="displayName"
-                                       value="${fn:escapeXml(loggedUser.displayName)}"
+                                       name="displayName" placeholder="Chưa cập nhật"
+                                       value="${fn:escapeXml(editing ? draftName : loggedUser.displayName)}"
                                        maxlength="100"
                                        required
                                        readonly>
@@ -118,76 +87,23 @@
 
                         <div class="row g-3 mt-3">
                             <div class="col-md-6">
-                                <label class="form-label" for="firstName">Tên</label>
-                                <input type="text" class="form-control input_type" id="firstName" name="firstName" maxlength="50" value="${fn:escapeXml(customer.firstName)}" readonly>
+                                <label class="form-label"><span>Tên</span></label>
+                                <input type="text" class="form-control input_type" placeholder="Chưa cập nhật" name="firstName" maxlength="50" value="${fn:escapeXml(customer.firstName)}" readonly>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label" for="lastName">Họ</label>
-                                <input type="text" class="form-control input_type" id="lastName" name="lastName" maxlength="50" value="${fn:escapeXml(customer.lastName)}" readonly>
+                                <label class="form-label"><span>Họ</span></label>
+                                <input type="text" class="form-control input_type" placeholder="Chưa cập nhật" name="lastName" maxlength="50" value="${fn:escapeXml(customer.lastName)}" readonly>
                             </div>
                         </div>
 
                         <div class="row g-3 mt-3">
                             <div class="col-md-6">
-                                <label class="form-label" for="email">Email</label>
-                                <input type="email" class="form-control input_type" id="email" name="email" maxlength="100" value="${fn:escapeXml(customer.email)}" readonly>
+                                <label class="form-label"><span>Email</span></label>
+                                <input type="email" class="form-control input_type" placeholder="Chưa cập nhật" name="email" maxlength="100" value="${fn:escapeXml(customer.email)}" readonly>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label" for="phone">Điện thoại</label>
-                                <input type="text" class="form-control input_type" id="phone" name="phone" maxlength="20" value="${fn:escapeXml(customer.phone)}" readonly>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Address Section -->
-                    <div class="form-section">
-                        <h5><span>Địa chỉ</span></h5>
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label" for="country">Quốc gia</label>
-
-                                <select id="country"
-                                        name="country"
-                                        class="form-control input_type"
-                                        data-saved-country="${fn:escapeXml(customer.country)}"
-                                        disabled>
-                                    <option value="${fn:escapeXml(customer.country)}"
-                                            selected>
-                                        ${empty customer.country
-                                          ? 'Chọn quốc gia'
-                                          : fn:escapeXml(customer.country)}
-                                    </option>
-                                </select>
-
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label" for="city">Thành phố</label>
-
-                                <select id="city"
-                                        name="city"
-                                        class="form-control input_type"
-                                        data-saved-city="${fn:escapeXml(customer.city)}"
-                                        disabled>
-                                    <option value="${fn:escapeXml(customer.city)}"
-                                            selected>
-                                        ${empty customer.city
-                                          ? 'Chọn thành phố'
-                                          : fn:escapeXml(customer.city)}
-                                    </option>
-                                </select>
-
-                                <div id="locationError"
-                                     class="small text-danger mt-2 d-none"
-                                     role="alert">
-                                </div>
-
-                            </div>
-                        </div>
-
-                        <div class="row g-3 mt-3">
-                            <div class="col-12">
-                                <label class="form-label" for="street">Đường</label>
-                                <input type="text" class="form-control input_type" id="street" name="street" maxlength="100" value="${fn:escapeXml(customer.street)}" readonly>
+                                <label class="form-label"><span>Điện thoại</span></label>
+                                <input type="text" class="form-control input_type" placeholder="Chưa cập nhật" name="phone" maxlength="20" value="${fn:escapeXml(customer.phone)}" readonly>
                             </div>
                         </div>
                     </div>
@@ -253,19 +169,19 @@
             });
         </script>
 
-        <!-- Auto-submit avatar on file change -->
-
         <script>
-            document.getElementById("avatarFile")?.addEventListener("change", function () {
+            document.getElementById("avatarFile")
+                    ?.addEventListener("change", async function () {
 
                         const file = this.files[0];
                         const errorBox = document.getElementById("avatarError");
 
-                        function showError(message) {
+                        function showAvatarMessage(message) {
                             errorBox.textContent = message;
                             errorBox.classList.remove("d-none");
                         }
 
+                        errorBox.classList.replace("text-success", "text-danger");
                         errorBox.textContent = "";
                         errorBox.classList.add("d-none");
 
@@ -281,266 +197,72 @@
                         ];
 
                         if (!allowedTypes.includes(file.type)) {
-                            showError("Chỉ chấp nhận ảnh JPG hoặc PNG.");
+                            showAvatarMessage("Chỉ chấp nhận ảnh JPG hoặc PNG.");
                             this.value = "";
                             return;
                         }
 
                         if (file.size > maxSize) {
-                            showError("Ảnh không được vượt quá 5 MB.");
+                            showAvatarMessage("Ảnh không được vượt quá 5 MB.");
                             this.value = "";
                             return;
                         }
 
                         if (file.size === 0) {
-                            showError("Vui lòng chọn tệp ảnh có nội dung.");
+                            showAvatarMessage("Vui lòng chọn tệp ảnh không rỗng.");
                             this.value = "";
                             return;
                         }
 
-                        // Valid image: submit to existing AvatarServlet.
-                        this.form.submit();
+                        const form = this.form;
+                        const body = new FormData(form);
+                        const save = document.getElementById("saveBtn");
+                        save.disabled = true;
+                        this.disabled = true;
+                        try {
+                            const result = await fetch(form.action, {method: "POST", body});
+                            if (result.redirected || [401, 403].includes(result.status)) {
+                                showAvatarMessage("Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.");
+                            } else if (result.status === 204) {
+                                const avatar = form.querySelector("img") || new Image(98, 98);
+                                avatar.alt = "Ảnh đại diện";
+                                avatar.hidden = false;
+                                if (!avatar.parentNode) form.insertBefore(avatar, form.querySelector("label"));
+                                avatar.src = "${pageContext.request.contextPath}/avatar/image?v=" + Date.now();
+                                errorBox.classList.replace("text-danger", "text-success");
+                                showAvatarMessage("Cập nhật ảnh đại diện thành công.");
+                            } else if (result.status === 409) {
+                                showAvatarMessage("Ảnh đã thay đổi ở phiên khác. Vui lòng tải lại trang.");
+                            } else if (result.status === 413) {
+                                showAvatarMessage("Ảnh không được vượt quá 5 MB.");
+                            } else if ([400, 415].includes(result.status)) {
+                                showAvatarMessage("Chọn ảnh JPG hoặc PNG hợp lệ, tối đa 16 triệu điểm ảnh và 8192 px mỗi chiều.");
+                            } else {
+                                showAvatarMessage("Không thể cập nhật ảnh. Vui lòng thử lại sau.");
+                            }
+                        } catch (error) {
+                            showAvatarMessage("Mất kết nối. Vui lòng kiểm tra lại ảnh trước khi thử lại.");
+                        } finally {
+                            save.disabled = false;
+                            this.disabled = false;
+                            this.value = "";
+                        }
                     });
         </script>
 
-
-        <!-- Dynamic Country/City Dropdown -->
         <script>
             document.addEventListener("DOMContentLoaded", function () {
-                const country = document.getElementById("country");
-                const city = document.getElementById("city");
-                const error = document.getElementById("locationError");
                 const form = document.getElementById("form-1");
-                const saveBtn = document.getElementById("saveBtn");
-
-                const savedCountry = country.dataset.savedCountry || "";
-                const savedCity = city.dataset.savedCity || "";
-
-                let cityReady = true;
-                let countryRequest = 0;
-
-                function showError(message) {
-                    error.textContent = message;
-                    error.classList.toggle("d-none", !message);
-                }
-
-                function setOptions(select, values, selected, placeholder) {
-                    select.innerHTML = "";
-
-                    const defaultOption = new Option(
-                            placeholder, "", false, !selected
-                            );
-                    select.add(defaultOption);
-
-                    // Preserve the saved value even if it is absent
-                    // from the remote API response.
-                    const items = [...new Set(
-                                [...values, ...(selected ? [selected] : [])]
-                                )];
-
-                    items.forEach(value => {
-                        select.add(new Option(value, value));
-                    });
-
-                    select.value = selected || "";
-                }
-
-
-                async function loadCountries() {
-                    const endpoints = [
-                        "https://countriesnow.space/api/v0.1/countries/positions",
-                        "https://countriesnow.space/api/v0.1/countries"
-                    ];
-
-                    for (const url of endpoints) {
-                        try {
-                            const response = await fetch(url);
-                            if (!response.ok) {
-                                throw new Error("HTTP " + response.status);
-                            }
-
-                            const data = await response.json();
-
-                            if (data.error || !Array.isArray(data.data)) {
-                                throw new Error("Invalid country data");
-                            }
-
-                            const names = data.data
-                                    .map(item => item.name)
-                                    .filter(Boolean)
-                                    .sort((a, b) => a.localeCompare(b));
-
-                            if (names.length === 0) {
-                                throw new Error("Empty country list");
-                            }
-
-                            setOptions(
-                                    country,
-                                    names,
-                                    savedCountry,
-                                    "Chọn quốc gia"
-                                    );
-
-                            showError("");
-                            return;
-
-                        } catch (e) {
-                            console.warn(
-                                    "Failed to load countries:",
-                                    url,
-                                    e
-                                    );
-                        }
-                    }
-
-                    // Both API requests failed.
-                    // Preserve the existing country.
-                    setOptions(
-                            country,
-                            [],
-                            savedCountry,
-                            "Chọn quốc gia"
-                            );
-
-                    showError(
-                            "Không thể tải danh sách quốc gia. " +
-                            "Vui lòng kiểm tra kết nối và thử lại."
-                            );
-                }
-
-
-                async function loadCities(selectedCountry, initialLoad = false) {
-                    const requestId = ++countryRequest;
-
-                    if (!selectedCountry) {
-                        setOptions(city, [], "", "Chọn thành phố");
-                        cityReady = true;
-                        return;
-                    }
-
-                    cityReady = false;
-
-                    if (!initialLoad) {
-                        setOptions(city, [], "", "Đang tải thành phố…");
-                    }
-
-                    try {
-                        const response = await fetch(
-                                "https://countriesnow.space/api/v0.1/countries/cities",
-                                {
-                                    method: "POST",
-                                    headers: {
-                                        "Content-Type": "application/json"
-                                    },
-                                    body: JSON.stringify({
-                                        country: selectedCountry
-                                    })
-                                }
-                        );
-
-                        if (!response.ok) {
-                            throw new Error("City API unavailable");
-                        }
-
-                        const data = await response.json();
-
-                        if (!Array.isArray(data.data)) {
-                            throw new Error("Invalid city response");
-                        }
-
-                        // Ignore an outdated response.
-                        if (requestId !== countryRequest) {
-                            return;
-                        }
-
-                        const selected = initialLoad &&
-                                selectedCountry === savedCountry
-                                ? savedCity : "";
-
-                        setOptions(
-                                city,
-                                data.data,
-                                selected,
-                                "Chọn thành phố"
-                                );
-
-                        cityReady = true;
-                        showError("");
-
-                    } catch (e) {
-                        if (requestId !== countryRequest) {
-                            return;
-                        }
-
-                        if (selectedCountry === savedCountry) {
-                            setOptions(
-                                    city, [], savedCity,
-                                    "Chọn thành phố"
-                                    );
-                            cityReady = true;
-
-                            showError(
-                                    "Không thể tải danh sách thành phố. " +
-                                    "Thành phố đã lưu vẫn được giữ nguyên."
-                                    );
-                        } else {
-                            setOptions(
-                                    city, [], "",
-                                    "Chọn thành phố"
-                                    );
-
-                            cityReady = false;
-
-                            showError(
-                                    "Không thể tải danh sách thành phố cho quốc gia này. " +
-                                    "Vui lòng thử lại."
-                                    );
-                        }
-                }
-                }
-
-                country.addEventListener("change", function () {
-                    showError("");
-                    loadCities(country.value);
-                });
+                const edit = document.getElementById("editBtn");
 
                 form.addEventListener("submit", function (event) {
-                    if (!cityReady ||
-                            (country.value && !city.value)) {
-
+                    if (document.getElementById("avatarFile")?.disabled) {
                         event.preventDefault();
-
-                        showError(
-                                "Vui lòng chọn thành phố trước khi lưu."
-                                );
-
                         return;
                     }
-
-                    // Avoid accidental double submission.
-                    saveBtn.disabled = true;
+                    document.getElementById("saveBtn").disabled = true;
                 });
-
-                // Restore the saved state before API calls.
-                setOptions(
-                        country, [], savedCountry,
-                        "Chọn quốc gia"
-                        );
-
-                setOptions(
-                        city, [], savedCity,
-                        "Chọn thành phố"
-                        );
-
-                function loadLocations() {
-                    loadCountries();
-                    if (savedCountry) loadCities(savedCountry, true);
-                }
-                if (form.hidden) {
-                    document.getElementById("editBtn").addEventListener("click", loadLocations, {once: true});
-                } else {
-                    loadLocations();
-                }
+                <c:if test="${editing}">edit.click();</c:if>
             });
         </script>
     </body>

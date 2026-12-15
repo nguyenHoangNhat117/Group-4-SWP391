@@ -14,7 +14,7 @@
             <div class="ua-card"><dl class="ua-detail">
                     <dt><span>Tên đăng nhập</span></dt><dd><c:out value="${account.username}"/></dd><dt><span>Vai trò</span></dt><dd>${account.role == 'admin' ? 'Quản trị viên' : account.role == 'staff' ? 'Nhân viên khách sạn' : 'Khách hàng'}</dd>
                     <dt><span>Trạng thái</span></dt><dd><ui:displayLabel value="${account.status}"/></dd><dt><span>Email</span></dt><dd><c:out value="${account.email}" default="Chưa thiết lập"/></dd>
-                    <dt><span>Điện thoại</span></dt><dd><c:out value="${account.phone}" default="Chưa thiết lập"/></dd><dt><span>Địa chỉ</span></dt><dd><c:out value="${account.street}"/> / <c:out value="${account.city}"/> / <c:out value="${account.country}"/></dd>
+                    <dt><span>Điện thoại</span></dt><dd><c:out value="${account.phone}" default="Chưa thiết lập"/></dd>
                     <dt><span>Ngày tạo</span></dt><dd><c:out value="${account.createdAt}"/></dd><dt>Mã khách hàng</dt><dd><c:out value="${account.customerId}" default="None"/></dd>
                     <dt><span>Đặt phòng</span></dt><dd>${account.bookingCount}</dd></dl>
                 <div class="ua-actions" style="margin-top:24px"><a class="ua-button" href="${pageContext.request.contextPath}/users?mode=edit&amp;id=${account.id}"><span>Chỉnh sửa tài khoản</span></a>

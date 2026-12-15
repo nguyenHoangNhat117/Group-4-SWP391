@@ -28,12 +28,6 @@
                         <c:if test="${not empty errors.email}"><p class="ua-field-error"><c:out value="${errors.email}"/></p></c:if></div>
                     <div><label for="phone"><span>Điện thoại *</span></label><input id="phone" name="phone" type="tel" maxlength="11" value="<c:out value='${account.phone}'/>"  required>
                         <c:if test="${not empty errors.phone}"><p class="ua-field-error"><c:out value="${errors.phone}"/></p></c:if></div>
-                    <div><label for="country"><span>Quốc gia</span></label><input id="country" name="country" type="text" maxlength="50" value="<c:out value='${account.country}'/>"  >
-                        <c:if test="${not empty errors.country}"><p class="ua-field-error"><c:out value="${errors.country}"/></p></c:if></div>
-                    <div><label for="city"><span>Thành phố</span></label><input id="city" name="city" type="text" maxlength="50" value="<c:out value='${account.city}'/>"  >
-                        <c:if test="${not empty errors.city}"><p class="ua-field-error"><c:out value="${errors.city}"/></p></c:if></div>
-                    <div><label for="street"><span>Địa chỉ</span></label><input id="street" name="street" type="text" maxlength="100" value="<c:out value='${account.street}'/>"  >
-                        <c:if test="${not empty errors.street}"><p class="ua-field-error"><c:out value="${errors.street}"/></p></c:if></div>
                     <div><label for="account-role"><span>Vai trò *</span></label><select name="role" id="account-role" ${not creating and account.id == sessionScope.loggedUser.id ? 'disabled' : ''}>
                             <c:forTokens items="customer,staff,admin" delims="," var="r"><option value="${r}" ${account.role == r ? 'selected' : ''}>${r == 'admin' ? 'Quản trị viên' : r == 'staff' ? 'Nhân viên khách sạn' : 'Khách hàng'}</option></c:forTokens></select><p class="ua-field-error"><c:out value="${errors.role}"/></p></div>
                     <div><label for="account-status"><span>Trạng thái *</span></label><select name="status" id="account-status" ${not creating and account.id == sessionScope.loggedUser.id ? 'disabled' : ''}>

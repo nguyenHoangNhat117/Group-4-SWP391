@@ -1,5 +1,29 @@
 # Group 4 SWP391
 
+## Đồng bộ voucher Customer cho máy demo tháng 12/2026
+
+Chỉ dùng trên **HotelDB demo riêng**, đã nhập dữ liệu nền. Sao lưu trước khi chạy và dừng ứng dụng.
+Script **tắt các voucher khác đang bật**, giữ lịch sử thanh toán và tạo phiên bản mới cho mã đã dùng hoặc khác điều kiện.
+Chạy lại sau khi sử dụng voucher sẽ cấp lại 10 lượt cho mã đã dùng. Không chạy trên dữ liệu thật.
+
+Từ thư mục gốc của repo, dùng Windows Authentication và sửa địa chỉ nếu SQL Server của ứng dụng khác máy mặc định.
+
+```powershell
+sqlcmd -S 127.0.0.1,1433 -E -C -b -f 65001 -i scripts/setup-demo-vouchers.sql
+```
+
+Nếu dùng SSMS, chọn HotelDB và chạy lần lượt từng file UTF-8, dừng khi có lỗi.
+
+1. [Cập nhật cấu trúc voucher](HotelPage/src/main/resources/db/voucher_campaign.sql)
+2. [Đồng bộ bốn voucher demo](scripts/sync-demo-vouchers.sql)
+3. [Kiểm tra danh sách Customer](scripts/check-customer-vouchers.sql)
+
+Mỗi hạng phòng Deluxe, Standard, Premier, Executive, Grand Family Suite và Presidential Suite cần có đúng một bản ghi đang bật.
+Nếu có thanh toán đang chờ gắn với voucher đang bật, bước đồng bộ sẽ dừng.
+Sau khi chạy thành công, mở lại ứng dụng và vào `/promotions`. Từ 14 đến hết 31/12/2026 theo giờ Việt Nam,
+kết quả cuối cùng gồm DECEMBER2026III (35%), DECEMBER2026II (30%), DECEMBER2026I (25%) và DECEMBER2026 (20%).
+Tổng số bản ghi có thể khác nhau do các mã cũ vẫn được giữ lại. Sau ngày 31/12/2026 cả bốn mã đều hết hạn.
+
 ## 1. Project Structure
 
 ```text

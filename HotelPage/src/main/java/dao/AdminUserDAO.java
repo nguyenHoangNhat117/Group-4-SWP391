@@ -262,8 +262,8 @@ public class AdminUserDAO extends DBContext {
     }
 
     private void saveContact(Connection c, int id, AdminAccount a) throws SQLException {
-        int changed = execute(c, "UPDATE AccountContact SET FirstName=?,LastName=?,Email=?,Phone=?,Country=?,City=?,Street=? WHERE UserID=?",
-                a.firstName, a.lastName, a.email, a.phone, a.country, a.city, a.street, id);
+        int changed = execute(c, "UPDATE AccountContact SET FirstName=?,LastName=?,Email=?,Phone=? WHERE UserID=?",
+                a.firstName, a.lastName, a.email, a.phone, id);
         if (changed == 0) {
             changed = execute(c, "INSERT AccountContact(UserID,FirstName,LastName,Email,Phone,Country,City,Street) VALUES(?,?,?,?,?,?,?,?)",
                     id, a.firstName, a.lastName, a.email, a.phone, a.country, a.city, a.street);
@@ -317,7 +317,7 @@ public class AdminUserDAO extends DBContext {
                 ensureCustomer(c, a.id, a);
             }
             // Preserve CustomerID and history even when the account leaves the customer role.
-            execute(c, "UPDATE Customer SET FirstName=?,LastName=?,Email=?,Phone=?,Country=?,City=?,Street=? WHERE UserID=?", a.firstName, a.lastName, a.email, a.phone, a.country, a.city, a.street, a.id);
+            execute(c, "UPDATE Customer SET FirstName=?,LastName=?,Email=?,Phone=? WHERE UserID=?", a.firstName, a.lastName, a.email, a.phone, a.id);
             return null;
         });
     }
