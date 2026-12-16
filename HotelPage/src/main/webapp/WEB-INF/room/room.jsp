@@ -301,17 +301,23 @@
                                             </div>
                                             <div class="category-specs">
                                                 <span><i class="bi bi-lamp" aria-hidden="true"></i> ${group.beds} giường</span>
-                                                <span><i class="bi bi-people" aria-hidden="true"></i> Giá gồm ${group.includedAdults} khách · Tối đa ${group.capacity} người lớn</span>
-                                                <span>• ${group.maxChildren} trẻ em bổ sung (2–11 tuổi)</span>
-                                                <span>• ${group.maxInfants} bé dưới 2 tuổi miễn phí</span>
-                                                <span>• Tối đa ${group.maxTotalGuests} khách từ 2 tuổi</span>
+                                                <span><i class="bi bi-people" aria-hidden="true"></i> Tối đa ${group.maxGuestsIncludingInfants} khách</span>
                                             </div>
-                                            <div class="category-specs">
-                                                <span>Người lớn vượt tiêu chuẩn: <ui:money amount="${group.laterAdultRate}"/> / người / đêm</span>
-                                                <c:if test="${group.maxChildren > 0 or group.includedAdults lt group.capacity}">
-                                                    <span>Phụ thu trẻ em (2–11 tuổi): <ui:money amount="${group.childSurchargePerNight}"/> / trẻ / đêm</span>
-                                                </c:if>
-                                            </div>
+                                            <details class="category-policy">
+                                                <summary>Sức chứa và phụ thu</summary>
+                                                <ul>
+                                                    <li>Tối đa ${group.capacity} người lớn từ 12 tuổi.</li>
+                                                    <c:if test="${group.capacity > 1}">
+                                                        <li>Người lớn thêm sau nhận phòng · <ui:money amount="${group.laterAdultRate}"/>/người/đêm</li>
+                                                    </c:if>
+                                                    <c:if test="${group.maxChildren > 0}">
+                                                        <li>Tối đa ${group.maxChildren} trẻ em (2–11 tuổi) · <ui:money amount="${group.childSurchargePerNight}"/>/trẻ/đêm</li>
+                                                    </c:if>
+                                                    <c:if test="${group.maxInfants > 0}">
+                                                        <li>Tối đa ${group.maxInfants} bé dưới 2 tuổi · Miễn phí</li>
+                                                    </c:if>
+                                                </ul>
+                                            </details>
                                         </div>
                                         <dl class="category-metrics">
                                             <div>
@@ -368,16 +374,24 @@
                                                     </c:otherwise>
                                                 </c:choose>
                                             </form>
-                                            <c:if test="${group.roomCount == 0 and group.bookingCount == 0}">
-                                                <form method="post" action="<c:url value='/room-type?action=delete'/>"
-                                                      data-confirm="Xóa hạng phòng “{name}”? Thao tác này không thể hoàn tác."
-                                                      data-confirm-target="<c:out value='${group.name}'/>">
-                                                    <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
-                                                    <input type="hidden" name="id" value="${group.id}">
-                                                    <input type="hidden" name="page-index" value="${pageIndex}">
-                                                    <button class="dropdown-item text-danger" type="submit"><span>Xóa hạng phòng</span></button>
-                                                </form>
-                                            </c:if>
+                                            <c:choose>
+                                                <c:when test="${group.roomCount > 0 or group.bookingCount > 0}">
+                                                    <button type="button" class="dropdown-item text-danger" aria-haspopup="dialog"
+                                                            aria-controls="type-delete-blocked" data-delete-blocked
+                                                            data-rooms="${group.roomCount}" data-bookings="${group.bookingCount}"
+                                                            data-name="<c:out value='${group.name}'/>">Xóa hạng phòng</button>
+                                                </c:when>
+                                                <c:otherwise>
+                                                    <form method="post" action="<c:url value='/room-type?action=delete'/>"
+                                                          data-confirm="Xóa hạng phòng “{name}”? Thao tác này không thể hoàn tác."
+                                                          data-confirm-target="<c:out value='${group.name}'/>">
+                                                        <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                                                        <input type="hidden" name="id" value="${group.id}">
+                                                        <input type="hidden" name="page-index" value="${pageIndex}">
+                                                        <button class="dropdown-item text-danger" type="submit"><span>Xóa hạng phòng</span></button>
+                                                    </form>
+                                                </c:otherwise>
+                                            </c:choose>
                                         </div>
                                     </div>
                                 </header>
@@ -457,24 +471,25 @@
                                                                             <ui:actionIcon name="eye"/>
                                                                     </button>
                                                                     <button type="button" data-room-action="update" aria-haspopup="dialog" class="row-action" aria-label="Chỉnh sửa phòng" title="Chỉnh sửa phòng"><ui:actionIcon name="edit"/></button>
-                                                                    <div class="dropdown">
-                                                                        <button type="button" data-bs-toggle="dropdown" aria-expanded="false" class="row-action" aria-label="Thao tác khác với phòng ${room.roomNumber}" title="Thao tác khác với phòng ${room.roomNumber}"><ui:actionIcon name="more"/>
+                                                                    <c:if test="${room.status != 'out_of_service'}">
+                                                                        <button type="button" class="row-action" data-room-action="maintenance"
+                                                                                aria-haspopup="dialog" aria-label="Bảo trì phòng #${room.roomNumber}" title="Bảo trì">
+                                                                            <ui:actionIcon name="wrench"/>
                                                                         </button>
-                                                                        <div class="dropdown-menu dropdown-menu-end">
-                                                                            <c:if test="${room.status != 'out_of_service'}">
-                                                                                <button type="button" class="dropdown-item" data-room-action="maintenance" aria-haspopup="dialog">Bảo trì</button>
-                                                                            </c:if>
-                                                                            <button type="button" class="dropdown-item" aria-haspopup="dialog"
-                                                                                    data-room-action="${room.status == 'out_of_service' ? 'reopen-room' : 'retire-room'}">
-                                                                                ${room.status == 'out_of_service' ? 'Mở lại' : 'Ngừng khai thác'}
-                                                                            </button>
-                                                                            <button type="button" class="dropdown-item room-admin-delete ${room.canDelete ? '' : 'is-muted'}"
-                                                                                    data-room-action="delete" aria-haspopup="dialog" aria-disabled="${not room.canDelete}"
-                                                                                    ${room.canDelete ? '' : 'data-bs-toggle="tooltip" title="Phòng đã có lịch sử"'}>
-                                                                                Xóa
-                                                                            </button>
-                                                                        </div>
-                                                                    </div>
+                                                                    </c:if>
+                                                                    <c:set var="reopening" value="${room.status == 'out_of_service'}"/>
+                                                                    <c:set var="operationLabel" value="${reopening ? 'Mở lại' : 'Ngừng khai thác'}"/>
+                                                                    <button type="button" class="row-action" aria-haspopup="dialog"
+                                                                            data-room-action="${reopening ? 'reopen-room' : 'retire-room'}"
+                                                                            aria-label="${operationLabel} phòng #${room.roomNumber}" title="${operationLabel}">
+                                                                        <ui:actionIcon name="power"/>
+                                                                    </button>
+                                                                    <button type="button" class="row-action room-admin-delete ${room.canDelete ? 'danger' : 'is-muted'}"
+                                                                            data-room-action="delete" aria-haspopup="dialog"
+                                                                            aria-label="${room.canDelete ? 'Xóa phòng' : 'Xem lý do không thể xóa phòng'} #${room.roomNumber}"
+                                                                            title="${room.canDelete ? 'Xóa phòng' : 'Xem lý do không thể xóa phòng'}">
+                                                                        <ui:actionIcon name="trash"/>
+                                                                    </button>
                                                                 </div>
                                                             </td>
                                                         </tr>
@@ -630,11 +645,11 @@
                                                         Đã gồm phụ thu khách:
                                                         <ui:money amount="${nightlyPrices[type.id] - type.pricePerNight}"/> / đêm.
                                                     </c:when>
-                                                    <c:when test="${type.maxChildren > 0 or type.includedAdults lt type.capacity}">
-                                                        Phụ thu trẻ em (2–11 tuổi) vượt tiêu chuẩn:
+                                                    <c:when test="${type.maxChildren > 0}">
+                                                        Phụ thu mỗi trẻ em (2–11 tuổi):
                                                         <ui:money amount="${type.childSurchargePerNight}"/> / trẻ / đêm.
                                                     </c:when>
-                                                    <c:otherwise>Không nhận thêm trẻ em ngoài số khách tiêu chuẩn.</c:otherwise>
+                                                    <c:otherwise>Không nhận trẻ em từ 2 đến 11 tuổi.</c:otherwise>
                                                 </c:choose>
                                             </p>
                                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top pt-3">
@@ -720,6 +735,14 @@
 
         <c:if test="${sessionScope.loggedUser.role == 'admin'}">
             <%@include file="room-lifecycle.jspf" %>
+            <dialog id="type-delete-blocked" class="management-confirm" aria-labelledby="type-delete-title"
+                    aria-describedby="type-delete-reason">
+                <h2 id="type-delete-title">Không thể xóa hạng phòng</h2>
+                <p id="type-delete-reason"></p>
+                <form method="dialog" class="confirm-actions">
+                    <button type="submit" class="btn btn-outline-secondary" autofocus>Đóng</button>
+                </form>
+            </dialog>
             <dialog id="sale-unavailable" class="management-confirm" aria-labelledby="sale-unavailable-title"
                     aria-describedby="sale-unavailable-message">
                 <h2 id="sale-unavailable-title">Không thể mở bán</h2>
@@ -729,6 +752,21 @@
                 </form>
             </dialog>
             <script>
+                const deleteBlocked = document.getElementById('type-delete-blocked');
+                document.querySelectorAll('[data-delete-blocked]').forEach(button => {
+                    button.addEventListener('click', () => {
+                        const {name, rooms, bookings} = button.dataset;
+                        const links = [];
+                        if (Number(rooms)) links.push(rooms + ' phòng');
+                        if (Number(bookings)) links.push(bookings + ' đơn đặt phòng');
+                        const hint = Number(bookings)
+                            ? 'Cần giữ hạng phòng để bảo toàn lịch sử đặt phòng.'
+                            : 'Hãy chuyển các phòng sang hạng khác trước khi xóa.';
+                        document.getElementById('type-delete-reason').textContent =
+                            'Hạng “' + name + '” đang liên kết với ' + links.join(' và ') + '. ' + hint;
+                        deleteBlocked.showModal();
+                    });
+                });
                 const saleUnavailable = document.getElementById('sale-unavailable');
                 document.querySelectorAll('[data-sale-unavailable]').forEach(button => {
                     button.addEventListener('click', () => saleUnavailable.showModal());

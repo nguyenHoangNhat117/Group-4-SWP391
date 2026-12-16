@@ -59,14 +59,14 @@
                                 </div>
                                 <c:if test="${not empty arrivalRoom.bookedParty}">
                                     <div class="guest-terms">
-                                        <span>Tiêu chuẩn <b>${arrivalRoom.standardSlots}</b></span>
+                                        <span>Suất người lớn <b>${arrivalRoom.standardSlots}</b></span>
                                         <c:if test="${arrivalRoom.assignedSlots ne null and arrivalRoom.assignedSlots ne arrivalRoom.standardSlots}">
                                             <span>Suất kỳ gốc <b>${arrivalRoom.assignedSlots}</b></span>
                                         </c:if>
                                         <span class="guest-capacity">
-                                            <span role="status">Sức chứa: <b><c:if test="${not empty arrivalRoom.displayParty}">${arrivalRoom.displayParty.adults + arrivalRoom.displayParty.children}/</c:if>${arrivalRoom.totalLimit}</b> khách</span>
+                                            <span role="status">Sức chứa: <b><c:if test="${not empty arrivalRoom.displayParty}">${arrivalRoom.displayParty.adults + arrivalRoom.displayParty.children + arrivalRoom.displayParty.infants}/</c:if>${arrivalRoom.totalLimit}</b> khách</span>
                                             <button type="button" class="capacity-info" aria-label="Cách tính sức chứa" aria-describedby="capacity-stay-${arrivalRoom.id}">ⓘ</button>
-                                            <span role="tooltip" id="capacity-stay-${arrivalRoom.id}">Không tính bé dưới 2 tuổi</span>
+                                            <span role="tooltip" id="capacity-stay-${arrivalRoom.id}">Bao gồm cả bé dưới 2 tuổi</span>
                                         </span>
                                         <c:if test="${arrivalRoom.extraCharges gt 0}">
                                             <span>Phụ thu khách <b><fmt:formatNumber value="${arrivalRoom.extraCharges}" maxFractionDigits="0"/> đ</b></span>

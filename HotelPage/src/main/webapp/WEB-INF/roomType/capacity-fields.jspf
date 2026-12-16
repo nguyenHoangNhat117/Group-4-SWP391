@@ -1,39 +1,29 @@
 <%@ page pageEncoding="UTF-8" %>
-<div>
-    <label class="form-label" for="capacity">Người lớn tối đa</label>
-    <input class="form-control" type="number" id="capacity" name="capacity"
-           value="<c:out value='${formValues.capacity}'/>" inputmode="numeric" min="1" max="10" step="1"
-           aria-describedby="room-type-capacity-help" required>
-    <p class="room-types-help" id="room-type-capacity-help">Giới hạn khách từ 12 tuổi.</p>
+<div class="rt-limit">
+    <label for="capacity">Người lớn tối đa<small>Từ 12 tuổi</small></label>
+    <div class="rt-step">
+        <button type="button" aria-label="Giảm số người lớn" data-step="-1" hidden>−</button>
+        <input type="number" id="capacity" name="capacity" min="1" max="10" required
+               value="<c:out value='${formValues.capacity}'/>" inputmode="numeric">
+        <button type="button" aria-label="Tăng số người lớn" data-step="1" hidden>+</button>
+    </div>
 </div>
-<div>
-    <label class="form-label" for="includedAdults">Số khách gồm trong giá phòng</label>
-    <input class="form-control" id="includedAdults" name="includedAdults" type="number" min="1" max="10" value="<c:out value='${formValues.includedAdults}'/>">
-    <p class="room-types-help">Mặc định bằng giới hạn người lớn. Phụ thu 20% mỗi người lớn, 10% mỗi trẻ em vượt tiêu chuẩn.</p>
+<div class="rt-limit">
+    <label for="maxChildren">Trẻ em tối đa<small>Từ 2 đến 11 tuổi</small></label>
+    <div class="rt-step">
+        <button type="button" aria-label="Giảm số trẻ em" data-step="-1" hidden>−</button>
+        <input type="number" id="maxChildren" name="maxChildren" min="0" max="5" required
+               value="<c:out value='${formValues.maxChildren}'/>" inputmode="numeric">
+        <button type="button" aria-label="Tăng số trẻ em" data-step="1" hidden>+</button>
+    </div>
 </div>
-<div>
-    <label class="form-label" for="maxChildren">Số trẻ em bổ sung tối đa (2–11 tuổi)</label>
-    <input class="form-control" type="number" id="maxChildren" name="maxChildren"
-           value="<c:out value='${empty formValues.maxChildren ? 0 : formValues.maxChildren}'/>"
-           inputmode="numeric" min="0" max="5" step="1" required>
+<div class="rt-limit">
+    <label for="maxInfants">Em bé tối đa<small>Dưới 2 tuổi</small></label>
+    <div class="rt-step">
+        <button type="button" aria-label="Giảm số em bé" data-step="-1" hidden>−</button>
+        <input type="number" id="maxInfants" name="maxInfants" min="0" max="4" required
+               value="<c:out value='${formValues.maxInfants}'/>" inputmode="numeric">
+        <button type="button" aria-label="Tăng số em bé" data-step="1" hidden>+</button>
+    </div>
 </div>
-<div>
-    <label class="form-label" for="maxInfants"><strong>Số bé dưới 2 tuổi tối đa</strong> <span class="infant-note">(miễn phí)</span></label>
-    <input class="form-control" type="number" id="maxInfants" name="maxInfants"
-           value="<c:out value='${empty formValues.maxInfants ? 0 : formValues.maxInfants}'/>"
-           inputmode="numeric" min="0" max="4" step="1" required>
-</div>
-<div>
-    <label class="form-label" for="maxTotalGuests">Sức chứa từ 2 tuổi</label>
-    <input class="form-control" type="text" id="maxTotalGuests" placeholder="Tự động tính" readonly>
-</div>
-<div>
-    <label class="form-label" for="childSurchargePerNight">Phụ thu mỗi trẻ em bổ sung / đêm (10%)</label>
-    <input class="form-control" type="text" id="childSurchargePerNight" placeholder="Tự động tính" readonly>
-</div>
-<div>
-    <label class="form-label" for="adultSurchargePerNight">Phụ thu mỗi người lớn vượt tiêu chuẩn / đêm (20%)</label>
-    <input class="form-control" type="text" id="adultSurchargePerNight" placeholder="Tự động tính"
-           aria-describedby="adult-fee-help" readonly>
-    <p class="room-types-help" id="adult-fee-help">Tính theo giá phòng gốc cho mỗi đêm vượt số người đã bao gồm.</p>
-</div>
+<div class="rt-sum">Tổng sức chứa tối đa <output id="rt-total" for="capacity maxChildren maxInfants">—</output></div>

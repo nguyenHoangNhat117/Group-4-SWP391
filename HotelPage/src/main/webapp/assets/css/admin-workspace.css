@@ -159,10 +159,10 @@ main.room-admin, main.admin-overview {
     box-shadow: 0 12px 35px #0c332623;
     padding: 5px;
 }
-.room-admin-row-buttons .dropdown-item { padding: 10px 14px; font-size: 14px; border-radius: 7px; }
-.room-admin-row-buttons .dropdown-item:is(:hover,:focus) { background: #edf5f1; color: #16493b; }
-.room-admin-row-buttons .room-admin-delete { color: #a22e28; }
-.room-admin-row-buttons .room-admin-delete[aria-disabled="true"] { color: #6b7471; cursor: not-allowed; }
+.room-admin-row-buttons [data-room-action="maintenance"] { color: #895716; }
+.room-admin-row-buttons [data-room-action="reopen-room"] { color: #176149; }
+.room-admin-row-buttons .room-admin-delete.is-muted { color: #67736e; cursor: pointer; }
+
 
 /* Overview */
 .admin-overview .uc23-cards { grid-template-columns: repeat(3,minmax(0,1fr)); }
@@ -211,9 +211,11 @@ main.room-admin, main.admin-overview {
     }
     .room-admin .room-admin-group-summary img { width: 52px; height: 54px; }
     .room-admin .room-admin-table tbody tr {
-        grid-template-columns: auto 1fr auto;
-        grid-template-areas: "number floor actions" "operational operational stay";
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas: "number floor" "operational stay" "actions actions";
     }
+    .room-admin .room-admin-row-buttons { justify-content: flex-start; flex-wrap: wrap; }
+    .room-admin-row-buttons .row-action { width: 44px; height: 44px; }
     .room-admin .room-admin-tag { font-size: 11px; padding-inline: 6px; }
     .ops-counts span { font-size: 12px; }
     .ops-counts strong { font-size: 24px; }
@@ -263,6 +265,12 @@ main.room-admin, main.admin-overview {
 .room-admin .category-title h3 { font-size: 21px; margin: 0; }
 .category-specs { margin-top: 9px; color: #50655d; font-size: 13px; }
 .category-specs i { color: #447364; margin-right: 3px; }
+.category-policy { margin-top: 7px; font-size: 13px; color: #405d53; }
+.category-policy summary { width: fit-content; color: #176149; font-weight: 600; cursor: pointer; }
+.category-policy summary:hover { text-decoration: underline; }
+.category-policy ul { margin: 8px 0 0; padding: 8px 12px; border-left: 2px solid #b6d5c8; list-style: none; background: #f5f9f7; }
+.category-policy li + li { margin-top: 5px; }
+.room-admin .room-admin-group-summary:has(.category-policy[open]) { align-items: start; }
 .category-metrics { display: flex; margin: 0; }
 .category-metrics > div { padding-inline: clamp(14px,1.5vw,26px); border-left: 1px solid #e0e8e4; }
 .category-metrics dt { color: #536861; font-size: 12px; font-weight: 500; }

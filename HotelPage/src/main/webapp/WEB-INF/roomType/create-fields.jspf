@@ -1,9 +1,6 @@
 <%@ page pageEncoding="UTF-8" %>
-    <section class="room-types-panel room-types-form-card room-types-details" aria-labelledby="room-type-info-title">
-        <h2 id="room-type-info-title">Thông tin hạng phòng</h2>
-
-        <fieldset class="room-type-fieldset">
-            <legend class="visually-hidden">Thông tin cơ bản</legend>
+    <section class="room-types-panel room-types-form-card">
+        <h2>Thông tin cơ bản</h2>
             <div class="room-type-fields">
                 <div>
                     <label class="form-label" for="name">Tên hạng phòng</label>
@@ -21,10 +18,14 @@
                               placeholder="1 giường King 1m8, diện tích 32m², cửa sổ hướng phố..." required><c:out value="${formValues.description}"/></textarea>
                 </div>
             </div>
-        </fieldset>
-
-        <fieldset class="room-type-fieldset">
-            <legend>Giá Bán</legend>
+        <small class="rt-counter" id="description-length"></small>
+    </section>
+    <section class="room-types-panel room-types-form-card">
+        <h2>Sức chứa phòng</h2>
+        <%@include file="capacity-fields.jspf" %>
+    </section>
+    <section class="room-types-panel room-types-form-card">
+        <h2>Giá phòng và phụ thu</h2>
             <div class="room-type-fields">
                 <div class="room-type-field-wide">
                     <label class="form-label" for="pricePerNight">Giá mỗi đêm (VND)</label>
@@ -34,16 +35,14 @@
                     <p class="room-types-help" id="room-type-price-help">Nhập số nguyên từ 1.000 đến 100.000.000 VND.</p>
                 </div>
             </div>
-        </fieldset>
-
-        <fieldset class="room-type-fieldset">
-            <legend>Sức chứa và phụ thu</legend>
-            <div class="room-type-fields">
-                <%@include file="capacity-fields.jspf" %>
-            </div>
-            <div class="room-type-rule-preview">
-                <h3>Quy tắc lưu trú</h3>
-                <p id="room-type-rule-summary" role="status">Nhập số khách tiêu chuẩn để xem quy tắc sức chứa và phụ thu.</p>
-            </div>
-        </fieldset>
+        <table class="rt-rates">
+            <caption>Phụ thu mỗi người mỗi đêm, tính theo giá phòng gốc</caption>
+            <thead><tr><th scope="col">Nhóm khách</th><th scope="col">Đăng ký trước khi nhận phòng</th><th scope="col">Thêm sau khi nhận phòng</th></tr></thead>
+            <tbody>
+                <tr><th scope="row">Người lớn</th><td>Đã bao gồm</td><td>20% <strong data-rate="adult"></strong></td></tr>
+                <tr><th scope="row">Trẻ em</th><td>10% <strong data-rate="child"></strong></td><td>10% <strong data-rate="child"></strong></td></tr>
+                <tr><th scope="row">Em bé</th><td>Miễn phí</td><td>Miễn phí</td></tr>
+            </tbody>
+        </table>
+        <p class="room-types-help">Mỗi trẻ em từ 2 đến 11 tuổi đều tính phụ thu. Khách đã đăng ký đến muộn không bị tính thêm. Khách phát sinh chỉ tính phí theo số đêm ở thêm.</p>
     </section>

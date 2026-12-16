@@ -16,7 +16,7 @@
 </c:if>
 <c:if test="${managementUser}">
     <link rel="stylesheet" href="<c:url value='/assets/css/ivory-background.css?v=1'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/admin-workspace.css?v=7'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/admin-workspace.css?v=9'/>">
 </c:if>
 <c:choose>
     <c:when test="${managementUser and headerPath == '/profile'}">

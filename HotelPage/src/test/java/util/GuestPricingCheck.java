@@ -21,11 +21,11 @@ public final class GuestPricingCheck {
         RoomParty two = new RoomParty(2,0,0);
         RoomParty five = new RoomParty(5,0,0);
         check(new RoomParty(3,0,0).nightly(room).equals(two.nightly(room)), "Arrival within included capacity");
-        check(five.fits(room) && five.nightly(room).intValueExact()==1200000, "Extra adult");
+        check(five.fits(room) && five.nightly(room).intValueExact()==1000000, "Registered adults pay base price");
         check(!new RoomParty(6,0,0).fits(room), "Adult maximum");
         check(new RoomParty(5,1,1).fits(room) && !new RoomParty(5,1,2).fits(room), "Infant limit");
-        check(new RoomParty(5,1,1).nightly(room).intValueExact()==1300000, "Combined surcharge");
-        check(new RoomParty(3,1,1).nightly(room).intValueExact()==1000000, "Child in included slot");
+        check(new RoomParty(5,1,1).nightly(room).intValueExact()==1100000, "Only child surcharge");
+        check(new RoomParty(3,1,1).nightly(room).intValueExact()==1100000, "Children always pay");
         LocalDate day=LocalDate.of(2027,1,2);
         check(GuestPricingPolicy.night(day.atTime(5,59),day.minusDays(2)).equals(day.minusDays(1)), "Night cutoff");
         check(GuestPricingPolicy.night(day.atTime(6,0),day.minusDays(2)).equals(day), "At cutoff");
@@ -34,12 +34,12 @@ public final class GuestPricingCheck {
         check(group.getRoomCount()==2 && group.getAdults()==4,"Two rooms, four adults");
         RoomLine line=new RoomLine(room,List.of(two,five));
         OnlineBookingDraft draft=new OnlineBookingDraft(day,day.plusDays(2),List.of(line));
-        check(draft.getTotal().intValueExact()==4400000 && draft.baseRoomAmounts().get(0).intValueExact()==4000000,"Voucher base");
+        check(draft.getTotal().intValueExact()==4000000 && draft.baseRoomAmounts().get(0).intValueExact()==4000000,"Voucher base");
         room.setPricePerNight(java.math.BigDecimal.valueOf(1500000));
-        check(five.nightly(room).intValueExact()==1800000,"35 new price");
-        check(line.nightly(five).intValueExact()==1200000 && draft.getTotal().intValueExact()==4400000,"35 frozen price");
+        check(five.nightly(room).intValueExact()==1500000,"35 new price");
+        check(line.nightly(five).intValueExact()==1000000 && draft.getTotal().intValueExact()==4000000,"35 frozen price");
         System.out.println("PASS 35 price change");
-        room.setIncludedAdults(5);
-        check(line.surcharge(five).intValueExact()==200000,"Price snapshot");
+        room.setIncludedAdults(1);
+        check(line.surcharge(five).intValueExact()==0,"Price snapshot");
     }
 }

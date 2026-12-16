@@ -103,9 +103,9 @@ public final class OnlineCheckInDAO {
         }
 
         public Map<String,Integer> getPartyLimits() {
-            return Map.of("adults",capacity,"children",Math.min(totalCapacity-1,capacity+childCapacity-1),"infants",infantCapacity);
+            return Map.of("adults",capacity,"children",childCapacity,"infants",infantCapacity);
         }
-        public int getTotalLimit(){return totalCapacity;}
+        public int getTotalLimit(){return totalCapacity + infantCapacity;}
         public LocalDate getGuestDue(){return checkOut;}
         public int getArrivalLimit() {
             return arrivalLimit(capacity, childCapacity, totalCapacity);

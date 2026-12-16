@@ -230,11 +230,23 @@ public class RoomTypeDAO extends DBContext {
                 current = mapRoomType(rows);
             }
         }
+        Set<Integer> affected = capacityConflicts(conn, current, proposed);
+        if (!affected.isEmpty()) throw new CapacityConflict(affected);
+        return current.getPicture();
+    }
+
+    public Set<Integer> capacityConflicts(RoomType current, RoomType proposed) throws SQLException {
+        try (Connection conn = getConnection()) {
+            return capacityConflicts(conn, current, proposed);
+        }
+    }
+
+    private Set<Integer> capacityConflicts(Connection conn, RoomType current, RoomType proposed) throws SQLException {
         boolean fewerAdults = proposed.getCapacity() < current.getCapacity();
         boolean fewerChildren = proposed.getMaxChildren() < current.getMaxChildren();
         boolean fewerInfants = proposed.getMaxInfants() < current.getMaxInfants();
         boolean lowerTotal = proposed.getMaxTotalGuests() < current.getMaxTotalGuests();
-        if (!fewerAdults && !fewerChildren && !fewerInfants && !lowerTotal) return current.getPicture();
+        if (!fewerAdults && !fewerChildren && !fewerInfants && !lowerTotal) return Set.of();
 
         String sql = "SELECT b.BookingID, d.GuestCount, d.BookedAdults, d.BookedChildren, d.BookedInfants, d.ActualAdults,d.ActualChildren,d.ActualInfants,d.StayEndedAt "
                 + "FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
@@ -271,8 +283,7 @@ public class RoomTypeDAO extends DBContext {
                 }
             }
         }
-        if (!affected.isEmpty()) throw new CapacityConflict(affected);
-        return current.getPicture();
+        return affected;
     }
 
     public enum DeleteResult {

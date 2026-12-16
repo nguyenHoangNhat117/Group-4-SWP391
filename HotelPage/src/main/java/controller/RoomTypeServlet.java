@@ -37,7 +37,7 @@ import util.RoomTypeValidator;
 public class RoomTypeServlet extends HttpServlet {
 
     private static final Logger LOGGER = Logger.getLogger(RoomTypeServlet.class.getName());
-    private static final List<String> FIELDS = List.of("name", "description", "pricePerNight", "beds", "capacity", "includedAdults", "maxChildren", "maxInfants");
+    private static final List<String> FIELDS = List.of("name", "description", "pricePerNight", "beds", "capacity", "maxChildren", "maxInfants");
     private static final long MAX_IMAGE_BYTES = 10L * 1024 * 1024;
 
     @Override
@@ -53,7 +53,24 @@ public class RoomTypeServlet extends HttpServlet {
             if (view.isEmpty()) {
                 redirectToList(request, response, "", HttpServletResponse.SC_FOUND);
             } else if ("create".equals(view)) {
-                showForm(request, response, null, Map.of("maxChildren", "0", "maxInfants", "0"));
+                showForm(request, response, null, Map.of("capacity", "2", "maxChildren", "0", "maxInfants", "0"));
+            } else if ("capacity".equals(view)) {
+                RoomType current = findType(request, response, dao);
+                if (current == null) return;
+                RoomType proposed;
+                try {
+                    Map<String, String> values = new java.util.HashMap<>(formValues(current));
+                    for (String key : List.of("capacity", "maxChildren", "maxInfants")) {
+                        values.put(key, request.getParameter(key));
+                    }
+                    proposed = RoomTypeValidator.validate(current.getId(), values);
+                } catch (IllegalArgumentException ex) {
+                    response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+                    return;
+                }
+                response.setHeader("Cache-Control", "no-store");
+                response.setContentType("application/json");
+                response.getWriter().print(dao.capacityConflicts(current, proposed));
             } else if ("update".equals(view)) {
                 RoomType type = findType(request, response, dao);
                 if (type == null) {
@@ -173,6 +190,7 @@ public class RoomTypeServlet extends HttpServlet {
             Map<String, String> values)
             throws ServletException, IOException, SQLException {
         request.setAttribute("roomType", existing);
+        if (existing != null) request.setAttribute("originalValues", formValues(existing));
         request.setAttribute("formValues", values);
         request.getRequestDispatcher("/WEB-INF/roomType/form.jsp").forward(request, response);
     }
@@ -316,7 +334,7 @@ public class RoomTypeServlet extends HttpServlet {
     private static Map<String, String> formValues(RoomType type) {
         return Map.of("name", type.getName(), "description", AuthSupport.text(type.getDescription()),
                 "pricePerNight", type.getPricePerNight().stripTrailingZeros().toPlainString(),
-                "beds", String.valueOf(type.getBeds()), "capacity", String.valueOf(type.getCapacity()), "includedAdults", String.valueOf(type.getIncludedAdults()),
+                "beds", String.valueOf(type.getBeds()), "capacity", String.valueOf(type.getCapacity()),
                 "maxChildren", String.valueOf(type.getMaxChildren()),
                 "maxInfants", String.valueOf(type.getMaxInfants()));
     }
