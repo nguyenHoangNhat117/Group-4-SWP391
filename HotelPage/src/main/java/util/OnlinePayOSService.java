@@ -6,6 +6,7 @@ import dao.OnlinePayOSDAO.Order;
 import dao.OnlinePayOSDAO.State;
 import java.io.IOException;
 import java.sql.SQLException;
+import listener.NotificationEventListener;
 
 public final class OnlinePayOSService {
 
@@ -52,7 +53,11 @@ public final class OnlinePayOSService {
         if (received < notifiedAmount || ("PAID".equals(status) && (received == 0 || remaining != 0))) {
             throw new IOException("payOS totals are not ready for reconciliation");
         }
-        return payments.apply(order, status, received, remaining);
+        State state = payments.apply(order, status, received, remaining);
+        if (state == State.PAID || state == State.REFUNDED || state == State.CLOSED) {
+            NotificationEventListener.reconcileSoon();
+        }
+        return state;
     }
 
     private static long amount(JsonNode value) throws IOException {

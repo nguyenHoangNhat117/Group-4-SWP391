@@ -2,7 +2,6 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
-<c:set var="showGuestNav" value="${not requestScope.homePage and sessionScope.loggedUser.role ne 'customer'}"/>
 <link rel="stylesheet" href="${ctx}/assets/css/luxe-account-menu.css?v=header-v9">
 <link rel="stylesheet" href="${ctx}/assets/css/header-layout.css?v=account-menu">
 <header class="luxe-shared-header luxe-header-v4 luxe-header-v5" data-luxe-header data-context-path="${ctx}">
@@ -13,22 +12,9 @@
                 <span class="luxe-brand-short" aria-hidden="true">Luxe</span>
             </a>
         </span>
-        <c:if test="${showGuestNav}">
-            <ul id="navbar" class="luxe-guest-nav">
-                <li><a href="${ctx}/#rooms"><span>Phòng</span></a></li>
-                <li><a href="${ctx}/booking"><span>Đặt phòng</span></a></li>
-                <li><a href="${ctx}/promotions"><span>Ưu đãi</span></a></li>
-            </ul>
-        </c:if>
         <div class="luxe-header-actions">
             <c:if test="${sessionScope.loggedUser.role == 'customer'}">
                 <%@ include file="/WEB-INF/include/notification-bell.jspf" %>
-            </c:if>
-            <c:if test="${showGuestNav}">
-                <button type="button" class="luxe-nav-trigger" data-luxe-nav-toggle
-                        aria-controls="navbar" aria-expanded="false" aria-label="Mở/đóng menu">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-                </button>
             </c:if>
             <div class="auth-nav">
                 <c:choose>

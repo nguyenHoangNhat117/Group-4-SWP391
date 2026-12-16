@@ -22,6 +22,7 @@ import java.util.Locale;
 @WebFilter(
         filterName = "LanguageFilter",
         urlPatterns = "/*",
+        asyncSupported = true,
         dispatcherTypes = {
             DispatcherType.REQUEST,
             DispatcherType.FORWARD
@@ -47,7 +48,8 @@ public class LanguageFilter implements Filter {
                 req.getContextPath().length()
         );
 
-        if (path.startsWith("/assets/")
+        if (path.equals("/notifications/stream")
+                || path.startsWith("/assets/")
                 || path.startsWith("/script/")
                 || path.equals("/favicon.ico")) {
 

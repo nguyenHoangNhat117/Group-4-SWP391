@@ -20,10 +20,9 @@
         <c:if test="${empty sessionScope.loggedUser or sessionScope.loggedUser.role == 'customer'}">
             <link rel="stylesheet" href="<c:url value='/assets/css/customer-room-preview.css?v=1'/>">
         </c:if>
-        <link rel="stylesheet" href="<c:url value='/assets/css/landing-page.css?v=home-showcase-8'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/landing-page.css?v=home-showcase-9'/>">
     </head>
     <body class="luxe-home ${cookie.animation.value == 'disable' ? 'disable-animation' : ''}">
-        <c:set var="homePage" scope="request" value="true"/>
         <%@include file="/WEB-INF/include/header.jsp" %>
         <main>
             <div class="main-wrapper">

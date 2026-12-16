@@ -1,6 +1,7 @@
 package dao;
 
 import db.DBContext;
+import listener.NotificationEventListener;
 import model.WalletTopUp;
 import java.sql.*;
 import java.util.ArrayList;
@@ -111,8 +112,9 @@ public class WalletTopUpDAO extends DBContext {
 
     public void markFailed(long orderCode, String reason) throws SQLException {
         try (Connection c = getConnection()) {
-            update(c, "UPDATE dbo.WalletTopUp SET Status='failed',FailureReason=? "
+            int changed = update(c, "UPDATE dbo.WalletTopUp SET Status='failed',FailureReason=? "
                     + "WHERE OrderCode=? AND Status='pending'", reason, orderCode);
+            if (changed > 0) NotificationEventListener.reconcileSoon();
         }
     }
 
@@ -157,6 +159,7 @@ public class WalletTopUpDAO extends DBContext {
                         + "PaymentLinkId=COALESCE(PaymentLinkId,?) WHERE TopUpID=?", linkId, row.getTopUpId());
                 if (paymentId != null) WalletBookingPaymentDAO.settle(c, paymentId);
                 c.commit();
+                NotificationEventListener.reconcileSoon();
                 return true;
             } catch (SQLException | RuntimeException ex) { c.rollback(); throw ex; }
         }

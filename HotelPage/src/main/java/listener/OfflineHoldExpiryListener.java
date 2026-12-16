@@ -28,6 +28,7 @@ public class OfflineHoldExpiryListener
                 () -> {
                     try {
                         new OfflineBookingDAO().expireHolds();
+                        NotificationEventListener.reconcileSoon();
                     } catch (Exception e) {
                         event.getServletContext().log(
                                 "UC09 expiry failed; check migration",
@@ -45,6 +46,7 @@ public class OfflineHoldExpiryListener
                 bookings.expirePendingBookings();
                 bookings.expireOnlineNoShows();
                 bookings.refundLateOnlinePayments();
+                NotificationEventListener.reconcileSoon();
             } catch (Exception e) {
                 event.getServletContext().log("Online cancellation reconciliation failed", e);
             }

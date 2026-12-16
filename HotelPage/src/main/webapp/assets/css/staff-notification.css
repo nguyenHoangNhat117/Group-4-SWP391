@@ -71,7 +71,14 @@
 .sn-delivery dd { margin: 0; color: #5a4028; font-weight: 700; }
 .sn-delivery .sn-button { width: 100%; margin-bottom: 13px; }
 .sn-delivery form { margin: 0; }
+.sn-detail-grid { align-items: stretch; }
+.sn-detail-content { min-width: 0; }
+@media (min-width: 851px) {
+    .sn-detail-grid:not(.sn-detail-grid-draft) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sn-detail-grid:not(.sn-detail-grid-draft) .sn-preview { height: 100%; }
+}
 .sn-recipient-report { margin-top: 25px; }
+.sn-required { color: #a12331; }
 .sn-body .management-confirm { background: #fffdf9; border: 1px solid #e5d9ca; color: #382b21; }
 .sn-body .management-confirm::backdrop { background: #382b2173; }
 .sn-body .management-confirm h2 { color: #543c28; line-height: 1.4; }

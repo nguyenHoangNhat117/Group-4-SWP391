@@ -14,6 +14,7 @@ import java.util.*;
 
 @WebServlet("/hotel-wallet")
 public class HotelWalletServlet extends HttpServlet {
+    private static final int PAGE_SIZE = 10;
 
     @Override
     protected void doGet(HttpServletRequest request,
@@ -111,7 +112,7 @@ public class HotelWalletServlet extends HttpServlet {
                 + "b.Status AS BookingStatus "
                 + "FROM Payment p "
                 + "JOIN Booking b ON p.BookingID = b.BookingID "
-                + where + " ORDER BY " + order + " OFFSET ? ROWS FETCH NEXT 30 ROWS ONLY";
+                + where + " ORDER BY " + order + " OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
 
         try (Connection conn
                 = new DBContext().getConnection()) {
@@ -151,7 +152,7 @@ public class HotelWalletServlet extends HttpServlet {
                 for (int i=0;i<filters.size();i++) ps.setObject(i+1, filters.get(i));
                 try (ResultSet rs=ps.executeQuery()) {
                     rs.next();
-                    int total=rs.getInt(1), pages=Math.max(1,(total+29)/30);
+                    int total=rs.getInt(1), pages=total == 0 ? 1 : 1 + (total - 1) / PAGE_SIZE;
                     page=Math.min(page,pages);
                     request.setAttribute("totalPaymentsCount",total);
                     request.setAttribute("totalPages",pages);
@@ -174,7 +175,8 @@ public class HotelWalletServlet extends HttpServlet {
             try (PreparedStatement ps = conn.prepareStatement(paymentSql)) {
                 int i=0;
                 for (Object value:filters) ps.setObject(++i,value);
-                ps.setInt(++i,(page-1)*30);
+                ps.setInt(++i, (page - 1) * PAGE_SIZE);
+                ps.setInt(++i, PAGE_SIZE);
                 try (ResultSet rs=ps.executeQuery()) {
 
                 while (rs.next()) {

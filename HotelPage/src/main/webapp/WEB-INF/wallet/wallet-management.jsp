@@ -119,11 +119,11 @@
 
                         <thead>
                             <tr>
-                                <th>Mã khách hàng</th>
+                                <th class="text-center">Mã khách hàng</th>
                                 <th>Khách hàng</th>
                                 <th>Email</th>
-                                <th>Số dư</th>
-                                <th>Thao tác</th>
+                                <th class="text-end">Số dư</th>
+                                <th class="text-center">Thao tác</th>
                             </tr>
                         </thead>
 
@@ -131,7 +131,7 @@
 
                             <c:forEach var="w" items="${wallets}">
                                 <tr>
-                                    <td>
+                                    <td class="text-center">
                                         <c:out value="${w.customerId}"/>
                                     </td>
 
@@ -143,14 +143,14 @@
                                         <c:out value="${w.email}"/>
                                     </td>
 
-                                    <td>
+                                    <td class="text-end">
                                         <fmt:formatNumber
                                             value="${w.balance}"
                                             type="number"
                                             maxFractionDigits="0"/>&nbsp;đ
                                     </td>
 
-                                    <td>
+                                    <td class="text-center">
 
 
                                         <a href="${pageContext.request.contextPath}/wallet-management?customerId=${w.customerId}#transactions" class="row-action inspect" aria-label="Xem giao dịch của khách hàng" title="Xem giao dịch của khách hàng"><ui:actionIcon name="eye"/></a>

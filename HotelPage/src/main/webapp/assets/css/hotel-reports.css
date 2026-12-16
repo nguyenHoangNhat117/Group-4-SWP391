@@ -945,7 +945,8 @@ html.hotel-reports-page {
 
 .hotel-reports .report-date-filter {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+    --report-filter-height: 52px;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
     align-items: end;
     gap: 18px;
     padding: 25px;
@@ -969,27 +970,38 @@ html.hotel-reports-page {
     line-height: 1.4;
 }
 
-.hotel-reports .report-date-filter input {
+.hotel-reports .report-date-filter :is(input:not([type="hidden"]), select) {
+    box-sizing: border-box;
     display: block;
     width: 100%;
-    min-height: 52px;
-    padding: 12px 15px;
+    min-width: 0;
+    height: var(--report-filter-height);
     border: 1px solid #c4a67e;
     border-radius: 10px;
-    background: #fff;
+    background-color: #fff;
     color: #412c1c;
     font-family: var(--lx-sans);
     font-size: 16px;
     font-weight: 600;
 }
 
-.hotel-reports .report-date-filter input:focus {
+.hotel-reports .report-date-filter input {
+    padding: 12px 15px;
+}
+
+.hotel-reports .report-date-filter select {
+    padding-block: 0;
+    padding-inline: 15px 2.5rem;
+}
+
+.hotel-reports .report-date-filter :is(input, select):focus {
     outline: 3px solid #b29a7b30;
     border-color: #88613b;
 }
 
 .hotel-reports .report-date-filter .report-button {
-    min-height: 52px;
+    box-sizing: border-box;
+    height: var(--report-filter-height);
     padding: 13px 22px;
     border-color: #b49672;
     background: #f5eadb;
@@ -1017,44 +1029,16 @@ html.hotel-reports-page {
     color: #fff;
 }
 
-@media (max-width: 850px) {
+@media (min-width: 1360px) {
     .hotel-reports .report-date-filter {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-columns: repeat(6, minmax(0, 1fr));
     }
 }
 
-@media (max-width: 480px) {
-    .hotel-reports .report-date-filter {
-        grid-template-columns: 1fr;
-        padding: 20px;
-    }
-}
-/* Admin report filters: retain existing palette and readable control sizes. */
-.hotel-reports .report-date-filter {
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-}
-.hotel-reports .report-date-filter select {
-    width: 100%;
-    min-height: 48px;
-    padding: 10px 12px;
-    border: 1px solid #ccb89e;
-    border-radius: 10px;
-    color: #493729;
-    background: #fffaf4;
-    font: inherit;
-    font-size: 16px;
-}
-.hotel-reports .report-date-filter input {
-    min-width: 0;
-    width: 100%;
-}
-.hotel-reports .report-date-filter select:focus {
-    outline: 2px solid #a9804b;
-    outline-offset: 2px;
-}
 @media (max-width: 600px) {
     .hotel-reports .report-date-filter {
         grid-template-columns: 1fr;
+        padding: 20px;
     }
 }
 .review-summary-section {

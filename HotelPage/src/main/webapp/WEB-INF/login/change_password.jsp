@@ -12,7 +12,8 @@
     String contextPath = request.getContextPath();
     String error = (String) request.getAttribute("error");
 %>
-<c:set var="returnPath" value="${sessionScope.loggedUser.role eq 'customer' ? '/profile' : AuthSupport.homeForRole(sessionScope.loggedUser.role)}"/>
+<c:set var="customerChangingPassword" value="${sessionScope.loggedUser.role eq 'customer'}"/>
+<c:set var="returnPath" value="${customerChangingPassword ? '/' : AuthSupport.homeForRole(sessionScope.loggedUser.role)}"/>
 <!DOCTYPE html>
 <html lang="vi">
     <head>
@@ -37,7 +38,6 @@
             <span>
                 <a href="<%= contextPath%>/">Luxe Escape</a>
             </span>
-            <a class="password-dashboard-link" href="<c:url value='${returnPath}'/>">← Quay lại dashboard</a>
         </header>
 
         <main class="form-signin wrapper show">

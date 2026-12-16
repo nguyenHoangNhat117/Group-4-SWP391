@@ -68,7 +68,9 @@ body.luxe-home .main-wrapper {
     bottom: 10%;
     text-shadow: 0 2px 9px #25160766;
 }
-.home-kicker, .luxe-home #rooms-heading::before {
+.home-kicker,
+.luxe-home #rooms-heading::before,
+.luxe-home #restaurant-heading::before {
     display: flex;
     align-items: center;
     gap: 1em;
@@ -162,10 +164,10 @@ body.luxe-home .main-wrapper {
 }
 .luxe-home #rooms-heading::before,
 .luxe-home #restaurant-heading::before {
+    font-size: .75rem;
     margin-bottom: 4px;
     color: #886334;
 }
-.luxe-home #rooms-heading::before { font-size: .75rem; }
 .rooms-navigation button {
     width: 44px;
     height: 44px;
@@ -254,10 +256,6 @@ body.luxe-home .main-wrapper {
 
 /* Dining and reservations */
 .luxe-home section#restaurant { margin-block: clamp(10px, 2vw, 26px) var(--home-space); }
-.luxe-home #restaurant-heading::before {
-    font: 400 12px/1.5 var(--lx-sans);
-    letter-spacing: 0;
-}
 .restaurant-grid {
     display: grid;
     margin-top: 15px;

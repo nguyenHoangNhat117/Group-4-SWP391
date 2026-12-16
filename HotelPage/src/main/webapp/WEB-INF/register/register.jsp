@@ -61,14 +61,6 @@
             <span>
                 <a href="<%= contextPath%>/">Luxe Escape</a>
             </span>
-
-            <nav class="navigation">
-                <a href="<%= contextPath%>/#rooms"><span>Phòng</span></a>
-                <a href="<%= contextPath%>/#restaurant-leap">
-                    <span>Nhà hàng</span>
-                </a>
-                <a href="<%= contextPath%>/booking"><span>Đặt phòng</span></a>
-            </nav>
         </header>
 
         <main class="form-signin wrapper show">

@@ -9,10 +9,13 @@ import java.sql.SQLException;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Projects committed business states into the new inbox without changing legacy
@@ -32,6 +35,12 @@ public final class NotificationEventSynchronizer {
     }
 
     public int synchronize() throws SQLException {
+        return synchronize(users -> { });
+    }
+
+    public int synchronize(Consumer<Set<Integer>> afterCommit) throws SQLException {
+        Set<Integer> recipients = new HashSet<>();
+        int delivered = 0;
         try (Connection connection = database.getConnection()) {
             connection.setAutoCommit(false);
             try {
@@ -41,24 +50,25 @@ public final class NotificationEventSynchronizer {
                 }
                 Map<String, String> observed = observations(connection);
                 boolean baseline = !observed.containsKey("bootstrap:0");
-                int delivered = 0;
                 for (Event event : currentStates(connection)) {
                     String previous = observed.get(event.key());
                     if (event.state.equals(previous)) continue;
                     if (!baseline && event.title != null) {
                         delivered += deliver(connection, event);
+                        recipients.add(event.userId);
                     }
                     remember(connection, event.type, event.id, event.state);
                 }
                 if (baseline) remember(connection, "bootstrap", 0, "ready");
                 connection.commit();
-                return delivered;
             } catch (SQLException | RuntimeException ex) {
                 try { connection.rollback(); }
                 catch (SQLException rollback) { ex.addSuppressed(rollback); }
                 throw ex;
             }
         }
+        if (!recipients.isEmpty()) afterCommit.accept(recipients);
+        return delivered;
     }
 
     private static boolean lock(Connection connection) throws SQLException {

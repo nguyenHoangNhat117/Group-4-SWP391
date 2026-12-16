@@ -3,6 +3,7 @@ package dao;
 import util.RoomOccupancySql;
 
 import db.DBContext;
+import listener.NotificationEventListener;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -1676,6 +1677,7 @@ public class BookingDAO extends DBContext {
                 int expired = expire.executeUpdate();
                 release.executeUpdate();
                 conn.commit();
+                if (expired > 0) NotificationEventListener.reconcileSoon();
                 return expired;
             } catch (SQLException ex) {
                 conn.rollback();

@@ -2,6 +2,7 @@ package dao;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import db.DBContext;
+import listener.NotificationEventListener;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.*;
@@ -322,6 +323,7 @@ public class CounterQrDAO extends DBContext {
             }
             return null;
         });
+        if ("paid".equals(state) || "closed".equals(state)) NotificationEventListener.reconcileSoon();
     }
 
     public List<Long> pendingCodes() throws SQLException {

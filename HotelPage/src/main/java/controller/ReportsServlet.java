@@ -120,7 +120,7 @@ public class ReportsServlet extends HttpServlet {
                     from,
                     to,
                     trim(request.getParameter("status")),
-                    trim(request.getParameter("method")),
+                    "",
                     id.isEmpty() ? null : Integer.valueOf(id),
                     10
             );

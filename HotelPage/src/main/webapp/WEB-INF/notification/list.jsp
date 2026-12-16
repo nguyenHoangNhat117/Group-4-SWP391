@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/notification.css?v=1'/>">
-    <script src="<c:url value='/assets/js/notification.js?v=2'/>" defer></script>
+    <script src="<c:url value='/assets/js/notification.js?v=3'/>" defer></script>
     <c:set var="notificationAssetsIncluded" value="true" scope="request"/>
 </head>
 <body class="notification-body">

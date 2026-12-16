@@ -20,6 +20,7 @@ import java.util.Objects;
 // Updated by Nguyen Hoang Nhat
 @WebFilter(
         filterName = "AuthenticationFilter",
+        asyncSupported = true,
         urlPatterns = {
             "/booking",
             "/checkout",
@@ -50,6 +51,7 @@ import java.util.Objects;
             "/wallet-management",
             "/change-password",
             "/notifications",
+            "/notifications/stream",
             "/staff/notifications",
             "/staff/reviews",
             "/staff/reviews/moderate"
@@ -396,7 +398,8 @@ public class AuthenticationFilter implements Filter {
                 || "/review".equals(path)
                 || "/profile".equals(path)
                 || "/avatar".equals(path)
-                || "/notifications".equals(path);
+                || "/notifications".equals(path)
+                || "/notifications/stream".equals(path);
     }
 
     private boolean isRoomManagementAction(String action) {
