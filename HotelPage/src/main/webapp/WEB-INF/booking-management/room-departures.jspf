@@ -1,0 +1,107 @@
+<%@ page pageEncoding="UTF-8" %>
+<link rel="stylesheet" href="<c:url value='/assets/css/room-departures.css?v=3'/>">
+<script defer src="<c:url value='/assets/js/room-departures.js'/>"></script>
+<section class="rd" data-departures>
+    <c:if test="${not review}">
+        <div class="rd-counts">
+            <button type="button" data-state="" aria-pressed="true">Tất cả phòng<b></b></button>
+            <button type="button" data-state="unreachable">Chưa liên hệ được<b></b></button>
+            <button type="button" data-state="still_in">Khách vẫn ở<b></b></button>
+            <button type="button" data-state="vacant_unknown">Chờ duyệt<b></b></button>
+        </div>
+    </c:if>
+    <div class="rd-tools" ${not review and queue.rooms.size() lt 5 ? 'hidden' : ''}>
+        <input type="search" autocomplete="off" aria-label="Tìm phòng" placeholder="Mã đơn, phòng, tên, SĐT">
+        <c:if test="${not review}">
+            <select aria-label="Tình trạng">
+                <option value="">Tất cả tình trạng</option><option value="new">Chưa xử lý</option>
+                <option value="unreachable">Chưa liên hệ được</option><option value="still_in">Khách vẫn ở</option>
+                <option value="vacant_unknown">Chờ duyệt</option><option value="recheck">Cần xác minh lại</option>
+                <option value="vacant_verified">Đã xác minh</option><option value="waived">Đã miễn phí</option>
+                <option value="settlement">Chờ quyết toán</option>
+            </select>
+        </c:if>
+    </div>
+    <div class="rd-list">
+        <c:forEach items="${queue.rooms}" var="rd">
+            <article data-status="${not empty rd.handed ? 'settlement' : (empty rd.finding ? 'new' : rd.finding)}" data-phone="<c:out value='${rd.phone}'/>">
+                <div><strong>Phòng #${rd.room}</strong><small>Đơn #${rd.id} · <c:out value="${rd.guest}"/></small></div>
+                <div>${rd.deadline}<small>${rd.ready ? 'Hạn trả phòng' : 'Quá hạn'}<c:if test="${not rd.ready}"> · ${rd.elapsed}</c:if></small></div>
+                <div><span class="rd-badge">${rd.label}</span>
+                    <c:if test="${not empty rd.next}"><small class="${rd.urgent ? 'rd-alert' : ''}">${rd.urgent ? 'Cần kiểm tra lịch' : 'Lượt đến cùng phòng/hạng'} · ${rd.next}</small></c:if>
+                </div>
+                <button type="button" data-open>${review ? 'Xét duyệt' : (rd.ready ? 'Bàn giao' : 'Xác minh')}</button>
+                <dialog aria-labelledby="rd-title-${rd.detail}">
+                    <header><h3 id="rd-title-${rd.detail}">Phòng #${rd.room} · Đơn #${rd.id}</h3>
+                        <button type="button" data-close aria-label="Đóng">×</button></header>
+                    <p>Hạn trả ${rd.deadline} · <ui:money amount="${rd.rate}"/>/đêm</p>
+                    <c:if test="${not empty rd.phone}"><p>Liên hệ <c:out value="${rd.phone}"/></p></c:if>
+                    <c:if test="${not empty rd.observed}"><p>${rd.finding eq 'vacant_verified' ? 'Giờ bàn giao' : 'Kiểm tra phòng trống'} · ${rd.observed}</p></c:if>
+                    <c:if test="${not empty rd.note}"><p><c:out value="${rd.note}"/></p></c:if>
+                    <c:if test="${not empty rd.history}">
+                        <details><summary>Lịch sử xác minh</summary>
+                            <ol class="rd-history">
+                                <c:forEach items="${rd.history}" var="item">
+                                    <li>
+                                        <strong>${item.label}</strong>
+                                        <small>${item.actor} · ${item.at}</small>
+                                        <c:if test="${not empty item.observed}"><small>${item.observed}</small></c:if>
+                                        <p><c:out value="${item.note}"/></p>
+                                    </li>
+                                </c:forEach>
+                            </ol>
+                        </details>
+                    </c:if>
+                    <c:if test="${not review}">
+                        <c:url var="rdLink" value="${empty rd.creator ? '/booking-management' : '/counter-payment'}">
+                            <c:param name="view" value="detail"/><c:param name="${empty rd.creator ? 'id' : 'bookingId'}" value="${rd.id}"/>
+                        </c:url>
+                        <a href="<c:out value='${rdLink}'/>">${rd.ready ? 'Mở đơn · Kiểm tra thiết bị và thanh toán' : 'Mở đơn · Gia hạn và kiểm tra thiết bị'}</a>
+                    </c:if>
+                    <form method="post" action="<c:url value='/departure-follow-up'/>" data-rate="${rd.rate}" data-free="${rd.free}">
+                        <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                        <input type="hidden" name="bookingId" value="${rd.id}">
+                        <input type="hidden" name="detail" value="${rd.detail}">
+                        <input type="hidden" name="due" value="${rd.due}">
+                        <input type="hidden" name="requestKey" value="${rd.key}">
+                        <input type="hidden" name="version" value="<c:out value='${rd.version}'/>">
+                        <c:choose>
+                            <c:when test="${rd.ready}">
+                                <strong>${empty rd.handed ? 'Phụ phí trả muộn' : 'Phụ phí đã ghi'} · <ui:money amount="${rd.fee}"/></strong>
+                                <label><input type="checkbox" name="equipmentReturned" value="yes"> Đã nhận lại thiết bị thuê (nếu có)</label>
+                                <button name="action" value="release">Xác nhận trả phòng</button>
+                            </c:when>
+                            <c:otherwise>
+                                <c:if test="${not review}">
+                                    <label>Kết quả<select name="finding" required>
+                                        <option value="">Chọn kết quả</option>
+                                        <c:if test="${rd.finding ne 'vacant_unknown' and rd.finding ne 'recheck'}">
+                                            <option value="unreachable">Chưa liên hệ được</option>
+                                            <option value="still_in">Khách vẫn ở</option>
+                                        </c:if>
+                                        <option value="vacant_verified">Phòng trống, biết giờ bàn giao</option>
+                                        <c:if test="${rd.finding ne 'vacant_unknown'}"><option value="vacant_unknown">Phòng trống, chưa rõ giờ</option></c:if>
+                                    </select></label>
+                                    <label hidden><span></span><input name="observed" type="datetime-local" min="${rd.due}T00:00" disabled required></label>
+                                    <output aria-live="polite"></output>
+                                </c:if>
+                                <label>${review ? 'Lý do' : 'Căn cứ xác minh'}<input name="note" maxlength="500" required pattern=".*\S.*"></label>
+                                <div class="rd-tools">
+                                    <c:choose>
+                                        <c:when test="${review}">
+                                            <button name="action" value="recheck">Yêu cầu xác minh lại</button>
+                                            <button name="action" value="waive">Duyệt miễn phí</button>
+                                        </c:when>
+                                        <c:otherwise><button name="action" value="record">Lưu kết quả</button></c:otherwise>
+                                    </c:choose>
+                                </div>
+                            </c:otherwise>
+                        </c:choose>
+                    </form>
+                </dialog>
+            </article>
+        </c:forEach>
+    </div>
+    <p data-empty hidden>Không có phòng phù hợp.</p>
+    <div class="rd-tools" data-pages><button type="button">Trước</button><span></span><button type="button">Sau</button></div>
+</section>

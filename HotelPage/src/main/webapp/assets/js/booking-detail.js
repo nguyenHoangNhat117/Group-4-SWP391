@@ -16,25 +16,31 @@
             return;
         }
 
-        if (typeof dialog.showModal !== "function") {
-            if (!window.confirm(document.getElementById("booking-dialog-description").textContent.trim())) {
-                event.preventDefault();
-            }
-            return;
-        }
-
         event.preventDefault();
         currentPreview.textContent = current.textContent.trim();
         nextPreview.textContent = status.selectedOptions[0].textContent.trim();
         transition.classList.toggle("is-cancellation", status.value === "cancelled");
-        dialog.showModal();
+        if (typeof dialog.showModal === "function") {
+            dialog.showModal();
+        } else {
+            dialog.setAttribute("open", "");
+            Object.assign(dialog.style, {position: "fixed", inset: "0", zIndex: "1060", display: "block"});
+            document.getElementById("booking-dialog-back").focus();
+        }
     });
 
-    document.getElementById("booking-dialog-back").addEventListener("click", () => dialog.close());
+    function closeDialog() {
+        if (typeof dialog.close === "function") dialog.close();
+        else {
+            dialog.removeAttribute("open");
+            dialog.style.display = "none";
+        }
+    }
+    document.getElementById("booking-dialog-back").addEventListener("click", closeDialog);
     submit.addEventListener("click", () => {
         confirmed = true;
         form.requestSubmit();
         confirmed = false;
-        dialog.close();
+        closeDialog();
     });
 })();

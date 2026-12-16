@@ -1,3 +1,7 @@
+html.departure-follow-up {
+    scroll-snap-type: none;
+}
+
 .departure-page {
     max-width: 1120px;
 }

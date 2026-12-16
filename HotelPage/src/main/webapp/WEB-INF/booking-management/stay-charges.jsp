@@ -49,7 +49,7 @@
                 </a>
                 <a href="${chargeUrl}?tab=exceptions" aria-current="${review ? 'page' : 'false'}">Ngoại lệ lưu trú
                     <c:if test="${cancelCount gt 0 or (not empty exceptionQueue and not exceptionQueue.unavailable)}">
-                        <span title="Yêu cầu chờ duyệt">${fn:length(exceptionQueue.cases) + cancelCount}</span>
+                        <span title="Yêu cầu chờ duyệt">${fn:length(exceptionQueue.cases) + fn:length(exceptionQueue.rooms) + cancelCount}</span>
                     </c:if>
                 </a>
             </nav>

@@ -31,10 +31,9 @@
 #stay-extension h2 { font-size:24px; font-weight:700; margin:0; }
 #stay-extension h3 { font-size:20px; font-weight:600; }
 #stay-extension legend { font-size:18px; font-weight:600; float:none; }
-#stay-extension :is(header,.ext-controls) {
+#stay-extension :is(.ext-heading,.ext-controls) {
     display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
 }
-#stay-extension header { padding-bottom:16px; border-bottom:1px solid #e5e9e6; }
 #stay-extension form { display:grid; gap:18px; margin-top:18px; }
 #extension-hint:empty { display:none }
 #extension-receipt {

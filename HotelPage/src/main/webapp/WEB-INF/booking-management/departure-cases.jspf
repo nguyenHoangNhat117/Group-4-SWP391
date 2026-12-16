@@ -1,4 +1,8 @@
 <%@ page pageEncoding="UTF-8" %>
+<c:if test="${queue.perRoom}">
+    <%@ include file="room-departures.jspf" %>
+</c:if>
+<c:if test="${not queue.perRoom or not empty queue.cases}">
         <c:choose>
             <c:when test="${loadFailed}">
                 <p role="alert" class="alert alert-warning">Chưa tải được danh sách. Vui lòng thử lại.</p>
@@ -109,3 +113,4 @@
                 </div>
             </c:otherwise>
         </c:choose>
+</c:if>

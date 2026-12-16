@@ -534,7 +534,8 @@
                                 <c:forEach items="${operations.payments}" var="payment"><tr><td>${payment.PaymentID}</td><td><fmt:formatNumber value="${payment.Amount}"/></td><td><c:out value="${payment.PaymentMethod}"/></td><td><c:out value="${payment.TransactionCode}"/><br><c:out value="${payment.CounterReference}"/></td><td><c:out value="${payment.PaymentStatus}"/></td><td><fmt:formatNumber value="${payment.RefundedAmount}"/></td></tr></c:forEach>
                                 </tbody></table></div></details>
             </main><%@include file="/WEB-INF/include/footer.jsp"%></div>
-        <script defer src="${pageContext.request.contextPath}/assets/js/offline-counter.js?v=rooms-check-in-5"></script>
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/cash-confirm.css?v=1">
+        <script defer src="${pageContext.request.contextPath}/assets/js/offline-counter.js?v=confirm-2"></script>
         <c:if test="${not empty lateCheckout}">
             <script defer src="<c:url value='/assets/js/late-checkout.js?v=2'/>"></script>
         </c:if>

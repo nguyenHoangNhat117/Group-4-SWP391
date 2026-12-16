@@ -12,7 +12,7 @@
               content="width=device-width, initial-scale=1">
 
         <title>Chi tiết đặt phòng</title>
-        <link rel="stylesheet" href="<c:url value='/assets/css/extension-calendar.css?v=6'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/extension-calendar.css?v=7'/>">
         <script defer src="<c:url value='/assets/js/extension-calendar.js?v=5'/>"></script>
 
         <link rel="stylesheet"
@@ -536,10 +536,11 @@
 
         <script src="${pageContext.request.contextPath}/assets/js/bootstrap.bundle.min.js"></script>
         <c:if test="${not empty nextStatuses}">
-            <script src="<c:url value='/assets/js/booking-detail.js'/>"></script>
+            <script src="<c:url value='/assets/js/booking-detail.js?v=2'/>"></script>
         </c:if>
         <c:if test="${booking.onlineDepositPolicy}">
-            <script defer src="<c:url value='/assets/js/offline-counter.js?v=rooms-4'/>"></script>
+            <link rel="stylesheet" href="<c:url value='/assets/css/cash-confirm.css?v=1'/>">
+            <script defer src="<c:url value='/assets/js/offline-counter.js?v=confirm-2'/>"></script>
         </c:if>
         <c:if test="${not empty lateCheckout}">
             <script defer src="<c:url value='/assets/js/late-checkout.js?v=2'/>"></script>

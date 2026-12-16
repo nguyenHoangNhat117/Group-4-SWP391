@@ -1,0 +1,46 @@
+dialog.cash-confirm {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(440px, 92vw);
+    max-height: 90vh;
+    overflow: auto;
+    padding: 24px;
+    border: 0;
+    border-radius: 18px;
+    box-shadow: 0 16px 52px #102f2633;
+    background: white;
+    color: #374151;
+}
+.cash-confirm::backdrop { background: #09282180; }
+.cash-confirm h3 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.25; color: #111827; }
+.cash-confirm p { margin: 12px 0 16px; font-size: 16px; line-height: 1.5; }
+.cash-confirm strong {
+    display: block;
+    padding: 14px;
+    background: #edf5ef;
+    color: #175541;
+    text-align: center;
+    border-radius: 12px;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+.cash-confirm div { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.cash-confirm button {
+    padding: 10px 16px;
+    min-height: 44px;
+    border: 1px solid #c8d7cd;
+    background: white;
+    border-radius: 10px;
+    color: #215644;
+    line-height: 1.5;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.cash-confirm .cash-accept { background: #215644; color: white; border-color: #215644; }
+.cash-confirm button:hover { filter: brightness(.94); }
+.cash-confirm button:focus-visible { outline: 2px solid #b88b4b; outline-offset: 3px; }
+@media (max-width: 390px) { .cash-confirm button { width: 100%; } }

@@ -146,6 +146,46 @@
         }
     });
 
+    function confirmCounter(form, submitter, message, due) {
+        if (document.querySelector('.cash-confirm[open]')) return;
+        const dialog = document.createElement('dialog');
+        dialog.className = 'cash-confirm';
+        dialog.setAttribute('aria-labelledby', 'cash-title');
+        dialog.setAttribute('aria-describedby', 'cash-question');
+        dialog.innerHTML = `
+            <h3 id="cash-title"></h3>
+            <p id="cash-question"></p>
+            <strong></strong>
+            <div>
+                <button type="button" autofocus>Quay lại</button>
+                <button type="button" class="cash-accept"></button>
+            </div>`;
+        dialog.querySelector('h3').textContent = due ? 'Xác nhận thu tiền mặt' : 'Xác nhận trả phòng';
+        dialog.querySelector('p').textContent = message;
+        dialog.querySelector('.cash-accept').textContent = due ? 'Đã nhận đủ tiền' : 'Xác nhận trả phòng';
+        if (due) dialog.querySelector('strong').textContent = due;
+        else dialog.querySelector('strong').remove();
+        dialog.querySelector('button').onclick = () => dialog.close();
+        dialog.addEventListener('close', () => dialog.remove(), {once:true});
+        const percent = form.elements.percent?.value;
+        dialog.querySelector('.cash-accept').onclick = () => {
+            if (!dialog.open) return;
+            dialog.close();
+            if (due && (form.elements.action.value !== 'pay' || form.elements.method.value !== 'cash'
+                    || percent !== form.elements.percent?.value || due !== form.querySelector('[data-counter-due]').textContent.trim())) return;
+            if (!due && form.elements.action.value !== 'check_out') return;
+            confirmedForms.add(form);
+            try {
+                form.requestSubmit(submitter || undefined);
+            } finally {
+                confirmedForms.delete(form);
+            }
+        };
+        document.body.append(dialog);
+        dialog.showModal();
+    }
+
+    const confirmedForms = new WeakSet();
     document.querySelectorAll('.oc-form').forEach(form => {
         form.addEventListener('submit', event => {
             if (form.dataset.submitting === 'true') {
@@ -157,16 +197,17 @@
                 const message = early
                         ? 'Xác nhận trả phòng sớm? Tổng tiền giữ nguyên; phòng sẽ chuyển sang chờ dọn.'
                         : 'Xác nhận khách đã trả phòng và đã quyết toán đủ các khoản?';
-                if (!(early && form.hasAttribute('data-online-checkout')) && !window.confirm(message)) {
+                if (!(early && form.hasAttribute('data-online-checkout')) && !confirmedForms.has(form)) {
                     event.preventDefault();
+                    confirmCounter(form, event.submitter, message);
                     return;
                 }
             }
             if (form.elements.action?.value === 'pay' && form.elements.method?.value === 'cash') {
-                const due = form.querySelector('[data-counter-due]')?.textContent || '';
-                const message = 'Bạn đã nhận đủ ' + due + ' tiền mặt từ khách?';
-                if (!window.confirm(message)) {
+                if (!confirmedForms.has(form)) {
                     event.preventDefault();
+                    const due = form.querySelector('[data-counter-due]')?.textContent.trim();
+                    if (due) confirmCounter(form, event.submitter, 'Bạn đã nhận đủ số tiền này từ khách chưa?', due);
                     return;
                 }
             }
@@ -175,13 +216,6 @@
             form.querySelectorAll('button[type="submit"]').forEach(button => {
                 button.disabled = true;
             });
-        });
-    });
-    document.querySelectorAll('[data-booking-confirm]').forEach(button => {
-        button.form.addEventListener('submit', event => {
-            if (event.submitter === button && !window.confirm(button.dataset.bookingConfirm)) {
-                event.preventDefault();
-            }
         });
     });
     window.addEventListener('pageshow', () => {
