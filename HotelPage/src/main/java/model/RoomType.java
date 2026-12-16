@@ -10,6 +10,9 @@ public class RoomType {
     private String description;     // Detailed description of room features
     private BigDecimal pricePerNight; // Base nightly rate for this room type
     private int beds;               // Number of beds in the room
+    private int includedAdults;
+    public int getIncludedAdults() { return includedAdults > 0 ? includedAdults : capacity; }
+    public void setIncludedAdults(int n) { includedAdults = n; }
     private int capacity;           // Maximum guest capacity
     private int maxChildren;
     private int maxInfants;
@@ -127,7 +130,7 @@ public class RoomType {
     public void setMaxTotalGuests(int maxTotalGuests) { this.maxTotalGuests = maxTotalGuests; }
     public BigDecimal getLaterAdultRate() { return util.OnlineStayPolicy.laterAdultRate(pricePerNight); }
     public BigDecimal getChildSurchargePerNight() {
-        return maxChildren == 0 ? BigDecimal.ZERO : pricePerNight.movePointLeft(1)
+        return maxChildren == 0 && getIncludedAdults() == capacity ? BigDecimal.ZERO : pricePerNight.movePointLeft(1)
                 .setScale(0, java.math.RoundingMode.HALF_UP);
     }
     public boolean isActive() { return active; }

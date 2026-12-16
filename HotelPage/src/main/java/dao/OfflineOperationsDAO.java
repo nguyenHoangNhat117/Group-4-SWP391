@@ -289,6 +289,7 @@ public class OfflineOperationsDAO extends DBContext {
                     "Đang đối soát QR. Kiểm tra kết quả trước khi nhận phòng.");
             require(OfflineChildStayDAO.hasActualRoomGuestCount(c),
                     "Cơ sở dữ liệu chưa có cột lưu số khách từng phòng. Báo quản trị viên cập nhật trước khi nhận phòng.");
+            BigDecimal guestFees=BigDecimal.ZERO;
             int guests;
             if (offline) {
                 Map<Integer, Integer> guestsByRoom = OfflineChildStayDAO.arrivalGuestsByRoom(c, id, requestedRooms);
@@ -297,6 +298,7 @@ public class OfflineOperationsDAO extends DBContext {
                 OfflineChildStayDAO.saveArrivalGuests(c, id, guestsByRoom);
             } else {
                 OnlineStayArrivals.Update arrivals = OnlineCheckInDAO.assignRooms(c, id, requestedRooms, null);
+                guestFees=GuestFees.post(c,id,staff,arrivals,requestedRooms,true);
                 arrivals.save(c, id);
                 guests = arrivals.counts.values().stream().mapToInt(Integer::intValue).sum();
                 if (continuing) guests += money(c, "SELECT COALESCE(ActualGuestCount,0) FROM Booking WHERE BookingID=?", id).intValueExact();
@@ -309,7 +311,7 @@ public class OfflineOperationsDAO extends DBContext {
             if (offline) {
                 note += "; đã đối chiếu và xác nhận mỗi phòng có người từ đủ 18 tuổi.";
             }
-            event(c, id, staff, token, "check_in", note, BigDecimal.ZERO);
+            event(c, id, staff, token, "check_in", note, guestFees);
             return null;
         });
     }
@@ -349,7 +351,7 @@ public class OfflineOperationsDAO extends DBContext {
                 OnlineStayArrivals arrivals = OnlineStayArrivals.load(c, id, (Integer) booking.get("ActualGuestCount"));
                 OnlineStayArrivals.Update changes = arrivals.changes(form);
                 if (!changes.counts.isEmpty()) {
-                    BigDecimal fees = arrivals.postAdultFees(c, id, staff, changes, form);
+                    BigDecimal fees = GuestFees.post(c,id,staff,changes,form,false);
                     changes.save(c, id);
                     recordArrivalUpdate(c, id, staff, token, arrivals.totalAfter(changes.counts),
                             changes.counts, arrivals.roomNumbers(), changes.parties, changes.audit, fees);
@@ -1438,7 +1440,7 @@ public class OfflineOperationsDAO extends DBContext {
                     + "WHERE e.BookingID=? ORDER BY e.EventID DESC", id));
             data.put("payments", rows(c, "SELECT PaymentID,Amount,PaymentStatus,PaymentMethod,TransactionCode,CounterReference,PaymentDate,COALESCE(RefundedAmount,0) RefundedAmount FROM Payment WHERE BookingID=? ORDER BY PaymentID", id));
             data.put("rooms", rows(c, "SELECT d.BookingDetailID,CASE WHEN d.IsProvisionalRoom=0 THEN COALESCE(d.AssignedRoomNumber,d.RoomNumber) END AS RoomNumber,"
-                    + "d.StayStartedAt,d.HandedBackAt,d.StayEndedAt,d.MissedAt,d.CheckInDate,d.CheckOutDate,d.GuestCount,d.BookedAdults,d.BookedChildren,"
+                    + "d.StayStartedAt,d.HandedBackAt,d.StayEndedAt,d.MissedAt,d.CheckInDate,d.CheckOutDate,d.GuestCount,d.BookedAdults,d.BookedChildren,d.ActualAdults,d.ActualChildren,d.ActualInfants,d.BookedInfants,"
                     + "CASE WHEN d.IsProvisionalRoom=0 THEN r.NeedsCleaning END AS NeedsCleaning,"
                     + "d.BookedRoomTypeName AS RoomTypeName,d.PricePerNight FROM BookingDetail d "
                     + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber "
@@ -1502,6 +1504,10 @@ public class OfflineOperationsDAO extends DBContext {
                     if (hasActualCounts) {
                         OnlineStayArrivals arrivals = OnlineStayArrivals.load(c, id, (Integer) booking.get("ActualGuestCount"));
                         data.put("onlineArrivalRooms", arrivals.roomViews());
+                        data.put("guestHistory", rows(c,"SELECT COALESCE(d.AssignedRoomNumber,d.RoomNumber) AS RoomNo,"
+                                + "g.Adults,g.Children,g.Infants,g.ExpectedDeparture,g.ShortStay,g.Reason,"
+                                + "DATEADD(hour,7,g.RecordedAt) AS LocalTime FROM GuestStayChange g"
+                                + " JOIN BookingDetail d ON d.BookingDetailID=g.BookingDetailID WHERE d.BookingID=? ORDER BY g.ChangeID DESC",id));
                         data.put("onlineArrivalTotal", arrivals.recordedTotal());
                         data.put("onlineArrivalBookedTotal", arrivals.bookedTotal());
                         data.put("onlineArrivalMissing", arrivals.missingGuests());

@@ -102,6 +102,11 @@ public final class OnlineCheckInDAO {
             return guests;
         }
 
+        public Map<String,Integer> getPartyLimits() {
+            return Map.of("adults",capacity,"children",Math.min(totalCapacity-1,capacity+childCapacity-1),"infants",infantCapacity);
+        }
+        public int getTotalLimit(){return totalCapacity;}
+        public LocalDate getGuestDue(){return checkOut;}
         public int getArrivalLimit() {
             return arrivalLimit(capacity, childCapacity, totalCapacity);
         }
@@ -206,6 +211,7 @@ public final class OnlineCheckInDAO {
                     arrivals.counts.put(slot.id, OnlineStayArrivals.guestCount(form.get(OnlineStayArrivals.ARRIVED_PREFIX + slot.id)));
                 } else {
                     OnlineArrivalParty party = OnlineArrivalParty.parse(form, slot.id, booked, accepted);
+                    OfflineOperationsDAO.require(party.getAdults()>0, "Mỗi phòng nhận cần có người lớn. Bỏ chọn phòng chưa nhận.");
                     arrivals.parties.put(slot.id, party);
                     arrivals.counts.put(slot.id, party.total());
                 }

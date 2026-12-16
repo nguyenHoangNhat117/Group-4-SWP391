@@ -1,4 +1,11 @@
 (() => {
+    document.querySelectorAll('.sc-extension-open').forEach(button => {
+        const dialog = document.getElementById(button.getAttribute('aria-controls'));
+        if (!dialog) return;
+        button.addEventListener('click', () => dialog.showModal());
+        dialog.querySelector('[data-extension-close]').addEventListener('click', () => dialog.close());
+    });
+
     const money = new Intl.NumberFormat('vi-VN');
     document.querySelectorAll('[data-stay-price]').forEach(form => {
         const fields = form.elements;

@@ -71,8 +71,6 @@ public final class OnlineArrivalParty {
     }
 
     void verify(OnlineArrivalParty booked, int maxAdults, int maxChildren, int maxInfants, int maxTotal, int room) {
-        OfflineOperationsDAO.require(fitsWithin(booked),
-                "Phòng #" + room + " có nhóm khách đến vượt số đã đặt. Cần đối chiếu lại đơn trước khi ghi nhận.");
         OfflineOperationsDAO.require(total() == 0 || adults > 0,
                 "Cần xác nhận người lớn đi cùng trước khi ghi nhận trẻ em hoặc bé dưới 2 tuổi ở phòng #" + room + ".");
         OfflineOperationsDAO.require(total() == 0 || OnlineStayPolicy.fitsParty(

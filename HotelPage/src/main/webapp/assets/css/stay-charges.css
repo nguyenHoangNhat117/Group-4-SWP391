@@ -298,9 +298,108 @@ html.stay-charges-page {
     font-weight: 700;
 }
 
+#extension-requests {
+    container-type:inline-size;
+    font:400 16px/1.5 var(--lx-sans,system-ui,sans-serif);
+    letter-spacing:0;
+    color:#374151;
+}
+#extension-requests h2 { margin:0 0 16px; font:inherit; font-weight:700; font-size:24px; line-height:1.25; color:#111827 }
+.sc-request {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"info money" "info actions";
+    align-items:center;
+    gap:12px 24px;
+    padding:20px 0;
+    border-top:1px solid #e6ded3;
+}
+.sc-request:last-child { padding-bottom:0 }
+.sc-request-info { grid-area:info; display:grid; gap:6px; overflow-wrap:anywhere }
+.sc-request-meta { display:flex; align-items:center; flex-wrap:wrap; gap:12px; font-size:14px; font-weight:600 }
+.sc-request-meta span { background:#e6f2eb; color:#215447; border-radius:20px; padding:4px 12px }
+.sc-request-meta a { color:#215447; text-underline-offset:3px }
+#extension-requests .sc-request h3 { font:inherit; font-weight:600; font-size:18px; line-height:1.25; color:#111827; margin:4px 0 0 }
+.sc-request-info p { margin:0 }
+.sc-request small { font-size:14px; color:#6b7280 }
+.sc-request-money { grid-area:money; display:grid; gap:4px; text-align:right; font-variant-numeric:tabular-nums; align-self:end }
+.sc-request-money strong { color:#215447; font-size:24px; line-height:1.25; font-weight:700 }
+.sc-request-actions { grid-area:actions; display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:start; gap:10px; align-self:start }
+.sc-request-actions form { margin:0 }
+#extension-requests .sc-request-actions .btn {
+    font:inherit; font-size:14px; font-weight:600; padding:10px 16px; border-radius:10px; box-shadow:none;
+}
+#extension-requests .sc-request-actions .btn-primary { background:#215447; border-color:#215447; color:white }
+#extension-requests .sc-request-actions .btn-primary:hover { background:#163d34 }
+.sc-request-actions details[open] { flex-basis:100%; text-align:right }
+.sc-request-actions details[open] form { text-align:left; max-width:320px; margin-left:auto; font-size:14px }
+.sc-request-actions .form-control { margin-top:6px }
+@container (max-width:680px) {
+    .sc-request { grid-template-columns:minmax(0,1fr); grid-template-areas:"info" "money" "actions"; gap:16px }
+    .sc-request-money { text-align:left }
+    .sc-request-actions { justify-content:flex-start }
+    .sc-request-actions details[open] { text-align:left }
+    .sc-request-actions details[open] form { margin-left:0 }
+}
+
 .sc-ledger-table .sc-ledger-amount {
     text-align: end;
 }
+
+.sc-ledger-amount .sc-extension-open, .sc-extension-actions button {
+    color: #215447;
+    background: #fff;
+    border: 1px solid #b7cfc5;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font: 600 14px/1.5 var(--lx-sans, system-ui, sans-serif);
+    letter-spacing: 0;
+}
+.sc-ledger-amount .sc-extension-open {
+    display: block;
+    margin: 8px 0 0 auto;
+    padding: 6px 12px;
+}
+.sc-ledger-amount .sc-extension-open:hover, .sc-extension-actions button:hover { background: #edf5f1 }
+.sc-extension-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(480px, calc(100vw - 32px));
+    max-height: 90dvh;
+    overflow: auto;
+    padding: clamp(16px, 4vw, 24px);
+    border: 1px solid #e2ded4;
+    border-radius: 18px;
+    color: #374151;
+    background: #fff;
+    text-align: left;
+    white-space: normal;
+    font: 400 16px/1.5 var(--lx-sans, system-ui, sans-serif);
+    letter-spacing: 0;
+    box-shadow: 0 20px 60px #102e2826;
+}
+.sc-extension-dialog::backdrop { background: rgb(12 35 30 / 45%) }
+.sc-extension-dialog h3 { margin: 0; font: 600 20px/1.25 var(--lx-sans, system-ui, sans-serif); color: #111827; letter-spacing: 0 }
+.sc-extension-dialog p { margin: 6px 0 18px; font-size: 14px; color: #6b7280 }
+.sc-extension-dialog form { display: grid; gap: 16px }
+.sc-extension-dialog dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    gap: 12px;
+    padding: 16px;
+    margin: 0;
+    background: #edf5f1;
+    border-radius: 12px;
+}
+.sc-extension-dialog dt { font-size: 14px; font-weight: 400 }
+.sc-extension-dialog dd { margin: 4px 0 0; color: #215447; font-weight: 600; font-variant-numeric: tabular-nums }
+.sc-extension-dialog .sc-refund-note { padding: 10px 14px; background: #fcf4e5; color: #774b18; border-radius: 10px }
+.sc-extension-dialog label { display: grid; gap: 6px; font-weight: 600; min-width: 0 }
+.sc-extension-dialog .form-control { min-height: 44px; font-size: 16px; font-weight: 400 }
+.sc-extension-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 4px }
+.sc-extension-actions button[type=submit] { background: #215447; border-color: #215447; color: white }
+.sc-extension-actions button[type=submit]:hover { background: #153e34 }
 
 .sc-ledger-amount strong {
     font-size: 1.12rem;

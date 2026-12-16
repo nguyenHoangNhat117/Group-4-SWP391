@@ -106,7 +106,7 @@
                                             <p class="room-specs">
                                                 <span><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6" aria-hidden="true"><path d="M3 12V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6M2 20v-6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6M2 17h20M12 5v7"/></svg> ${roomType.beds} giường</span>
                                                 <c:if test="${roomType.maxGuestsIncludingInfants gt 0}">
-                                                    <span><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 6 0 0 1 14 0M15 5a3.5 3.5 0 0 1 0 7m2 2a6 6 0 0 1 5 6"/></svg> Tối đa ${roomType.maxGuestsIncludingInfants} khách</span>
+                                                    <span><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 6 0 0 1 14 0M15 5a3.5 3.5 0 0 1 0 7m2 2a6 6 0 0 1 5 6"/></svg> Tối đa ${roomType.maxTotalGuests} khách từ 2 tuổi</span>
                                                 </c:if>
                                             </p>
                                             <button type="button"

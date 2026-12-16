@@ -36,7 +36,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/CascadeStyleSheet.css
 .online-arrivals-totals {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin: 0 1.25rem 1rem;
+    margin: 1rem 1.25rem;
     padding: .375rem 0;
     border: 1px solid var(--arrivals-line);
     border-radius: .75rem;

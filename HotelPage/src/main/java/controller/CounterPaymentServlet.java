@@ -113,7 +113,7 @@ public class CounterPaymentServlet extends HttpServlet {
     }
 
     @Override
-    protected void doPost(HttpServletRequest r, HttpServletResponse s) throws IOException {
+    protected void doPost(HttpServletRequest r, HttpServletResponse s) throws IOException, ServletException {
         r.setCharacterEncoding("UTF-8");
         User actor = ReceptionAccess.staff(r, s);
         if (actor == null || !AuthSupport.checkCsrf(r, s)) {
@@ -133,6 +133,7 @@ public class CounterPaymentServlet extends HttpServlet {
         boolean lateCheckout = action.startsWith("late_checkout_");
         boolean inspection = "inspect_equipment".equals(action);
         boolean roomReturn = "return_rooms".equals(action);
+        boolean guestDialog = "update_arrived_guests".equals(action) && "dialog".equals(r.getHeader("X-Guest-Preview"));
         String messageKey = (lateCheckout ? "lateCheckoutMessage:" : "offlineMessage:") + id;
         String previewKey = "lateCheckoutPreview:" + id;
         try {
@@ -185,6 +186,7 @@ public class CounterPaymentServlet extends HttpServlet {
                                 r.getParameterMap());
                         checkedIn = true;
                         message = "Đã nhận phòng thành công.";
+                    } catch (dao.GuestFees.Preview preview) { throw preview;
                     } catch (IllegalArgumentException ex) {
                         message = ex.getMessage();
                     } catch (SQLException ex) {
@@ -261,6 +263,16 @@ public class CounterPaymentServlet extends HttpServlet {
             if (successMessage != null) {
                 putNotice(r, messageKey, id, inspection, roomReturn, successMessage, false);
             }
+        } catch (dao.GuestFees.Preview preview) {
+            if (guestDialog) {
+                writeGuestResult(s, preview.receipt);
+                return;
+            }
+            r.setAttribute("feeText",preview.getMessage());
+            r.setAttribute("feeSignature",preview.fingerprint);
+            r.setAttribute("feeBack",r.getContextPath()+("check_in".equals(action)?"/counter-payment?bookingId="+id:bookingDetail(id)));
+            r.getRequestDispatcher("/WEB-INF/booking-management/guest-preview.jsp").forward(r,s);
+            return;
         } catch (IllegalArgumentException ex) {
             String message = ex instanceof NumberFormatException && inspection
                     ? "Số lượng và mức đề xuất phải là số hợp lệ." : ex.getMessage();
@@ -272,7 +284,6 @@ public class CounterPaymentServlet extends HttpServlet {
                     : "Không xác nhận được kết quả. Database có thể đang bận; tải lại và kiểm tra lịch sử trước khi thử lại.";
             putNotice(r, messageKey, id, inspection, roomReturn, message, true);
         }
-        s.setStatus(303);
         boolean legacyArrivals = Boolean.TRUE.equals(quote.get("legacyOnline")) && "update_arrived_guests".equals(action);
         String destination = Boolean.TRUE.equals(quote.get("offline")) || legacyArrivals
                 ? "/counter-payment?bookingId=" + id : bookingDetail(id);
@@ -284,7 +295,18 @@ public class CounterPaymentServlet extends HttpServlet {
                 && Boolean.TRUE.equals(((Map<?, ?>) r.getSession(false).getAttribute("roomReturnNotice:" + id)).get("error"))) {
             destination = destination.replace("#booking-actions", "") + "#room-returns";
         }
+        if (guestDialog) {
+            writeGuestResult(s, Map.of("redirect", r.getContextPath() + destination));
+            return;
+        }
+        s.setStatus(303);
         s.setHeader("Location", r.getContextPath() + destination);
+    }
+
+    private static void writeGuestResult(HttpServletResponse response, Map<String,Object> data) throws IOException {
+        response.setContentType("application/json;charset=UTF-8");
+        response.setHeader("Cache-Control","no-store");
+        new com.fasterxml.jackson.databind.ObjectMapper().writeValue(response.getWriter(), data);
     }
 
     private static void putNotice(HttpServletRequest request, String key, int booking,

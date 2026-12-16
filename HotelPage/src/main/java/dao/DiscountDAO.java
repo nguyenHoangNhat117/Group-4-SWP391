@@ -98,8 +98,7 @@ public class DiscountDAO extends DBContext {
         List<BigDecimal> baseAmounts = new ArrayList<>();
         Set<Integer> roomTypeIds = new HashSet<>();
         int customerId = 0;
-        String netPrice = voucher.getProgramName() == null ? "d.PricePerNight"
-                : "(d.PricePerNight - COALESCE(d.ChildSurchargePerNight,0))";
+        String netPrice = "(d.PricePerNight - COALESCE(d.ChildSurchargePerNight,0) - COALESCE(d.AdultFee,0))";
         String rooms = "SELECT d.RoomTypeID,b.CustomerID,"
                 + "SUM(d.PricePerNight * DATEDIFF(DAY,d.CheckInDate,d.CheckOutDate)),"
                 + "SUM(" + netPrice + " * DATEDIFF(DAY,d.CheckInDate,d.CheckOutDate)) "
@@ -125,7 +124,7 @@ public class DiscountDAO extends DBContext {
 
     private static BigDecimal calculate(Discount voucher, List<BigDecimal> roomAmounts,
             List<BigDecimal> baseAmounts, BigDecimal total) {
-        return VoucherPolicy.discountAtRate(voucher.getProgramName() == null ? roomAmounts : baseAmounts,
+        return VoucherPolicy.discountAtRate(baseAmounts,
                 total, voucher.getApplicableSaleOff(), voucher.getMinimumAmount(), voucher.getMaximumDiscount());
     }
 

@@ -28,6 +28,8 @@ public final class RoomTypeValidator {
         int infants = integer(values, "maxInfants", "Số bé dưới 2 tuổi tối đa", 0, 4);
 
         RoomType type = new RoomType(id, name, description, BigDecimal.valueOf(price), beds, standard);
+        if (!values.getOrDefault("includedAdults", "").isBlank())
+            type.setIncludedAdults(integer(values, "includedAdults", "Số khách gồm trong giá", 1, standard));
         type.setMaxChildren(additionalChildren);
         type.setMaxInfants(infants);
         // MaxTotalGuests stores guests aged 2+ only. Infants have their own limit.

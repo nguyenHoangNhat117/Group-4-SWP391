@@ -14,7 +14,8 @@ public final class StayExtensionDAO extends OfflineOperationsDAO {
     static final String LAST_RATE = "COALESCE((SELECT TOP 1 x.UnitPrice FROM StayCharge x WHERE x.BookingDetailID=d.BookingDetailID AND x.Kind='extension' AND x.ExtensionTo=d.CheckOutDate AND NOT EXISTS(SELECT 1 FROM StayCharge a JOIN OfflineBookingEvent ev ON ev.RequestKey=a.RequestKey WHERE ev.Action='extension_cancel' AND a.OriginalChargeID=x.ChargeID) ORDER BY x.ChargeID DESC),d.PricePerNight)";
     private static final String ACTIVE = " AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL AND d.HandedBackAt IS NULL";
     private static final String RATES = "SELECT d.BookingDetailID AS Detail,d.RoomNumber AS Room,d.CheckOutDate AS Due,"
-        + "t.PricePerNight AS Base,COALESCE(d.ChargedChildren,0)*COALESCE(t.ChildSurchargePerNight,0) AS Child "
+        + "t.PricePerNight AS Base,COALESCE(t.IncludedAdults,t.Capacity) AS Included,t.Capacity,t.MaxChildren,t.MaxInfants,t.MaxTotalGuests, "
+        + "COALESCE(d.ActualAdults,d.BookedAdults,1) AS Adults,COALESCE(d.ActualChildren,d.BookedChildren,0) AS Children,COALESCE(d.ActualInfants,d.BookedInfants,0) AS Infants "
         + "FROM BookingDetail d WITH(UPDLOCK,HOLDLOCK) JOIN Room r WITH(HOLDLOCK) ON r.RoomNumber=d.RoomNumber "
         + "JOIN RoomType t WITH(HOLDLOCK) ON t.RoomTypeID=r.RoomTypeID WHERE d.BookingID=? AND r.Status='available' "
         + "AND d.IsProvisionalRoom=0" + ACTIVE + " ORDER BY d.BookingDetailID";
@@ -56,7 +57,7 @@ public final class StayExtensionDAO extends OfflineOperationsDAO {
             "Phòng đã được xác nhận trống.");
     }
 
-    private static Map<String,Object> calculate(Connection c,int id,Set<Integer> rooms,LocalDate to) throws SQLException {
+    private static Map<String,Object> calculate(Connection c,int id,Set<Integer> rooms,LocalDate to,Map<String,String> selection) throws SQLException {
         require(!rooms.isEmpty(),"Chọn phòng gia hạn.");
         ExtensionQuote q = validateExtensionDates(c,id,to,rooms);
         LocalDateTime now = LocalDateTime.now(ReportPeriod.HOTEL_ZONE);
@@ -73,7 +74,21 @@ public final class StayExtensionDAO extends OfflineOperationsDAO {
         BigDecimal amount = BigDecimal.ZERO;
         for (Map<String,Object> line : lines) {
             BigDecimal base = (BigDecimal)line.get("Base");
-            BigDecimal child = (BigDecimal)line.get("Child");
+            for(String group:List.of("Adults","Children","Infants")){
+                line.put("Actual"+group,line.get(group));
+                String value=selection.get(group+line.get("Room"));
+                if(value!=null){
+                    require(value.matches("[0-9]{1,3}"),"Số khách gia hạn không hợp lệ.");
+                    line.put(group,Integer.parseInt(value));
+                }
+            }
+            int adults=(int)line.get("Adults"), kids=(int)line.get("Children");
+            require(util.OnlineStayPolicy.fitsParty(adults,kids,(int)line.get("Infants"),(int)line.get("Capacity"),
+                    (int)line.get("MaxChildren"),(int)line.get("MaxInfants"),(int)line.get("MaxTotalGuests")),
+                    "Kiểm tra sức chứa phòng #"+line.get("Room")+".");
+            BigDecimal child = util.GuestPricingPolicy.fee(base,(int)line.get("Included"),adults,kids);
+            line.put("Child",child);
+            line.put("KidsFee",child.subtract(util.GuestPricingPolicy.fee(base,(int)line.get("Included"),adults,0)));
             require(base!=null && base.signum()>0 && child.signum()>=0,"Kiểm tra giá phòng và phụ thu.");
             BigDecimal rate = base.add(child);
             BigDecimal cost = rate.multiply(BigDecimal.valueOf(q.nights));
@@ -91,17 +106,21 @@ public final class StayExtensionDAO extends OfflineOperationsDAO {
         result.put("paid",received);
         result.put("after",total.add(amount));
         result.put("balance",total.add(amount).subtract(received));
-        BigDecimal authorized=StayChargeDAO.refundable(c,id,received,total);
-        List<Map<String,Object>> pending=reviewInstalled(c) ? rows(c,
-                "SELECT ChargeID,CancelRequestKey,ExtensionRequestAmount FROM StayCharge WITH(UPDLOCK,HOLDLOCK)"
-                +" WHERE BookingID=? AND Kind='extension' AND ExtensionRequestType='refund' AND CancelState='pending'"
-                +" ORDER BY CancelRequestedAt,ChargeID",id) : List.of();
-        result.putAll(offsetPlan(total,received,amount,authorized,pending));
+        result.putAll(offsetPlan(c,id,total,received,amount));
         long past = Math.max(0,ChronoUnit.DAYS.between(q.from,now.toLocalDate()));
         result.put("past",past);
         result.put("future",q.nights-past);
         result.put("late",!now.isBefore(q.from.atTime(HotelStayHours.CHECK_OUT)));
         return result;
+    }
+
+    static Map<String,Object> offsetPlan(Connection c,int id,BigDecimal total,BigDecimal received,BigDecimal amount) throws SQLException {
+        BigDecimal authorized=StayChargeDAO.refundable(c,id,received,total);
+        List<Map<String,Object>> pending=reviewInstalled(c) ? rows(c,
+                "SELECT ChargeID,CancelRequestKey,ExtensionRequestAmount FROM StayCharge WITH(UPDLOCK,HOLDLOCK)"
+                +" WHERE BookingID=? AND Kind='extension' AND ExtensionRequestType='refund' AND CancelState='pending'"
+                +" ORDER BY CancelRequestedAt,ChargeID",id) : List.of();
+        return offsetPlan(total,received,amount,authorized,pending);
     }
 
     // The quote includes the request versions. A decision by Admin invalidates an open quote.
@@ -134,6 +153,11 @@ public final class StayExtensionDAO extends OfflineOperationsDAO {
 
     static void applyOffsets(Connection c,int id,int staff,String token,Map<String,Object> quote,
                              boolean accepted) throws SQLException {
+        applyOffsets(c,id,staff,token,quote,accepted,"gia hạn");
+    }
+
+    static void applyOffsets(Connection c,int id,int staff,String token,Map<String,Object> quote,
+                             boolean accepted,String purpose) throws SQLException {
         BigDecimal applied=(BigDecimal)quote.get("applied");
         if (applied.signum()==0) return;
         require(accepted,"Cần khách đồng ý dùng tiền dư để gia hạn.");
@@ -142,7 +166,7 @@ public final class StayExtensionDAO extends OfflineOperationsDAO {
             BigDecimal left=(BigDecimal)change.get("left");
             boolean closed=left.signum()==0;
             String note=(closed ? "Đã đóng yêu cầu hoàn" : "Đã giảm yêu cầu hoàn")
-                    +" · Bù "+((BigDecimal)change.get("used")).toPlainString()+" đ vào gia hạn";
+                    +" · Bù "+((BigDecimal)change.get("used")).toPlainString()+" đ vào "+purpose;
             // A fully offset request is no longer active. Keep its key, reason and audit history.
             String update=closed
                     ? "CancelState=NULL,ExtensionRequestType=NULL,ExtensionRequestAmount=NULL"
@@ -160,9 +184,18 @@ public final class StayExtensionDAO extends OfflineOperationsDAO {
     }
 
     public Map<String,Object> quote(int id,int staff,Set<Integer> rooms,LocalDate to) throws SQLException {
+        return quote(id,staff,rooms,to,Map.of());
+    }
+    public Map<String,Object> quote(int id,int staff,Set<Integer> rooms,LocalDate to,Map<String,String[]> form) throws SQLException {
+        Map<String,String> selection=new java.util.TreeMap<>();
+        for(int room:rooms) for(String group:List.of("Adults","Children","Infants")){
+            String[] input=form.get("extend"+group+room);
+            if(input!=null) selection.put(group+room,input[0]);
+        }
         return transaction(c -> {
             guard(c,id,staff);
-            Map<String,Object> result = calculate(c,id,rooms,to);
+            Map<String,Object> result = calculate(c,id,rooms,to,selection);
+            result.put("selection",selection);
             result.put("key",UUID.randomUUID().toString());
             return result;
         });
@@ -183,7 +216,8 @@ public final class StayExtensionDAO extends OfflineOperationsDAO {
             if (already(c,id,staff,token,"extension_posted")) return null;
             LocalDate from = LocalDate.parse(quote.get("from").toString());
             LocalDate to = LocalDate.parse(quote.get("to").toString());
-            Map<String,Object> current = calculate(c,id,(Set<Integer>)quote.get("rooms"),to);
+            Map<String,Object> current = calculate(c,id,(Set<Integer>)quote.get("rooms"),to,(Map<String,String>)quote.get("selection"));
+            current.put("selection",quote.get("selection"));
             current.put("key",token);
             require(current.equals(quote),"Giá, lịch hoặc công nợ đã thay đổi. Vui lòng báo giá lại.");
             String basis = Boolean.TRUE.equals(current.get("late")) ? note(reason) : "";
@@ -198,9 +232,9 @@ public final class StayExtensionDAO extends OfflineOperationsDAO {
                 unused=unused.subtract(offset);
                 Object detail = line.get("Detail");
                 require(execute(c,"UPDATE BookingDetail SET OriginalCheckOutDate=COALESCE(OriginalCheckOutDate,CheckOutDate),CheckOutDate=? WHERE BookingID=? AND BookingDetailID=? AND CheckOutDate=?",to,id,detail,from)==1,"Lịch phòng đã thay đổi.");
-                execute(c,"INSERT StayCharge(BookingID,BookingDetailID,Kind,Status,Title,Quantity,UnitPrice,Amount,CreatedBy,RequestKey,ExtensionGroupID,ExtensionFrom,ExtensionTo,ExtensionChildSurcharge,Note,CreditUsed)"
-                    +" VALUES(?,?,'extension','posted',?,?,?,?,?,NEWID(),?,?,?,?,?,?)",id,detail,"Gia hạn #"+line.get("Room")+" · "+current.get("fromLabel")+" → "+current.get("toLabel"),
-                    current.get("nights"),line.get("Rate"),line.get("Cost"),staff,token,from,to,line.get("Child"),basis,offset);
+                execute(c,"INSERT StayCharge(BookingID,BookingDetailID,Kind,Status,Title,Quantity,UnitPrice,Amount,CreatedBy,RequestKey,ExtensionGroupID,ExtensionFrom,ExtensionTo,ExtensionChildSurcharge,Note,CreditUsed,GuestIncluded,GuestAdults,GuestChildren,GuestInfants,GuestBase)"
+                    +" VALUES(?,?,'extension','posted',?,?,?,?,?,NEWID(),?,?,?,?,?,?,?,?,?,?,?)",id,detail,"Gia hạn #"+line.get("Room")+" · "+current.get("fromLabel")+" → "+current.get("toLabel"),
+                    current.get("nights"),line.get("Rate"),line.get("Cost"),staff,token,from,to,line.get("KidsFee"),basis,offset,line.get("Included"),line.get("Adults"),line.get("Children"),line.get("Infants"),line.get("Base"));
             }
             BigDecimal amount = (BigDecimal)current.get("amount");
             execute(c,"UPDATE Booking SET TotalPrice=TotalPrice+? WHERE BookingID=?",amount,id);
@@ -273,6 +307,10 @@ public final class StayExtensionDAO extends OfflineOperationsDAO {
                 "Khoản này đang chờ duyệt.");
     }
 
+    static BigDecimal guestCost(Connection c,Object charge) throws SQLException {
+        return money(c,"SELECT COALESCE(SUM(Amount),0) FROM StayCharge WHERE GuestExtensionID=? AND Kind='extra_guest'",charge);
+    }
+
     private static void adjustment(Connection c,int id,int charge,Object detail,int actor,String token,String title,
             String reason,BigDecimal amount,BigDecimal credit,BigDecimal total) throws SQLException {
         require(amount.signum()>0 && amount.compareTo(total)<=0,"Số tiền vượt tổng đơn.");
@@ -334,24 +372,39 @@ public final class StayExtensionDAO extends OfflineOperationsDAO {
                 checkDeparture(c,id,from);
                 require(money(c,"SELECT COUNT(*) FROM BookingLateCheckout WHERE BookingID=? AND CheckoutDate=? AND ApprovedTime IS NOT NULL",id,from).signum()==0,
                         "Nhóm ngày cũ có duyệt trả muộn. Cần kiểm tra lại lịch.");
-                BigDecimal credit=cancellationCredit(total,received,amount);
+                BigDecimal extras=guestCost(c,charge);
+                BigDecimal combined=amount.add(extras);
+                BigDecimal credit=cancellationCredit(total,received,combined);
                 require(expected!=null && expected.compareTo(credit)==0 && proposed!=null && total.compareTo(proposed)==0,"Công nợ đã thay đổi. Xem lại bảng kê.");
                 require(execute(c,"UPDATE BookingDetail SET CheckOutDate=? WHERE BookingDetailID=? AND CheckOutDate=?",from,detail,to)==1,"Lịch phòng đã thay đổi.");
                 // Release the dates now. Only approval can authorize money for the cashier.
                 adjustment(c,id,charge,detail,actor,token,"Hủy gia hạn #"+charge,basis,amount,BigDecimal.ZERO,total);
+                if(extras.signum()>0){
+                    execute(c,"UPDATE StayCharge SET GuestReversed=? WHERE BookingID=? AND ChargeID=?",extras,id,charge);
+                    BigDecimal remaining=total.subtract(amount);
+                    for(var fee:rows(c,"SELECT ChargeID,Amount FROM StayCharge WITH(UPDLOCK,HOLDLOCK) WHERE GuestExtensionID=? AND Kind='extra_guest'",charge)){
+                        require(money(c,"SELECT COUNT(*) FROM StayCharge WHERE OriginalChargeID=?",fee.get("ChargeID")).signum()==0,
+                            "Phụ thu đã điều chỉnh. Cần đối chiếu bảng kê.");
+                        BigDecimal part=(BigDecimal)fee.get("Amount");
+                        adjustment(c,id,(int)fee.get("ChargeID"),detail,actor,UUID.randomUUID().toString(),
+                            "Hủy phụ thu kỳ gia hạn #"+charge,basis,part,BigDecimal.ZERO,remaining);
+                        remaining=remaining.subtract(part);
+                    }
+                }
+                execute(c,"UPDATE GuestStayChange SET ExpectedDeparture=? WHERE BookingDetailID=? AND ExpectedDeparture>?",from,detail,from);
                 clearOldDate(c,id,to);
                 if (credit.signum()>0) {
                     // Older charges may have consumed an approved credit without tracking CreditUsed.
                     // Restoring the dates must not reactivate that credit for the new refund.
                     BigDecimal allowed=StayChargeDAO.refundable(c,id,received,total);
-                    BigDecimal unlocked=StayChargeDAO.refundable(c,id,received,total.subtract(amount)).subtract(allowed);
+                    BigDecimal unlocked=StayChargeDAO.refundable(c,id,received,total.subtract(combined)).subtract(allowed);
                     if (unlocked.signum()>0) {
                         require(execute(c,"UPDATE StayCharge SET CreditUsed=? WHERE BookingID=? AND RequestKey=? AND Kind='adjustment'",
                                 unlocked,id,token)==1,"Cần kiểm tra lại số tiền được hoàn.");
                     }
                     submit(c,id,charge,actor,token,basis,"refund",credit);
                 }
-                event(c,id,actor,token,op.action,prefix+basis,amount.negate());
+                event(c,id,actor,token,op.action,prefix+basis,combined.negate());
                 return credit.signum()>0 ? "Đã hủy gia hạn và gửi yêu cầu hoàn tiền cho Admin." : "Đã hủy gia hạn và khôi phục ngày trả.";
             }
             BigDecimal requested=(BigDecimal)line.get("ExtensionRequestAmount");

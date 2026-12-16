@@ -5,7 +5,9 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <div class="workspace-banner">
     <div>
-        <span class="workspace-section">Luxe Escape <span aria-hidden="true">/</span> <c:out value="${section}"/></span>
+        <c:if test="${not empty section}">
+            <span class="workspace-section">Luxe Escape <span aria-hidden="true">/</span> <c:out value="${section}"/></span>
+        </c:if>
         <h1 id="${empty headingId ? 'workspace-title' : headingId}"><c:out value="${title}"/></h1>
     </div>
     <jsp:doBody/>

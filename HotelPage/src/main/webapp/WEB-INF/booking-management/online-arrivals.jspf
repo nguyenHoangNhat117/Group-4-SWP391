@@ -1,8 +1,8 @@
 <%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="arrivalFn" uri="jakarta.tags.functions" %>
 <c:if test="${not summary.offline and summary.status eq 'checked_in'
               and sessionScope.loggedUser.role eq 'staff' and not counterUnavailable}">
     <c:set var="canEditArrivals" value="${operations.onlineArrivalCanUpdate and not operations.onlineArrivalCountsUnavailable and empty activeQr}"/>
-    <script defer src="<c:url value='/assets/js/later-adult-fees.js'/>"></script>
     <section class="online-arrivals" id="online-arrivals" aria-labelledby="online-arrivals-heading">
         <header class="online-arrivals-header">
             <h2 id="online-arrivals-heading">Khách đang lưu trú</h2>
@@ -14,14 +14,19 @@
             <c:otherwise>
                 <dl class="online-arrivals-totals">
                     <div><dt>Đã đặt</dt><dd><c:out value="${operations.onlineArrivalBookedTotal}" default="—"/></dd></div>
-                    <div><dt>Đã đến</dt><dd class="online-arrivals-accent"><c:out value="${operations.onlineArrivalTotal}" default="—"/></dd></div>
-                    <div><dt>Chưa đến</dt><dd><c:out value="${operations.onlineArrivalMissing}" default="—"/></dd></div>
+                    <div><dt>Đang ở</dt><dd class="online-arrivals-accent"><c:out value="${operations.onlineArrivalTotal}" default="—"/></dd></div>
+                    <div><dt>Chênh lệch</dt><dd>
+                        <c:choose>
+                            <c:when test="${operations.onlineArrivalTotal eq null or operations.onlineArrivalBookedTotal eq null}">—</c:when>
+                            <c:otherwise>
+                                <c:set var="guestDelta" value="${operations.onlineArrivalTotal - operations.onlineArrivalBookedTotal}"/>
+                                ${guestDelta gt 0 ? '+' : ''}${guestDelta}
+                            </c:otherwise>
+                        </c:choose>
+                    </dd></div>
                 </dl>
-                <c:if test="${canEditArrivals}">
-                    <p class="online-arrivals-note"><c:choose>
-                        <c:when test="${operations.onlineArrivalNeedsBaseline}">Đơn cũ chỉ lưu tổng. Đối chiếu số khách hiện có ở từng phòng. Nhập 0 cho phòng chưa có khách.</c:when>
-                        <c:otherwise>Nhập tổng số đã đến, gồm cả khách đến ở các lần trước.</c:otherwise>
-                    </c:choose></p>
+                <c:if test="${canEditArrivals and operations.onlineArrivalNeedsBaseline}">
+                    <p class="online-arrivals-note">Đơn cũ chỉ lưu tổng. Đối chiếu số khách hiện có ở từng phòng. Nhập 0 cho phòng chưa có khách.</p>
                 </c:if>
                 <form method="post" action="<c:url value='/counter-payment'/>">
                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
@@ -45,13 +50,29 @@
                                         <c:when test="${arrivalRoom.arrived eq null}">
                                             <span class="arrival-room-count">Chưa ghi số khách</span>
                                         </c:when>
-                                        <c:otherwise>
+                                        <c:when test="${arrivalFn:length(operations.onlineArrivalRooms) gt 1}">
                                             <span class="arrival-room-count ${arrivalRoom.arrived eq arrivalRoom.booked ? 'arrival-room-count--complete' : ''}">
-                                                <strong>${arrivalRoom.arrived}/${arrivalRoom.booked}</strong> khách đã đến
+                                                Đang ở <strong>${arrivalRoom.arrived}</strong> · Đã đặt ${arrivalRoom.booked}
                                             </span>
-                                        </c:otherwise>
+                                        </c:when>
                                     </c:choose>
                                 </div>
+                                <c:if test="${not empty arrivalRoom.bookedParty}">
+                                    <div class="guest-terms">
+                                        <span>Tiêu chuẩn <b>${arrivalRoom.standardSlots}</b></span>
+                                        <c:if test="${arrivalRoom.assignedSlots ne null and arrivalRoom.assignedSlots ne arrivalRoom.standardSlots}">
+                                            <span>Suất kỳ gốc <b>${arrivalRoom.assignedSlots}</b></span>
+                                        </c:if>
+                                        <span class="guest-capacity">
+                                            <span role="status">Sức chứa: <b><c:if test="${not empty arrivalRoom.displayParty}">${arrivalRoom.displayParty.adults + arrivalRoom.displayParty.children}/</c:if>${arrivalRoom.totalLimit}</b> khách</span>
+                                            <button type="button" class="capacity-info" aria-label="Cách tính sức chứa" aria-describedby="capacity-stay-${arrivalRoom.id}">ⓘ</button>
+                                            <span role="tooltip" id="capacity-stay-${arrivalRoom.id}">Không tính bé dưới 2 tuổi</span>
+                                        </span>
+                                        <c:if test="${arrivalRoom.extraCharges gt 0}">
+                                            <span>Phụ thu khách <b><fmt:formatNumber value="${arrivalRoom.extraCharges}" maxFractionDigits="0"/> đ</b></span>
+                                        </c:if>
+                                    </div>
+                                </c:if>
                                 <c:if test="${empty arrivalRoom.displayParty and arrivalRoom.arrived gt 0}">
                                     <p class="arrival-room-note">
                                         ${empty arrivalRoom.bookedParty ? 'Hồ sơ chỉ lưu tổng số khách.' : 'Số khách đã đến chưa được phân nhóm.'}
@@ -67,14 +88,11 @@
                                         <c:set var="partyEditable" value="${canEditArrivals and arrivalRoom.editable}"/>
                                         <c:set var="partyCheckIn" value="${false}"/>
                                         <%@include file="arrival-party-fields.jspf"%>
-                                        <c:if test="${partyEditable and arrivalRoom.nightsLeft gt 0}">
-                                            <div class="arrival-room-note" data-later-adults="${partyActual.adults}"
-                                                 data-rate="${arrivalRoom.adultRate}" data-room="${partyId}">
-                                                <span>Người lớn đến sau: <ui:money amount="${arrivalRoom.adultRate}"/> / người / đêm (20% giá gốc).</span>
-                                                <label for="adult-nights-${partyId}">Số đêm ở thêm (tối đa ${arrivalRoom.nightsLeft})</label>
-                                                <input class="arrival-party-input" type="number" min="1" max="${arrivalRoom.nightsLeft}"
-                                                       id="adult-nights-${partyId}" name="adult-nights-${partyId}" inputmode="numeric">
-                                                <output aria-live="polite"></output>
+                                        <c:if test="${partyEditable}">
+                                            <input type="hidden" name="was-${partyId}" value="${arrivalRoom.snapshot}">
+                                            <div class="guest-short-stay" data-detail="${partyId}" data-due="${arrivalRoom.guestDue}" hidden>
+                                                <label><input type="checkbox"> Chọn ngày rời riêng</label>
+                                                <div class="guest-departures" hidden></div>
                                             </div>
                                         </c:if>
                                     </c:when>
@@ -96,13 +114,69 @@
                                 <input type="checkbox" name="identityVerified" value="yes" required>
                                 <span>Đã đối chiếu giấy tờ của khách</span>
                             </label>
-                            <label>Sửa số liệu nhập nhầm<input type="text" class="form-control" name="correctionReason" maxlength="150" placeholder="Ghi lý do nếu sửa sai"></label>
+                            <label>Thao tác<select class="form-select" name="guestMode">
+                                <option value="add">Cập nhật khách đến</option>
+                                <option value="leave">Khách rời trước (giữ nguyên phí)</option>
+                                <option value="correct">Sửa số liệu</option>
+                            </select></label>
+                            <label hidden>Lý do điều chỉnh
+                                <input type="text" class="form-control" name="correctionReason" maxlength="150"
+                                       placeholder="Nhập lý do điều chỉnh" disabled>
+                            </label>
                             <button type="submit" class="online-arrivals-save">Lưu số khách</button>
                         </div>
                     </c:if>
                 </form>
+                <c:if test="${canEditArrivals}">
+                    <p id="guest-save-error" class="guest-error" role="alert" hidden></p>
+                    <dialog id="guest-receipt" aria-labelledby="guest-receipt-title">
+                        <h3 id="guest-receipt-title">Phụ thu khách</h3>
+                        <div class="gr-lines"></div>
+                        <div class="gr-total"><span>Tổng phụ thu</span><strong></strong></div>
+                        <p class="gr-credit" hidden></p>
+                        <label><input type="checkbox"> <span>Khách đồng ý với phụ thu</span></label>
+                        <div class="gr-actions">
+                            <button type="button" data-back>Chọn lại</button>
+                            <button type="button" data-confirm disabled>Xác nhận cập nhật</button>
+                        </div>
+                    </dialog>
+                    <script defer src="<c:url value='/assets/js/guest-receipt.js?v=2'/>"></script>
+                </c:if>
                 <c:if test="${operations.onlineArrivalOverLimit}">
                     <p class="online-arrivals-note" role="status">Số khách đã ghi nhận vượt giới hạn của đơn. Kiểm tra lại trước khi cập nhật.</p>
+                </c:if>
+                <c:set var="guestHistoryRows">
+                    <c:forEach var="change" items="${operations.guestHistory}">
+                        <c:if test="${change.Adults ne 0 or change.Children ne 0 or change.Infants ne 0}">
+                            <tr>
+                                <td><fmt:formatDate value="${change.LocalTime}" pattern="dd/MM/yyyy HH:mm"/></td>
+                                <td>#<c:out value="${change.RoomNo}"/></td>
+                                <td><c:out value="${change.Reason}"/></td>
+                                <td>
+                                    <c:if test="${change.Adults ne 0}"><span>${change.Adults gt 0 ? '+' : ''}${change.Adults} người lớn</span></c:if>
+                                    <c:if test="${change.Children ne 0}"><span>${change.Children gt 0 ? '+' : ''}${change.Children} trẻ em</span></c:if>
+                                    <c:if test="${change.Infants ne 0}"><span>${change.Infants gt 0 ? '+' : ''}${change.Infants} em bé</span></c:if>
+                                    <c:if test="${change.ShortStay}"><small>Dự kiến rời <fmt:formatDate value="${change.ExpectedDeparture}" pattern="dd/MM/yyyy"/></small></c:if>
+                                </td>
+                            </tr>
+                        </c:if>
+                    </c:forEach>
+                </c:set>
+                <c:if test="${not empty guestHistoryRows}">
+                    <details class="guest-history">
+                        <summary>Lịch sử thay đổi khách</summary>
+                        <div>
+                            <table aria-label="Lịch sử thay đổi khách">
+                                <thead><tr>
+                                    <th scope="col">Thời gian</th>
+                                    <th scope="col">Phòng</th>
+                                    <th scope="col">Thao tác</th>
+                                    <th scope="col">Thay đổi</th>
+                                </tr></thead>
+                                <tbody>${guestHistoryRows}</tbody>
+                            </table>
+                        </div>
+                    </details>
                 </c:if>
             </c:otherwise>
         </c:choose>

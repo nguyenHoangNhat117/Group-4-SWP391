@@ -1,10 +1,15 @@
 <%@ page pageEncoding="UTF-8" %>
 <div>
-    <label class="form-label" for="capacity">Số khách tiêu chuẩn tối đa (từ 2 tuổi)</label>
+    <label class="form-label" for="capacity">Người lớn tối đa</label>
     <input class="form-control" type="number" id="capacity" name="capacity"
            value="<c:out value='${formValues.capacity}'/>" inputmode="numeric" min="1" max="10" step="1"
            aria-describedby="room-type-capacity-help" required>
-    <p class="room-types-help" id="room-type-capacity-help">Đã gồm trong giá gốc. Đây cũng là số người lớn (12+) tối đa.</p>
+    <p class="room-types-help" id="room-type-capacity-help">Giới hạn khách từ 12 tuổi.</p>
+</div>
+<div>
+    <label class="form-label" for="includedAdults">Số khách gồm trong giá phòng</label>
+    <input class="form-control" id="includedAdults" name="includedAdults" type="number" min="1" max="10" value="<c:out value='${formValues.includedAdults}'/>">
+    <p class="room-types-help">Mặc định bằng giới hạn người lớn. Phụ thu 20% mỗi người lớn, 10% mỗi trẻ em vượt tiêu chuẩn.</p>
 </div>
 <div>
     <label class="form-label" for="maxChildren">Số trẻ em bổ sung tối đa (2–11 tuổi)</label>
@@ -19,7 +24,7 @@
            inputmode="numeric" min="0" max="4" step="1" required>
 </div>
 <div>
-    <label class="form-label" for="maxTotalGuests">Tổng sức chứa (kể cả bé dưới 2 tuổi)</label>
+    <label class="form-label" for="maxTotalGuests">Sức chứa từ 2 tuổi</label>
     <input class="form-control" type="text" id="maxTotalGuests" placeholder="Tự động tính" readonly>
 </div>
 <div>
@@ -27,8 +32,8 @@
     <input class="form-control" type="text" id="childSurchargePerNight" placeholder="Tự động tính" readonly>
 </div>
 <div>
-    <label class="form-label" for="adultSurchargePerNight">Phụ thu mỗi người lớn đến sau / đêm (20%)</label>
+    <label class="form-label" for="adultSurchargePerNight">Phụ thu mỗi người lớn vượt tiêu chuẩn / đêm (20%)</label>
     <input class="form-control" type="text" id="adultSurchargePerNight" placeholder="Tự động tính"
            aria-describedby="adult-fee-help" readonly>
-    <p class="room-types-help" id="adult-fee-help">Chỉ tính khi người lớn đã đăng ký đến ở thêm từ ngày sau ngày nhận phòng. Không cộng khi đặt phòng.</p>
+    <p class="room-types-help" id="adult-fee-help">Tính theo giá phòng gốc cho mỗi đêm vượt số người đã bao gồm.</p>
 </div>

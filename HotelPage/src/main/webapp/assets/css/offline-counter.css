@@ -604,7 +604,80 @@ html.uc09-page {
 }
 
 .oc-checkin-form--online .oc-checkin-room-header h4 {
-    font-size: 1.1rem;
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.oc-checkin-form--online .oc-checkin-room:has(.oc-receive-room) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px;
+}
+
+.oc-checkin-form--online .oc-checkin-room .oc-checkin-room-header {
+    grid-column: 1;
+    overflow-wrap: anywhere;
+}
+
+.oc-checkin-form--online .oc-checkin-room-header .ob-note {
+    margin: 4px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.oc-checkin-form--online .oc-checkin-room-header .ob-note strong {
+    font-weight: 400;
+}
+
+.oc-checkin-form--online .oc-checkin-room .oc-receive-room {
+    display: inline-flex;
+    align-items: center;
+    justify-self: end;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid #d6ddd7;
+    border-radius: 10px;
+    background: white;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.oc-checkin-form--online .oc-receive-room input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: #215447;
+}
+
+.oc-checkin-form--online .oc-checkin-room .oc-receive-room:has(:checked) {
+    color: #215447;
+    background: #e9f3ed;
+    border-color: #b5cfbf;
+}
+
+.oc-checkin-form--online .oc-checkin-room .oc-receive-room:has(:disabled) {
+    opacity: .65;
+    cursor: not-allowed;
+}
+
+.oc-checkin-form--online .oc-checkin-room > :is(.oc-reception-room-entry, .oc-checkin-retained) {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+@media (max-width: 520px) {
+    .oc-checkin-form--online .oc-checkin-room:has(.oc-receive-room) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+    .oc-checkin-form--online .oc-checkin-room .oc-receive-room {
+        justify-self: start;
+    }
 }
 
 .oc-checkin-form--online .oc-checkin-room-arrived {
