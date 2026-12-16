@@ -27,7 +27,7 @@
         <jsp:include page="/WEB-INF/include/dashboard-sidebar.jsp"/>
     </c:when>
     <c:when test="${customerWorkspace}">
-        <link rel="stylesheet" href="<c:url value='/assets/css/customer-dashboard.css?v=customer-covers-1'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/customer-dashboard.css?v=customer-covers-2'/>">
         <c:set var="dashboardSection" scope="request" value="${headerPath}"/>
         <jsp:include page="/WEB-INF/include/customer-sidebar.jsp"/>
     </c:when>

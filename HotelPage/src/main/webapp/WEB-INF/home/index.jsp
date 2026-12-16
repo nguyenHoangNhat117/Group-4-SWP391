@@ -20,7 +20,7 @@
         <c:if test="${empty sessionScope.loggedUser or sessionScope.loggedUser.role == 'customer'}">
             <link rel="stylesheet" href="<c:url value='/assets/css/customer-room-preview.css?v=1'/>">
         </c:if>
-        <link rel="stylesheet" href="<c:url value='/assets/css/landing-page.css?v=home-showcase-2'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/landing-page.css?v=home-showcase-8'/>">
     </head>
     <body class="luxe-home ${cookie.animation.value == 'disable' ? 'disable-animation' : ''}">
         <c:set var="homePage" scope="request" value="true"/>
@@ -126,14 +126,21 @@
                         </c:otherwise>
                     </c:choose>
                 </section>
-                <section id="restaurant">
-
+                <section id="restaurant" aria-labelledby="restaurant-heading">
+                    <h2 id="restaurant-heading" class="text left"><span>Nhà hàng Luxe&nbsp;Escape</span></h2>
                     <div class="restaurant-grid">
                         <div class="restaurant-wrap card">
                             <div class="restaurant-content">
-                                <h2 id="restaurant-heading"><span>Nhà hàng Luxe&nbsp;Escape</span></h2>
+                                <div class="dining-ornament" aria-hidden="true">
+                                    <svg width="48" height="48" viewBox="0 0 48 48" fill="none"
+                                         stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="24" cy="10" r="2.5"/>
+                                        <path d="M7 31a17 17 0 0 1 34 0M13 25a12 12 0 0 1 7-6M3 31h42l-4 5H7zM15 40h18"/>
+                                    </svg>
+                                </div>
+                                <h3>Quây quần bên bàn ăn</h3>
                                 <p>
-                                    <span>Thưởng thức hương vị miền Tây cùng các món ăn quốc tế trong không gian ấm cúng của nhà hàng.</span>
+                                    <span>Cùng người thân và bạn bè thưởng thức đặc sản miền Tây và các món ăn quốc tế trong không gian ấm cúng của nhà hàng.</span>
                                 </p>
                             </div>
                         </div>

@@ -135,7 +135,7 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
     <link rel="stylesheet" href="<c:url value='/assets/css/online-booking-select.css?v=4'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/room-search-form.css?v=4'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=10'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=13'/>">
     <c:if test="${sessionScope.loggedUser.role == 'admin'}">
         <link rel="stylesheet" href="<c:url value='/assets/css/room-admin.css?v=8'/>">
     </c:if>
@@ -634,15 +634,18 @@
                                             </div>
                                             <p class="room-card-description text-muted small"><c:out value="${type.description}"/></p>
                                             <div class="room-card-specs text-muted small mb-3">
-                                                <span><i class="bi bi-moon-stars me-1" aria-hidden="true"></i><span>Số giường</span> ${type.beds}</span>
+                                                <span><i class="bi bi-moon-stars me-1" aria-hidden="true"></i>${type.beds} giường</span>
                                                 <span class="text-wrap"><i class="bi bi-people me-1" aria-hidden="true"></i>
-                                                    <ui:roomCapacity type="${type}" hideZero="true"/>
+                                                    Tối đa ${type.capacity} người lớn<c:if test="${type.maxChildren > 0}"> + ${type.maxChildren} trẻ em</c:if>
                                                 </span>
+                                                <c:if test="${type.maxInfants > 0}">
+                                                    <span class="text-wrap">Miễn phí thêm ${type.maxInfants} bé dưới 2 tuổi</span>
+                                                </c:if>
                                             </div>
                                             <p class="room-card-policy small text-muted">
                                                 <c:choose>
                                                     <c:when test="${nightlyPrices[type.id] > type.pricePerNight}">
-                                                        Đã gồm phụ thu khách:
+                                                        Đã gồm phụ thu trẻ em (2–11 tuổi):
                                                         <ui:money amount="${nightlyPrices[type.id] - type.pricePerNight}"/> / đêm.
                                                     </c:when>
                                                     <c:when test="${type.maxChildren > 0}">

@@ -10,12 +10,27 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.Map;
 import util.FileUploadUtil;
 
 @WebServlet(name = "RoomTypeImageServlet", urlPatterns = {"/assets/img/roomType/*"})
 public class RoomTypeImageServlet extends HttpServlet {
 
     private static final String ASSET_DIRECTORY = "/assets/img/roomType/";
+    // Existing HotelDB installations still request the filenames in the SQL snapshots.
+    private static final Map<String, String> SEED_IMAGES = Map.of(
+            "room-type-13213634256802690560.jpeg", "room-type-9908644761877892853.jpg", // Deluxe
+            "room-type-16325585763120483565.jpeg", "room-type-9642366532378582367.jpg", // Premier
+            "room-type-15610501408038158889.jpeg", "room-type-12318579282992532771.jpg", // Executive
+            "room-type-1646596292133863093.jpeg", "room-type-4005084604540436904.jpg", // Grand Family
+            "room-type-1312400881820342728.jpeg", "room-type-1312400881820342728.jpeg", // Presidential
+            "room-type-6623793268496453823.jpeg", "room-type-1860201856034769028.jpg", // Standard
+            "standard-room.jpeg", "room-type-1860201856034769028.jpg");
+
+    static boolean isSeedImage(String filename) {
+        return SEED_IMAGES.containsValue(filename);
+    }
+
     private static final Path PROJECT_IMAGES = Path.of(
             "D:/Github/Group-4-SWP391/HotelPage/src/main/webapp/assets/img/roomType");
 
@@ -35,6 +50,7 @@ public class RoomTypeImageServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
         String path = request.getPathInfo();
         String filename = path == null ? "" : path.substring(1);
+        filename = SEED_IMAGES.getOrDefault(filename.toLowerCase(Locale.ROOT), filename);
         String contentType = imageContentType(filename);
         if (contentType == null || filename.startsWith(".") || filename.contains("/")
                 || filename.contains("\\") || filename.contains(":")
@@ -52,9 +68,7 @@ public class RoomTypeImageServlet extends HttpServlet {
             }
         }
 
-        // The original Standard upload may not have been deployed with older databases.
-        String fallback = "room-type-6623793268496453823.jpeg".equalsIgnoreCase(filename)
-                ? ASSET_DIRECTORY + "standard-room.jpeg" : "/assets/img/avatar.jpg";
+        String fallback = ASSET_DIRECTORY + "standard-room.jpeg";
         try (InputStream placeholder = getServletContext().getResourceAsStream(fallback)) {
             if (placeholder == null) {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND);

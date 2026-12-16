@@ -1,11 +1,11 @@
 <%@ page pageEncoding="UTF-8" %>
 <%@ page import="java.time.format.DateTimeFormatter,util.HotelStayHours" %>
 <c:set var="policyDateFormat" value="${DateTimeFormatter.ofPattern('dd/MM/uuuu')}"/>
-<li><span>Nhận phòng từ</span>
+<li class="policy-time"><span>Nhận phòng từ</span>
     <time datetime="${policyCheckIn}T${HotelStayHours.checkInLabel()}"><strong>${HotelStayHours.checkInLabel()}</strong>
         <span>ngày</span> ${policyCheckIn.format(policyDateFormat)}</time>
 </li>
-<li><span>Trả phòng chậm nhất lúc</span>
+<li class="policy-time"><span>Trả phòng chậm nhất lúc</span>
     <time datetime="${policyCheckOut}T${HotelStayHours.checkOutLabel()}"><strong>${HotelStayHours.checkOutLabel()}</strong>
         <span>ngày</span> ${policyCheckOut.format(policyDateFormat)}</time>
 </li>

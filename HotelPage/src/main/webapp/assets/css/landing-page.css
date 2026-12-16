@@ -68,7 +68,7 @@ body.luxe-home .main-wrapper {
     bottom: 10%;
     text-shadow: 0 2px 9px #25160766;
 }
-.home-kicker, .luxe-home #rooms-heading::before, .luxe-home #restaurant-heading::before {
+.home-kicker, .luxe-home #rooms-heading::before {
     display: flex;
     align-items: center;
     gap: 1em;
@@ -152,20 +152,20 @@ body.luxe-home .main-wrapper {
     }
 }
 /* Room gallery */
-.luxe-home #rooms { margin-block: clamp(18px, 2.7svh, 30px) var(--home-space); }
+.luxe-home #rooms { margin-block: clamp(18px, 2.7svh, 30px) 0; }
 .rooms-header, .rooms-navigation:not([hidden]) { display: flex; align-items: center; gap: 12px; }
 .rooms-header { justify-content: space-between; margin-bottom: 6px; }
-.luxe-home #rooms-heading, .luxe-home #restaurant-heading {
+.luxe-home #rooms-heading,
+.luxe-home #restaurant-heading {
     margin: 0;
     color: var(--espresso);
-    font-size: clamp(1.35rem, 1.9vw, 1.9rem);
-    line-height: 1.22;
 }
-.luxe-home #rooms-heading::before, .luxe-home #restaurant-heading::before {
+.luxe-home #rooms-heading::before,
+.luxe-home #restaurant-heading::before {
     margin-bottom: 4px;
-    font-size: .75rem;
     color: #886334;
 }
+.luxe-home #rooms-heading::before { font-size: .75rem; }
 .rooms-navigation button {
     width: 44px;
     height: 44px;
@@ -180,6 +180,7 @@ body.luxe-home .main-wrapper {
 .rooms-navigation button:hover:not([aria-disabled=true]) { background: var(--espresso); color: white; }
 .luxe-home #room-container {
     display: grid;
+    container-type: inline-size;
     grid-template-columns: none;
     grid-auto-flow: column;
     grid-auto-columns: calc((100% - 2 * var(--tile-gap)) / 3);
@@ -193,13 +194,13 @@ body.luxe-home .main-wrapper {
     cursor: pointer;
     scroll-snap-align: start;
     justify-content: flex-end;
-    min-height: clamp(155px, calc(45svh - 118px), 350px);
+    /* Three cards with a 27:13 image ratio, independent of viewport height. */
+    min-height: max(200px, calc((100cqw - 2 * var(--tile-gap)) * 13 / 81));
+    overflow: hidden;
     background: #302219;
     box-shadow: 0 8px 16px #4026101a;
-}
-.luxe-home #room-container .room-card {
     position: relative;
-    border: 1px solid #c8a978;
+    border: 0;
     border-radius: 14px;
 }
 .room-img-wrap, .room-img-wrap::after {
@@ -215,24 +216,16 @@ body.luxe-home .main-wrapper {
     content: "";
     background: linear-gradient(transparent 14%, #20150e61 49%, #1d130be6);
 }
-.luxe-home .room-card::before {
-    content: "";
-    position: absolute;
-    inset: 10px;
-    z-index: 1;
-    border: 1px solid #f3d3a473;
-    border-radius: 7px;
-    pointer-events: none;
-}
 .luxe-home #room-container .room-description {
-    padding: clamp(18px, 2vw, 32px);
+    padding: clamp(18px, 2.16cqw, 32px);
     min-height: 0;
     background: transparent;
 }
 .luxe-home #room-container .room-description .room-name {
     color: #fff4df;
     margin: 0 0 10px;
-    font-size: clamp(1.35rem, 1.95vw, 2rem);
+    font-size: clamp(1.5rem, 2.22cqw, 2rem);
+    font-weight: 700;
     line-height: 1.18;
     overflow-wrap: anywhere;
 }
@@ -241,12 +234,17 @@ body.luxe-home .main-wrapper {
     align-items: center;
     flex-wrap: wrap;
     color: #f7ecdf;
-    gap: 12px;
+    gap: 6px 12px;
     margin: 0;
-    font-size: clamp(.8rem, 1vw, 1rem);
+    font-size: clamp(.875rem, 1.12cqw, 1rem);
+    font-weight: 500;
+    container-type: inline-size;
 }
 .room-specs svg { color: var(--champagne); vertical-align: -.15em; }
 .room-specs span + span { padding-left: 12px; border-left: 1px solid #d7b88a99; }
+@container (max-width: 290px) {
+    .room-specs span + span { padding-left: 0; border-left: 0; }
+}
 .luxe-home .view-room { position: absolute; inset: 0; width: 100%; }
 .luxe-home .room-card:focus-within { outline: 3px solid var(--champagne); outline-offset: -6px; }
 @media (prefers-reduced-motion: no-preference) {
@@ -255,9 +253,14 @@ body.luxe-home .main-wrapper {
 }
 
 /* Dining and reservations */
-.luxe-home section#restaurant { margin-block: var(--home-space); }
+.luxe-home section#restaurant { margin-block: clamp(10px, 2vw, 26px) var(--home-space); }
+.luxe-home #restaurant-heading::before {
+    font: 400 12px/1.5 var(--lx-sans);
+    letter-spacing: 0;
+}
 .restaurant-grid {
     display: grid;
+    margin-top: 15px;
     grid-template-columns: 1.12fr 1fr;
     gap: 0;
     border-radius: 18px;
@@ -279,20 +282,45 @@ body.luxe-home .main-wrapper {
 }
 .restaurant-grid .restaurant-wrap {
     justify-content: center;
-    padding: clamp(36px, 5vw, 90px);
-    background: #fffdf8 !important;
+    padding: clamp(28px, 4vw, 60px) clamp(20px, 4vw, 64px);
+    background: radial-gradient(ellipse, #fffdf8 40%, #f9f0e1) !important;
     border: none !important;
     border-radius: 0;
 }
-.restaurant-content p { margin: 22px 0 0; line-height: 1.85; color: #584f45; font-size: 1.08rem; }
+.restaurant-grid .restaurant-content {
+    max-width: 46ch;
+    margin-inline: auto;
+    text-align: center;
+    text-wrap: balance;
+}
+.dining-ornament {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    color: #886334;
+}
+.dining-ornament::before, .dining-ornament::after {
+    content: "";
+    width: 64px;
+    height: 1px;
+    background: #dbbf92;
+}
+.restaurant-content h3 {
+    margin: 16px 0 12px;
+    color: var(--espresso);
+}
+.luxe-home #restaurant .restaurant-content p {
+    margin: 0;
+    color: var(--body-color);
+}
 @media (min-width: 961px) and (max-height: 580px) {
     body.luxe-home { --tile-gap: 12px; }
     .luxe-home #rooms { margin-top: 10px; }
-    .luxe-home #room-container .room-card { min-height: 138px; }
-    .luxe-home #room-container .room-description { padding: 16px 22px; }
 }
 @media (max-width: 960px) {
     .luxe-home #room-container { grid-auto-columns: calc((100% - var(--tile-gap)) / 2); }
+    .luxe-home #room-container .room-card { min-height: clamp(200px, 26cqw, 240px); }
 }
 @media (max-width: 720px) {
     body.luxe-home { --home-width: 93%; --tile-gap: 10px; }
@@ -311,8 +339,7 @@ body.luxe-home .main-wrapper {
 @media (max-width: 680px) {
     .luxe-home #room-container { grid-auto-columns: 100%; }
     .rooms-navigation:not([hidden]) { gap: 5px; }
-    .rooms-navigation button { width: 36px; height: 36px; }
-    .restaurant-grid { grid-template-columns: 1fr; }
+    .restaurant-grid { grid-template-columns: 1fr; grid-template-rows: auto; }
     .restaurant-grid .img-wrapper { min-height: 240px; }
 }
 .luxe-home.disable-animation * {

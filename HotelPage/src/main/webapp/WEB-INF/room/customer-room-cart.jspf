@@ -36,23 +36,26 @@
             <ul class="cart-rooms list-unstyled">
                 <c:forEach var="line" items="${cart.rooms}">
                     <c:url var="cartPicture" value="/assets/img/${empty line.displayPicture ? 'avatar.jpg' : line.displayPicture}"/>
-                    <c:forEach var="party" items="${line.parties}" varStatus="room">
+                    <c:forEach var="group" items="${line.cartGroups}">
+                        <c:set var="party" value="${group.party}"/>
                         <li class="cart-item ${party eq requestScope.addedRoom ? 'is-added' : ''}">
                             <img src="<c:out value='${cartPicture}'/>" alt="" width="80" height="76">
                             <div class="cart-details">
-                                <strong><c:out value="${line.name}"/></strong>
+                                <strong><c:out value="${line.name}"/>
+                                    <c:if test="${group.quantity > 1}"><span class="cart-quantity">× ${group.quantity} phòng</span></c:if>
+                                </strong>
                                 <div><ui:money amount="${line.nightly(party)}"/> × ${cart.nights} đêm</div>
                             </div>
-                            <strong class="cart-amount"><ui:money amount="${line.nightly(party) * cart.nights}"/></strong>
-                                <div class="cart-party">${party.adults} người lớn<c:if test="${party.children > 0}"> · ${party.children} trẻ em</c:if><c:if test="${party.infants > 0}"> · ${party.infants} bé&nbsp;dưới&nbsp;2&nbsp;tuổi</c:if></div>
+                            <strong class="cart-amount"><ui:money amount="${line.nightly(party) * group.quantity * cart.nights}"/></strong>
+                            <div class="cart-party"><c:if test="${group.quantity > 1}">Mỗi phòng: </c:if>${party.adults} người lớn<c:if test="${party.children > 0}"> · ${party.children} trẻ em</c:if><c:if test="${party.infants > 0}"> · ${party.infants} bé&nbsp;dưới&nbsp;2&nbsp;tuổi</c:if></div>
                             <form method="post" action="<c:url value='/room?action=cart'/>">
                                 <input type="hidden" name="csrfToken" value="${selectionCsrfToken}">
                                 <input type="hidden" name="operation" value="remove">
                                 <input type="hidden" name="cartVersion" value="${cart.token}">
                                 <input type="hidden" name="roomTypeId" value="${line.typeId}">
-                                <input type="hidden" name="room" value="${room.count}">
-                                <button type="submit" class="room-cart-remove" title="Xóa phòng khỏi giỏ"
-                                        aria-label="Xóa phòng <c:out value='${line.name}'/> thứ ${room.count} khỏi giỏ">
+                                <input type="hidden" name="room" value="${group.roomNumber}">
+                                <button type="submit" class="room-cart-remove" title="Xóa 1 phòng khỏi giỏ"
+                                        aria-label="Xóa 1 phòng <c:out value='${line.name}'/> khỏi giỏ">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                          stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <path d="M6 6l12 12M18 6 6 18"/>

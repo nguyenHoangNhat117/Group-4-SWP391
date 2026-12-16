@@ -317,8 +317,44 @@ details[open] > .confirmation-disclosure::after { transform: translateY(.12rem) 
 
 .confirmation-field-note { margin: .35rem 0 0; font-size: .82rem; }
 .confirmation-policy { margin-block: .85rem .55rem; border: 1px solid var(--booking-rule); border-radius: .625rem; background: var(--booking-paper); font-size: .875rem; }
-.confirmation-policy summary { min-height: 2.75rem; padding: .625rem .75rem; color: var(--booking-forest); font-weight: 700; }
-.confirmation-policy ul { display: grid; gap: .5rem; margin: 0; padding: .25rem 1rem .85rem 1.75rem; }
+.confirmation-policy summary {
+    min-height: 2.75rem;
+    padding: .75rem 1rem;
+    color: var(--booking-forest);
+    font-weight: 700;
+    font-size: .9375rem;
+}
+.confirmation-policy[open] summary {
+    background: var(--lx-cream);
+    border-radius: .625rem .625rem 0 0;
+    border-bottom-color: var(--booking-rule);
+}
+.confirmation-policy .policy-body {
+    padding: 0 1rem 1rem;
+    line-height: 1.55;
+    text-wrap: pretty;
+    background: white;
+    border-radius: 0 0 .625rem .625rem;
+}
+.confirmation-policy .policy-stay { list-style: none; margin: 0; padding: 0; }
+.confirmation-policy .policy-stay > li {
+    padding-block: .75rem;
+    border-bottom: 1px solid var(--booking-rule);
+}
+.confirmation-policy .policy-time {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .125rem .5rem;
+    font-variant-numeric: tabular-nums;
+}
+.confirmation-policy .policy-time time { white-space: nowrap; }
+.confirmation-policy .policy-time time span { display: none; }
+.confirmation-policy .policy-time strong { margin-right: .375rem; }
+.confirmation-policy .policy-fees { padding-top: .75rem; }
+.confirmation-policy .policy-fees ul { margin: .375rem 0 0; padding-left: 1.125rem; }
+.confirmation-policy .policy-fees li + li { margin-top: .375rem; }
+.confirmation-policy .policy-fees li::marker { color: var(--lx-gold-dark); }
 .confirmation-consent { font-size: .83rem; }
 .confirmation-consent .form-check-label {
     display: block;

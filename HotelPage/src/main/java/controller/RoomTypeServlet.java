@@ -294,7 +294,10 @@ public class RoomTypeServlet extends HttpServlet {
     static void removeUpload(RoomTypeDAO dao, String picture) {
         if (picture == null || !picture.matches("(?i)roomType/room-type-[0-9]+[.](jpe?g|png)")) return;
         try {
-            Path file = RoomTypeImageServlet.uploadDirectory().resolve(picture.substring("roomType/".length()));
+            String filename = picture.substring("roomType/".length());
+            // Other installations may still rely on the images shipped with the SQL snapshots.
+            if (RoomTypeImageServlet.isSeedImage(filename)) return;
+            Path file = RoomTypeImageServlet.uploadDirectory().resolve(filename);
             if (Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS) && !dao.pictureInUse(picture)) {
                 Files.deleteIfExists(file);
             }
