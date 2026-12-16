@@ -267,9 +267,10 @@ html:has(.booking-search-page) { scroll-snap-type: none; }
     overflow-wrap: anywhere;
 }
 .room-card .room-card-specs {
-    flex-direction: column;
+    align-content: flex-start;
     justify-content: flex-start;
 }
+.room-card-specs > span { flex-basis: 100%; }
 .room-card-specs,
 .room-card-policy {
     border-top: 1px solid #263e351a;
@@ -392,11 +393,12 @@ html:has(.booking-search-page) { scroll-snap-type: none; }
     color: #111827;
 }
 .cart-amount { justify-self: end; font-weight: 600; }
+.cart-quantity { white-space: nowrap; color: #263e35; font-size: .9rem; }
 .cart-party {
     grid-column: 1 / -1;
     margin-top: .25rem;
     font-size: .875rem;
-    white-space: nowrap;
+    text-wrap: pretty;
 }
 .cart-item form { position: absolute; top: .125rem; right: 0; }
 .room-cart-remove {

@@ -14,7 +14,7 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/online-booking-select.css?v=4'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/booking-confirmation.css?v=10'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-confirmation.css?v=11'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=2'/>">
     </head>
     <body class="body-wrapper">
@@ -237,13 +237,23 @@
                             </c:otherwise>
                         </c:choose>
                         <details class="confirmation-policy">
-                            <summary class="confirmation-disclosure"><span>Điều khoản đặt phòng &amp; Chính sách hủy phòng</span></summary>
-                            <p>Khách đã đăng ký đến sau không mất thêm phí. Mỗi trẻ em từ 2 đến 11 tuổi phụ thu 10% giá phòng gốc mỗi đêm, kể cả khi đặt trước. Mỗi người lớn thêm sau nhận phòng phụ thu 20% mỗi đêm. Em bé dưới 2 tuổi miễn phí.</p>
+                            <summary class="confirmation-disclosure"><span>Điều khoản đặt và hủy phòng</span></summary>
                             <c:set var="policyCheckIn" value="${confirmationDraft.checkIn}"/>
                             <c:set var="policyCheckOut" value="${confirmationDraft.checkOut}"/>
-                            <ul>
-                                <%@ include file="booking-policy-items.jspf" %>
-                            </ul>
+                            <div class="policy-body">
+                                <ul class="policy-stay">
+                                    <%@ include file="booking-policy-items.jspf" %>
+                                </ul>
+                                <div class="policy-fees">
+                                    <strong>Phụ thu khách lưu trú</strong>
+                                    <ul>
+                                        <li>Trẻ dưới 2 tuổi được miễn phí.</li>
+                                        <li>Trẻ từ 2 đến 11 tuổi phụ thu <strong>10%</strong> giá phòng gốc mỗi đêm, kể cả khi đặt trước.</li>
+                                        <li>Mỗi người lớn đăng ký thêm sau khi nhận phòng phụ thu <strong>20%</strong> mỗi đêm.</li>
+                                        <li>Khách đã đăng ký đến sau không mất thêm phí.</li>
+                                    </ul>
+                                </div>
+                            </div>
                         </details>
                         <div class="confirmation-consent">
                             <%@ include file="booking-consent.jspf" %>

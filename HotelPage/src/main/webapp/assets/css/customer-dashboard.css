@@ -106,8 +106,13 @@ body .customer-sidebar ~ main:has(.guest-cover) {
 .guest-cover {
     min-height: 178px;
     padding: 43px var(--profile-gutter) 60px;
-    background: linear-gradient(90deg, #1a302bde, #263a2e65 52%, var(--cover-end, #77522405)),
-        #244f41 url("../img/roomType/premium-ocean-view.jpeg") center 52% / cover;
+    background: linear-gradient(90deg, #18392f 28%, #18392fe6 51%, #18392f33),
+                #18392f url("../img/lobby.jpg") center / cover;
+}
+@media (max-width: 760px) {
+    .guest-cover {
+        background-image: linear-gradient(90deg, #18392ff5, #18392faa), url("../img/lobby.jpg");
+    }
 }
 .customer-sidebar ~ main .guest-cover h1 { color: white; margin: 0; }
 .guest-panel {
@@ -128,7 +133,6 @@ body .customer-sidebar ~ main:has(.guest-cover) {
     .guest-cover.guest-panel {
         margin-bottom: 18px;
         padding-block: 24px;
-        --cover-end: #1a302b96;
     }
 }
 

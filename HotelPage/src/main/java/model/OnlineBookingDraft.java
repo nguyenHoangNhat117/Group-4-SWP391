@@ -3,6 +3,7 @@ package model;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -120,6 +121,18 @@ public final class OnlineBookingDraft {
         }
     }
 
+    public static final class CartGroup {
+        private RoomParty party;
+        private int quantity;
+        private int roomNumber;
+
+        private CartGroup() {}
+
+        public RoomParty getParty() { return party; }
+        public int getQuantity() { return quantity; }
+        public int getRoomNumber() { return roomNumber; }
+    }
+
     public static final class RoomLine {
         private final int typeId;
         private final String name;
@@ -154,6 +167,21 @@ public final class OnlineBookingDraft {
         public String getDisplayPicture() { return displayPicture; }
         public int getQuantity() { return parties.size(); }
         public List<RoomParty> getParties() { return parties; }
+
+        public List<CartGroup> getCartGroups() {
+            Map<List<Integer>, CartGroup> groups = new LinkedHashMap<>();
+            for (int i = 0; i < parties.size(); i++) {
+                RoomParty party = parties.get(i);
+                List<Integer> key = List.of(party.adults, party.children, party.infants);
+                CartGroup group = groups.computeIfAbsent(key, ignored -> new CartGroup());
+                // Use the latest room for highlighting and the one-based remove action.
+                group.party = party;
+                group.roomNumber = i + 1;
+                group.quantity++;
+            }
+            return List.copyOf(groups.values());
+        }
+
         public int getAdults() { return parties.stream().mapToInt(party -> party.adults).sum(); }
         public int getChildren() { return parties.stream().mapToInt(party -> party.children).sum(); }
         public int getInfants() { return parties.stream().mapToInt(RoomParty::getInfants).sum(); }
