@@ -2,6 +2,18 @@
     const grid = document.querySelector('.offers-grid');
     const sort = document.querySelector('.offers-sort select');
     if (!grid) return;
+    for (const button of grid.querySelectorAll('.offer-open')) {
+        const dialog = document.getElementById(button.getAttribute('aria-controls'));
+        button.addEventListener('click', () => dialog.showModal());
+        dialog.addEventListener('click', event => {
+            if (event.target !== dialog) return;
+            const rect = dialog.getBoundingClientRect();
+            if (event.clientX < rect.left || event.clientX > rect.right ||
+                event.clientY < rect.top || event.clientY > rect.bottom) {
+                dialog.close();
+            }
+        });
+    }
     if (sort) {
         const cards = [...grid.children];
         function order() {
@@ -15,28 +27,5 @@
         sort.addEventListener('change', order);
         window.addEventListener('pageshow', order);
         order();
-    }
-    const notice = document.querySelector('.offers-notice');
-    let timer;
-    for (const button of grid.querySelectorAll('.offer-code-row button')) {
-        const card = button.closest('.offer');
-        const code = card.querySelector('.offer-code');
-        const value = button.dataset.code;
-        button.hidden = false;
-        button.addEventListener('click', async () => {
-            try {
-                await navigator.clipboard.writeText(value);
-                notice.textContent = 'Đã sao chép mã ' + value;
-            } catch {
-                const range = document.createRange();
-                range.selectNodeContents(code);
-                const selection = window.getSelection();
-                selection.removeAllRanges();
-                selection.addRange(range);
-                notice.textContent = 'Đã chọn mã. Dùng lệnh Sao chép trên thiết bị của bạn.';
-            }
-            clearTimeout(timer);
-            timer = setTimeout(() => { notice.textContent = ''; }, 3500);
-        });
     }
 })();

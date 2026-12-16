@@ -44,6 +44,7 @@
             <div class="alert alert-danger" role="alert">Không thể bật mã vì đã có voucher khác dùng mã này và đang bật.</div>
         </c:if>
 
+        <div id="discount-feedback" role="status"></div>
         <div class="table-responsive">
             <table class="table table-hover table-bordered align-middle">
                 <thead class="table-dark">
@@ -73,35 +74,9 @@
                         <td class="text-nowrap">${empty discount.endDate ? '—' : discount.endDate.format(DateTimeFormatter.ofPattern('dd/MM/yyyy'))}</td>
                         <td>${discount.minimumAmount}</td>
                         <td>${discount.maximumDiscount}</td>
-                        <td>
-                            <c:choose>
-                                <c:when test="${discount.active}">
-                                    <span class="badge bg-success"><span>Đang hoạt động</span></span>
-                                </c:when>
-                                <c:otherwise>
-                                    <span class="badge bg-secondary"><span>Ngừng hoạt động</span></span>
-                                </c:otherwise>
-                            </c:choose>
-                        </td>
-                        <td>
-                            <div class="row-actions">
-                                <a href="${pageContext.request.contextPath}/discounts?view=detail&amp;id=${discount.id}"
-                                   class="row-action inspect" aria-label="Xem chi tiết khuyến mãi" title="Xem chi tiết khuyến mãi"><ui:actionIcon name="eye"/></a>
-                                <c:if test="${sessionScope.loggedUser.role eq 'admin'}">
-                                    <a href="${pageContext.request.contextPath}/discounts?view=update&amp;id=${discount.id}"
-                                       class="row-action" aria-label="Chỉnh sửa khuyến mãi" title="Chỉnh sửa khuyến mãi"><ui:actionIcon name="edit"/></a>
-                                    <form class="m-0" method="post" action="${pageContext.request.contextPath}/discounts">
-                                        <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
-                                        <input type="hidden" name="action" value="set-active">
-                                        <input type="hidden" name="id" value="${discount.id}">
-                                        <input type="hidden" name="target-active" value="${not discount.active}">
-                                        <button type="submit" class="row-action" aria-label="${discount.active ? 'Tắt khuyến mãi' : 'Bật khuyến mãi'}" title="${discount.active ? 'Tắt khuyến mãi' : 'Bật khuyến mãi'}"><ui:actionIcon name="power"/></button>
-                                    </form>
-                                    <a href="${pageContext.request.contextPath}/discounts?view=delete&amp;id=${discount.id}"
-                                       class="row-action danger" aria-label="Ngừng áp dụng và gỡ khuyến mãi" title="Ngừng áp dụng và gỡ khuyến mãi"><ui:actionIcon name="trash"/></a>
-                                </c:if>
-                            </div>
-                        </td>
+                        <c:set var="discount" scope="request" value="${discount}"/>
+                        <jsp:include page="/WEB-INF/discount/status-cells.jsp"/>
+                        <c:remove var="discount" scope="request"/>
                     </tr>
                 </c:forEach>
                 </tbody>
@@ -115,5 +90,6 @@
     <%@ include file="/WEB-INF/include/footer.jsp" %>
 </div>
 <script src="<%= request.getContextPath()%>/assets/js/bootstrap.bundle.min.js"></script>
+<script src="<c:url value='/assets/js/discount-status.js?v=2'/>"></script>
 </body>
 </html>

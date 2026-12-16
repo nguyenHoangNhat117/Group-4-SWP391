@@ -177,6 +177,7 @@ public class DiscountServlet extends HttpServlet {
             DiscountDAO dao) throws IOException, SQLException, ServletException {
         Integer id = parsePositiveInt(request.getParameter("id"));
         String target = request.getParameter("target-active");
+        boolean inline = "discount-status".equals(request.getHeader("X-Fragment"));
         if (id == null || !("true".equals(target) || "false".equals(target))) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
@@ -186,12 +187,30 @@ public class DiscountServlet extends HttpServlet {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND, "Không tìm thấy voucher trong danh sách.");
                 return;
             }
-            response.sendRedirect(request.getContextPath() + "/discounts?status-updated=1");
+            if (inline) {
+                Discount discount = new Discount();
+                discount.setId(id);
+                discount.setActive(Boolean.parseBoolean(target));
+                request.setAttribute("discount", discount);
+                request.getRequestDispatcher("/WEB-INF/discount/status-cells.jsp").forward(request, response);
+            } else {
+                response.sendRedirect(request.getContextPath() + "/discounts?status-updated=1");
+            }
         } catch (DiscountDAO.UpdateConflictException ex) {
+            if (inline) {
+                response.setStatus(HttpServletResponse.SC_CONFLICT);
+                response.setHeader("X-Discount-Error", ex.getReason());
+                return;
+            }
             showStatusConfirmation(request, response, dao, true, ex.getReason(), HttpServletResponse.SC_CONFLICT);
         } catch (SQLException ex) {
             if (!"true".equals(target) || !isDuplicateKey(ex)) {
                 throw ex;
+            }
+            if (inline) {
+                response.setStatus(HttpServletResponse.SC_CONFLICT);
+                response.setHeader("X-Discount-Error", "duplicate-code");
+                return;
             }
             response.sendRedirect(request.getContextPath() + "/discounts?error=duplicate-code");
         }
