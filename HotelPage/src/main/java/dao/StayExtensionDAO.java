@@ -31,6 +31,7 @@ public final class StayExtensionDAO extends OfflineOperationsDAO {
             guard(c,id,staff);
             require(!rooms.isEmpty() && from != null,"Chọn phòng cần gia hạn.");
             checkDeparture(c,id,from);
+            RoomDepartureDAO.guard(c,id,from,rooms);
             long elapsed = ChronoUnit.DAYS.between(from,ReportPeriod.today());
             require(elapsed<=365,"Kỳ lưu trú vượt giới hạn gia hạn.");
             int low = (int)Math.max(0,elapsed-1), high = 365;
@@ -63,6 +64,7 @@ public final class StayExtensionDAO extends OfflineOperationsDAO {
         LocalDateTime now = LocalDateTime.now(ReportPeriod.HOTEL_ZONE);
         require(to.atTime(HotelStayHours.CHECK_OUT).isAfter(now),"Ngày trả mới phải còn hiệu lực.");
         checkDeparture(c,id,q.from);
+        RoomDepartureDAO.guard(c,id,q.from,rooms);
         checkDeparture(c,id,to);
         require(money(c,"SELECT COUNT(*) FROM BookingLateCheckout WHERE BookingID=? AND CheckoutDate=? AND ApprovedTime IS NOT NULL",id,to).signum()==0,
             "Ngày mới có nhóm đã duyệt trả muộn. Cần kiểm tra lại lịch.");

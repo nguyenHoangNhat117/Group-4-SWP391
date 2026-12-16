@@ -3,7 +3,7 @@
     <c:url var="extensionUrl" value="/booking-management"/>
     <c:url var="ledgerUrl" value="/stay-charges"><c:param name="bookingId" value="${booking.id}"/></c:url>
     <section id="stay-extension" class="card mb-4" aria-labelledby="extension-title">
-        <header><h2 id="extension-title">Gia hạn lưu trú</h2><a href="${ledgerUrl}">Bảng kê &amp; hủy gia hạn</a></header>
+        <div class="ext-heading"><h2 id="extension-title">Gia hạn lưu trú</h2><a href="${ledgerUrl}">Bảng kê &amp; hủy gia hạn</a></div>
         <c:if test="${not empty stayExtensionMessage}">
             <p class="ext-notice" role="status"><c:out value="${stayExtensionMessage}"/></p>
         </c:if>

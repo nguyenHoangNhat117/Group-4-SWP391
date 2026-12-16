@@ -802,9 +802,8 @@ public class OfflineOperationsDAO extends DBContext {
     private static BigDecimal saveDepartureHandover(Connection c, int id, int actor, String token,
             LateCheckoutSchedule stay, LateCheckoutSchedule.State state, LocalDateTime handover) throws SQLException {
         requireSettledPayments(c, id);
-        BigDecimal fee = handover.toLocalDate().isAfter(stay.date)
-                ? LateCheckoutPolicy.fee(stay.nightlyTotal, LocalTime.MAX)
-                : LateCheckoutPolicy.fee(stay.nightlyTotal, handover.toLocalTime());
+        RoomDepartureDAO.guard(c,id,stay.date,null);
+        BigDecimal fee = LateCheckoutPolicy.overdue(stay.nightlyTotal,stay.date,handover);
         LocalDateTime utc = handover.atZone(ReportPeriod.HOTEL_ZONE).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
         require(money(c, "SELECT COUNT(*) FROM BookingDetail WHERE BookingID=? AND CheckOutDate=? AND StayEndedAt IS NULL AND StayStartedAt>?", id, stay.date, utc).signum() == 0,
                 "Giờ bàn giao trước giờ nhận phòng.");
@@ -912,6 +911,10 @@ public class OfflineOperationsDAO extends DBContext {
                     }
                 }
             }
+            if(RoomDepartureDAO.installed(c)){
+                queue.removeIf(row -> row.get("finding")==null && "".equals(row.get("handover")) && Integer.valueOf(0).equals(row.get("missingRooms")));
+                return Map.of("cases",queue,"rooms",RoomDepartureDAO.queue(c,reviewOnly,now),"perRoom",true);
+            }
             return Map.of("cases", queue);
         }
     }
@@ -923,6 +926,15 @@ public class OfflineOperationsDAO extends DBContext {
     private static String followUpUtc(LocalDateTime utc) {
         return utc == null ? "" : followUpTime(utc.atOffset(ZoneOffset.UTC)
                 .atZoneSameInstant(ReportPeriod.HOTEL_ZONE).toLocalDateTime());
+    }
+
+    public void recordRoomDeparture(int id,int detail,int staff,String key,String version,String action,
+            String finding,String reason,LocalDateTime observed,LocalDate due) throws SQLException {
+        transaction(c -> {
+            RoomDepartureDAO.record(c,id,detail,staff,requestKey(key),version,action,finding,reason,observed,due,
+                    lateCheckoutNow().toLocalDateTime());
+            return null;
+        });
     }
 
     public void recordDepartureFollowUp(int id, int staff, String key, String version, String finding,
@@ -940,6 +952,7 @@ public class OfflineOperationsDAO extends DBContext {
             }
             LateCheckoutSchedule.State late = stay.state(c, id);
             Map<String, Object> previous = departureFollowUp(c, id, stay.date);
+            require(!RoomDepartureDAO.installed(c)||!previous.isEmpty(),"Tải lại để xác minh từng phòng.");
             require(late.handoverUtc == null && previous.get("ReviewedAt") == null,
                     "Ca bàn giao đã được chốt.");
             require(Objects.equals(previous.get("RequestKey"), version),
@@ -1040,6 +1053,7 @@ public class OfflineOperationsDAO extends DBContext {
         LateCheckoutSchedule.State state = stay.state(c, id);
         require(state.handoverUtc == null, "Đã ghi nhận bàn giao phòng.");
         require(!"vacant_unknown".equals(departureFinding(c, id, stay.date)), "Phòng đã được xác nhận trống.");
+        RoomDepartureDAO.guard(c,id,stay.date,null);
         require(state.approved == null, "Đơn đã có giờ trả muộn được duyệt.");
         require(requested != null && requested.isAfter(LateCheckoutPolicy.STANDARD)
                 && requested.getSecond() == 0 && requested.getNano() == 0
@@ -1062,6 +1076,7 @@ public class OfflineOperationsDAO extends DBContext {
                 || (stay.date.isBefore(today) && !departureFollowUpInstalled(c))) {
             return;
         }
+        RoomDepartureDAO.guard(c,id,stay.date,null);
         boolean past = stay.date.isBefore(today);
         boolean late = past || lateCheckoutNow().toLocalTime().isAfter(LateCheckoutPolicy.STANDARD);
         if (!LateCheckoutSchedule.installed(c)) {
@@ -1084,6 +1099,15 @@ public class OfflineOperationsDAO extends DBContext {
 
     public String returnRooms(int id, int staff, String key, String[] selection, boolean earlyAccepted, boolean equipmentReturned,
             String input, String reason) throws SQLException {
+        return returnRooms(id,staff,key,selection,earlyAccepted,equipmentReturned,input,reason,null);
+    }
+
+    public String releaseVerifiedRoom(int id,int staff,String key,int detail,String version,boolean equipmentReturned) throws SQLException {
+        return returnRooms(id,staff,key,new String[]{Integer.toString(detail)},false,equipmentReturned,null,null,requestKey(version));
+    }
+
+    private String returnRooms(int id,int staff,String key,String[] selection,boolean earlyAccepted,boolean equipmentReturned,
+            String input,String reason,String version) throws SQLException {
         require(selection != null && selection.length > 0, "Chọn phòng bàn giao.");
         java.util.Set<Integer> chosen = new java.util.TreeSet<>();
         for (String raw : selection) chosen.add(Integer.valueOf(raw));
@@ -1095,8 +1119,9 @@ public class OfflineOperationsDAO extends DBContext {
             if (already(c, id, staff, token, "check_out")) return "Đã ghi nhận lượt bàn giao này.";
             requireInHouse(c, id);
             require(!hasExtensionHold(c, id), "Hủy hoặc hoàn tất lượt giữ gia hạn trước.");
-            require(money(c, "SELECT COUNT(*) FROM Booking WHERE BookingID=? AND CreatedByUserID IS NULL AND OnlineDepositPolicy=1", id).signum()>0,
-                    "Chỉ áp dụng cho đơn trực tuyến.");
+            require(version!=null ? RoomDepartureDAO.installed(c)
+                    : money(c,"SELECT COUNT(*) FROM Booking WHERE BookingID=? AND CreatedByUserID IS NULL AND OnlineDepositPolicy=1",id).signum()>0,
+                    "Kiểm tra lại kênh đặt phòng và thao tác bàn giao.");
             LocalDateTime now = lateCheckoutNow().toLocalDateTime();
             LocalDateTime actual = now;
             String note = "";
@@ -1125,18 +1150,36 @@ public class OfflineOperationsDAO extends DBContext {
                         numbers.add(rs.getInt(1));
                         require(!rs.getBoolean("HasRental") || equipmentReturned,
                                 "Đối chiếu thiết bị và xác nhận đã nhận lại trước khi trả phòng.");
-                        if (rs.getObject(5) != null) continue;
+                        if (rs.getObject(5) != null) {
+                            if(version!=null) {
+                                var saved=RoomDepartureDAO.current(c,detail,rs.getObject(3,LocalDate.class));
+                                require(RoomDepartureDAO.ready((String)saved.get("Finding")) && version.equals(saved.get("RequestKey")),
+                                        "Hồ sơ đã thay đổi. Tải lại danh sách.");
+                            }
+                            continue;
+                        }
                         LocalDate due = rs.getObject(3,LocalDate.class);
                         LocalDateTime prior = rs.getObject(6,LocalDateTime.class);
                         Map<String,Object> follow = departureFollowUp(c,id,due);
                         require(!"vacant_unknown".equals(follow.get("Finding")) || follow.get("ReviewedAt") != null,
                                 "Chờ duyệt bàn giao chưa xác minh.");
+                        var record=RoomDepartureDAO.current(c,detail,due);
+                        String state=(String)record.get("Finding");
+                        require(!"vacant_unknown".equals(state)&&!"recheck".equals(state),"Cần xác minh hoặc duyệt giờ bàn giao.");
+                        boolean confirmed=RoomDepartureDAO.ready(state);
+                        require(version==null || (confirmed && version.equals(record.get("RequestKey"))),"Hồ sơ đã thay đổi.");
+                        require(!booking.offline||confirmed,"Cần xác minh từng phòng trước.");
+                        if(prior==null && confirmed){
+                            LocalDateTime verified=((Timestamp)record.get("ObservedLocal")).toLocalDateTime();
+                            prior=verified.atZone(ReportPeriod.HOTEL_ZONE).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+                            if("vacant_verified".equals(state))
+                                extra=extra.add(LateCheckoutPolicy.overdue(rs.getBigDecimal(2),due,verified));
+                        }
                         if (prior == null && follow.get("ReviewedAt") == null) {
                             require(!utc.isBefore(rs.getObject(4,LocalDateTime.class)), "Bàn giao trước giờ nhận phòng.");
                             require(!actual.toLocalDate().isBefore(due) || earlyAccepted, "Xác nhận chính sách trả sớm.");
                             if (!actual.toLocalDate().isBefore(due))
-                                extra = extra.add(LateCheckoutPolicy.fee(rs.getBigDecimal(2),
-                                        actual.toLocalDate().isAfter(due) ? LocalTime.MAX : actual.toLocalTime()));
+                                extra = extra.add(LateCheckoutPolicy.overdue(rs.getBigDecimal(2),due,actual));
                         }
                         execute(c,"UPDATE BookingDetail SET HandedBackAt=? WHERE BookingID=? AND BookingDetailID=?",prior == null ? utc : prior,id,detail);
                     }

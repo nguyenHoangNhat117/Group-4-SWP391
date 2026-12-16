@@ -64,8 +64,8 @@ public class DepartureFollowUpServlet extends HttpServlet {
         HttpSession session = request.getSession(false);
         User user = (User) session.getAttribute("loggedUser");
         String action = AuthSupport.text(request.getParameter("action"));
-        boolean review = "admin".equals(user.getRole()) && "waive".equals(action);
-        if (!review && !("staff".equals(user.getRole()) && "record".equals(action))) {
+        boolean review = "admin".equals(user.getRole()) && ("waive".equals(action)||"recheck".equals(action));
+        if (!review && !("staff".equals(user.getRole()) && ("record".equals(action)||"release".equals(action)))) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
@@ -80,7 +80,27 @@ public class DepartureFollowUpServlet extends HttpServlet {
             }
             String note = request.getParameter("note");
             OfflineOperationsDAO operations = new OfflineOperationsDAO();
-            if (review) {
+            if(request.getParameter("detail")!=null){
+                int detail=Integer.parseInt(request.getParameter("detail"));
+                if("release".equals(action)){
+                    message=operations.releaseVerifiedRoom(id,user.getId(),key,detail,version,
+                            "yes".equals(request.getParameter("equipmentReturned")));
+                }else{
+                    String value=AuthSupport.text(request.getParameter("observed"));
+                    operations.recordRoomDeparture(id,detail,user.getId(),key,version,action,
+                            AuthSupport.text(request.getParameter("finding")),note,
+                            value.isEmpty()?null:LocalDateTime.parse(value),LocalDate.parse(request.getParameter("due")));
+                    if (review) {
+                        message = "waive".equals(action)
+                                ? "Đã duyệt miễn phụ phí trả muộn cho phòng thuộc đơn #" + id + "."
+                                : "Đã yêu cầu lễ tân xác minh lại giờ bàn giao của đơn #" + id + ".";
+                    } else {
+                        message = "Đã lưu xác minh. Phí chỉ ghi khi trả phòng.";
+                    }
+                }
+            } else if ("recheck".equals(action)||"release".equals(action)){
+                throw new IllegalArgumentException("Chọn phòng cần xử lý.");
+            } else if (review) {
                 operations.reviewUnverifiedDeparture(id, user.getId(), key, version, note);
                 message = "Đã duyệt bỏ phụ phí trả muộn cho đơn #" + id + ".";
             } else {

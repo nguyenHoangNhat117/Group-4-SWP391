@@ -2,7 +2,7 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <!doctype html>
-<html lang="vi">
+<html lang="vi" class="departure-follow-up">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,14 +12,14 @@
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
     <%@ include file="/WEB-INF/include/date-picker.jsp" %>
-    <link rel="stylesheet" href="<c:url value='/assets/css/departure-follow-up.css?v=1'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/departure-follow-up.css?v=2'/>">
     <script defer src="<c:url value='/assets/js/departure-follow-up.js?v=1'/>"></script>
 </head>
 <body>
 <div class="body-wrapper">
     <%@ include file="/WEB-INF/include/header.jsp" %>
     <main class="container departure-page py-4 py-lg-5">
-        <ui:workspaceBanner section="Lễ tân" title="${review ? 'Duyệt ngoại lệ phụ phí' : 'Theo dõi bàn giao phòng'}">
+        <ui:workspaceBanner section="" title="${review ? 'Duyệt ngoại lệ phụ phí' : 'Theo dõi bàn giao phòng'}">
             <a class="btn btn-outline-secondary" href="${pageContext.request.contextPath}${review ? '/dashboard' : '/booking-management'}">Quay lại</a>
         </ui:workspaceBanner>
         <c:if test="${not empty message}"><p role="status" class="alert alert-info"><c:out value="${message}"/></p></c:if>

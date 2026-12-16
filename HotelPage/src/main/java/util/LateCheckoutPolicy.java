@@ -17,6 +17,12 @@ public final class LateCheckoutPolicy {
         return Math.max(1, Integer.getInteger("hotel.lateCheckout.cleaningMinutes", 45));
     }
 
+    public static BigDecimal overdue(BigDecimal nightly, java.time.LocalDate due, java.time.LocalDateTime actual) {
+        long nights = java.time.temporal.ChronoUnit.DAYS.between(due, actual.toLocalDate());
+        if (nights < 0) return BigDecimal.ZERO;
+        return nightly.multiply(BigDecimal.valueOf(nights)).add(fee(nightly, actual.toLocalTime()));
+    }
+
     public static BigDecimal fee(BigDecimal nightlyTotal, LocalTime handover) {
         if (!handover.isAfter(FREE_UNTIL)) {
             return BigDecimal.ZERO;
