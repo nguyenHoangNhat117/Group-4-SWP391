@@ -77,10 +77,22 @@ public final class GuestFees {
             BigDecimal base=decimal(d,"PricePerNight").subtract(decimal(d,"AdultFee"))
                     .subtract(decimal(d,"ChildSurchargePerNight"));
             var key=Arrays.asList(d.get("RoomTypeID"),d.get("CheckInDate"),d.get("CheckOutDate"),
-                    d.get("BookedIncludedAdults"),base.stripTrailingZeros());
+                    base.stripTrailingZeros());
             groups.computeIfAbsent(key,k->new ArrayList<>()).add(new Allocation(id,d,parties.get(id)));
         }
-        for(var group:groups.values()){
+        List<List<Allocation>> compatible=new ArrayList<>();
+        for(var rooms:groups.values()){
+            // Đơn mới lưu số người lớn đăng ký từng phòng, nên 1 và 2 suất vẫn cùng chính sách.
+            if(rooms.stream().allMatch(a -> a.included==a.booked[0])){
+                compatible.add(rooms);
+            } else {
+                // Đơn cũ dùng số suất tiêu chuẩn cố định. Giữ cách tách nhóm cũ.
+                Map<Integer,List<Allocation>> byStandard=new LinkedHashMap<>();
+                for(Allocation a:rooms) byStandard.computeIfAbsent(a.included,k->new ArrayList<>()).add(a);
+                compatible.addAll(byStandard.values());
+            }
+        }
+        for(var group:compatible){
             if(group.size()<2) continue;
             // Match booked guests by age. Extra arrivals beyond the original group
             // receive no transferred entitlement. Infants have a separate hard limit.

@@ -34,7 +34,7 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
     <link rel="stylesheet" href="<c:url value='/assets/css/staff-desk.css?v=3'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/reservations.css?v=1'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/booking-desk.css?v=4'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-desk.css?v=5'/>">
         <script defer src="<c:url value='/assets/js/booking-desk.js'/>"></script>
     </head>
 
