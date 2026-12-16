@@ -120,8 +120,7 @@ public final class OnlineBookingDraft {
         }
 
         public BigDecimal nightly(RoomType type) {
-            return type.getPricePerNight().add(type.getChildSurchargePerNight()
-                    .multiply(BigDecimal.valueOf(extraChildren(type.getCapacity()))));
+            return type.getPricePerNight().add(util.GuestPricingPolicy.fee(type.getPricePerNight(), type.getIncludedAdults(), adults, children));
         }
     }
 
@@ -140,7 +139,7 @@ public final class OnlineBookingDraft {
             this.displayPicture = type.getDisplayPicture();
             this.baseNightly = type.getPricePerNight();
             this.childSurcharge = type.getChildSurchargePerNight();
-            this.includedGuests = type.getCapacity();
+            this.includedGuests = type.getIncludedAdults();
             this.parties = List.copyOf(parties);
         }
 
@@ -168,9 +167,10 @@ public final class OnlineBookingDraft {
         public int getAdults() { return parties.stream().mapToInt(party -> party.adults).sum(); }
         public int getChildren() { return parties.stream().mapToInt(party -> party.children).sum(); }
         public int getInfants() { return parties.stream().mapToInt(RoomParty::getInfants).sum(); }
-        public int extraChildren(RoomParty party) { return party.extraChildren(includedGuests); }
+        public int getIncludedAdults() { return includedGuests; }
+        public int extraChildren(RoomParty party) { return util.GuestPricingPolicy.children(party.adults, party.children, includedGuests); }
         public BigDecimal surcharge(RoomParty party) {
-            return childSurcharge.multiply(BigDecimal.valueOf(extraChildren(party)));
+            return util.GuestPricingPolicy.fee(baseNightly, includedGuests, party.adults, party.children);
         }
         public BigDecimal nightly(RoomParty party) { return baseNightly.add(surcharge(party)); }
         public BigDecimal getNightlyTotal() {

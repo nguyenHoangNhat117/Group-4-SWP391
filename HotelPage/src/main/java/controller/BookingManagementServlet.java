@@ -178,6 +178,14 @@ public class BookingManagementServlet
                         1
                 );
 
+        dao.BookingDesk desk = new dao.BookingDesk(request.getParameter("task"),request.getParameter("payment"));
+        request.setAttribute("deskCounts",bookingDAO.deskCounts(desk));
+        request.setAttribute("deskTask",desk.task);
+        request.setAttribute("deskPayment",desk.payment);
+        request.setAttribute("deskPaid",desk.paid);
+        request.setAttribute("deskLate",desk.late);
+        if (keyword != null && keyword.matches("#[0-9]+")) keyword=keyword.substring(1);
+
         int totalBookings
                 = invalidFilters ? 0 : bookingDAO.countBookings(
                         keyword,
@@ -185,7 +193,7 @@ public class BookingManagementServlet
                         fromDate,
                         toDate,
                         roomNumber,
-                        source
+                        source, desk
                 );
 
         int totalPages
@@ -212,7 +220,7 @@ public class BookingManagementServlet
                         source,
                         currentPage,
                         PAGE_SIZE,
-                        request.getParameter("sort")
+                        request.getParameter("sort"), desk
                 );
 
         request.setAttribute(
@@ -608,7 +616,8 @@ public class BookingManagementServlet
      * =========================================================
      */
     private void handleStayExtension(HttpServletRequest request, HttpServletResponse response, int staff, String action)
-            throws IOException {
+            throws IOException, ServletException {
+        boolean popup = "stay-extension-quote".equals(action) && "dialog".equals(request.getHeader("X-Extension-Preview"));
         Integer id = parseId(request.getParameter("booking-id"));
         if (id == null) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
@@ -632,9 +641,16 @@ public class BookingManagementServlet
                         response.getWriter().print(dao.limit(id,staff,selected,LocalDate.parse(java.util.Objects.toString(request.getParameter("from"),""))));
                         return;
                     }
-                    Map<String,Object> quoted = dao.quote(id, staff, selected, LocalDate.parse(date == null ? "" : date));
-                    session.setAttribute("stayExtensionQuote:" + id, quoted);
+                    Map<String,Object> quoted = dao.quote(id, staff, selected, LocalDate.parse(date == null ? "" : date), request.getParameterMap());
                     session.setAttribute("extensionRooms:" + id, quoted);
+                    if (popup) {
+                        response.setHeader("Cache-Control", "no-store");
+                        request.setAttribute("stayExtensionQuote", quoted);
+                        request.setAttribute("extensionBookingId", id);
+                        request.getRequestDispatcher("/WEB-INF/booking-management/extension-receipt.jsp").forward(request,response);
+                        return;
+                    }
+                    session.setAttribute("stayExtensionQuote:" + id, quoted);
                     break;
                 case "stay-extension-edit":
                     Object pending = session.getAttribute("extensionRooms:" + id);
@@ -679,7 +695,7 @@ public class BookingManagementServlet
             log("Unable to process stay extension for booking " + id, ex);
             message = "Không thể xử lý gia hạn. Kiểm tra lại lịch và bảng kê trước khi thử lại.";
         }
-        if ("stay-extension-limit".equals(action)) {
+        if (popup || "stay-extension-limit".equals(action)) {
             response.setStatus(409);
             response.setContentType("text/plain;charset=UTF-8");
             response.getWriter().print(message);

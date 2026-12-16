@@ -37,7 +37,7 @@ import util.RoomTypeValidator;
 public class RoomTypeServlet extends HttpServlet {
 
     private static final Logger LOGGER = Logger.getLogger(RoomTypeServlet.class.getName());
-    private static final List<String> FIELDS = List.of("name", "description", "pricePerNight", "beds", "capacity", "maxChildren", "maxInfants");
+    private static final List<String> FIELDS = List.of("name", "description", "pricePerNight", "beds", "capacity", "includedAdults", "maxChildren", "maxInfants");
     private static final long MAX_IMAGE_BYTES = 10L * 1024 * 1024;
 
     @Override
@@ -316,7 +316,7 @@ public class RoomTypeServlet extends HttpServlet {
     private static Map<String, String> formValues(RoomType type) {
         return Map.of("name", type.getName(), "description", AuthSupport.text(type.getDescription()),
                 "pricePerNight", type.getPricePerNight().stripTrailingZeros().toPlainString(),
-                "beds", String.valueOf(type.getBeds()), "capacity", String.valueOf(type.getCapacity()),
+                "beds", String.valueOf(type.getBeds()), "capacity", String.valueOf(type.getCapacity()), "includedAdults", String.valueOf(type.getIncludedAdults()),
                 "maxChildren", String.valueOf(type.getMaxChildren()),
                 "maxInfants", String.valueOf(type.getMaxInfants()));
     }

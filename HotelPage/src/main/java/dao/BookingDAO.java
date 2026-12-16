@@ -373,8 +373,8 @@ public class BookingDAO extends DBContext {
                 int bookingId = insertOnlineSelection(conn, customerId, draft, percent);
                 String sql = "INSERT BookingDetail(BookingID,RoomTypeID,RoomNumber,CheckInDate,CheckOutDate,"
                         + "PricePerNight,GuestCount,BookedAdults,BookedChildren,BookedInfants,ChargedChildren,"
-                        + "ChildSurchargePerNight,IsProvisionalRoom,BookedRoomTypeName) "
-                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,(SELECT Name FROM RoomType WHERE RoomTypeID=?))";
+                        + "ChildSurchargePerNight,BookedIncludedAdults,AdultFee,IsProvisionalRoom,BookedRoomTypeName) "
+                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,(SELECT Name FROM RoomType WHERE RoomTypeID=?))";
                 try (PreparedStatement ps = conn.prepareStatement(sql)) {
                     for (OnlineBookingDraft.RoomLine line : lines) {
                         ps.setInt(1, bookingId);
@@ -391,8 +391,12 @@ public class BookingDAO extends DBContext {
                             ps.setInt(9, party.getChildren());
                             ps.setInt(10, party.getInfants());
                             ps.setInt(11, line.extraChildren(party));
-                            ps.setBigDecimal(12, line.surcharge(party));
-                            ps.setInt(13, line.getTypeId());
+                            BigDecimal adults = util.OnlineStayPolicy.laterAdultRate(line.nightly(party).subtract(line.surcharge(party)))
+                                    .multiply(BigDecimal.valueOf(Math.max(0, party.getAdults()-line.getIncludedAdults())));
+                            ps.setBigDecimal(12, line.surcharge(party).subtract(adults));
+                            ps.setInt(13, line.getIncludedAdults());
+                            ps.setBigDecimal(14, adults);
+                            ps.setInt(15, line.getTypeId());
                             if (ps.executeUpdate() != 1) {
                                 throw new SQLException("Unable to insert booking detail");
                             }
@@ -440,9 +444,9 @@ public class BookingDAO extends DBContext {
                         if (!party.fits(current)) {
                             throw new SelectionConflict("capacity", line.getName(), 0);
                         }
-                        int charged = party.extraChildren(current.getCapacity());
-                        BigDecimal surcharge = current.getChildSurchargePerNight().multiply(BigDecimal.valueOf(charged));
-                        if (line.nightly(party).compareTo(party.nightly(current)) != 0
+                        int charged = util.GuestPricingPolicy.children(party.getAdults(), party.getChildren(), current.getIncludedAdults());
+                        BigDecimal surcharge = party.nightly(current).subtract(current.getPricePerNight());
+                        if (line.getIncludedAdults()!=current.getIncludedAdults() || line.nightly(party).compareTo(party.nightly(current)) != 0
                                 || line.extraChildren(party) != charged
                                 || line.surcharge(party).compareTo(surcharge) != 0) {
                             throw new SelectionConflict("price", line.getName(), 0);
@@ -1814,9 +1818,27 @@ public class BookingDAO extends DBContext {
             sql.append("AND stay.CheckInDate<=? ");
         }
         if (roomNumber != null) {
-            sql.append("AND stay.RoomNumber=? ");
+            sql.append("AND stay.IsProvisionalRoom=0 AND COALESCE(stay.AssignedRoomNumber,stay.RoomNumber)=? ");
         }
         sql.append(") ");
+    }
+
+    // Mỗi điều kiện nhận một tham số, dùng chung cho đếm đơn và lấy từng trang.
+    private static final List<String> BOOKING_SEARCH_TERMS = List.of(
+            "CAST(b.BookingID AS varchar(20)) LIKE ?", "CAST(c.CustomerID AS varchar(20)) LIKE ?",
+            "c.FirstName LIKE ?", "c.LastName LIKE ?", "CONCAT(c.FirstName,' ',c.LastName) LIKE ?",
+            "CONCAT(c.LastName,' ',c.FirstName) LIKE ?", "c.Email LIKE ?", "u.Username LIKE ?", "c.Phone LIKE ?",
+            "b.ContactName LIKE ?", "b.ContactPhone LIKE ?", "b.ContactEmail LIKE ?",
+            "EXISTS (SELECT 1 FROM BookingDetail k WHERE k.BookingID=b.BookingID "
+                    + "AND k.IsProvisionalRoom=0 AND CAST(COALESCE(k.AssignedRoomNumber,k.RoomNumber) AS varchar(20)) LIKE ?)");
+    private static final String BOOKING_SEARCH = "AND (" + String.join(" OR ", BOOKING_SEARCH_TERMS) + ") ";
+
+    private static int bindBookingSearch(PreparedStatement ps, int index, String keyword) throws SQLException {
+        String pattern = "%" + keyword.trim() + "%";
+        for (int i = 0; i < BOOKING_SEARCH_TERMS.size(); i++) {
+            ps.setString(index++, pattern);
+        }
+        return index;
     }
 
     private static int bindStayFilter(PreparedStatement ps, int index, LocalDate fromDate, LocalDate toDate,
@@ -1846,6 +1868,11 @@ public class BookingDAO extends DBContext {
     }
 
     public List<Booking> searchBookings(String keyword, String status, LocalDate fromDate, LocalDate toDate, Integer roomNumber, String source, int page, int pageSize, String sort) {
+        return searchBookings(keyword,status,fromDate,toDate,roomNumber,source,page,pageSize,sort,null);
+    }
+
+    public List<Booking> searchBookings(String keyword, String status, LocalDate fromDate, LocalDate toDate,
+            Integer roomNumber, String source, int page, int pageSize, String sort, BookingDesk desk) {
 
         List<Booking> bookings
                 = new ArrayList<>();
@@ -1863,6 +1890,7 @@ public class BookingDAO extends DBContext {
 
         sql.append(
                 "SELECT "
+                + (desk == null ? "" : desk.columns())
                 + "b.BookingID, "
                 + "b.CreatedByUserID, "
                 + "b.BookingDate, "
@@ -1904,23 +1932,7 @@ public class BookingDAO extends DBContext {
                 && !status.trim().isEmpty()
                 && isValidBookingStatus(status);
 
-        if (hasKeyword) {
-
-            sql.append(
-                    "AND ( "
-                    + "CAST(b.BookingID AS VARCHAR(20)) LIKE ? "
-                    + "OR CAST(c.CustomerID AS VARCHAR(20)) LIKE ? "
-                    + "OR c.FirstName LIKE ? "
-                    + "OR c.LastName LIKE ? "
-                    + "OR CONCAT("
-                    + "COALESCE(c.FirstName, ''), ' ', "
-                    + "COALESCE(c.LastName, '')"
-                    + ") LIKE ? "
-                    + "OR c.Email LIKE ? "
-                    + "OR u.Username LIKE ? "
-                    + ") "
-            );
-        }
+        if (hasKeyword) sql.append(BOOKING_SEARCH);
 
         if (hasStatus) {
 
@@ -1930,6 +1942,7 @@ public class BookingDAO extends DBContext {
         }
 
         appendBookingFilters(sql, fromDate, toDate, roomNumber, source);
+        if (desk != null) sql.append(desk.filter());
 
         sql.append(
                 "ORDER BY "
@@ -1947,26 +1960,7 @@ public class BookingDAO extends DBContext {
 
             int index = 1;
 
-            /*
-         * Keyword appears 7 times.
-             */
-            if (hasKeyword) {
-
-                String search
-                        = "%"
-                        + keyword.trim()
-                        + "%";
-
-                for (int i = 0;
-                        i < 7;
-                        i++) {
-
-                    ps.setString(
-                            index++,
-                            search
-                    );
-                }
-            }
+            if (hasKeyword) index = bindBookingSearch(ps, index, keyword);
 
             if (hasStatus) {
 
@@ -2066,6 +2060,10 @@ public class BookingDAO extends DBContext {
                     Booking booking
                             = mapBooking(rs);
 
+                    if (desk != null) {
+                        desk.paid.put(booking.getId(),rs.getBigDecimal("DeskPaid"));
+                        desk.late.put(booking.getId(),rs.getBoolean("DeskLate"));
+                    }
                     booking.setOffline(rs.getObject("CreatedByUserID") != null);
                     booking.setCustomer(
                             customer
@@ -2103,6 +2101,17 @@ public class BookingDAO extends DBContext {
  * COUNT SEARCHED BOOKINGS
  * =========================================================
      */
+    public Map<String,Integer> deskCounts(BookingDesk desk) {
+        try (Connection c=getConnection(); PreparedStatement ps=c.prepareStatement(desk.totalsSql());
+                ResultSet rs=ps.executeQuery()) {
+            if (rs.next()) return Map.of("arrivals",rs.getInt("arrivals"),"staying",rs.getInt("staying"),
+                    "departures",rs.getInt("departures"),"overdue",rs.getInt("overdue"));
+        } catch(SQLException ex) {
+            Logger.getLogger(BookingDAO.class.getName()).log(Level.WARNING,"Booking dashboard unavailable",ex);
+        }
+        return Map.of();
+    }
+
     public int countBookings(
             String keyword,
             String status,
@@ -2110,6 +2119,11 @@ public class BookingDAO extends DBContext {
             LocalDate toDate,
             Integer roomNumber,
             String source) {
+        return countBookings(keyword,status,fromDate,toDate,roomNumber,source,null);
+    }
+
+    public int countBookings(String keyword,String status,LocalDate fromDate,LocalDate toDate,
+            Integer roomNumber,String source,BookingDesk desk) {
 
         StringBuilder sql
                 = new StringBuilder();
@@ -2133,23 +2147,7 @@ public class BookingDAO extends DBContext {
                 && !status.trim().isEmpty()
                 && isValidBookingStatus(status);
 
-        if (hasKeyword) {
-
-            sql.append(
-                    "AND ( "
-                    + "CAST(b.BookingID AS VARCHAR(20)) LIKE ? "
-                    + "OR CAST(c.CustomerID AS VARCHAR(20)) LIKE ? "
-                    + "OR c.FirstName LIKE ? "
-                    + "OR c.LastName LIKE ? "
-                    + "OR CONCAT("
-                    + "COALESCE(c.FirstName, ''), ' ', "
-                    + "COALESCE(c.LastName, '')"
-                    + ") LIKE ? "
-                    + "OR c.Email LIKE ? "
-                    + "OR u.Username LIKE ? "
-                    + ") "
-            );
-        }
+        if (hasKeyword) sql.append(BOOKING_SEARCH);
 
         if (hasStatus) {
 
@@ -2159,6 +2157,7 @@ public class BookingDAO extends DBContext {
         }
 
         appendBookingFilters(sql, fromDate, toDate, roomNumber, source);
+        if (desk != null) sql.append(desk.filter());
 
         try (Connection conn = getConnection(); PreparedStatement ps
                 = conn.prepareStatement(
@@ -2167,23 +2166,7 @@ public class BookingDAO extends DBContext {
 
             int index = 1;
 
-            if (hasKeyword) {
-
-                String search
-                        = "%"
-                        + keyword.trim()
-                        + "%";
-
-                for (int i = 0;
-                        i < 7;
-                        i++) {
-
-                    ps.setString(
-                            index++,
-                            search
-                    );
-                }
-            }
+            if (hasKeyword) index = bindBookingSearch(ps, index, keyword);
 
             if (hasStatus) {
 

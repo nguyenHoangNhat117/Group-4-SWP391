@@ -177,9 +177,9 @@ public class RoomTypeDAO extends DBContext {
         int id = roomType.getId();
         boolean creating = id == 0;
         String sql = creating
-                ? "INSERT INTO RoomType(Name,Description,PricePerNight,Beds,Capacity,MaxChildren,MaxInfants,"
-                + "MaxTotalGuests,ChildSurchargePerNight,Picture,IsActive) VALUES(?,?,?,?,?,?,?,?,?,?,0)"
-                : "UPDATE RoomType SET Name=?,Description=?,PricePerNight=?,Beds=?,Capacity=?,MaxChildren=?,MaxInfants=?,MaxTotalGuests=?,ChildSurchargePerNight=?,"
+                ? "INSERT INTO RoomType(Name,Description,PricePerNight,Beds,IncludedAdults,Capacity,MaxChildren,MaxInfants,"
+                + "MaxTotalGuests,ChildSurchargePerNight,Picture,IsActive) VALUES(?,?,?,?,?,?,?,?,?,?,?,0)"
+                : "UPDATE RoomType SET Name=?,Description=?,PricePerNight=?,Beds=?,IncludedAdults=?,Capacity=?,MaxChildren=?,MaxInfants=?,MaxTotalGuests=?,ChildSurchargePerNight=?,"
                 + "Picture=COALESCE(?,Picture) WHERE RoomTypeID=?";
         try (Connection conn = getConnection()) {
             conn.setAutoCommit(false);
@@ -193,14 +193,15 @@ public class RoomTypeDAO extends DBContext {
                 save.setNString(2, roomType.getDescription());
                 save.setBigDecimal(3, roomType.getPricePerNight());
                 save.setInt(4, roomType.getBeds());
-                save.setInt(5, roomType.getCapacity());
-                save.setInt(6, roomType.getMaxChildren());
-                save.setInt(7, roomType.getMaxInfants());
-                save.setInt(8, roomType.getMaxTotalGuests());
-                save.setBigDecimal(9, roomType.getChildSurchargePerNight());
-                save.setNString(10, roomType.getPicture());
+                save.setInt(5, roomType.getIncludedAdults());
+                save.setInt(6, roomType.getCapacity());
+                save.setInt(7, roomType.getMaxChildren());
+                save.setInt(8, roomType.getMaxInfants());
+                save.setInt(9, roomType.getMaxTotalGuests());
+                save.setBigDecimal(10, roomType.getChildSurchargePerNight());
+                save.setNString(11, roomType.getPicture());
                 if (!creating) {
-                    save.setInt(11, id);
+                    save.setInt(12, id);
                 }
                 if (save.executeUpdate() != 1) {
                     conn.rollback();
@@ -235,7 +236,7 @@ public class RoomTypeDAO extends DBContext {
         boolean lowerTotal = proposed.getMaxTotalGuests() < current.getMaxTotalGuests();
         if (!fewerAdults && !fewerChildren && !fewerInfants && !lowerTotal) return current.getPicture();
 
-        String sql = "SELECT b.BookingID, d.GuestCount, d.BookedAdults, d.BookedChildren, d.BookedInfants "
+        String sql = "SELECT b.BookingID, d.GuestCount, d.BookedAdults, d.BookedChildren, d.BookedInfants, d.ActualAdults,d.ActualChildren,d.ActualInfants,d.StayEndedAt "
                 + "FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
                 + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber "
                 + "WHERE COALESCE(d.RoomTypeID,r.RoomTypeID)=? AND " + ACTIVE_STAY + " ORDER BY b.BookingID";
@@ -260,6 +261,11 @@ public class RoomTypeDAO extends DBContext {
                                 || ((fewerAdults || fewerChildren)
                                     && guests > (long) proposed.getCapacity() + proposed.getMaxChildren())
                                 || (fewerInfants && guests - 1 > proposed.getMaxInfants());
+                    }
+                    if (rows.getObject("StayEndedAt")==null && rows.getInt("ActualAdults")>0) {
+                        incompatible |= !OnlineStayPolicy.fitsParty(rows.getInt("ActualAdults"),rows.getInt("ActualChildren"),
+                                rows.getInt("ActualInfants"),proposed.getCapacity(),proposed.getMaxChildren(),
+                                proposed.getMaxInfants(),proposed.getMaxTotalGuests());
                     }
                     if (incompatible) affected.add(rows.getInt("BookingID"));
                 }
@@ -360,6 +366,7 @@ public class RoomTypeDAO extends DBContext {
     static RoomType mapRoomType(ResultSet row) throws SQLException {
         RoomType type = new RoomType(row.getInt("RoomTypeID"), row.getString("Name"), row.getString("Description"),
                 row.getBigDecimal("PricePerNight"), row.getInt("Beds"), row.getInt("Capacity"), row.getString("Picture"));
+        type.setIncludedAdults(row.getInt("IncludedAdults"));
         type.setMaxChildren(row.getInt("MaxChildren"));
         type.setMaxInfants(row.getInt("MaxInfants"));
         type.setMaxTotalGuests(row.getInt("MaxTotalGuests"));

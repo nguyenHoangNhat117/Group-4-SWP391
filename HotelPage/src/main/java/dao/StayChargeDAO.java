@@ -93,7 +93,7 @@ public class StayChargeDAO extends OfflineOperationsDAO {
                 if ("refund".equals(item.get("ExtensionRequestType")) && !"approved".equals(item.get("CancelState"))) {
                     awaiting=awaiting.add((BigDecimal)item.get("ExtensionRequestAmount"));
                 }
-                BigDecimal price=(BigDecimal)item.get("Amount");
+                BigDecimal price=((BigDecimal)item.get("Amount")).add(StayExtensionDAO.guestCost(c,item.get("ChargeID")));
                 item.put("afterCancel",total.subtract(price));
                 item.put("refundOnCancel",StayExtensionDAO.cancellationCredit(total,received,price));
                 item.put("originalDate",LocalDate.parse(item.get("ExtensionFrom").toString()).format(LateCheckoutSchedule.DATE));

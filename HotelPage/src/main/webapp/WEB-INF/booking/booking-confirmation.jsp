@@ -140,8 +140,8 @@
                                                         <p>${party.adults} <span>người lớn</span> &middot;
                                                             ${party.children} <span>trẻ em</span> &middot;
                                                             ${party.infants} <span>bé dưới 2 tuổi</span></p>
-                                                        <c:if test="${line.extraChildren(party) > 0}">
-                                                            <p>Phụ thu ${line.extraChildren(party)} trẻ em / đêm: <ui:money amount="${line.surcharge(party)}"/></p>
+                                                        <c:if test="${line.surcharge(party) > 0}">
+                                                            <p>Phụ thu khách / đêm: <ui:money amount="${line.surcharge(party)}"/></p>
                                                         </c:if>
                                                     </div>
                                                     <span class="confirmation-nightly">
@@ -238,7 +238,7 @@
                         </c:choose>
                         <details class="confirmation-policy">
                             <summary class="confirmation-disclosure"><span>Điều khoản đặt phòng &amp; Chính sách hủy phòng</span></summary>
-                            <p>Người lớn đã đăng ký đến ở sau ngày nhận phòng chịu phụ thu 20% giá phòng gốc mỗi người mỗi đêm thực ở. Khoản này được tính tại quầy khi khách đến.</p>
+                            <p>Khách đã đăng ký đến sau không mất thêm phí. Vượt tiêu chuẩn tính 20% mỗi người lớn và 10% mỗi trẻ em theo giá phòng gốc mỗi đêm.</p>
                             <c:set var="policyCheckIn" value="${confirmationDraft.checkIn}"/>
                             <c:set var="policyCheckOut" value="${confirmationDraft.checkOut}"/>
                             <ul>

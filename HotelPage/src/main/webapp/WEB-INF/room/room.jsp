@@ -301,14 +301,14 @@
                                             </div>
                                             <div class="category-specs">
                                                 <span><i class="bi bi-lamp" aria-hidden="true"></i> ${group.beds} giường</span>
-                                                <span><i class="bi bi-people" aria-hidden="true"></i> Tiêu chuẩn: ${group.capacity} khách</span>
+                                                <span><i class="bi bi-people" aria-hidden="true"></i> Giá gồm ${group.includedAdults} khách · Tối đa ${group.capacity} người lớn</span>
                                                 <span>• ${group.maxChildren} trẻ em bổ sung (2–11 tuổi)</span>
                                                 <span>• ${group.maxInfants} bé dưới 2 tuổi miễn phí</span>
-                                                <span>• Tối đa ${group.maxGuestsIncludingInfants} khách</span>
+                                                <span>• Tối đa ${group.maxTotalGuests} khách từ 2 tuổi</span>
                                             </div>
                                             <div class="category-specs">
-                                                <span>Người lớn đến sau ngày nhận phòng: <ui:money amount="${group.laterAdultRate}"/> / người / đêm</span>
-                                                <c:if test="${group.maxChildren > 0}">
+                                                <span>Người lớn vượt tiêu chuẩn: <ui:money amount="${group.laterAdultRate}"/> / người / đêm</span>
+                                                <c:if test="${group.maxChildren > 0 or group.includedAdults lt group.capacity}">
                                                     <span>Phụ thu trẻ em (2–11 tuổi): <ui:money amount="${group.childSurchargePerNight}"/> / trẻ / đêm</span>
                                                 </c:if>
                                             </div>
@@ -627,10 +627,10 @@
                                             <p class="room-card-policy small text-muted">
                                                 <c:choose>
                                                     <c:when test="${nightlyPrices[type.id] > type.pricePerNight}">
-                                                        Đã gồm phụ thu ${searchParty.extraChildren(type.capacity)} trẻ em:
+                                                        Đã gồm phụ thu khách:
                                                         <ui:money amount="${nightlyPrices[type.id] - type.pricePerNight}"/> / đêm.
                                                     </c:when>
-                                                    <c:when test="${type.maxChildren > 0}">
+                                                    <c:when test="${type.maxChildren > 0 or type.includedAdults lt type.capacity}">
                                                         Phụ thu trẻ em (2–11 tuổi) vượt tiêu chuẩn:
                                                         <ui:money amount="${type.childSurchargePerNight}"/> / trẻ / đêm.
                                                     </c:when>

@@ -38,12 +38,17 @@ final class OnlineStayArrivals {
         boolean grouped = OnlineArrivalParty.installed(c);
         String sql = "SELECT d.BookingDetailID,r.RoomNumber,d.ActualGuestCount,t.Capacity,"
                 + "d.BookedAdults,d.BookedChildren,t.MaxChildren,d.GuestCount,d.BookedInfants,t.MaxInfants,t.MaxTotalGuests"
-                + ",d.StayStartedAt,d.CheckOutDate,d.HandedBackAt,d.PricePerNight-COALESCE(d.ChildSurchargePerNight,0) AS BasePrice"
+                + ",(SELECT MAX(h.ChangeID) FROM GuestStayChange h WHERE h.BookingDetailID=d.BookingDetailID) AS GuestRevision"
+                + ",d.CheckOutDate,d.HandedBackAt,COALESCE(d.BookedIncludedAdults,t.Capacity) AS StandardSlots,"
+                + "COALESCE(d.AllocatedIncluded,d.BookedIncludedAdults,t.Capacity) AS AssignedSlots,"
+                + "(SELECT COALESCE(SUM(g.Amount),0) FROM StayCharge g LEFT JOIN StayCharge parent ON parent.ChargeID=g.OriginalChargeID "
+                + "WHERE g.BookingDetailID=d.BookingDetailID AND g.Status='posted' AND (g.Kind='extra_guest' "
+                + "OR (g.Kind='adjustment' AND parent.Kind='extra_guest'))) AS ExtraCharges"
                 + (grouped ? ",d.ActualAdults,d.ActualChildren,d.ActualInfants" : "") + " FROM BookingDetail d "
                 + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber AND d.IsProvisionalRoom=0 "
                 + "LEFT JOIN RoomType t ON t.RoomTypeID=r.RoomTypeID "
                 + "WHERE d.BookingID=? AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL ORDER BY d.BookingDetailID";
-        LocalDate today = ReportPeriod.today();
+
         List<Room> rooms = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, bookingId);
@@ -52,22 +57,24 @@ final class OnlineStayArrivals {
                     int booked = rs.getInt("GuestCount");
                     int limit = rs.getObject("BookedInfants") == null
                             ? roomLimit(booked, rs.getInt("Capacity"), rs.getInt("MaxChildren"), rs.getInt("BookedChildren"))
-                            : roomLimitWithInfants(booked, rs.getInt("MaxTotalGuests"), rs.getInt("BookedInfants"));
+                            : rs.getInt("MaxTotalGuests")+rs.getInt("MaxInfants");
                     Room room = new Room(rs.getInt("BookingDetailID"), rs.getObject("RoomNumber", Integer.class), limit,
                             booked, rs.getObject("ActualGuestCount", Integer.class),
                             grouped ? OnlineArrivalParty.read(rs, "Booked") : null,
                             grouped ? OnlineArrivalParty.read(rs, "Actual") : null,
                             rs.getInt("Capacity"), rs.getInt("MaxChildren"), rs.getInt("MaxInfants"), rs.getInt("MaxTotalGuests"));
-                    LocalDate started = rs.getObject("StayStartedAt", java.time.LocalDateTime.class)
-                            .atOffset(ZoneOffset.UTC).atZoneSameInstant(ReportPeriod.HOTEL_ZONE).toLocalDate();
-                    if (started.isBefore(today) && rs.getObject("HandedBackAt") == null) {
-                        room.nightsLeft = (int) ChronoUnit.DAYS.between(today, rs.getDate("CheckOutDate").toLocalDate());
-                        room.adultRate = OnlineStayPolicy.laterAdultRate(rs.getBigDecimal("BasePrice"));
-                    }
+                    room.revision=rs.getInt("GuestRevision");
+                    room.standardSlots=rs.getInt("StandardSlots");
+                    room.assignedSlots=rs.getInt("AssignedSlots");
+                    room.extraCharges=rs.getBigDecimal("ExtraCharges");
+                    room.due=rs.getDate("CheckOutDate").toLocalDate();
+                    room.handed=rs.getObject("HandedBackAt")!=null;
                     rooms.add(room);
                 }
             }
         }
+        if (!rooms.isEmpty() && rooms.stream().allMatch(r -> r.savedCount != null))
+            previousTotal = rooms.stream().mapToInt(r -> r.savedCount).sum();
         return new OnlineStayArrivals(rooms, previousTotal);
     }
 
@@ -99,7 +106,7 @@ final class OnlineStayArrivals {
         if (needsBaseline) {
             return previousTotal == null ? null : Math.max(0, bookedTotal() - previousTotal);
         }
-        return rooms.stream().mapToInt(room -> Math.max(0, room.booked - currentCount(room))).sum();
+        return Math.max(0, bookedTotal()-totalAfter(Map.of()));
     }
 
     boolean needsBaseline() {
@@ -133,10 +140,12 @@ final class OnlineStayArrivals {
             view.put("arrived", needsBaseline ? null : currentCount(room));
             view.put("bookedParty", room.bookedParty);
             view.put("displayParty", displayParty(room));
-            if (canCharge(room)) {
-                view.put("adultRate", room.adultRate);
-                view.put("nightsLeft", room.nightsLeft);
-            }
+            view.put("partyLimits",Map.of("adults",room.maxAdults,"children",Math.min(room.maxTotal-1,room.maxAdults+room.maxChildren-1),"infants",room.maxInfants));
+            view.put("totalLimit",room.maxTotal);
+            view.put("standardSlots",room.standardSlots);
+            view.put("assignedSlots",room.assignedSlots);
+            view.put("extraCharges",room.extraCharges);
+            view.put("guestDue",room.due); view.put("snapshot", snapshot(room));
             view.put("editable", needsBaseline || roomEditable(room));
             views.put(room.id, view);
         }
@@ -151,44 +160,6 @@ final class OnlineStayArrivals {
         return numbers;
     }
 
-    private boolean canCharge(Room room) {
-        OnlineArrivalParty previous = displayParty(room);
-        return !needsBaseline && room.nightsLeft > 0 && room.bookedParty != null
-                && previous != null && previous.getAdults() > 0
-                && previous.getAdults() < room.bookedParty.getAdults();
-    }
-
-    // Called only on later arrivals, under the booking lock and in the guest update transaction.
-    BigDecimal postAdultFees(Connection c, int bookingId, int staff, Update update,
-            Map<String, String[]> form) throws SQLException {
-        BigDecimal total = BigDecimal.ZERO;
-        if (!update.audit.isEmpty()) return total;
-        for (Room room : rooms) {
-            OnlineArrivalParty next = update.parties.get(room.id);
-            if (next == null || !canCharge(room)) continue;
-            int added = next.getAdults() - displayParty(room).getAdults();
-            if (added <= 0) continue;
-            String[] values = form.get("adult-nights-" + room.id);
-            if (values == null || values.length != 1 || !values[0].matches("[1-9][0-9]{0,5}")
-                    || Integer.parseInt(values[0]) > room.nightsLeft) {
-                throw new IllegalArgumentException("Phòng #" + room.number + ": nhập từ 1 đến "
-                        + room.nightsLeft + " đêm cho người lớn đến sau.");
-            }
-            int nights = Integer.parseInt(values[0]);
-            int quantity = added * nights;
-            BigDecimal amount = room.adultRate.multiply(BigDecimal.valueOf(quantity));
-            String title = "Phụ thu người lớn đến sau · Phòng #" + room.number + " · " + added + " người × " + nights + " đêm";
-            OfflineOperationsDAO.execute(c, "INSERT StayCharge(BookingID,BookingDetailID,Kind,Status,Title,"
-                    + "Quantity,UnitPrice,Amount,CreatedBy,RequestKey) VALUES(?,?,'service','posted',?,?,?,?,?,NEWID())",
-                    bookingId, room.id, title, quantity, room.adultRate, amount, staff);
-            total = total.add(amount);
-        }
-        if (total.signum() > 0) {
-            OfflineOperationsDAO.execute(c, "UPDATE Booking SET TotalPrice=TotalPrice+? WHERE BookingID=?", total, bookingId);
-        }
-        return total;
-    }
-
     Update changes(Map<String, String[]> form) {
         boolean baselineSubmitted = Arrays.equals(form.get("arrivals-baseline"), new String[]{"yes"});
         if (baselineSubmitted != needsBaseline) {
@@ -200,12 +171,22 @@ final class OnlineStayArrivals {
         String[] reasons = form.get("correctionReason");
         String reason = reasons != null && reasons.length == 1 ? reasons[0].trim() : "";
         if (reason.length() > 150) throw new IllegalArgumentException("Lý do tối đa 150 ký tự.");
+        boolean leaving = "leave".equals(form.getOrDefault("guestMode",new String[]{""})[0]);
+        String mode=form.getOrDefault("guestMode",new String[]{reason.isEmpty() ? "add" : "correct"})[0];
+        if ("correct".equals(mode) && reason.isEmpty()) throw new IllegalArgumentException("Nhập lý do sửa số khách.");
+        if (leaving) reason="Khách rời trước";
+        else if (!"correct".equals(mode)) reason="";
         boolean correction = !reason.isEmpty() && !needsBaseline;
         Update update = new Update();
         Set<String> accepted = new HashSet<>();
         int legacyFields = 0;
         for (Room room : rooms) {
+            if(room.handed && !needsBaseline) continue;
             if (room.bookedParty != null) {
+                String[] baseline=form.get("was-"+room.id);
+                if (!needsBaseline && (baseline==null ? room.revision>0
+                        : baseline.length!=1 || !snapshot(room).equals(baseline[0])))
+                    throw new IllegalArgumentException("Số khách đã thay đổi. Vui lòng tải lại đơn.");
                 if (!needsBaseline && !form.containsKey("party-" + room.id + "-adults") && currentCount(room) >= room.limit) continue;
                 OnlineArrivalParty party = OnlineArrivalParty.parse(form, room.id, room.bookedParty, accepted);
                 party.verify(room.bookedParty, room.maxAdults, room.maxChildren, room.maxInfants, room.maxTotal, room.number);
@@ -213,6 +194,8 @@ final class OnlineStayArrivals {
                     throw new IllegalArgumentException("Số khách phòng #" + room.number
                             + " thấp hơn số đã ghi nhận. Tải lại đơn để kiểm tra.");
                 }
+                if (party.total()==0 && currentCount(room)>0)
+                    throw new IllegalArgumentException("Nếu cả phòng rời, chọn Trả phòng.");
                 if (room.savedParty == null || party.total() != currentCount(room) || !party.includes(room.savedParty)) {
                     update.parties.put(room.id, party);
                     update.counts.put(room.id, party.total());
@@ -229,6 +212,7 @@ final class OnlineStayArrivals {
             legacyFields++;
             int count = guestCount(values);
             int current = currentCount(room);
+            if (leaving && (count>current || count==0)) throw new IllegalArgumentException("Kiểm tra số khách còn ở.");
             if (!correction && count < current) {
                 throw new IllegalArgumentException("Số khách phòng #" + room.number + " thấp hơn số đã ghi nhận. Tải lại đơn.");
             }
@@ -278,8 +262,13 @@ final class OnlineStayArrivals {
         return rooms.size() == 1 && previousTotal != null ? previousTotal : 0;
     }
 
+    private String snapshot(Room room) {
+        OnlineArrivalParty p=room.savedParty;
+        return room.revision+":"+currentCount(room)+":"+room.due+(p==null?"":":"+p.getAdults()+":"+p.getChildren()+":"+p.getInfants());
+    }
+
     private boolean roomEditable(Room room) {
-        return room.number != null && room.limit > 0;
+        return !room.handed && room.number != null && room.limit > 0;
     }
 
     private OnlineArrivalParty displayParty(Room room) {
@@ -318,8 +307,11 @@ final class OnlineStayArrivals {
         private final Integer savedCount;
         private final OnlineArrivalParty bookedParty, savedParty;
         private final int maxAdults, maxChildren, maxInfants, maxTotal;
-        private int nightsLeft;
-        private BigDecimal adultRate;
+        private int standardSlots, assignedSlots;
+        int revision;
+        private BigDecimal extraCharges;
+        private LocalDate due;
+        private boolean handed;
 
         Room(int id, Integer number, int limit, int booked, Integer savedCount,
                 OnlineArrivalParty bookedParty, OnlineArrivalParty savedParty,

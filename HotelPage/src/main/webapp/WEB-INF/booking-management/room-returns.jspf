@@ -24,13 +24,27 @@
                         <c:otherwise>
                             <label class="eq-room-choice"><input type="checkbox" name="returnRoom" value="${r.BookingDetailID}">
                                 <strong>#${r.RoomNumber}</strong> · ${empty r.HandedBackAt ? 'Đang ở' : 'Đã bàn giao'}
+                                <c:if test="${r.ActualAdults gt 0 or r.ActualChildren gt 0 or r.ActualInfants gt 0}">
+                                    <small class="guest-hint">
+                                        <c:if test="${r.ActualAdults gt 0}"><span>${r.ActualAdults} người lớn</span></c:if>
+                                        <c:if test="${r.ActualChildren gt 0}"><span>${r.ActualChildren} trẻ em</span></c:if>
+                                        <c:if test="${r.ActualInfants gt 0}"><span>${r.ActualInfants} em bé</span></c:if>
+                                    </small>
+                                </c:if>
                             </label>
                         </c:otherwise>
                     </c:choose>
                 </c:forEach>
             </div>
-            <label class="col-md-5 eq-field">Giờ bàn giao (nếu nhập lại)<input type="datetime-local" step="1" name="actualHandover"></label>
-            <label class="col-md-7 eq-field">Lý do nhập lại giờ<input name="handoverReason" maxlength="150"></label>
+            <label><input type="checkbox" data-manual-handover aria-controls="handover-fields"> Nhập giờ bàn giao thực tế</label>
+            <fieldset id="handover-fields" hidden disabled>
+                <label class="eq-field">Giờ bàn giao
+                    <input type="datetime-local" step="1" name="actualHandover" required>
+                </label>
+                <label class="eq-field">Lý do điều chỉnh
+                    <input name="handoverReason" maxlength="150" required pattern=".*\S.*">
+                </label>
+            </fieldset>
             <c:if test="${operations.earlyCheckout or needsEarlyConfirmation}">
                 <label><input type="checkbox" name="earlyCheckoutAccepted" value="yes"> Đã thông báo giữ nguyên tiền phòng khi trả sớm</label>
             </c:if>
@@ -52,3 +66,4 @@
         </c:forEach>
     </div>
 </section>
+<script defer src="<c:url value='/assets/js/room-returns.js'/>"></script>

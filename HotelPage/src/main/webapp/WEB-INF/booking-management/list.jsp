@@ -33,26 +33,38 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-stay.css'/>">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
     <link rel="stylesheet" href="<c:url value='/assets/css/staff-desk.css?v=3'/>">
-<link rel="stylesheet" href="<c:url value='/assets/css/reservations.css?v=1'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/reservations.css?v=1'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-desk.css?v=4'/>">
+        <script defer src="<c:url value='/assets/js/booking-desk.js'/>"></script>
     </head>
 
     <body class="management-page luxe-admin-suite luxe-admin-bookings">
         <div class="body-wrapper">
             <%@include file="/WEB-INF/include/header.jsp"%>
 
-            <main class="staff-desk reservations"><div class="booking-list-shell">
+            <main class="staff-desk reservations"><div class="booking-list-shell" id="booking-desk">
                 <fmt:setLocale value="vi_VN" scope="page"/>
-                <ui:workspaceBanner section="Lễ tân · Lưu trú" title="Quản lý đặt phòng">
+                <ui:workspaceBanner section="" title="Quản lý đặt phòng">
                     <a class="btn btn-primary" href="<c:url value='/departure-follow-up'/>">
                         <i class="bi bi-clock-history" aria-hidden="true"></i> Quá hạn chưa bàn giao
                     </a>
                 </ui:workspaceBanner>
-                <c:set var="deskToday" value="<%= util.ReportPeriod.today().toString() %>"/>
-                <nav class="desk-shortcuts" aria-label="Tra cứu nhanh đơn đặt phòng">
-                    <a aria-current="${empty selectedStatus and empty param['from-date'] and empty param['to-date'] ? 'page' : 'false'}" href="<c:url value='/booking-management'/>"><i class="bi bi-list-ul" aria-hidden="true"></i>Tất cả đơn</a>
-                    <a aria-current="${param['from-date'] eq deskToday and param['to-date'] eq deskToday ? 'page' : 'false'}" href="<c:url value='/booking-management?from-date=${deskToday}&amp;to-date=${deskToday}'/>"><i class="bi bi-calendar4-week" aria-hidden="true"></i>Lưu trú hôm nay</a>
-                    <a aria-current="${selectedStatus eq 'pending' ? 'page' : 'false'}" href="<c:url value='/booking-management?status=pending'/>"><i class="bi bi-hourglass-split" aria-hidden="true"></i>Chờ xử lý</a>
-                    <a aria-current="${selectedStatus eq 'checked_in' ? 'page' : 'false'}" href="<c:url value='/booking-management?status=checked_in'/>"><i class="bi bi-key" aria-hidden="true"></i>Đã nhận phòng</a>
+
+                <%-- Enter in a search field should retain the current task. --%>
+                <button type="submit" form="bd-filter" hidden name="task" value="${deskTask}">Tìm kiếm</button>
+                <nav class="bd-cards" aria-label="Công việc hôm nay">
+                    <button type="submit" form="bd-filter" name="task" value="${deskTask eq 'arrivals' ? '' : 'arrivals'}" aria-pressed="${deskTask eq 'arrivals'}">
+                        <i class="bi bi-calendar-check" aria-hidden="true"></i>Nhận hôm nay<strong><c:out value="${deskCounts.arrivals}" default="—"/></strong>
+                    </button>
+                    <button type="submit" form="bd-filter" name="task" value="${deskTask eq 'staying' ? '' : 'staying'}" aria-pressed="${deskTask eq 'staying'}">
+                        <i class="bi bi-door-open" aria-hidden="true"></i>Đang lưu trú<strong><c:out value="${deskCounts.staying}" default="—"/></strong>
+                    </button>
+                    <button type="submit" form="bd-filter" name="task" value="${deskTask eq 'departures' ? '' : 'departures'}" aria-pressed="${deskTask eq 'departures'}">
+                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i>Trả hôm nay<strong><c:out value="${deskCounts.departures}" default="—"/></strong>
+                    </button>
+                    <button type="submit" form="bd-filter" name="task" value="${deskTask eq 'overdue' ? '' : 'overdue'}" aria-pressed="${deskTask eq 'overdue'}">
+                        <i class="bi bi-clock-history" aria-hidden="true"></i>Quá hạn trả<strong><c:out value="${deskCounts.overdue}" default="—"/></strong>
+                    </button>
                 </nav>
 
                     <c:if test="${param.message == 'invalid-data'}">
@@ -78,7 +90,7 @@
                         <div class="card-body">
                             <form action="${pageContext.request.contextPath}/booking-management"
                                   method="get"
-                                  class="booking-filter-grid">
+                                  id="bd-filter">
 
                                 <input type="hidden" name="view" value="list">
 
@@ -93,16 +105,8 @@
                                            name="keyword"
                                            class="form-control"
                                            value="${fn:escapeXml(keyword)}"
-                                           placeholder="Mã đơn, tên, email">
+                                           placeholder="Mã đơn, tên, SĐT, email, phòng">
                                 </div>
-
-                                <div class="booking-filter-room">
-                                    <label for="room-number" class="form-label fw-semibold"><span>Số phòng</span></label>
-                                    <input type="text" inputmode="numeric" pattern="[0-9]+" maxlength="10"
-                                           id="room-number" name="room-number" class="form-control ${invalidRoom ? 'is-invalid' : ''}"
-                                           value="${fn:escapeXml(roomInput)}">
-                                </div>
-
                                 <div class="booking-filter-field">
                                     <label for="status"
                                            class="form-label fw-semibold">
@@ -126,7 +130,7 @@
 
                                         <option value="checked_in"
                                                 ${selectedStatus == 'checked_in' ? 'selected' : ''}>
-                                            Đã nhận phòng
+                                            Đang lưu trú
                                         </option>
 
                                         <option value="checked_out"
@@ -146,6 +150,26 @@
                                     </select>
                                 </div>
 
+                                <div>
+                                    <label for="bd-payment" class="form-label">Thanh toán</label>
+                                    <select id="bd-payment" class="form-select" name="payment">
+                                        <option value="">Tất cả</option>
+                                        <option value="paid" ${deskPayment eq 'paid' ? 'selected' : ''}>Đã thu đủ</option>
+                                        <option value="due" ${deskPayment eq 'due' ? 'selected' : ''}>Còn thiếu</option>
+                                    </select>
+                                </div>
+                                <div class="bd-buttons">
+                                    <button type="button" id="bd-more" aria-controls="bd-extra" aria-expanded="${not empty roomInput or not empty selectedSource or not empty fromDate or not empty toDate or invalidDates}"><i class="bi bi-sliders"></i> Bộ lọc</button>
+                                    <button class="bd-submit" type="submit" name="task" value="${deskTask}">Tìm kiếm</button>
+                                    <a href="<c:url value='/booking-management'/>">Đặt lại</a>
+                                </div>
+                                <div id="bd-extra">
+                                <div class="booking-filter-room">
+                                    <label for="room-number" class="form-label fw-semibold"><span>Số phòng</span></label>
+                                    <input type="text" inputmode="numeric" pattern="[0-9]+" maxlength="10"
+                                           id="room-number" name="room-number" class="form-control ${invalidRoom ? 'is-invalid' : ''}"
+                                           value="${fn:escapeXml(roomInput)}">
+                                </div>
                                 <div class="booking-filter-field">
                                     <input type="hidden" name="sort" value="${param.sort == 'asc' ? 'asc' : param.sort == 'desc' ? 'desc' : ''}"><label for="source" class="form-label fw-semibold"><span>Nguồn đặt phòng</span></label>
                                     <select id="source" name="source" class="form-select">
@@ -186,17 +210,6 @@
                                                value="${toDate}">
                                     </div>
                                 </div>
-
-                                <div class="booking-filter-actions">
-                                    <button type="submit" class="btn btn-primary">
-                                        <span>Tìm kiếm</span>
-                                    </button>
-                                    <c:if test="${not empty keyword || not empty selectedStatus || not empty selectedSource || not empty roomInput
-                                                  || not empty fromDate || not empty toDate || invalidDates}">
-                                        <a href="<c:url value='/booking-management'/>" class="btn btn-outline-secondary">
-                                            <span>Xóa bộ lọc</span>
-                                        </a>
-                                    </c:if>
                                 </div>
                             </form>
                         </div>
@@ -209,11 +222,7 @@
                                 <table class="table table-hover align-middle mb-0">
                                     <thead>
                                         <tr>
-                                            <th scope="col"><span>Mã đơn</span></th>
-                                            <th scope="col"><span>Nguồn</span></th>
-                                            <th scope="col"><span>Khách hàng</span></th>
-                                            <th scope="col"><span>Ngày đặt</span></th>
-                                            <th scope="col"><span>Phòng / Lưu trú</span></th>
+                                            <th>Mã đơn</th><th>Khách hàng</th><th>Phòng</th><th>Lưu trú</th>
                                             <th scope="col" class="text-end"><button type="button" class="management-sort" data-sort title="Sắp xếp theo tổng tiền"><span>Tổng tiền</span></button></th>
                                             <th scope="col" class="text-center"><span>Trạng thái</span></th>
                                             <th scope="col" class="text-center"><span>Thao tác</span></th>
@@ -223,10 +232,11 @@
                                     <tbody>
                                         <c:forEach var="booking" items="${bookings}">
                                             <tr>
-                                                <td class="fw-semibold">#${booking.id}</td>
-                                                <td><span class="badge rounded-pill ${booking.offline ? 'text-bg-secondary' : 'text-bg-primary'}">${booking.offline ? 'Tại quầy' : 'Trực tuyến'}</span></td>
 
-                                                <td>
+                                                <td title="Đặt lúc ${booking.bookingDate.format(DateTimeFormatter.ofPattern('dd/MM/uuuu HH:mm'))}">
+                                                    <b>#${booking.id}</b><c:if test="${booking.offline}"><small>Tại quầy</small></c:if>
+                                                </td>
+                                                <td class="bd-customer"><b>
                                                     <c:choose>
                                                         <c:when test="${not empty booking.customer.firstName
                                                                         or not empty booking.customer.lastName}">
@@ -237,28 +247,76 @@
                                                             <span>Khách hàng #</span>${booking.customer.customerID}
                                                         </c:otherwise>
                                                     </c:choose>
-
-                                                    <br>
-
-                                                    <small class="text-muted">
-                                                        <c:out value="${booking.customer.email}"/>
-                                                    </small>
+                                                    </b>
+                                                    <small><c:out value="${empty booking.customer.phone ? booking.customer.email : booking.customer.phone}"/></small>
                                                 </td>
-
+                                                <c:set var="roomCount" value="${fn:length(booking.details)}"/>
+                                                <c:set var="first" value="${booking.details[0]}"/>
+                                                <c:set var="sameDates" value="${true}"/>
+                                                <c:set var="sameEnd" value="${true}"/>
+                                                <c:forEach var="room" items="${booking.details}">
+                                                    <c:if test="${room.checkInDate ne first.checkInDate or room.checkOutDate ne first.checkOutDate}"><c:set var="sameDates" value="${false}"/></c:if>
+                                                    <c:if test="${room.checkOutDate ne first.checkOutDate}"><c:set var="sameEnd" value="${false}"/></c:if>
+                                                </c:forEach>
                                                 <td>
-                                                    <time datetime="<c:out value='${booking.bookingDate}'/>"><c:out value="${empty booking.bookingDate ? '—' : booking.bookingDate.format(DateTimeFormatter.ofPattern('dd/MM/uuuu HH:mm'))}"/></time>
+                                                    <c:choose>
+                                                        <c:when test="${roomCount eq 0}">—</c:when>
+                                                        <c:when test="${roomCount eq 1}">
+                                                            <b>${empty first.roomNumber ? 'Chưa xếp phòng' : '#'}${first.roomNumber}</b>
+                                                            <small><c:out value="${first.roomTypeName}"/></small>
+                                                        </c:when>
+                                                        <c:otherwise>
+                                                            <button class="bd-rooms" type="button" aria-haspopup="dialog" aria-controls="rooms-${booking.id}">
+                                                                <c:set var="shownRooms" value="0"/>
+                                                                <c:forEach var="room" items="${booking.details}">
+                                                                    <c:if test="${not empty room.roomNumber and shownRooms lt 2}">
+                                                                        #${room.roomNumber}
+                                                                        <c:set var="shownRooms" value="${shownRooms + 1}"/>
+                                                                    </c:if>
+                                                                </c:forEach>
+                                                                <c:choose>
+                                                                    <c:when test="${shownRooms eq 0}">Chưa xếp phòng</c:when>
+                                                                    <c:when test="${roomCount gt shownRooms}">+${roomCount - shownRooms}</c:when>
+                                                                </c:choose>
+                                                                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                                                            </button>
+                                                            <small>${roomCount} phòng</small>
+                                                            <dialog id="rooms-${booking.id}" aria-label="Phòng của đơn #${booking.id}">
+                                                                <div class="bd-modal-title"><h3>Đơn #${booking.id} · ${roomCount} phòng</h3><button type="button" aria-label="Đóng">×</button></div>
+                                                                <c:forEach var="room" items="${booking.details}">
+                                                                    <div class="bd-room">
+                                                                        <div><b>${empty room.roomNumber ? 'Chưa xếp' : '#'}${room.roomNumber}</b><small><c:out value="${room.roomTypeName}"/></small></div>
+                                                                        <div>${room.checkInDate.format(DateTimeFormatter.ofPattern('dd/MM/yyyy'))} → ${room.checkOutDate.format(DateTimeFormatter.ofPattern('dd/MM/yyyy'))}
+                                                                        <small><c:out value="${booking.status eq 'checked_in' ? room.stayLabel : ''}"/></small></div>
+                                                                    </div>
+                                                                </c:forEach>
+                                                            </dialog>
+                                                        </c:otherwise>
+                                                    </c:choose>
                                                 </td>
-
                                                 <td>
-                                                    <ui:bookingStay details="${booking.details}" showStayLabel="${booking.status eq 'checked_in'}"/>
+                                                    <c:choose>
+                                                        <c:when test="${empty first.checkInDate or empty first.checkOutDate}">—</c:when>
+                                                        <c:when test="${sameDates}">
+                                                            ${first.checkInDate.format(DateTimeFormatter.ofPattern('dd/MM/yyyy'))} → ${first.checkOutDate.format(DateTimeFormatter.ofPattern('dd/MM/yyyy'))}
+                                                            <small>${first.checkOutDate.toEpochDay() - first.checkInDate.toEpochDay()} đêm</small>
+                                                        </c:when>
+                                                        <c:otherwise>${sameEnd ? 'Nhiều ngày nhận' : 'Nhiều ngày trả'}</c:otherwise>
+                                                    </c:choose>
                                                 </td>
-
-                                                <td class="text-end text-nowrap fw-semibold">
-                                                    <fmt:formatNumber value="${booking.totalPrice}" maxFractionDigits="0"/>&nbsp;đ
+                                                <td class="text-end"><b><ui:money amount="${booking.totalPrice}"/></b>
+                                                    <c:if test="${booking.status ne 'cancelled' and not booking.noShow and deskPaid[booking.id] ne null}">
+                                                        <c:set var="balance" value="${booking.totalPrice - deskPaid[booking.id]}"/>
+                                                        <c:choose>
+                                                            <c:when test="${balance gt 0}"><small class="bd-due">Thiếu <ui:money amount="${balance}"/></small></c:when>
+                                                            <c:when test="${balance lt 0}"><small>Dư <ui:money amount="${-balance}"/></small></c:when>
+                                                            <c:otherwise><small>Đã thu đủ</small></c:otherwise>
+                                                        </c:choose>
+                                                    </c:if>
                                                 </td>
-
-                                        <td class="text-center">
+                                                <td class="text-center">
                                             <c:choose>
+                                                <c:when test="${deskLate[booking.id]}"><span class="badge bd-overdue">Quá hạn trả</span></c:when>
                                                 <c:when test="${booking.status == 'pending'}">
                                                     <span class="badge bg-warning text-dark">
                                                         <span>Chờ xử lý</span>
@@ -273,7 +331,7 @@
 
                                                 <c:when test="${booking.status == 'checked_in'}">
                                                     <span class="badge bg-info text-dark">
-                                                        <span>Đã nhận phòng</span>
+                                                        <span>Đang lưu trú</span>
                                                     </span>
                                                 </c:when>
 
@@ -284,7 +342,7 @@
                                                 </c:when>
 
                                                 <c:when test="${booking.status == 'completed'}">
-                                                    <span class="badge bg-success">
+                                                    <span class="badge bg-secondary">
                                                         <span>Hoàn tất</span>
                                                     </span>
                                                 </c:when>
@@ -304,9 +362,7 @@
                                         </td>
 
                                         <td class="text-center">
-                                            <a href="${pageContext.request.contextPath}/booking-management?view=detail&amp;id=${booking.id}"
-                                               class="row-action inspect" aria-label="Xem chi tiết đặt phòng" title="Xem chi tiết đặt phòng"><ui:actionIcon name="eye"/>
-                                            </a>
+                                            <a class="bd-view" href="${pageContext.request.contextPath}/booking-management?view=detail&amp;id=${booking.id}" aria-label="Xem đơn #${booking.id}">Xem</a>
                                         </td>
                                         </tr>
                                     </c:forEach>
@@ -331,6 +387,7 @@
                             <c:param name="keyword" value="${keyword}"/>
                             <c:param name="room-number" value="${roomInput}"/>
                             <c:param name="source" value="${selectedSource}"/><c:param name="sort" value="${param.sort == 'asc' ? 'asc' : param.sort == 'desc' ? 'desc' : ''}"/>
+                            <c:param name="task" value="${deskTask}"/><c:param name="payment" value="${deskPayment}"/>
                             <c:param name="status" value="${selectedStatus}"/>
                             <c:param name="from-date" value="${fromDate}"/>
                             <c:param name="to-date" value="${toDate}"/>
@@ -342,6 +399,7 @@
                             <c:param name="keyword" value="${keyword}"/>
                             <c:param name="room-number" value="${roomInput}"/>
                             <c:param name="source" value="${selectedSource}"/><c:param name="sort" value="${param.sort == 'asc' ? 'asc' : param.sort == 'desc' ? 'desc' : ''}"/>
+                            <c:param name="task" value="${deskTask}"/><c:param name="payment" value="${deskPayment}"/>
                             <c:param name="status" value="${selectedStatus}"/>
                             <c:param name="from-date" value="${fromDate}"/>
                             <c:param name="to-date" value="${toDate}"/>
@@ -363,7 +421,8 @@
                                         <c:param name="keyword" value="${keyword}"/>
                                         <c:param name="room-number" value="${roomInput}"/>
                                         <c:param name="source" value="${selectedSource}"/><c:param name="sort" value="${param.sort == 'asc' ? 'asc' : param.sort == 'desc' ? 'desc' : ''}"/>
-                                        <c:param name="status" value="${selectedStatus}"/>
+                                        <c:param name="task" value="${deskTask}"/><c:param name="payment" value="${deskPayment}"/>
+                            <c:param name="status" value="${selectedStatus}"/>
                                         <c:param name="from-date" value="${fromDate}"/>
                                         <c:param name="to-date" value="${toDate}"/>
                                     </c:url>

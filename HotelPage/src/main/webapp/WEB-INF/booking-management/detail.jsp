@@ -12,8 +12,8 @@
               content="width=device-width, initial-scale=1">
 
         <title>Chi tiết đặt phòng</title>
-        <link rel="stylesheet" href="<c:url value='/assets/css/extension-calendar.css?v=4'/>">
-        <script defer src="<c:url value='/assets/js/extension-calendar.js?v=3'/>"></script>
+        <link rel="stylesheet" href="<c:url value='/assets/css/extension-calendar.css?v=6'/>">
+        <script defer src="<c:url value='/assets/js/extension-calendar.js?v=5'/>"></script>
 
         <link rel="stylesheet"
               href="${pageContext.request.contextPath}/assets/css/bootstrap.min.css">
@@ -24,7 +24,7 @@
         <link rel="stylesheet"
               href="${pageContext.request.contextPath}/assets/css/luxe-ui.css">
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-management.css?v=counter-ui-3'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/online-arrivals.css?v=3'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/online-arrivals.css?v=4'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/late-checkout.css?v=1'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-cancellation.css?v=1'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/departure-completion.css?v=1'/>">
@@ -34,6 +34,10 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/reservations.css?v=2'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=1'/>">
         <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=1'/>"></script>
+    <link rel="stylesheet" href="<c:url value='/assets/css/guest-stay.css?v=10'/>">
+    <script defer src="<c:url value='/assets/js/guest-limits.js?v=6'/>"></script>
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-tabs.css?v=2'/>">
+        <script defer src="<c:url value='/assets/js/booking-tabs.js?v=1'/>"></script>
     </head>
 
     <body class="management-page luxe-admin-suite luxe-admin-bookings">
@@ -41,7 +45,7 @@
             <%@include file="/WEB-INF/include/header.jsp"%>
 
             <main class="staff-desk reservations">
-                <div class="booking-detail-shell booking-list-shell">
+                <div class="booking-detail-shell booking-list-shell" id="booking-folio">
                     <c:set var="dateFormat" value="${DateTimeFormatter.ofPattern('dd/MM/uuuu')}"/>
                     <c:set var="dateTimeFormat" value="${DateTimeFormatter.ofPattern('dd/MM/uuuu HH:mm')}"/>
                     <c:set var="bookingTone" value="${booking.status == 'completed' ? 'success'
@@ -58,7 +62,7 @@
 
                     <div class="booking-detail-heading">
                         <div>
-                            <span class="folio-label">Hồ sơ lưu trú</span><h1><span>Đặt phòng #</span>${booking.id}</h1>
+                            <h1><span>Đặt phòng #</span>${booking.id}</h1>
                             <p>
                                 <span>Ngày tạo:</span>
                                 <c:choose>
@@ -73,6 +77,29 @@
                             <span aria-hidden="true">&larr;</span>
                             <span>Danh sách</span>
                         </a>
+                        <c:set var="awaitingReconciliation" value="${not empty cancellationResult and cancellationResult.paid gt cancellationResult.cancellationRetained + cancellationResult.refunded}"/>
+                        <div class="booking-status-grid">
+                            <div class="booking-status-panel">
+                                <span class="folio-caption">Khách đặt</span>
+                                <strong><c:choose><c:when test="${not empty booking.contact}"><c:out value="${booking.contact.name}"/></c:when>
+                                <c:otherwise><c:out value="${booking.customer.firstName}"/> <c:out value="${booking.customer.lastName}"/></c:otherwise></c:choose></strong>
+                            </div>
+                            <div class="booking-status-panel">
+                                <span class="folio-caption">Đặt phòng</span>
+                                <span class="booking-pill booking-pill--${bookingTone}" id="current-booking-status">
+                                    <c:choose>
+                                        <c:when test="${not empty bookingStatusLabel}"><span><c:out value="${bookingStatusLabel}"/></span></c:when>
+                                        <c:otherwise><ui:displayLabel value="${booking.status}"/></c:otherwise>
+                                    </c:choose>
+                                </span>
+                            </div>
+                            <div class="booking-status-panel">
+                                <span class="folio-caption">Thanh toán</span>
+                                <span class="booking-pill booking-pill--${awaitingReconciliation ? 'warning' : not empty cancellationResult or paid ? 'success' : 'warning'}">
+                                    <span><c:out value="${awaitingReconciliation ? 'Chờ đối soát' : not empty cancellationResult ? 'Đã quyết toán hủy' : paid ? 'Đã thanh toán đủ' : 'Chưa thanh toán đủ'}"/></span>
+                                </span>
+                            </div>
+                        </div>
                     </div>
 
                     <%-- UC09: người tạo và điểm vào thu tiền tại quầy --%>
@@ -132,30 +159,15 @@
                         </c:if>
                     </c:forEach>
 
-                    <c:set var="awaitingReconciliation" value="${not empty cancellationResult and cancellationResult.paid gt cancellationResult.cancellationRetained + cancellationResult.refunded}"/>
-                    <div class="booking-status-grid mb-4">
-                        <section class="booking-status-panel">
-                            <h2>Khách đặt</h2>
-                            <strong><c:choose><c:when test="${not empty booking.contact}"><c:out value="${booking.contact.name}"/></c:when>
-                            <c:otherwise><c:out value="${booking.customer.firstName}"/> <c:out value="${booking.customer.lastName}"/></c:otherwise></c:choose></strong>
-                        </section>
-                        <section class="booking-status-panel">
-                            <h2><span>Đặt phòng</span></h2>
-                            <span class="booking-pill booking-pill--${bookingTone}" id="current-booking-status">
-                                <c:choose>
-                                    <c:when test="${not empty bookingStatusLabel}"><span><c:out value="${bookingStatusLabel}"/></span></c:when>
-                                    <c:otherwise><ui:displayLabel value="${booking.status}"/></c:otherwise>
-                                </c:choose>
-                            </span>
-                        </section>
-                        <section class="booking-status-panel">
-                            <h2><span>Thanh toán</span></h2>
-                            <span class="booking-pill booking-pill--${awaitingReconciliation ? 'warning' : not empty cancellationResult or paid ? 'success' : 'warning'}">
-                                <span><c:out value="${awaitingReconciliation ? 'Chờ đối soát' : not empty cancellationResult ? 'Đã quyết toán hủy' : paid ? 'Đã thanh toán đủ' : 'Chưa thanh toán đủ'}"/></span>
-                            </span>
-                        </section>
-                    </div>
-
+                    <div id="folio-totals"></div>
+                    <nav class="folio-tabs" aria-label="Chi tiết đặt phòng" hidden>
+                        <button type="button" data-view="overview">Tổng quan</button>
+                        <button type="button" data-view="guests">Khách lưu trú</button>
+                        <button type="button" data-view="extension">Gia hạn &amp; trả muộn</button>
+                        <button type="button" data-view="payment">Thanh toán</button>
+                        <button type="button" data-view="departure">Trả phòng</button>
+                    </nav>
+                    <div id="folio-notices"></div>
                     <c:if test="${sessionScope.loggedUser.role eq 'staff'}">
                         <c:url var="counterBookingUrl" value="/counter-payment">
                             <c:param name="bookingId" value="${booking.id}"/>
@@ -167,7 +179,7 @@
                             <c:when test="${booking.status eq 'checked_in' and (not empty offlineCreator
                                             or not booking.onlineDepositPolicy or counterUnavailable or not empty activeQr)}">
                                 <c:set var="guestUpdateAnchor" value="${not empty offlineCreator ? 'booked-rooms-heading' : 'online-arrivals'}"/>
-                                <a class="btn btn-outline-primary mb-3" href="<c:out value='${counterBookingUrl}'/>#${guestUpdateAnchor}">Cập nhật số khách thực tế</a>
+                                <a class="btn btn-outline-primary mb-3" data-pane="guests" href="<c:out value='${counterBookingUrl}'/>#${guestUpdateAnchor}">Cập nhật số khách thực tế</a>
                             </c:when>
                         </c:choose>
                     </c:if>
@@ -177,7 +189,7 @@
                     </c:if>
                     <%@include file="online-cancellation.jspf"%>
                     <c:if test="${not empty nextStatuses}">
-                        <div class="card mb-4">
+                        <div class="card mb-4" data-pane="overview">
                             <div class="card-header">
                                 <strong><span>Cập nhật trạng thái đặt phòng</span></strong>
                             </div>
@@ -274,7 +286,7 @@
                         </div>
                     </c:if>
 
-                    <section class="card booking-data-card mb-4" aria-labelledby="stay-heading">
+                    <section class="card booking-data-card mb-4" data-pane="overview" aria-labelledby="stay-heading">
                         <h2 class="card-header" id="stay-heading"><span>Thông tin lưu trú</span></h2>
                         <c:choose>
                             <c:when test="${not empty booking.details}">
@@ -356,7 +368,7 @@
 
                     <%@ include file="stay-extension.jspf" %>
 
-                    <section class="card booking-data-card mb-4" aria-labelledby="payment-heading">
+                    <section class="card booking-data-card mb-4" data-pane="payment" aria-labelledby="payment-heading">
                         <h2 class="card-header" id="payment-heading"><span>Chi tiết thanh toán</span></h2>
                         <c:choose>
                             <c:when test="${not empty payments}">
@@ -423,7 +435,7 @@
                         </c:choose>
                     </section>
 
-                    <div class="card shadow-sm mb-4">
+                    <div class="card shadow-sm mb-4" data-pane="overview">
                         <div class="card-header">
                             <strong><span>Thông tin khách hàng</span></strong>
                         </div>
@@ -490,7 +502,7 @@
                     </div>
 
                     <c:if test="${booking.status eq 'cancelled'}">
-                        <section class="card booking-data-card mb-4" aria-labelledby="cancel-record-heading">
+                        <section class="card booking-data-card mb-4" data-pane="overview" aria-labelledby="cancel-record-heading">
                             <h2 class="card-header" id="cancel-record-heading">${booking.noShow ? 'Thông tin vắng mặt' : 'Thông tin hủy đặt phòng'}</h2>
                             <div class="card-body">
                                 <div class="row g-3">

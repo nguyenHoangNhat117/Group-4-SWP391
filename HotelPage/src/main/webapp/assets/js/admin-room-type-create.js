@@ -60,7 +60,7 @@
         adultSurcharge.value = nightly === null ? "" : formatVnd.format(Math.round(nightly / 5));
         childSurcharge.value = nightly === null ? "" : formatVnd.format(Math.round(nightly / 10));
         const maxGuests = standard === null || additional === null || babies === null
-            ? null : standard + additional + babies;
+            ? null : standard + additional;
         total.value = maxGuests ?? "";
         if (!summary) return;
 
@@ -72,14 +72,13 @@
             summary.textContent = "Kiểm tra số khách và giá phòng để xem quy tắc.";
             return;
         }
-        const extra = additional === 0
-            ? "Không nhận thêm khách từ 2 tuổi."
-            : `Nhận thêm tối đa ${additional} trẻ em (2–11 tuổi) với phụ thu ${childSurcharge.value}/trẻ/đêm.`;
-        const infantRule = babies ? `, gồm tối đa ${babies} bé dưới 2 tuổi miễn phí` : "";
-        summary.textContent = `Giá gốc gồm ${standard} khách (từ 2 tuổi). ${extra} Tổng tối đa ${maxGuests} khách${infantRule}. Người lớn đến sau ngày nhận phòng: ${adultSurcharge.value}/người/đêm thực ở.`;
+        const included = document.getElementById("includedAdults");
+        if (included) included.max = standard;
+        const babiesText = babies ? ` · Thêm tối đa ${babies} bé dưới 2 tuổi miễn phí` : "";
+        summary.textContent = `Giá gồm ${included?.value || standard} khách từ 2 tuổi · Tối đa ${maxGuests} khách từ 2 tuổi${babiesText}`;
     }
 
-    for (const input of [capacity, children, infants, price]) {
+    for (const input of [capacity, children, infants, price, document.getElementById("includedAdults")].filter(Boolean)) {
         input.addEventListener("input", updateRules);
     }
     window.addEventListener("pageshow", updateRules);

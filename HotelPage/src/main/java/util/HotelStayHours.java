@@ -4,6 +4,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
 public final class HotelStayHours {
+    public static final java.time.LocalTime GUEST_CUTOFF = java.time.LocalTime.of(6,0);
 
     public static final LocalTime CHECK_IN = LocalTime.parse(System.getProperty("hotel.stay.checkIn", "14:00"));
     public static final LocalTime CHECK_OUT = LocalTime.parse(System.getProperty("hotel.stay.checkOut", "12:00"));

@@ -1,24 +1,39 @@
 <%@ page pageEncoding="UTF-8" %>
 <section id="extension-requests" class="sc-panel" aria-labelledby="extension-requests-title">
-    <h2 id="extension-requests-title">Hoàn tiền và giảm phí gia hạn</h2>
+    <h2 id="extension-requests-title">Hoàn và giảm phí gia hạn</h2>
     <c:choose>
         <c:when test="${cancelLoadError}"><p role="alert">Chưa tải được yêu cầu. Vui lòng tải lại trang.</p></c:when>
         <c:when test="${empty cancelQueue}"><p class="mb-0">Không có yêu cầu chờ duyệt.</p></c:when>
         <c:otherwise>
             <c:forEach var="req" items="${cancelQueue}">
                 <c:set var="refundRequest" value="${req.ExtensionRequestType eq 'refund'}"/>
-                <article class="border-top py-3" id="cancel-${req.ChargeID}">
-                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                        <h3 class="fs-5 mb-0">${refundRequest ? 'Hoàn tiền' : 'Giảm phí'} · Đơn #${req.BookingID} · <c:out value="${req.Title}"/></h3>
-                        <a href="${chargeUrl}?bookingId=${req.BookingID}">Mở bảng kê</a>
+                <article class="sc-request" id="cancel-${req.ChargeID}">
+                    <div class="sc-request-info">
+                        <div class="sc-request-meta">
+                            <span>${refundRequest ? 'Hoàn tiền' : 'Giảm phí'}</span>
+                            <a href="${chargeUrl}?bookingId=${req.BookingID}">Bảng kê đơn #${req.BookingID}</a>
+                        </div>
+                        <h3><c:out value="${req.Title}"/></h3>
+                        <p><c:out value="${req.CancelReason}"/></p>
+                        <small><c:out value="${req.StaffName}"/> · ${req.Sent}</small>
                     </div>
-                    <small class="text-muted"><c:out value="${req.StaffName}"/> · ${req.Sent}</small>
-                    <p class="my-2 text-break"><c:out value="${req.CancelReason}"/></p>
-                    <div class="d-flex flex-wrap gap-3 mb-3">
-                        <span>${refundRequest ? 'Yêu cầu hoàn' : 'Đề nghị giảm'} <strong><ui:money amount="${req.Amount}"/></strong></span>
-                        <span>Hoàn vào ví khi duyệt <strong><ui:money amount="${req.credit}"/></strong></span>
+                    <div class="sc-request-money">
+                        <c:choose>
+                            <c:when test="${refundRequest}">
+                                <c:if test="${req.Amount gt req.credit or req.Amount lt req.credit}">
+                                    <small>Đề nghị <ui:money amount="${req.Amount}"/></small>
+                                </c:if>
+                                <strong><ui:money amount="${req.credit}"/></strong>
+                            </c:when>
+                            <c:otherwise>
+                                <strong><ui:money amount="${req.Amount}"/></strong>
+                                <c:if test="${req.credit gt 0 and (req.Amount gt req.credit or req.Amount lt req.credit)}">
+                                    <small>Hoàn vào ví <ui:money amount="${req.credit}"/></small>
+                                </c:if>
+                            </c:otherwise>
+                        </c:choose>
                     </div>
-                    <div class="d-flex flex-wrap align-items-start gap-3">
+                    <div class="sc-request-actions">
 
                             <form method="post" action="${chargeUrl}">
                                 <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
@@ -28,7 +43,7 @@
                                 <input type="hidden" name="version" value="${req.CancelRequestKey}">
                                 <input type="hidden" name="expectedCredit" value="${req.credit}">
                                 <input type="hidden" name="action" value="extension_approve_wallet">
-                                <button class="btn btn-primary" type="submit">${req.credit gt 0 ? (refundRequest ? 'Duyệt và hoàn vào ví' : 'Duyệt giảm phí và hoàn vào ví') : (refundRequest ? 'Xác nhận không còn dư' : 'Duyệt giảm phí')}</button>
+                                <button class="btn btn-primary" type="submit">${req.credit gt 0 ? (refundRequest ? 'Duyệt hoàn vào ví' : 'Giảm phí và hoàn vào ví') : (refundRequest ? 'Xác nhận hết dư' : 'Duyệt giảm phí')}</button>
                             </form>
                         <details>
                             <summary class="btn btn-outline-danger">Từ chối</summary>

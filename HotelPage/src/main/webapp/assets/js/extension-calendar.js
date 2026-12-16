@@ -35,6 +35,13 @@
         availableUntil = 0;
         limits();
         const selected = rooms.filter(r => r.checked);
+        const count = document.getElementById('ext-selected-count');
+        if (count) count.textContent = 'Đã chọn ' + selected.length + '/' + rooms.length + ' phòng';
+        for (const room of rooms) {
+            room.closest('.ext-room').querySelectorAll('input[type="number"]').forEach(input => {
+                input.disabled = !room.checked;
+            });
+        }
         if (!selected.length || new Set(selected.map(r => r.dataset.checkout)).size !== 1) return;
         hint.textContent = 'Đang kiểm tra lịch phòng…';
         const data = new URLSearchParams(new FormData(form));
@@ -64,7 +71,7 @@
         min = Math.max(end + day, Date.parse(hotelDate.format(now)) + (clock >= field.dataset.time ? day : 0));
         max = availableUntil;
         field.disabled = dates.size !== 1 || !(min <= max);
-        hint.textContent = !dates.size ? 'Chọn phòng trước khi chọn ngày.'
+        hint.textContent = !dates.size ? ''
             : dates.size > 1 ? 'Hãy chọn các phòng có cùng ngày trả.'
             : field.disabled ? 'Không có ngày gia hạn hợp lệ.'
             : 'Tối đa ' + display(max) + ' · Trả phòng ' + field.dataset.time;
@@ -103,6 +110,60 @@
             };
             grid.append(button);
         }
+    }
+    const receipt = document.getElementById('extension-receipt');
+    if (receipt?.showModal) {
+        let loading = false;
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (loading || !value.value || submit.disabled) return;
+            loading = true;
+            const data = new URLSearchParams(new FormData(form));
+            const label = submit.textContent;
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 30000);
+            submit.disabled = true;
+            submit.textContent = 'Đang tính…';
+            form.inert = true;
+            try {
+                const response = await fetch(form.getAttribute('action'), {
+                    method:'POST', body:data, headers:{'X-Extension-Preview':'dialog'},
+                    signal:controller.signal, redirect:'error'
+                });
+                const html = await response.text();
+                if (response.status === 409) {
+                    hint.textContent = html;
+                    return;
+                }
+                if (!response.ok) throw new Error();
+                const template = document.createElement('template');
+                template.innerHTML = html;
+                const approval = template.content.querySelector('.ext-confirm');
+                if (!approval || !template.content.querySelector('.ext-slip')) throw new Error();
+                const edit = approval.querySelector('[value="stay-extension-edit"]');
+                edit.type = 'button';
+                edit.onclick = () => receipt.close();
+                const consent = approval.querySelector('[name="accepted"]');
+                const confirm = approval.querySelector('[value="stay-extension-confirm"]');
+                confirm.disabled = true;
+                consent.onchange = () => { confirm.disabled = !consent.checked; };
+                receipt.replaceChildren(template.content);
+                receipt.showModal();
+                receipt.scrollTop = 0;
+            } catch {
+                hint.textContent = 'Không tải được phiếu. Hãy thử lại hoặc tải lại trang.';
+            } finally {
+                clearTimeout(timeout);
+                loading = false;
+                form.inert = false;
+                submit.textContent = label;
+                submit.disabled = !value.value;
+            }
+        });
+        receipt.addEventListener('close', () => {
+            receipt.replaceChildren();
+            submit.focus({preventScroll:true});
+        });
     }
     rooms.forEach(room => room.addEventListener('change', refresh));
     field.onclick = () => {

@@ -12,12 +12,12 @@
     <link rel="stylesheet" href="<c:url value='/assets/css/general.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/stay-charges.css?v=6'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/stay-charges.css?v=8'/>">
     <c:if test="${reviewer and empty bookingId and review}">
         <link rel="stylesheet" href="<c:url value='/assets/css/departure-follow-up.css?v=1'/>">
     </c:if>
     <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=1'/>">
-    <script defer src="<c:url value='/assets/js/stay-charges.js?v=5'/>"></script>
+    <script defer src="<c:url value='/assets/js/stay-charges.js?v=6'/>"></script>
     <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=1'/>"></script>
 </head>
 <body>
@@ -244,6 +244,7 @@
                                                     <span class="sc-ledger-title"><c:out value="${line.Title}"/></span>
                                                     <span class="sc-ledger-type">
                                                         <c:choose>
+                                                            <c:when test="${line.Kind eq 'extra_guest'}">Phụ thu khách</c:when>
                                                             <c:when test="${line.Kind eq 'extension'}">Gia hạn</c:when>
                                                             <c:when test="${line.Kind eq 'service'}">Dịch vụ</c:when>
                                                             <c:when test="${line.Kind eq 'rental'}">Thuê thiết bị</c:when>
@@ -268,7 +269,7 @@
                                                 <td class="sc-ledger-room">${empty line.RoomNumber ? 'Toàn đơn' : '#'}${line.RoomNumber}</td>
                                                 <td class="sc-ledger-price">
                                                     <c:choose>
-                                                        <c:when test="${line.Kind eq 'extension' or line.Kind eq 'service' or line.Kind eq 'rental' or (line.Kind eq 'damage' and line.Status eq 'posted')}">
+                                                        <c:when test="${line.Kind eq 'extra_guest' or line.Kind eq 'extension' or line.Kind eq 'service' or line.Kind eq 'rental' or (line.Kind eq 'damage' and line.Status eq 'posted')}">
                                                             ${line.Quantity} × <ui:money amount="${line.UnitPrice}"/>${line.Kind eq 'rental' ? '/ngày' : ''}
                                                         </c:when>
                                                         <c:when test="${line.Kind eq 'damage'}">${line.Quantity}</c:when>
@@ -320,9 +321,14 @@
                                                                             <small>Cần cập nhật extension_finance_review.sql.</small>
                                                                         </c:when>
                                                                         <c:when test="${line.CancelState ne 'pending' and (cancelNow or requestReduction or retryRefund)}">
-                                                                            <details>
-                                                                                <summary>${cancelNow ? 'Hủy gia hạn' : (retryRefund ? 'Gửi lại yêu cầu hoàn' : 'Đề nghị giảm phí')}</summary>
-                                                                                <form method="post" action="${chargeUrl}" class="d-grid gap-2 mt-2">
+                                                                            <c:set var="extensionActionLabel" value="${cancelNow ? 'Hủy gia hạn' : (retryRefund ? 'Gửi lại yêu cầu hoàn' : 'Đề nghị giảm phí')}"/>
+                                                                            <button type="button" class="sc-extension-open" aria-haspopup="dialog"
+                                                                                    aria-controls="extension-action-${line.ChargeID}">${extensionActionLabel}</button>
+                                                                            <dialog class="sc-extension-dialog" id="extension-action-${line.ChargeID}"
+                                                                                    aria-labelledby="extension-title-${line.ChargeID}">
+                                                                                <h3 id="extension-title-${line.ChargeID}">${extensionActionLabel}</h3>
+                                                                                <p><c:out value="${line.Title}"/></p>
+                                                                                <form method="post" action="${chargeUrl}">
                                                                                     <%@ include file="stay-charge-token.jspf" %>
                                                                                     <input type="hidden" name="chargeId" value="${line.ChargeID}">
                                                                                     <c:choose>
@@ -330,10 +336,12 @@
                                                                                             <input type="hidden" name="action" value="extension_cancel_now">
                                                                                             <input type="hidden" name="amount" value="${stay.TotalPrice}">
                                                                                             <input type="hidden" name="expectedCredit" value="${line.refundOnCancel}">
-                                                                                            <span>Ngày trả sau hủy · ${line.originalDate}</span>
-                                                                                            <span>Tổng mới <ui:money amount="${line.afterCancel}"/></span>
+                                                                                            <dl>
+                                                                                                <div><dt>Ngày trả sau hủy</dt><dd>${line.originalDate}</dd></div>
+                                                                                                <div><dt>Tổng đơn sau hủy</dt><dd><ui:money amount="${line.afterCancel}"/></dd></div>
+                                                                                            </dl>
                                                                                             <c:if test="${line.refundOnCancel gt 0}">
-                                                                                                <span>Gửi duyệt hoàn <ui:money amount="${line.refundOnCancel}"/></span>
+                                                                                                <div class="sc-refund-note">Gửi duyệt hoàn <b><ui:money amount="${line.refundOnCancel}"/></b></div>
                                                                                             </c:if>
                                                                                         </c:when>
                                                                                         <c:when test="${retryRefund}">
@@ -345,10 +353,13 @@
                                                                                             <label>Số tiền giảm (đ)<input class="form-control" type="number" name="amount" min="1" max="${line.Balance}" step="1" required></label>
                                                                                         </c:otherwise>
                                                                                     </c:choose>
-                                                                                    <label>Lý do<input class="form-control" name="reason" required maxlength="250"></label>
-                                                                                    <button type="submit" class="btn btn-outline-primary">${cancelNow ? 'Xác nhận hủy' : 'Gửi yêu cầu'}</button>
+                                                                                    <label>${cancelNow ? 'Lý do hủy' : 'Lý do'}<input class="form-control" name="reason" required maxlength="250"></label>
+                                                                                    <div class="sc-extension-actions">
+                                                                                        <button type="button" data-extension-close>Quay lại</button>
+                                                                                        <button type="submit">${cancelNow ? 'Xác nhận hủy' : 'Gửi yêu cầu'}</button>
+                                                                                    </div>
                                                                                 </form>
-                                                                            </details>
+                                                                            </dialog>
                                                                         </c:when>
                                                                     </c:choose>
                                                                 </c:if>

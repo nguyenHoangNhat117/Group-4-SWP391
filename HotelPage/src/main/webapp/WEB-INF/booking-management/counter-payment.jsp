@@ -44,13 +44,15 @@
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/luxe-ui.css">
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/offline-booking.css?v=stable-1">
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/offline-counter.css?v=check-in-6">
-        <link rel="stylesheet" href="<c:url value='/assets/css/online-arrivals.css?v=3'/>">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/offline-counter.css?v=check-in-7">
+        <link rel="stylesheet" href="<c:url value='/assets/css/online-arrivals.css?v=4'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/late-checkout.css?v=1'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/departure-completion.css?v=1'/>">
         <c:if test="${receptionCheckIn}">
             <link rel="stylesheet" href="<c:url value='/assets/css/online-check-in.css?v=2'/>">
         </c:if>
+    <link rel="stylesheet" href="<c:url value='/assets/css/guest-stay.css?v=10'/>">
+    <script defer src="<c:url value='/assets/js/guest-limits.js?v=6'/>"></script>
     </head><body class="offline-booking-page management-page counter-payment-page ${receptionCheckIn ? 'oc-reception' : ''}"><div class="body-wrapper">
             <%@include file="/WEB-INF/include/header.jsp"%>
             <main class="ob-page">
@@ -340,9 +342,6 @@
                                                     <div class="oc-checkin-rooms">
                                                         <c:forEach items="${operations.checkIn.slots}" var="slot">
                                                             <div class="oc-checkin-room">
-                                                                <c:if test="${not summary.offline}">
-                                                                    <label><input type="checkbox" name="receive" value="${slot.id}" ${empty slot.options ? 'disabled' : 'checked'}> Nhận phòng này</label>
-                                                                </c:if>
                                                                 <div class="oc-checkin-room-header">
                                                                     <h4><c:out value="${slot.typeName}"/></h4>
                                                                     <c:if test="${not summary.offline}">
@@ -356,6 +355,12 @@
                                                                         </p>
                                                                     </c:if>
                                                                 </div>
+                                                                <c:if test="${not summary.offline}">
+                                                                    <label class="oc-receive-room">
+                                                                        <input type="checkbox" name="receive" value="${slot.id}" ${empty slot.options ? 'disabled' : 'checked'}>
+                                                                        Nhận phòng này
+                                                                    </label>
+                                                                </c:if>
                                                                 <c:choose>
                                                                     <c:when test="${slot.retained}">
                                                                         <input type="hidden" name="room-${slot.id}" value="${slot.assigned}" data-assigned-room>
@@ -412,7 +417,14 @@
                                                                     <c:choose>
                                                                         <c:when test="${operations.checkIn.groupedArrivals and slot.bookedInfants ne null}">
                                                                             <fieldset class="arrival-checkin-party">
-                                                                                <legend>Khách đã đến</legend>
+                                                                                <legend>
+                                                                                    <span>Khách đã đến</span>
+                                                                                    <span class="guest-capacity">
+                                                                                        <span role="status">Sức chứa: <b>${slot.bookedAdults + slot.bookedChildren}/${slot.totalLimit}</b> khách</span>
+                                                                                        <button type="button" class="capacity-info" aria-label="Cách tính sức chứa" aria-describedby="capacity-checkin-${slot.id}">ⓘ</button>
+                                                                                        <span role="tooltip" id="capacity-checkin-${slot.id}">Không tính bé dưới 2 tuổi</span>
+                                                                                    </span>
+                                                                                </legend>
                                                                                 <c:set var="partyId" value="${slot.id}"/>
                                                                                 <c:set var="partyPrefix" value="checkin-party"/>
                                                                                 <c:set var="partyBooked" value="${{'adults':slot.bookedAdults,'children':slot.bookedChildren,'infants':slot.bookedInfants}}"/>
@@ -444,7 +456,7 @@
                                             <div class="oc-checkin-footer">
                                                 <c:if test="${not summary.offline}">
                                                     <p class="oc-checkin-total">
-                                                        <strong><output data-check-in-total aria-live="polite">${operations.checkIn.guests}</output>/<c:out value="${operations.checkIn.guests}"/></strong> khách đã đến
+                                                        <strong><output data-check-in-total aria-live="polite">${operations.checkIn.guests}</output></strong> khách đến · Đã đặt ${operations.checkIn.guests}
                                                         <c:if test="${fn:length(operations.checkIn.slots) gt 1}"><span>Bỏ chọn phòng chưa nhận.</span></c:if>
                                                     </p>
                                                 </c:if>
