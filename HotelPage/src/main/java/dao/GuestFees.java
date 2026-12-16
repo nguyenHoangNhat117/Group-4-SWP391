@@ -66,7 +66,6 @@ public final class GuestFees {
             actual=new int[]{party.getAdults(),party.getChildren()};
             included=number(d,"BookedIncludedAdults");
         }
-        int size(){ return assigned[0]+assigned[1]; }
     }
 
     private static void allocate(Connection c,Map<Integer,Map<String,Object>> details,
@@ -94,7 +93,9 @@ public final class GuestFees {
                         if(moved<=0) continue;
                         source.assigned[age]-=moved;
                         target.assigned[age]+=moved;
-                        int slots=Math.min(moved,Math.min(source.included-source.size(),target.size()-target.included));
+                        // A child never transfers a registered adult entitlement.
+                        int slots = age == 0 ? Math.min(moved, Math.min(source.included - source.assigned[0],
+                                target.assigned[0] - target.included)) : 0;
                         if(slots>0){
                             source.included-=slots;
                             target.included+=slots;

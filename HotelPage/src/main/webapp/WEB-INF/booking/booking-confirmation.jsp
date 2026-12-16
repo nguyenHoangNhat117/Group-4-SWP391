@@ -238,7 +238,7 @@
                         </c:choose>
                         <details class="confirmation-policy">
                             <summary class="confirmation-disclosure"><span>Điều khoản đặt phòng &amp; Chính sách hủy phòng</span></summary>
-                            <p>Khách đã đăng ký đến sau không mất thêm phí. Vượt tiêu chuẩn tính 20% mỗi người lớn và 10% mỗi trẻ em theo giá phòng gốc mỗi đêm.</p>
+                            <p>Khách đã đăng ký đến sau không mất thêm phí. Mỗi trẻ em từ 2 đến 11 tuổi phụ thu 10% giá phòng gốc mỗi đêm, kể cả khi đặt trước. Mỗi người lớn thêm sau nhận phòng phụ thu 20% mỗi đêm. Em bé dưới 2 tuổi miễn phí.</p>
                             <c:set var="policyCheckIn" value="${confirmationDraft.checkIn}"/>
                             <c:set var="policyCheckOut" value="${confirmationDraft.checkOut}"/>
                             <ul>

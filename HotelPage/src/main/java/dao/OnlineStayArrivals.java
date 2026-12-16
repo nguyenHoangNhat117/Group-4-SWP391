@@ -140,8 +140,8 @@ final class OnlineStayArrivals {
             view.put("arrived", needsBaseline ? null : currentCount(room));
             view.put("bookedParty", room.bookedParty);
             view.put("displayParty", displayParty(room));
-            view.put("partyLimits",Map.of("adults",room.maxAdults,"children",Math.min(room.maxTotal-1,room.maxAdults+room.maxChildren-1),"infants",room.maxInfants));
-            view.put("totalLimit",room.maxTotal);
+            view.put("partyLimits",Map.of("adults",room.maxAdults,"children",room.maxChildren,"infants",room.maxInfants));
+            view.put("totalLimit",room.maxTotal + room.maxInfants);
             view.put("standardSlots",room.standardSlots);
             view.put("assignedSlots",room.assignedSlots);
             view.put("extraCharges",room.extraCharges);

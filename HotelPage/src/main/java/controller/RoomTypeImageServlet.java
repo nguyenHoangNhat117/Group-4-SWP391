@@ -16,12 +16,18 @@ import util.FileUploadUtil;
 public class RoomTypeImageServlet extends HttpServlet {
 
     private static final String ASSET_DIRECTORY = "/assets/img/roomType/";
+    private static final Path PROJECT_IMAGES = Path.of(
+            "D:/Github/Group-4-SWP391/HotelPage/src/main/webapp/assets/img/roomType");
 
     static Path uploadDirectory() {
         String configured = System.getProperty("hotel.roomTypeImageDirectory");
         if (configured != null && !configured.isBlank()) {
             return Path.of(configured).toAbsolutePath();
         }
+        return Files.isDirectory(PROJECT_IMAGES.getParent()) ? PROJECT_IMAGES : homeImages();
+    }
+
+    private static Path homeImages() {
         return Path.of(System.getProperty("user.home"), ".hotel", "room-type-images");
     }
 
@@ -62,9 +68,16 @@ public class RoomTypeImageServlet extends HttpServlet {
     }
 
     private InputStream openImage(String filename) throws IOException {
-        Path uploaded = uploadDirectory().resolve(filename);
+        Path directory = uploadDirectory();
+        Path uploaded = directory.resolve(filename);
         if (Files.isRegularFile(uploaded, LinkOption.NOFOLLOW_LINKS)) {
             return Files.newInputStream(uploaded, LinkOption.NOFOLLOW_LINKS);
+        }
+        if (directory.equals(PROJECT_IMAGES)) {
+            Path previous = homeImages().resolve(filename);
+            if (Files.isRegularFile(previous, LinkOption.NOFOLLOW_LINKS)) {
+                return Files.newInputStream(previous, LinkOption.NOFOLLOW_LINKS);
+            }
         }
 
         InputStream bundled = getServletContext().getResourceAsStream(ASSET_DIRECTORY + filename);

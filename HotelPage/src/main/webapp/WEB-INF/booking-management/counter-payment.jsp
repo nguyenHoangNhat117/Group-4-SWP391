@@ -52,7 +52,7 @@
             <link rel="stylesheet" href="<c:url value='/assets/css/online-check-in.css?v=2'/>">
         </c:if>
     <link rel="stylesheet" href="<c:url value='/assets/css/guest-stay.css?v=10'/>">
-    <script defer src="<c:url value='/assets/js/guest-limits.js?v=6'/>"></script>
+    <script defer src="<c:url value='/assets/js/guest-limits.js?v=7'/>"></script>
     </head><body class="offline-booking-page management-page counter-payment-page ${receptionCheckIn ? 'oc-reception' : ''}"><div class="body-wrapper">
             <%@include file="/WEB-INF/include/header.jsp"%>
             <main class="ob-page">
@@ -420,9 +420,9 @@
                                                                                 <legend>
                                                                                     <span>Khách đã đến</span>
                                                                                     <span class="guest-capacity">
-                                                                                        <span role="status">Sức chứa: <b>${slot.bookedAdults + slot.bookedChildren}/${slot.totalLimit}</b> khách</span>
+                                                                                        <span role="status">Sức chứa: <b>${slot.bookedAdults + slot.bookedChildren + slot.bookedInfants}/${slot.totalLimit}</b> khách</span>
                                                                                         <button type="button" class="capacity-info" aria-label="Cách tính sức chứa" aria-describedby="capacity-checkin-${slot.id}">ⓘ</button>
-                                                                                        <span role="tooltip" id="capacity-checkin-${slot.id}">Không tính bé dưới 2 tuổi</span>
+                                                                                        <span role="tooltip" id="capacity-checkin-${slot.id}">Bao gồm cả bé dưới 2 tuổi</span>
                                                                                     </span>
                                                                                 </legend>
                                                                                 <c:set var="partyId" value="${slot.id}"/>

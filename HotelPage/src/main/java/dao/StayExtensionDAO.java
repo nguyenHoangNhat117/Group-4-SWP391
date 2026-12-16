@@ -14,7 +14,7 @@ public final class StayExtensionDAO extends OfflineOperationsDAO {
     static final String LAST_RATE = "COALESCE((SELECT TOP 1 x.UnitPrice FROM StayCharge x WHERE x.BookingDetailID=d.BookingDetailID AND x.Kind='extension' AND x.ExtensionTo=d.CheckOutDate AND NOT EXISTS(SELECT 1 FROM StayCharge a JOIN OfflineBookingEvent ev ON ev.RequestKey=a.RequestKey WHERE ev.Action='extension_cancel' AND a.OriginalChargeID=x.ChargeID) ORDER BY x.ChargeID DESC),d.PricePerNight)";
     private static final String ACTIVE = " AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL AND d.HandedBackAt IS NULL";
     private static final String RATES = "SELECT d.BookingDetailID AS Detail,d.RoomNumber AS Room,d.CheckOutDate AS Due,"
-        + "t.PricePerNight AS Base,COALESCE(t.IncludedAdults,t.Capacity) AS Included,t.Capacity,t.MaxChildren,t.MaxInfants,t.MaxTotalGuests, "
+        + "t.PricePerNight AS Base,COALESCE(d.AllocatedIncluded,d.BookedIncludedAdults,d.BookedAdults,t.Capacity) AS Included,t.Capacity,t.MaxChildren,t.MaxInfants,t.MaxTotalGuests, "
         + "COALESCE(d.ActualAdults,d.BookedAdults,1) AS Adults,COALESCE(d.ActualChildren,d.BookedChildren,0) AS Children,COALESCE(d.ActualInfants,d.BookedInfants,0) AS Infants "
         + "FROM BookingDetail d WITH(UPDLOCK,HOLDLOCK) JOIN Room r WITH(HOLDLOCK) ON r.RoomNumber=d.RoomNumber "
         + "JOIN RoomType t WITH(HOLDLOCK) ON t.RoomTypeID=r.RoomTypeID WHERE d.BookingID=? AND r.Status='available' "

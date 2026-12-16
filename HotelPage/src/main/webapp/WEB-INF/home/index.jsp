@@ -147,10 +147,6 @@
                     </div>
                 </section>
             </div>
-            <section id="call-to-action">
-                <h2 class="text left">Kỳ nghỉ của bạn bắt đầu từ đây</h2>
-                <a href="./booking" class="home-book" id="home-reserve">Đặt phòng ngay <span aria-hidden="true">→</span></a>
-            </section>
         </main>
 
 

@@ -35,7 +35,7 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=1'/>">
         <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=1'/>"></script>
     <link rel="stylesheet" href="<c:url value='/assets/css/guest-stay.css?v=10'/>">
-    <script defer src="<c:url value='/assets/js/guest-limits.js?v=6'/>"></script>
+    <script defer src="<c:url value='/assets/js/guest-limits.js?v=7'/>"></script>
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-tabs.css?v=2'/>">
         <script defer src="<c:url value='/assets/js/booking-tabs.js?v=1'/>"></script>
     </head>

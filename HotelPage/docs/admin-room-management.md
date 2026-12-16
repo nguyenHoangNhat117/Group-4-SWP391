@@ -93,7 +93,7 @@ Mục 10 giải thích các quy tắc dễ nhầm. Mục 11 hướng dẫn cập
 | H11 | Tạo thiếu ảnh, hoặc sửa không chọn ảnh mới | Tạo bị chặn. Sửa giữ ảnh cũ bằng COALESCE. Có thể bỏ ảnh vừa chọn trước khi lưu. |
 | H12 | Ảnh hợp lệ | JPG, JPEG hoặc PNG tối đa 10 MiB. Kiểm tra đuôi, MIME, định dạng thực tế và giải mã bằng ImageIO. Có tên tệp nhưng nội dung rỗng cũng không hợp lệ. |
 | H13 | Sai loại, hỏng hoặc vượt 10 MiB khi còn đọc được form | Báo lỗi trên form. Cả request multipart giới hạn 50 MiB, khi getParts vượt giới hạn trả 413. |
-| H14 | Lưu ảnh mới | Sinh tên riêng, ghi dưới thư mục cấu hình `hotel.roomTypeImageDirectory`, mặc định `~/.hotel/room-type-images`. DB lưu đường dẫn tương đối. Khi đọc, ưu tiên ảnh upload, rồi tài nguyên web và thư mục cũ. |
+| H14 | Lưu ảnh mới | Mặc định ghi vào `D:/Github/Group-4-SWP391/HotelPage/src/main/webapp/assets/img/roomType`. Nếu thiếu thư mục cha `img`, dùng `~/.hotel/room-type-images`. Có thể chọn thư mục khác bằng `hotel.roomTypeImageDirectory`. DB lưu đường dẫn tương đối. Khi dùng thư mục dự án, hệ thống vẫn đọc được ảnh cũ trong thư mục người dùng. |
 | H15 | Tên trùng, kể cả lỗi SQL 2601/2627, hoặc ghi file/DB thất bại | Báo trùng tên hoặc lỗi lưu. Nếu đã tạo file mới mà lưu chưa thành công, cố xóa file mới. Sau khi commit thay ảnh hoặc xóa hạng, dọn ảnh upload cũ do ứng dụng tạo nếu không còn hạng nào tham chiếu. Giữ ảnh tài nguyên web. Lỗi dọn file chỉ ghi cảnh báo. |
 | H16 | Lỗi kiểm tra trên form | Báo lỗi đầu tiên, đưa các giá trị về form. Nếu đã gửi ảnh phải chọn lại. Khi sửa, ID không hợp lệ trả 400, hạng không tồn tại trả 404. |
 | H17 | Lưu thành công | Trở về `/room?page-index=…&saved=1`, mặc định trang 1. Chuyển hướng này không mang theo toàn bộ bộ lọc. |

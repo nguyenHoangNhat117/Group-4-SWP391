@@ -23,17 +23,16 @@ public final class RoomTypeValidator {
 
         int price = integer(values, "pricePerNight", "Giá mỗi đêm (VND)", 1_000, MAX_VND);
         int beds = integer(values, "beds", "Số giường", 1, 10);
-        int standard = integer(values, "capacity", "Số khách tiêu chuẩn", 1, 10);
-        int additionalChildren = integer(values, "maxChildren", "Số trẻ em bổ sung (2–11 tuổi)", 0, 5);
+        int maxAdults = integer(values, "capacity", "Người lớn tối đa", 1, 10);
+        int maxChildren = integer(values, "maxChildren", "Số trẻ em tối đa (2–11 tuổi)", 0, 5);
         int infants = integer(values, "maxInfants", "Số bé dưới 2 tuổi tối đa", 0, 4);
 
-        RoomType type = new RoomType(id, name, description, BigDecimal.valueOf(price), beds, standard);
-        if (!values.getOrDefault("includedAdults", "").isBlank())
-            type.setIncludedAdults(integer(values, "includedAdults", "Số khách gồm trong giá", 1, standard));
-        type.setMaxChildren(additionalChildren);
+        RoomType type = new RoomType(id, name, description, BigDecimal.valueOf(price), beds, maxAdults);
+        type.setIncludedAdults(maxAdults);
+        type.setMaxChildren(maxChildren);
         type.setMaxInfants(infants);
         // MaxTotalGuests stores guests aged 2+ only. Infants have their own limit.
-        type.setMaxTotalGuests(standard + additionalChildren);
+        type.setMaxTotalGuests(maxAdults + maxChildren);
         return type;
     }
 

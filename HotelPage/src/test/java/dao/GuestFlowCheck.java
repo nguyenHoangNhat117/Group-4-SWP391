@@ -89,6 +89,18 @@ public final class GuestFlowCheck {
         System.out.println("PASS "+name+" "+added);
     }
     public static void main(String[] args)throws Exception{
+        GuestFlowCheck lateAdult = new GuestFlowCheck().room(1,1,2,2);
+        lateAdult.details.get(0).put("BookedIncludedAdults",1);
+        lateAdult.test("added adult for two nights",false,400000);
+        GuestFlowCheck child = new GuestFlowCheck().room(1,1,1,2);
+        child.details.get(0).put("BookedIncludedAdults",1);
+        child.details.get(0).put("BookedChildren",1);
+        child.details.get(0).put("ChildSurchargePerNight",BigDecimal.valueOf(100000));
+        child.details.get(0).put("PricePerNight",BigDecimal.valueOf(1100000));
+        child.update.parties.put(1,new OnlineArrivalParty(1,1,1));
+        child.test("registered child is not charged twice",true,0);
+        child.update.parties.put(1,new OnlineArrivalParty(1,2,1));
+        child.test("second child only",false,200000);
         new GuestFlowCheck().room(1,2,2,2).room(2,2,2,2).test("11",true,0);
         new GuestFlowCheck().room(1,2,1,2).test("12",true,0);
         new GuestFlowCheck().room(1,2,2,1).test("13",false,0);

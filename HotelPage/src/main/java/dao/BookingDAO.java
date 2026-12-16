@@ -390,12 +390,11 @@ public class BookingDAO extends DBContext {
                             ps.setInt(8, party.getAdults());
                             ps.setInt(9, party.getChildren());
                             ps.setInt(10, party.getInfants());
-                            ps.setInt(11, line.extraChildren(party));
-                            BigDecimal adults = util.OnlineStayPolicy.laterAdultRate(line.nightly(party).subtract(line.surcharge(party)))
-                                    .multiply(BigDecimal.valueOf(Math.max(0, party.getAdults()-line.getIncludedAdults())));
-                            ps.setBigDecimal(12, line.surcharge(party).subtract(adults));
-                            ps.setInt(13, line.getIncludedAdults());
-                            ps.setBigDecimal(14, adults);
+                            ps.setInt(11, party.getChildren());
+                            ps.setBigDecimal(12, line.surcharge(party));
+                            // Each room keeps its registered adult count for later arrivals.
+                            ps.setInt(13, party.getAdults());
+                            ps.setBigDecimal(14, BigDecimal.ZERO);
                             ps.setInt(15, line.getTypeId());
                             if (ps.executeUpdate() != 1) {
                                 throw new SQLException("Unable to insert booking detail");
@@ -444,10 +443,8 @@ public class BookingDAO extends DBContext {
                         if (!party.fits(current)) {
                             throw new SelectionConflict("capacity", line.getName(), 0);
                         }
-                        int charged = util.GuestPricingPolicy.children(party.getAdults(), party.getChildren(), current.getIncludedAdults());
-                        BigDecimal surcharge = party.nightly(current).subtract(current.getPricePerNight());
-                        if (line.getIncludedAdults()!=current.getIncludedAdults() || line.nightly(party).compareTo(party.nightly(current)) != 0
-                                || line.extraChildren(party) != charged
+                        BigDecimal surcharge = util.GuestPricingPolicy.childFee(current.getPricePerNight(), party.getChildren());
+                        if (line.nightly(party).compareTo(party.nightly(current)) != 0
                                 || line.surcharge(party).compareTo(surcharge) != 0) {
                             throw new SelectionConflict("price", line.getName(), 0);
                         }

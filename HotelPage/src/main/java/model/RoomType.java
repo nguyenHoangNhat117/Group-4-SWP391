@@ -130,8 +130,7 @@ public class RoomType {
     public void setMaxTotalGuests(int maxTotalGuests) { this.maxTotalGuests = maxTotalGuests; }
     public BigDecimal getLaterAdultRate() { return util.OnlineStayPolicy.laterAdultRate(pricePerNight); }
     public BigDecimal getChildSurchargePerNight() {
-        return maxChildren == 0 && getIncludedAdults() == capacity ? BigDecimal.ZERO : pricePerNight.movePointLeft(1)
-                .setScale(0, java.math.RoundingMode.HALF_UP);
+        return maxChildren == 0 ? BigDecimal.ZERO : util.GuestPricingPolicy.childFee(pricePerNight, 1);
     }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }

@@ -25,15 +25,10 @@ public final class OnlineStayPolicy {
         return bookedBasePrice.divide(BigDecimal.valueOf(5), 0, RoundingMode.HALF_UP);
     }
 
-    public static int extraChildren(int adults, int children, int includedGuests) {
-        return Math.max(0, adults + children - includedGuests);
-    }
-
-    public static boolean fitsParty(int adults, int children, int infants, int includedGuests,
-            int extraChildSlots, int maxInfants, int maxTotalGuests) {
-        return adults >= 1 && adults <= includedGuests && children >= 0 && infants >= 0
-                && (long) adults + children <= maxTotalGuests
-                && infants <= maxInfants && extraChildren(adults, children, includedGuests) <= extraChildSlots;
+    public static boolean fitsParty(int adults, int children, int infants, int maxAdults,
+            int maxChildren, int maxInfants, int maxTotalGuests) {
+        return adults >= 1 && adults <= maxAdults && children >= 0 && children <= maxChildren
+                && infants >= 0 && infants <= maxInfants && (long) adults + children <= maxTotalGuests;
     }
 
     public static Integer percentage(String plan) {

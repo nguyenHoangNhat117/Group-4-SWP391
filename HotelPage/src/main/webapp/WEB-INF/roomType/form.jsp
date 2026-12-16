@@ -17,7 +17,7 @@
             <link href="<c:url value='/assets/css/room-create.css?v=6'/>" rel="stylesheet">
         </c:if>
         <link href="<c:url value='/assets/css/admin-room-types.css?v=8'/>" rel="stylesheet">
-        <link rel="stylesheet" href="<c:url value='/assets/css/admin-room-forms.css?v=3'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/admin-room-forms.css?v=7'/>">
     </head>
     <body class="luxe-admin-suite luxe-admin-types room-type-create-page">
         <div class="body-wrapper">
@@ -37,22 +37,7 @@
                 </c:if>
 
                 <div class="room-types-edit-heading">
-                    <a class="room-types-back" href="<c:out value='${listUrl}'/>">
-                        <span aria-hidden="true">&larr;</span>
-                        <span>Quản lý phòng</span>
-                    </a>
-                    <c:choose>
-                        <c:when test="${editing}">
-                            <h1><span><c:out value="${pageTitle}"/></span></h1>
-                            <p class="room-types-edit-subtitle">
-                                <span class="room-types-id">#${roomType.id}</span>
-                                <span><c:out value="${roomType.name}"/></span>
-                            </p>
-                        </c:when>
-                        <c:otherwise>
-                            <h1><c:out value="${pageTitle}"/></h1>
-                        </c:otherwise>
-                    </c:choose>
+                    <h1><c:out value="${pageTitle}"/></h1>
                 </div>
 
                 <c:if test="${not empty roomTypeError}">
@@ -80,44 +65,58 @@
                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
 
                     <div class="room-types-edit-grid">
-                    <%@include file="create-fields.jspf" %>
-                    <section class="room-types-panel room-types-form-card room-types-photo" aria-labelledby="room-picture-title">
-                        <h2 id="room-picture-title">Ảnh Hạng Phòng</h2>
-                        <c:if test="${not editing}">
-                        <div id="room-picture-placeholder" class="room-types-preview room-types-preview-empty">
-                            <span>Chưa chọn ảnh hạng phòng</span>
+                        <div class="room-types-details rt-sections">
+                            <%@include file="create-fields.jspf" %>
                         </div>
-                        </c:if>
-                        <img id="room-picture" class="room-types-preview" width="400" height="280" alt="Ảnh Hạng Phòng"
-                             <c:choose>
-                                 <c:when test="${editing}">src="<c:out value='${pictureUrl}'/>"</c:when>
-                                 <c:otherwise>hidden</c:otherwise>
-                             </c:choose>>
-                        <div class="room-type-image-actions">
-                            <div class="room-type-image-picker">
-                                <label class="btn room-types-secondary" for="picture" id="picture-choose">Chọn ảnh hạng phòng</label>
-                                <input type="file" name="img" accept=".png,.jpg,.jpeg,image/jpeg,image/png" id="picture"
-                                       aria-describedby="picture-help picture-error" ${editing ? '' : 'required'}>
+                        <aside class="room-types-photo" aria-labelledby="rt-image-heading">
+                            <section class="room-types-panel room-types-form-card" id="rt-drop">
+                                <h2 id="rt-image-heading">Ảnh hạng phòng</h2>
+                                <c:if test="${editing}">
+                                    <img id="room-picture" class="room-types-preview" src="<c:out value='${pictureUrl}'/>"
+                                         alt="Ảnh hiện tại của hạng phòng <c:out value='${roomType.name}'/>">
+                                </c:if>
+                                <c:if test="${not editing}">
+                                    <img id="room-picture" class="room-types-preview" alt="Ảnh hạng phòng đã chọn" hidden>
+                                </c:if>
+                                <p>Kéo ảnh vào đây hoặc chọn tệp trên máy.</p>
+                                <div class="room-type-image-actions">
+                                    <div class="room-type-image-picker">
+                                        <label class="btn room-types-secondary" for="picture" id="picture-choose">Chọn ảnh hạng phòng</label>
+                                        <input type="file" name="img" accept=".png,.jpg,.jpeg,image/jpeg,image/png" id="picture"
+                                               aria-describedby="picture-help picture-error" ${editing ? '' : 'required'}>
+                                    </div>
+                                    <button type="button" class="btn room-types-secondary" id="picture-reset" hidden>${editing ? 'Giữ ảnh hiện tại' : 'Bỏ ảnh đã chọn'}</button>
+                                </div>
+                                <p class="room-types-help" id="picture-help">JPG, JPEG hoặc PNG, tối đa 10 MB ${editing ? '· Để trống để giữ ảnh hiện tại.' : '· Bắt buộc'}</p>
+                                <p id="picture-error" class="room-types-file-error" aria-live="polite"
+                                   data-required-error="Hãy chọn ảnh hạng phòng."
+                                   data-type-error="Hãy chọn ảnh JPG, JPEG hoặc PNG."
+                                   data-size-error="Hãy chọn ảnh không quá 10 MB."
+                                   data-invalid-error="Không thể mở ảnh này. Hãy chọn tệp khác."></p>
+                                <p id="picture-filename" class="room-types-help text-break" role="status"></p>
+                            </section>
+                            <c:if test="${editing}">
+                                <c:forEach var="field" items="${originalValues}">
+                                    <span hidden data-original="${field.key}"><c:out value="${field.value}"/></span>
+                                </c:forEach>
+                            </c:if>
+                            <div class="editor-actions">
+                                <c:if test="${editing}">
+                                    <div id="rt-conflicts" role="status" data-link="<c:url value='/booking-management'/>"></div>
+                                </c:if>
+                                <a class="btn room-types-secondary" href="<c:out value='${listUrl}'/>">Hủy</a>
+                                <c:if test="${editing}">
+                                    <a class="btn room-types-secondary" href="?view=update&amp;id=${roomType.id}">Khôi phục</a>
+                                </c:if>
+                                <button type="submit" class="btn room-types-primary">${editing ? 'Lưu thay đổi' : 'Tạo hạng phòng'}</button>
                             </div>
-                            <button type="button" class="btn room-types-secondary" id="picture-reset" hidden>${editing ? 'Giữ ảnh hiện tại' : 'Bỏ ảnh đã chọn'}</button>
-                        </div>
-                        <p class="room-types-help" id="picture-help">JPG, JPEG hoặc PNG, tối đa 10 MB ${editing ? '· Để trống để giữ ảnh hiện tại.' : '· Bắt buộc'}</p>
-                        <p id="picture-error" class="room-types-file-error" aria-live="polite"
-                           data-required-error="Hãy chọn ảnh hạng phòng."
-                           data-type-error="Hãy chọn ảnh JPG, JPEG hoặc PNG."
-                           data-size-error="Hãy chọn ảnh không quá 10 MB."
-                           data-invalid-error="Không thể mở ảnh này. Hãy chọn tệp khác."></p>
-                        <c:if test="${not editing}">
-                            <div class="room-type-initial-status">
-                                <span class="catalog-status">Tạm ẩn</span>
-                                <p class="room-types-help">Sau khi tạo, thêm ít nhất một phòng vào hạng này rồi mở bán tại trang Quản lý phòng.</p>
-                            </div>
-                        </c:if>
-                        <div class="editor-actions">
-                            <a class="btn room-types-secondary" href="<c:out value='${listUrl}'/>">Hủy</a>
-                            <button type="submit" class="btn room-types-primary">${editing ? 'Lưu thay đổi' : 'Thêm hạng phòng'}</button>
-                        </div>
-                    </section>
+                            <c:if test="${not editing}">
+                                <div class="room-type-initial-status">
+                                    <span class="catalog-status">Tạm ẩn</span>
+                                    <p class="room-types-help">Sau khi tạo, thêm ít nhất một phòng vào hạng này rồi mở bán tại trang Quản lý phòng.</p>
+                                </div>
+                            </c:if>
+                        </aside>
                     </div>
                 </form>
             </main>
@@ -125,7 +124,7 @@
             <%@include file="/WEB-INF/include/footer.jsp" %>
         </div>
         <script src="${pageContext.request.contextPath}/assets/js/bootstrap.bundle.min.js"></script>
-        <script src="<c:url value='/assets/js/admin-room-type-image.js?v=4'/>"></script>
-        <script src="<c:url value='/assets/js/admin-room-type-create.js?v=6'/>"></script>
+        <script src="<c:url value='/assets/js/admin-room-type-image.js?v=7'/>"></script>
+        <script src="<c:url value='/assets/js/admin-room-type-create.js?v=8'/>"></script>
     </body>
 </html>

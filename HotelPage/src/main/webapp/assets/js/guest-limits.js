@@ -123,7 +123,7 @@
                 if (input.disabled) continue;
                 const count = input.valueAsNumber;
                 const group = input.dataset.age;
-                if (group !== 'infants') total += count;
+                total += count;
                 if (count > Number(input.max)) {
                     const age = {adults:'người lớn', children:'trẻ em', infants:'bé dưới 2 tuổi'};
                     message = 'Phòng chỉ nhận tối đa ' + input.max + ' ' + age[group] + '.';
