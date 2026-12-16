@@ -1,56 +1,59 @@
 <%@ page pageEncoding="UTF-8" %>
 <c:url var="pictureUrl" value="/assets/img/${empty roomType.displayPicture ? 'avatar.jpg' : roomType.displayPicture}"/>
-<c:if test="${inRoomPreview}"><div class="room-preview-column"></c:if>
-<img src="<c:out value='${pictureUrl}'/>"
-     <c:if test="${roomType.name eq 'Standard'}">onerror="this.onerror=null;this.src='${pageContext.request.contextPath}/assets/img/roomType/standard-room.jpeg';"</c:if>
-     class="img-fluid w-100 rounded-4 shadow-sm ${inRoomPreview ? '' : 'mb-4'}"
-     style="max-height: 480px; object-fit: cover;"
-     alt="<c:out value='${roomType.name}'/>"/>
+<div class="room-preview-layout">
+    <div class="room-preview-photo">
+        <img src="<c:out value='${pictureUrl}'/>"
+             <c:if test="${roomType.name eq 'Standard'}">onerror="this.onerror=null;this.src='${pageContext.request.contextPath}/assets/img/roomType/standard-room.jpeg';"</c:if>
+             class="room-preview-image"
+             alt="<c:out value='${roomType.name}'/>">
+    </div>
 
-<!-- Room Description -->
-<c:if test="${not inRoomPreview}"><div class="bg-white border rounded-4 p-4 shadow-sm mb-4"></c:if>
-    <div class="${inRoomPreview ? 'room-preview-copy bg-white border rounded-4' : ''}">
-        <h4 class="fw-bold mb-3"><span>Mô tả và thông tin phòng</span></h4>
-        <p class="text-secondary ${inRoomPreview ? 'mb-0' : 'mb-3'}">
+    <div class="room-preview-info">
+        <div class="room-preview-heading">
+            <h2 class="room-preview-name">
+                <c:if test="${not empty previewRoomNumber}">#${previewRoomNumber} · </c:if><c:out value="${roomType.name}"/>
+            </h2>
+            <c:choose>
+                <c:when test="${not empty previewTonightStock}">
+                    <span class="room-preview-stock"${previewTonightStock eq 0 ? ' data-sold-out' : ''}>
+                        <c:choose>
+                            <c:when test="${previewTonightStock gt 0}">Còn ${previewTonightStock} phòng đêm nay</c:when>
+                            <c:otherwise>Hết phòng đêm nay</c:otherwise>
+                        </c:choose>
+                    </span>
+                </c:when>
+                <c:otherwise><span class="room-preview-stock" data-preview-stock hidden></span></c:otherwise>
+            </c:choose>
+        </div>
+
+        <p class="room-preview-description" tabindex="0">
             <c:out value="${not empty roomType.description ? roomType.description : 'Không gian nghỉ ngơi thoải mái trong kỳ lưu trú.'}"/>
         </p>
-    </div>
-<c:if test="${inRoomPreview}">
-    </div>
-    <div class="room-preview-column">
-</c:if>
-    <div class="text-center ${inRoomPreview ? 'room-preview-specs' : 'row g-3 pt-2 border-top'}">
-        <div class="${inRoomPreview ? '' : 'col-sm-4'}">
-            <div class="room-spec-card">
-                <div class="text-muted small text-uppercase"><span>Giá mỗi đêm</span></div>
-                <div class="fw-bold text-dark ${inRoomPreview ? 'room-preview-spec-value' : 'fs-5'}"><ui:money amount="${roomType.pricePerNight}"/></div>
-            </div>
-        </div>
-        <div class="${inRoomPreview ? '' : 'col-sm-4'}">
-            <div class="room-spec-card">
-                <div class="text-muted small text-uppercase"><span>Số giường</span></div>
-                <div class="fw-bold text-dark ${inRoomPreview ? 'room-preview-spec-value' : 'fs-5'}">${roomType.beds} <span>Giường</span></div>
-            </div>
-        </div>
-        <div class="${inRoomPreview ? '' : 'col-sm-4'}">
-            <div class="room-spec-card">
-                <div class="text-muted small text-uppercase"><span><c:out value="${inRoomPreview ? 'Sức chứa' : 'Số khách tối đa'}"/></span></div>
-                <div class="${inRoomPreview ? 'room-preview-spec-value' : 'fs-5'} fw-bold text-dark">
-                    <ui:roomCapacity type="${roomType}"/>
-                </div>
-            </div>
-        </div>
-    </div>
-<c:if test="${not inRoomPreview}"></div></c:if>
 
-<c:if test="${not empty includedEquipment}">
-    <section class="bg-white border rounded-4 p-3 mb-4">
-        <h3 class="h5">Trang thiết bị có sẵn</h3>
-        <ul class="mb-0">
-            <c:forEach var="device" items="${includedEquipment}">
-                <li><c:out value="${device.Name}"/> × ${device.Quantity}</li>
-            </c:forEach>
-        </ul>
-    </section>
-</c:if>
-<c:if test="${inRoomPreview}"></div></c:if>
+        <dl class="room-preview-specs">
+            <div>
+                <dt>Số giường</dt>
+                <dd class="room-preview-value">${roomType.beds} giường</dd>
+            </div>
+            <div>
+                <dt>Sức chứa</dt>
+                <dd class="room-preview-value"><ui:roomCapacity type="${roomType}" hideZero="${true}"/></dd>
+            </div>
+        </dl>
+
+        <div class="room-preview-rate">
+            <div>
+                <span class="room-preview-caption">Giá mỗi đêm</span>
+                <span class="room-preview-price" data-preview-price><ui:money amount="${roomType.pricePerNight}"/></span>
+            </div>
+            <c:choose>
+                <c:when test="${previewFromSearch}">
+                    <button type="button" class="btn room-preview-book" data-preview-book disabled>Đặt ngay</button>
+                </c:when>
+                <c:when test="${empty previewRoomNumber}">
+                    <a class="btn room-preview-book" href="<c:url value='/booking'/>">Đặt ngay</a>
+                </c:when>
+            </c:choose>
+        </div>
+    </div>
+</div>

@@ -15,10 +15,10 @@
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css?v=shared-footer" />
         <link rel="stylesheet"
               href="${pageContext.request.contextPath}/assets/css/luxe-home-motion.css?v=home-showcase-1">
-        <link rel="stylesheet" href="<c:url value='/assets/css/room-detail-content.css?v=6'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/room-detail-content.css?v=11'/>">
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/equipment.css?v=6">
         <c:if test="${empty sessionScope.loggedUser or sessionScope.loggedUser.role == 'customer'}">
-            <link rel="stylesheet" href="<c:url value='/assets/css/customer-room-preview.css?v=1'/>">
+            <link rel="stylesheet" href="<c:url value='/assets/css/customer-room-preview.css?v=2'/>">
         </c:if>
         <link rel="stylesheet" href="<c:url value='/assets/css/landing-page.css?v=home-showcase-9'/>">
     </head>
@@ -164,14 +164,9 @@
                 <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <div class="room-preview-heading">
-                                <h2 id="room-preview-title" class="modal-title h4"></h2>
-                            </div>
-                            <div class="d-flex align-items-center gap-3 ms-auto">
-                                <a href="<c:url value='/booking'/>" class="btn btn-dark rounded-pill px-3"><span>Đặt phòng ngay</span></a>
-                                <button type="button" class="btn-close m-0" data-bs-dismiss="modal"
-                                        aria-label="Đóng"></button>
-                            </div>
+                            <h2 id="room-preview-title" class="modal-title visually-hidden"></h2>
+                            <button type="button" class="btn-close m-0" data-bs-dismiss="modal"
+                                    aria-label="Đóng"></button>
                         </div>
                         <div class="modal-body">
                             <p class="mb-0" role="status" data-preview-status></p>
@@ -183,7 +178,7 @@
         </c:if>
         <script src="<%= request.getContextPath()%>/assets/js/bootstrap.bundle.min.js"></script>
         <script type="module"
-                src="${pageContext.request.contextPath}/script/index.js?v=home-showcase-1">
+                src="${pageContext.request.contextPath}/script/index.js?v=room-preview-2">
         </script>
     </body>
 </html>

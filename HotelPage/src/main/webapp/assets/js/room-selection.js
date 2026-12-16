@@ -1,5 +1,5 @@
 import {enhanceBookingSelect} from './booking-select.js';
-import {createRoomPreview} from './room-preview.js';
+import {createRoomPreview} from './room-preview.js?v=2';
 
 const selection = document.getElementById('room-selection');
 const resetCart = document.querySelector('[name="confirmResetCart"]');
@@ -65,23 +65,17 @@ if (selection) {
         enhanceBookingSelect(sortSelect);
     }
 
-    const modal = document.getElementById('room-preview');
-    const cards = new Map();
-    const preview = createRoomPreview(modal, ({id}) => {
-        const card = cards.get(id);
-        const stock = modal?.querySelector('[data-preview-stock]');
-        if (stock && card?.badge) {
-            stock.textContent = card.badge.textContent.trim();
-        }
-    });
+    const preview = createRoomPreview(document.getElementById('room-preview'));
     for (const element of selection.querySelectorAll('[data-room-type]')) {
-        const {roomType: id, previewUrl: url} = element.dataset;
+        const {previewUrl: url, available} = element.dataset;
         const name = element.querySelector('[data-room-name]').textContent.trim();
-        cards.set(id, {
-            badge: element.querySelector('[data-room-badge]')
-        });
+        const stock = element.querySelector('[data-room-badge]').textContent.replace(/\s+/g, ' ').trim();
+        const nightlyPrice = element.querySelector('.room-price').textContent.trim();
+        const bookingButton = element.querySelector('[data-add-room]');
         for (const trigger of element.querySelectorAll('[data-preview-open]')) {
-            trigger.addEventListener('click', () => preview?.open(trigger, {id, url, name}));
+            trigger.addEventListener('click', () => preview?.open(trigger, {
+                url, name, stock, soldOut: Number(available) === 0, nightlyPrice, bookingButton
+            }));
         }
     }
 }
