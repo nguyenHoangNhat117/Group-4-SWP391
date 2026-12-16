@@ -1,5 +1,6 @@
 package controller;
 
+import dao.RoomDAO;
 import dao.RoomEquipmentDAO;
 import dao.ReviewDAO;
 import dao.RoomTypeDAO;
@@ -11,10 +12,13 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import model.Review;
 import model.Room;
 import model.RoomType;
+import util.ReportPeriod;
 
 @WebServlet(name = "DetailsServlet", urlPatterns = {"/details"})
 public class DetailsServlet extends HttpServlet {
@@ -46,6 +50,19 @@ public class DetailsServlet extends HttpServlet {
             return;
         }
         setRoomDetails(request, type);
+        boolean fromSearch = room == null && "search".equals(request.getParameter("source"));
+        request.setAttribute("previewFromSearch", fromSearch);
+        if (room != null) {
+            request.setAttribute("previewRoomNumber", room.getRoomNumber());
+        } else if (!fromSearch) {
+            LocalDate today = ReportPeriod.today();
+            try {
+                int available = new RoomDAO().countAvailableRoomsByType(today, today.plusDays(1), type.getId());
+                request.setAttribute("previewTonightStock", available);
+            } catch (SQLException ex) {
+                log("Could not load tonight's room availability", ex);
+            }
+        }
         setRoomReviews(request, room, type);
         request.getRequestDispatcher("/WEB-INF/details/room-preview.jsp").forward(request, response);
     }
@@ -53,7 +70,12 @@ public class DetailsServlet extends HttpServlet {
     private void setRoomDetails(HttpServletRequest request, RoomType type) throws ServletException {
         request.setAttribute("roomType", type);
         try {
-            request.setAttribute("includedEquipment", new RoomEquipmentDAO().defaults(type.getId()));
+            List<Map<String, Object>> equipment = new RoomEquipmentDAO().defaults(type.getId());
+            int equipmentCount = equipment.stream()
+                    .mapToInt(item -> ((Number) item.get("Quantity")).intValue())
+                    .sum();
+            request.setAttribute("includedEquipment", equipment);
+            request.setAttribute("includedEquipmentCount", equipmentCount);
         } catch (SQLException ex) {
             throw new ServletException("Could not load included equipment", ex);
         }

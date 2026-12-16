@@ -1,5 +1,9 @@
 <%@ page pageEncoding="UTF-8" %>
-<form class="eq-surface eq-editor" method="post" action="${equipmentUrl}" enctype="multipart/form-data" data-eq-validate>
+<form class="eq-surface eq-editor" method="post" action="${equipmentUrl}" enctype="multipart/form-data" data-eq-validate aria-labelledby="equipment-editor-title">
+    <div class="eq-section-heading">
+        <h2 id="equipment-editor-title">Nhập thông tin thiết bị</h2>
+        <a class="eq-button eq-button--secondary" href="${equipmentUrl}">Về danh mục</a>
+    </div>
     <input type="hidden" name="action" value="save">
     <input type="hidden" name="csrfToken" value="${equipmentCsrf}">
     <input type="hidden" name="id" value="${equipmentSubmitted ? equipmentEditId : (empty equipmentItem ? 0 : equipmentItem.id)}">
@@ -10,43 +14,94 @@
         <div class="eq-notice eq-notice--error" role="alert"><c:out value="${equipmentError}"/></div>
     </c:if>
     <div class="eq-notice eq-notice--error" data-eq-errors role="alert" tabindex="-1" hidden></div>
-    <c:set var="selectedCategory" value="${equipmentSubmitted ? param.category : equipmentItem.categoryId}"/>
-    <c:set var="selectedBrand" value="${equipmentSubmitted ? param.brand : equipmentItem.brandId}"/>
+    <c:set var="hasEquipmentImage" value="${not empty equipmentItem and (equipmentItem.uploadedPhoto or equipmentItem.photoSlot ge 0)}"/>
+    <c:set var="previousName" value="${equipmentSubmitted ? param.name : equipmentItem.name}"/>
+    <c:set var="previousDescription" value="${equipmentSubmitted ? param.description : equipmentItem.description}"/>
+    <c:set var="nameOverLimit" value="${fn:length(previousName) gt equipmentNameLimit}"/>
+    <c:set var="descriptionOverLimit" value="${fn:length(previousDescription) gt equipmentDescriptionLimit}"/>
+    <c:set var="editorName" value="${nameOverLimit ? '' : previousName}"/>
+    <c:set var="editorDescription" value="${descriptionOverLimit ? '' : previousDescription}"/>
     <div class="eq-editor-grid">
-        <label class="eq-field eq-full">Tên thiết bị
-            <input name="name" maxlength="150" required value="<c:out value='${equipmentSubmitted ? param.name : equipmentItem.name}'/>">
-        </label>
-        <label class="eq-field">Loại thiết bị
-            <select name="category" required>
-                <option value="">Chọn loại thiết bị</option>
-                <c:forEach var="option" items="${equipmentCategories}">
-                    <option value="${option.key}" ${not empty selectedCategory and option.key.toString() eq selectedCategory.toString() ? 'selected' : ''}><c:out value="${option.value}"/></option>
-                </c:forEach>
-            </select>
-        </label>
-        <label class="eq-field">Thương hiệu
-            <select name="brand" required>
-                <option value="">Chọn thương hiệu</option>
-                <c:forEach var="option" items="${equipmentBrands}">
-                    <option value="${option.key}" ${not empty selectedBrand and option.key.toString() eq selectedBrand.toString() ? 'selected' : ''}><c:out value="${option.value}"/></option>
-                </c:forEach>
-            </select>
-        </label>
-        <label class="eq-field">Bồi thường tối đa mỗi chiếc (₫)
-            <input name="compensation" type="number" min="0" max="1000000000" step="1" required
-                   value="<c:out value='${equipmentSubmitted ? param.compensation : equipmentCompensation}'/>">
-            <small>Nhập một số nguyên đồng từ 0 đến 1 tỷ.</small>
-        </label>
-        <label class="eq-field eq-full">Mô tả
-            <textarea name="description" maxlength="500" rows="3"><c:out value="${equipmentSubmitted ? param.description : equipmentItem.description}"/></textarea>
-        </label>
-        <label class="eq-field eq-full eq-upload">Ảnh thiết bị
-            <input type="file" name="photo" accept="image/jpeg,image/png" data-eq-photo>
-            <small>JPEG hoặc PNG, tối đa 5 MB.</small>
-            <c:if test="${not empty equipmentItem and equipmentItem.id gt 0}">
-                <span class="eq-upload-preview"><ui:equipmentPhoto slot="${equipmentItem.photoSlot}" uploadId="${equipmentItem.uploadedPhoto ? equipmentItem.id : 0}"/></span>
-            </c:if>
-        </label>
+        <div class="eq-editor-fields">
+            <div class="eq-editor-pair eq-editor-top">
+                <div class="eq-field" data-eq-text-field>
+                    <label for="equipment-name">Tên thiết bị <span class="eq-required" aria-hidden="true">*</span></label>
+                    <input id="equipment-name" name="name" type="text" maxlength="${equipmentNameLimit}"
+                           required aria-describedby="equipment-name-count" value="<c:out value='${editorName}'/>">
+                    <div class="eq-count-line">
+                        <small class="eq-limit-message" data-eq-limit-message role="status"></small>
+                        <small id="equipment-name-count" class="eq-character-count" data-eq-character-count>${fn:length(editorName)}/${equipmentNameLimit}</small>
+                    </div>
+                    <c:if test="${nameOverLimit}">
+                        <details class="eq-previous-text">
+                            <summary>Xem tên trước đó để rút gọn</summary>
+                            <p><c:out value="${previousName}"/></p>
+                        </details>
+                    </c:if>
+                </div>
+                <div class="eq-field">
+                    <label for="equipment-compensation">Bồi thường tối đa mỗi chiếc (₫) <span class="eq-required" aria-hidden="true">*</span></label>
+                    <input id="equipment-compensation" name="compensation" type="text" inputmode="numeric"
+                           pattern="(?:[0-9]{1,10}|[0-9]{1,3}(?:\.[0-9]{3}){1,3})" required aria-describedby="equipment-compensation-help"
+                           data-eq-compensation-max="${equipmentCompensationLimit}"
+                           value="<c:out value='${equipmentSubmitted ? param.compensation : equipmentCompensation}'/>">
+                    <small id="equipment-compensation-help" class="eq-editor-help" role="status">Từ 0 đến <ui:money amount="${equipmentCompensationLimit}"/></small>
+                </div>
+            </div>
+            <div class="eq-editor-pair">
+                <div class="eq-field eq-editor-select">
+                    <label for="equipment-editor-category">Loại thiết bị <span class="eq-required" aria-hidden="true">*</span></label>
+                    <select id="equipment-editor-category" name="category" data-eq-editor-select required>
+                        <option value="" disabled hidden ${empty selectedCategory ? 'selected' : ''}>Chọn loại thiết bị</option>
+                        <c:forEach var="option" items="${equipmentCategories}">
+                            <option value="${option.key}" ${option.key eq selectedCategory ? 'selected' : ''}><c:out value="${option.value}"/></option>
+                        </c:forEach>
+                    </select>
+                </div>
+                <div class="eq-field eq-editor-select">
+                    <label for="equipment-editor-brand">Thương hiệu <span class="eq-required" aria-hidden="true">*</span></label>
+                    <select id="equipment-editor-brand" name="brand" data-eq-editor-select required>
+                        <option value="" disabled hidden ${empty selectedBrand ? 'selected' : ''}>Chọn thương hiệu</option>
+                        <c:forEach var="option" items="${equipmentBrands}">
+                            <option value="${option.key}" ${option.key eq selectedBrand ? 'selected' : ''}><c:out value="${option.value}"/></option>
+                        </c:forEach>
+                    </select>
+                </div>
+            </div>
+            <div class="eq-field eq-editor-description" data-eq-text-field>
+                <label for="equipment-description">Mô tả <span class="eq-required" aria-hidden="true">*</span></label>
+                <textarea id="equipment-description" name="description" maxlength="${equipmentDescriptionLimit}" rows="1" required
+                          aria-describedby="equipment-description-count"><c:out value="${editorDescription}"/></textarea>
+                <div class="eq-count-line">
+                    <small class="eq-limit-message" data-eq-limit-message role="status"></small>
+                    <small id="equipment-description-count" class="eq-character-count" data-eq-character-count>${fn:length(editorDescription)}/${equipmentDescriptionLimit}</small>
+                </div>
+                <c:if test="${descriptionOverLimit}">
+                    <details class="eq-previous-text">
+                        <summary>Xem mô tả trước đó để rút gọn</summary>
+                        <p><c:out value="${previousDescription}"/></p>
+                    </details>
+                </c:if>
+            </div>
+        </div>
+        <div class="eq-field eq-upload">
+            <label for="equipment-image">Ảnh thiết bị <span class="eq-required" aria-hidden="true">*</span></label>
+            <div class="eq-upload-preview">
+                <div class="eq-upload-current" data-eq-photo-fallback>
+                    <c:choose>
+                        <c:when test="${hasEquipmentImage}">
+                            <ui:equipmentPhoto slot="${equipmentItem.photoSlot}" uploadId="${equipmentItem.uploadedPhoto ? equipmentItem.id : 0}"/>
+                        </c:when>
+                        <c:otherwise><span>Chưa chọn ảnh</span></c:otherwise>
+                    </c:choose>
+                </div>
+                <img data-eq-photo-preview alt="Xem trước ảnh thiết bị" hidden>
+            </div>
+            <input id="equipment-image" type="file" name="photo" accept="image/jpeg,image/png" data-eq-photo
+                   aria-describedby="equipment-image-help" ${hasEquipmentImage ? '' : 'required'}>
+            <small id="equipment-image-help" class="eq-editor-help">JPEG hoặc PNG, tối đa 5 MB</small>
+            <small class="eq-upload-error" data-eq-photo-error role="status" hidden></small>
+        </div>
     </div>
     <div class="eq-footer-actions">
         <c:choose>

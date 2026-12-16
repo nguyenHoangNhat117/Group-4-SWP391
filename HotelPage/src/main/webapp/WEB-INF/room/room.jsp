@@ -20,7 +20,7 @@
 
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-shared-shell.css" />
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css" />
-        <link rel="stylesheet" href="<c:url value='/assets/css/room-detail-content.css?v=7'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/room-detail-content.css?v=11'/>">
 
         <style>
             html.room-admin-page,
@@ -125,11 +125,11 @@
         <script src="<c:url value='/assets/js/room-guest-picker.js?v=1'/>" defer></script>
         <c:choose>
             <c:when test="${sessionScope.loggedUser.role == 'admin'}">
-                <script type="module" src="<c:url value='/assets/js/admin-room-controls.js?v=6'/>"></script>
+                <script type="module" src="<c:url value='/assets/js/admin-room-controls.js?v=7'/>"></script>
                 <script type="module" src="<c:url value='/assets/js/admin-room-lifecycle.js?v=5'/>"></script>
             </c:when>
             <c:otherwise>
-                <script type="module" src="<c:url value='/assets/js/room-selection.js?v=16'/>"></script>
+                <script type="module" src="<c:url value='/assets/js/room-selection.js?v=17'/>"></script>
             </c:otherwise>
         </c:choose>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
@@ -140,7 +140,7 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/room-admin.css?v=8'/>">
     </c:if>
     <link rel="stylesheet" href="<c:url value='/assets/css/equipment.css?v=6'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/customer-room-preview.css?v=1'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/customer-room-preview.css?v=2'/>">
 </head>
 
     <body class="management-page ${sessionScope.loggedUser.role == 'admin' ? 'bg-light' : 'disable-animation booking-journey'}">
@@ -600,6 +600,7 @@
                                 <c:url var="previewUrl" value="/details">
                                     <c:param name="action" value="preview"/>
                                     <c:param name="roomTypeId" value="${type.id}"/>
+                                    <c:param name="source" value="search"/>
                                 </c:url>
                                 <div class="col-12 col-md-6" data-room-type="${type.id}" data-available="${result.available}"
                                      data-preview-url="${previewUrl}">
@@ -720,11 +721,8 @@
                 <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <div class="room-preview-heading">
-                                <h2 id="room-preview-title" class="modal-title h4"></h2>
-                                <span class="room-preview-stock" data-preview-stock aria-live="polite"></span>
-                            </div>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            <h2 id="room-preview-title" class="modal-title visually-hidden"></h2>
+                            <button type="button" class="btn-close m-0" data-bs-dismiss="modal"
                                     aria-label="Đóng"></button>
                         </div>
                         <div class="modal-body">

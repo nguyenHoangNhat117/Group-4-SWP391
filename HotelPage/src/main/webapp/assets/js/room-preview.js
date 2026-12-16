@@ -1,4 +1,4 @@
-export function createRoomPreview(element, onUpdate = () => {}) {
+export function createRoomPreview(element) {
     if (!element || !window.bootstrap?.Modal) {
         return null;
     }
@@ -10,59 +10,61 @@ export function createRoomPreview(element, onUpdate = () => {}) {
     const content = element.querySelector('[data-preview-content]');
     let active;
 
-    async function open(trigger, {id, name, url}) {
+    async function open(trigger, {name, url, stock, soldOut, nightlyPrice, bookingButton}) {
         if (active) {
             return;
         }
-        const current = {id, trigger, request: new AbortController(), loaded: false, shown: false};
-        active = current;
+        const request = new AbortController();
+        active = {trigger, request};
         title.textContent = name;
         status.textContent = element.dataset.loading;
         status.hidden = false;
         content.replaceChildren();
-        onUpdate(current);
         modal.show(trigger);
 
         try {
             const response = await fetch(url, {
-                signal: current.request.signal, cache: 'no-store', redirect: 'error'
+                signal: request.signal, cache: 'no-store', redirect: 'error'
             });
             if (!response.ok) {
                 throw new Error('Room preview request failed');
             }
             const fragment = await response.text();
-            if (!current.request.signal.aborted) {
-                content.innerHTML = fragment;
-                status.hidden = true;
-                current.loaded = true;
-                onUpdate(current);
+            if (request.signal.aborted) {
+                return;
+            }
+
+            content.innerHTML = fragment;
+            status.hidden = true;
+            const badge = content.querySelector('[data-preview-stock]');
+            if (badge && stock) {
+                badge.textContent = stock;
+                badge.toggleAttribute('data-sold-out', Boolean(soldOut));
+                badge.hidden = false;
+            }
+            const price = content.querySelector('[data-preview-price]');
+            if (price && nightlyPrice) {
+                price.textContent = nightlyPrice;
+            }
+            const book = content.querySelector('[data-preview-book]');
+            if (book && bookingButton) {
+                book.disabled = bookingButton.disabled;
+                book.addEventListener('click', () => bookingButton.form.requestSubmit(bookingButton));
             }
         } catch {
-            if (!current.request.signal.aborted) {
+            if (!request.signal.aborted) {
                 status.textContent = element.dataset.failed;
             }
         }
     }
 
-    element.addEventListener('shown.bs.modal', () => {
-        active.shown = true;
-        onUpdate(active);
-        close.focus({preventScroll: true});
-    });
-    element.addEventListener('hide.bs.modal', () => {
-        active.shown = false;
-        active.request.abort();
-        onUpdate(active);
-    });
+    element.addEventListener('shown.bs.modal', () => close.focus({preventScroll: true}));
+    element.addEventListener('hide.bs.modal', () => active?.request.abort());
     element.addEventListener('hidden.bs.modal', () => {
-        const trigger = active.trigger;
+        const trigger = active?.trigger;
         active = null;
-        trigger.focus({preventScroll: true});
+        trigger?.focus({preventScroll: true});
     });
 
-    return {
-        open,
-        hide: () => modal.hide(),
-        get active() { return active; }
-    };
+    return {open};
 }
