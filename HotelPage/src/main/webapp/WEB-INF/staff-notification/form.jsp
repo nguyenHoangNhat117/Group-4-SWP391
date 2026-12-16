@@ -21,9 +21,8 @@
                 <div class="sn-template-row"><div class="sn-field"><label for="sn-template">Mẫu / chủ đề</label><select id="sn-template" name="category" data-sn-template>
                     <c:forEach var="preset" items="${templates}"><option value="${preset.id}" data-title="<c:out value='${preset.title}'/>" data-body="<c:out value='${preset.body}'/>" ${preset.id eq draftCategory ? 'selected' : ''}><c:out value="${preset.label}"/></option></c:forEach>
                 </select></div><button class="sn-button sn-button-secondary" type="button" data-sn-apply-template>Dùng mẫu</button></div>
-                <p class="sn-helper" data-sn-template-status aria-live="polite">Bạn có thể sửa toàn bộ nội dung sau khi điền mẫu. Chọn Tự soạn nếu không có mẫu phù hợp.</p>
-                <div class="sn-field"><label for="sn-title-input">Tiêu đề <span aria-hidden="true">*</span></label><input id="sn-title-input" name="title" maxlength="200" required value="<c:out value='${draftTitle}'/>" data-sn-title><span class="sn-counter" data-sn-title-count></span></div>
-                <div class="sn-field"><label for="sn-body-input">Nội dung <span aria-hidden="true">*</span></label><textarea id="sn-body-input" name="body" maxlength="2000" rows="10" required data-sn-body><c:out value="${draftBody}"/></textarea><span class="sn-counter" data-sn-body-count></span></div>
+                <div class="sn-field"><label for="sn-title-input">Tiêu đề <span class="sn-required" aria-hidden="true">*</span></label><input id="sn-title-input" name="title" maxlength="200" required value="<c:out value='${draftTitle}'/>" data-sn-title><span class="sn-counter" data-sn-title-count></span></div>
+                <div class="sn-field"><label for="sn-body-input">Nội dung <span class="sn-required" aria-hidden="true">*</span></label><textarea id="sn-body-input" name="body" maxlength="2000" rows="10" required data-sn-body><c:out value="${draftBody}"/></textarea><span class="sn-counter" data-sn-body-count></span></div>
             </section>
             <section class="sn-panel" aria-labelledby="sn-recipient-heading">
                 <h2 id="sn-recipient-heading">Người nhận</h2>
@@ -46,7 +45,7 @@
                 <p class="sn-helper sn-audience-note">Danh sách người nhận được chốt khi lưu bản nháp. Bạn sẽ xem lại danh sách cụ thể trước khi gửi.</p>
             </section>
         </div>
-        <div class="sn-form-actions"><button class="sn-button" type="submit">Lưu bản nháp và xem trước</button><a class="sn-button sn-button-secondary" href="<c:out value='${staffNotificationUrl}'/>">Hủy thao tác</a><span class="sn-helper">Lưu bản nháp chưa gửi thông báo tới Customer.</span></div>
+        <div class="sn-form-actions"><button class="sn-button" type="submit">Lưu bản nháp và xem trước</button><a class="sn-button sn-button-secondary" href="<c:out value='${staffNotificationUrl}'/>">Hủy thao tác</a></div>
     </form>
 </main><%@ include file="/WEB-INF/include/footer.jsp" %>
 </div></body></html>

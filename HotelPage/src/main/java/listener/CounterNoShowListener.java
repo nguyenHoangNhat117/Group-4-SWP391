@@ -144,6 +144,7 @@ public final class CounterNoShowListener implements ServletContextListener {
                     changed = update.executeUpdate();
                 }
                 connection.commit();
+                if (changed == 1) NotificationEventListener.reconcileSoon();
                 return changed == 1;
             } catch (SQLException | RuntimeException ex) {
                 try {

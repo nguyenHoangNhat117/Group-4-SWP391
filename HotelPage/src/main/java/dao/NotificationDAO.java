@@ -19,6 +19,7 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.TreeSet;
 import util.StaffNotificationTemplates;
+import util.NotificationStream;
 
 /** Customer inbox queries. Ownership and publication rules apply to every operation. */
 public class NotificationDAO extends DBContext {
@@ -292,6 +293,7 @@ public class NotificationDAO extends DBContext {
                     statement.setLong(1, id); statement.executeUpdate();
                 }
                 connection.commit();
+                NotificationStream.changed(current.getRecipientIds());
             } catch (SQLException | ManualWriteException | RuntimeException ex) { rollbackManual(connection, ex); throw ex; }
         }
     }
@@ -323,6 +325,7 @@ public class NotificationDAO extends DBContext {
                     statement.setLong(1, id); statement.executeUpdate();
                 }
                 connection.commit();
+                NotificationStream.changed(current.getRecipientIds());
             } catch (SQLException | ManualWriteException | RuntimeException ex) { rollbackManual(connection, ex); throw ex; }
         }
     }

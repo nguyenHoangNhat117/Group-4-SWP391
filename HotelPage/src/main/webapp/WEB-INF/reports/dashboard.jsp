@@ -84,7 +84,7 @@
     <link rel="stylesheet" href="${ctx}/assets/css/luxe-modern.css">
     <link rel="stylesheet" href="${ctx}/assets/css/luxe-shared-shell.css">
     <link rel="stylesheet" href="${ctx}/assets/css/luxe-ui.css">
-    <link rel="stylesheet" href="${ctx}/assets/css/hotel-reports.css?v=booking-details-10">
+    <link rel="stylesheet" href="${ctx}/assets/css/hotel-reports.css?v=aligned-filters-3">
     <link rel="stylesheet" href="<c:url value='/assets/css/booking-stay.css'/>">
     <link rel="stylesheet" href="${ctx}/assets/css/management.css">
     <link rel="stylesheet" href="${ctx}/assets/css/hotel-revenue-chart.css?v=feature-1">
@@ -291,28 +291,6 @@
                         </c:forEach>
                     </select>
                 </div>
-
-                <c:if test="${reportView == 'payments'}">
-                    <div>
-                        <label for="reportMethod">
-                            Phương thức
-                        </label>
-
-                        <select id="reportMethod" name="method">
-                            <option value="">
-                                Tất cả
-                            </option>
-
-                            <c:forEach var="option" items="${filter.methods}">
-                                <option value="${option}"
-                                        ${filter.method == option
-                                          ? 'selected' : ''}>
-                                    <ui:displayLabel value="${option}"/>
-                                </option>
-                            </c:forEach>
-                        </select>
-                    </div>
-                </c:if>
 
                 <div>
                     <label for="reportBookingId">

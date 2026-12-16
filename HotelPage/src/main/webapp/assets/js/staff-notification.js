@@ -22,16 +22,10 @@
     compose.querySelectorAll("[data-sn-audience], input[name='recipientIds']").forEach(input => input.addEventListener("change", updateCounts));
     compose.querySelector("[data-sn-apply-template]").addEventListener("click", () => {
         const option = template.selectedOptions[0];
-        if (option.value === "general") {
-            title.focus();
-            compose.querySelector("[data-sn-template-status]").textContent = "Bạn có thể tự nhập hoặc chỉnh sửa tiêu đề và nội dung bên dưới.";
-            return;
-        }
         title.value = option.dataset.title || "";
         body.value = option.dataset.body || "";
-        compose.querySelector("[data-sn-template-status]").textContent = "Đã điền mẫu. Hãy bổ sung thời gian, khu vực và thông tin cụ thể trước khi lưu.";
         updateCounts();
-        body.focus();
+        (option.value === "general" ? title : body).focus();
     });
     compose.querySelector("[data-sn-customer-search]").addEventListener("input", event => {
         const search = event.target.value.normalize("NFC").toLocaleLowerCase("vi").trim();

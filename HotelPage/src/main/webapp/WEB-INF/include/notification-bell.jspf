@@ -2,7 +2,7 @@
 <%-- Included only for an authenticated Customer by the shared header. --%>
 <c:if test="${not requestScope.notificationAssetsIncluded}">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/notification.css?v=1">
-    <script src="${pageContext.request.contextPath}/assets/js/notification.js?v=2" defer></script>
+    <script src="${pageContext.request.contextPath}/assets/js/notification.js?v=3" defer></script>
     <c:set var="notificationAssetsIncluded" value="true" scope="request"/>
 </c:if>
 <c:set var="notificationBellLabel" value="Thông báo"/>

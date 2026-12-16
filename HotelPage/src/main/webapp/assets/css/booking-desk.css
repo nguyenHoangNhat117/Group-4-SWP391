@@ -14,7 +14,7 @@
     padding: 0;
     align-items: stretch;
 }
-#booking-desk :is(.bd-cards button, .bd-buttons button, .bd-view, .bd-modal-title button, .bd-rooms) {
+#booking-desk :is(.bd-cards button, .bd-buttons button, .bd-modal-title button, .bd-rooms) {
     border: 1px solid var(--bd-line);
     border-radius: 10px;
     background: white;
@@ -58,7 +58,7 @@
     color: #855009;
     background: #fff0d5;
 }
-#booking-desk :is(.bd-cards button,.bd-buttons button,.bd-view,.bd-rooms,.bd-modal-title button):hover,
+#booking-desk :is(.bd-cards button,.bd-buttons button,.bd-rooms,.bd-modal-title button):hover,
 #booking-desk #bd-more[aria-expanded=true] { background: #eef6f1; border-color: var(--bd-green); }
 #booking-desk .bd-cards button[aria-pressed=true], #booking-desk .bd-buttons .bd-submit {
     background: var(--bd-green);
@@ -107,7 +107,6 @@
 #booking-desk td .bd-due { color: #855009; }
 #booking-desk .bd-customer { max-width: 250px; white-space: normal; overflow-wrap: anywhere; }
 #booking-desk .badge { border-radius: 20px; padding: 6px 11px; font-size: 14px; font-weight: 600; }
-#booking-desk .bd-view { display: inline-block; }
 #booking-desk .bd-rooms { padding: 6px 10px; }
 #booking-desk dialog {
     width: min(540px, 94vw);

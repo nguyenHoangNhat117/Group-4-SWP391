@@ -14,13 +14,15 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import model.Notification;
 import model.User;
 import util.AuthSupport;
 import util.NotificationLinks;
+import util.NotificationStream;
 
 /** UC-20: the authenticated customer can only read their own inbox. */
-@WebServlet(name = "NotificationServlet", urlPatterns = {"/notifications"})
+@WebServlet(name = "NotificationServlet", urlPatterns = {"/notifications", "/notifications/stream"}, asyncSupported = true)
 public class NotificationServlet extends HttpServlet {
     private static final int PAGE_SIZE = 10;
     private final NotificationDAO notifications;
@@ -40,6 +42,11 @@ public class NotificationServlet extends HttpServlet {
         AuthSupport.noStore(resp);
         User user = customer(req, resp);
         if (user == null) return;
+
+        if ("/notifications/stream".equals(req.getServletPath())) {
+            NotificationStream.open(req, resp, user.getId());
+            return;
+        }
 
         String view = text(req.getParameter("view"));
         if ("summary".equals(view)) {
@@ -67,6 +74,7 @@ public class NotificationServlet extends HttpServlet {
                         resp.sendError(404, "Không tìm thấy thông báo.");
                         return;
                     }
+                    NotificationStream.changed(Set.of(user.getId()));
                     item = notifications.find(user.getId(), notificationId);
                     if (item == null) {
                         resp.sendError(404, "Không tìm thấy thông báo.");
@@ -111,6 +119,10 @@ public class NotificationServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        if ("/notifications/stream".equals(req.getServletPath())) {
+            resp.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+            return;
+        }
         req.setCharacterEncoding("UTF-8");
         AuthSupport.noStore(resp);
         User user = customer(req, resp);
@@ -126,11 +138,14 @@ public class NotificationServlet extends HttpServlet {
                     resp.sendError(404, "Không tìm thấy thông báo.");
                     return;
                 }
+                NotificationStream.changed(Set.of(user.getId()));
                 resp.setStatus(HttpServletResponse.SC_SEE_OTHER);
                 resp.setHeader("Location", "detail".equals(req.getParameter("returnTo"))
                         ? req.getContextPath() + "/notifications?id=" + id : listLocation);
             } else if ("read-all".equals(action)) {
-                notifications.markAllRead(user.getId());
+                if (notifications.markAllRead(user.getId()) > 0) {
+                    NotificationStream.changed(Set.of(user.getId()));
+                }
                 resp.setStatus(HttpServletResponse.SC_SEE_OTHER);
                 resp.setHeader("Location", listLocation);
             } else {

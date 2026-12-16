@@ -1,0 +1,6 @@
+<%@ page pageEncoding="UTF-8" %>
+    <section class="sn-panel sn-recipient-report" aria-label="Danh sách người nhận"><h2>Danh sách người nhận</h2>
+        <div class="sn-table-wrap"><table class="sn-table"><thead><tr><th scope="col">Customer</th><th scope="col">Tài khoản</th><th scope="col">Tình trạng tài khoản</th><c:if test="${not staffNotification.draft}"><th scope="col">Đọc thông báo</th></c:if></tr></thead><tbody>
+            <c:forEach var="recipient" items="${staffNotification.recipients}"><tr><td><c:out value="${recipient.displayName}"/></td><td>@<c:out value="${recipient.username}"/></td><td>${recipient.active ? 'Đang hoạt động' : 'Không còn hoạt động'}</td><c:if test="${not staffNotification.draft}"><td><c:out value="${recipient.readTimeLabel}"/></td></c:if></tr></c:forEach>
+        </tbody></table></div>
+    </section>

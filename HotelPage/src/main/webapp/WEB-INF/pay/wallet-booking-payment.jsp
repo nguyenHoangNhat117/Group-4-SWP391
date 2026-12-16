@@ -113,7 +113,7 @@
                         <c:if test="${empty topUp.checkoutUrl && paymentConfigured}">
                             <form class="wc-retry" method="post" action="<c:url value='/wallet/booking-payment'/>">
                                 <input type="hidden" name="csrfToken" value="${walletCsrf}"><input type="hidden" name="bookingId" value="${checkout.bookingId}">
-                                <input type="hidden" name="wallet-paid" value="${checkout.paid}"><button class="wc-button wc-button-secondary" type="submit">Kiểm tra / thử tạo QR lại</button>
+                                <input type="hidden" name="wallet-paid" value="${checkout.getPaid()}"><button class="wc-button wc-button-secondary" type="submit">Kiểm tra / thử tạo QR lại</button>
                             </form>
                         </c:if>
                     </div>
@@ -160,7 +160,7 @@
                 <c:if test="${canConfirm && (not checkoutStarted || paymentState == 'failed' || paymentState == 'expired' || paymentState == 'credited')}">
                     <form class="wc-confirm" method="post" action="<c:url value='/wallet/booking-payment'/>">
                         <input type="hidden" name="csrfToken" value="${walletCsrf}"><input type="hidden" name="bookingId" value="${checkout.bookingId}">
-                        <input type="hidden" name="wallet-paid" value="${checkout.paid}"><button class="wc-button wc-button-primary" type="submit">Xác nhận thanh toán <span aria-hidden="true">→</span></button>
+                        <input type="hidden" name="wallet-paid" value="${checkout.getPaid()}"><button class="wc-button wc-button-primary" type="submit">Xác nhận thanh toán <span aria-hidden="true">→</span></button>
                     </form>
                 </c:if>
 

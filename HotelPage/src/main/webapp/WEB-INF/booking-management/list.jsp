@@ -34,7 +34,7 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
     <link rel="stylesheet" href="<c:url value='/assets/css/staff-desk.css?v=3'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/reservations.css?v=1'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/booking-desk.css?v=5'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-desk.css?v=6'/>">
         <script defer src="<c:url value='/assets/js/booking-desk.js'/>"></script>
     </head>
 
@@ -362,7 +362,10 @@
                                         </td>
 
                                         <td class="text-center">
-                                            <a class="bd-view" href="${pageContext.request.contextPath}/booking-management?view=detail&amp;id=${booking.id}" aria-label="Xem đơn #${booking.id}">Xem</a>
+                                            <a class="row-action inspect" href="${pageContext.request.contextPath}/booking-management?view=detail&amp;id=${booking.id}"
+                                               aria-label="Xem đơn #${booking.id}" title="Xem đơn #${booking.id}">
+                                                <ui:actionIcon name="eye"/>
+                                            </a>
                                         </td>
                                         </tr>
                                     </c:forEach>

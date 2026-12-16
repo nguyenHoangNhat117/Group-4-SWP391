@@ -16,6 +16,8 @@
         const context = component.dataset.contextPath || "";
         const endpoint = `${context}/notifications?view=summary`;
         let inFlight = false;
+        let refreshPending = false;
+        let stream;
         let lastCount = null;
         let lastRendered = "";
         let stopped = false;
@@ -83,7 +85,11 @@
         }
 
         async function refresh() {
-            if (inFlight || document.hidden || stopped) return;
+            if (stopped || document.hidden) return;
+            if (inFlight) {
+                refreshPending = true;
+                return;
+            }
             inFlight = true;
             const controller = new AbortController();
             const timeout = window.setTimeout(() => controller.abort(), 12000);
@@ -96,6 +102,7 @@
                 });
                 if (response.redirected || response.status === 401 || response.status === 403) {
                     stopped = true;
+                    disconnect();
                     badge.hidden = true;
                     trigger.setAttribute("aria-label", "Thông báo");
                     items.replaceChildren();
@@ -112,7 +119,28 @@
             } finally {
                 window.clearTimeout(timeout);
                 inFlight = false;
+                if (refreshPending) {
+                    refreshPending = false;
+                    refresh();
+                }
             }
+        }
+
+        function connect() {
+            if (stream || stopped || document.hidden || !window.EventSource) return;
+            stream = new EventSource(context + "/notifications/stream");
+            stream.addEventListener("inbox-changed", refresh);
+            stream.addEventListener("error", () => {
+                if (stream?.readyState === EventSource.CLOSED) {
+                    disconnect();
+                    refresh();
+                }
+            });
+        }
+
+        function disconnect() {
+            stream?.close();
+            stream = null;
         }
 
         trigger.addEventListener("click", event => {
@@ -146,10 +174,17 @@
         });
         window.addEventListener("resize", () => { if (!panel.hidden) positionPanel(); });
         window.addEventListener("scroll", () => { if (!panel.hidden) closePanel(); }, {passive: true});
-        document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
-        window.addEventListener("pageshow", refresh);
-        window.setInterval(refresh, 30000);
-        refresh();
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) disconnect();
+            else {
+                connect();
+                refresh();
+            }
+        });
+        window.addEventListener("pagehide", disconnect);
+        window.addEventListener("pageshow", connect);
+        connect();
+        if (!stream) refresh();
     };
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

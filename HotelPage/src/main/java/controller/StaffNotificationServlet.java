@@ -91,7 +91,7 @@ public class StaffNotificationServlet extends HttpServlet {
                     notifications.updateManualDraft(staff.getId(), notificationId, text(req.getParameter("version")),
                             category, title, body, "all".equals(audience), recipients);
                 }
-                redirect(req, resp, "?view=detail&id=" + notificationId + "&result=saved");
+                redirect(req, resp, "?view=detail&id=" + notificationId);
             } else {
                 long notificationId = id(req.getParameter("id"));
                 String version = text(req.getParameter("version"));
@@ -102,7 +102,7 @@ public class StaffNotificationServlet extends HttpServlet {
                     default: resp.sendError(400, "Thao tác không hợp lệ."); return;
                 }
                 redirect(req, resp, "delete".equals(action) ? "?result=deleted"
-                        : "?view=detail&id=" + notificationId + "&result=" + ("publish".equals(action) ? "sent" : "withdrawn"));
+                        : "?view=detail&id=" + notificationId + ("withdraw".equals(action) ? "&result=withdrawn" : ""));
             }
         } catch (ManualWriteException ex) {
             if (ex.getStatus() == 400 && ("create".equals(action) || "update".equals(action))) {
@@ -196,8 +196,6 @@ public class StaffNotificationServlet extends HttpServlet {
         resp.setHeader("Location", req.getContextPath() + "/staff/notifications" + suffix);
     }
     private static String notice(String result) {
-        if ("saved".equals(result)) return "Đã lưu bản nháp. Hãy xem lại nội dung và người nhận trước khi gửi.";
-        if ("sent".equals(result)) return "Đã gửi thông báo tới các Customer trong danh sách.";
         if ("withdrawn".equals(result)) return "Đã thu hồi thông báo. Lịch sử người nhận được giữ lại.";
         if ("deleted".equals(result)) return "Đã xóa bản nháp.";
         return null;
