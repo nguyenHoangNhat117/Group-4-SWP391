@@ -1,4 +1,4 @@
-import { createRoomPreview } from "../assets/js/room-preview.js";
+import { createRoomPreview } from "../assets/js/room-preview.js?v=2";
 
 /*
  * Home-page reveal effects and room-type preview modal.
@@ -154,9 +154,9 @@ function initHomeRoomPreview() {
         if (!trigger) {
             return;
         }
-        const { roomType: id, previewUrl: url, roomName: name } = trigger.dataset;
+        const { previewUrl: url, roomName: name } = trigger.dataset;
         if (url) {
-            preview.open(trigger, { id, url, name: name || "" });
+            preview.open(trigger, { url, name: name || "" });
         }
     });
 }

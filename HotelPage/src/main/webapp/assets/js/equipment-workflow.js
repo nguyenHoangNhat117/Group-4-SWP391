@@ -2,7 +2,58 @@
     const money = new Intl.NumberFormat('vi-VN');
     const normalize = text => text.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
 
-    document.querySelectorAll('[data-eq-room-select]').forEach(select => {
+    const deleteDialog = document.getElementById('equipment-delete-dialog');
+    if (deleteDialog) {
+        document.querySelector('[data-eq-delete-open]').addEventListener('click', () => deleteDialog.showModal());
+    }
+
+    const relatedList = document.querySelector('.eq-related-list');
+    if (relatedList && 'ResizeObserver' in window) {
+        const titles = relatedList.querySelectorAll('.eq-related-title');
+        const nameLimit = Number(relatedList.dataset.nameLimit);
+        const fitName = title => {
+            const name = title.firstElementChild;
+            name.removeAttribute('style');
+            if (!title.clientWidth || name.textContent.length > nameLimit) return;
+
+            const style = getComputedStyle(name);
+            const twoLines = Math.ceil(parseFloat(style.lineHeight) * 2);
+            const defaultSize = parseFloat(style.fontSize);
+            for (let size = defaultSize - .5; name.scrollHeight > twoLines && size >= 11; size -= .5) {
+                name.style.fontSize = size + 'px';
+            }
+            if (name.scrollHeight <= twoLines) return;
+
+            // Reserve two lines for wide names while keeping the text at a readable height.
+            const available = title.clientWidth;
+            name.style.fontSize = '11px';
+            name.style.whiteSpace = 'nowrap';
+            const unwrapped = name.scrollWidth;
+            name.style.removeProperty('white-space');
+            let low = available;
+            let high = unwrapped;
+            while (low < high) {
+                const width = Math.floor((low + high) / 2);
+                name.style.inlineSize = width + 'px';
+                if (name.scrollHeight <= twoLines) high = width;
+                else low = width + 1;
+            }
+            name.style.inlineSize = high + 'px';
+            name.style.transform = 'scaleX(' + (available / high) + ')';
+        };
+        const widths = new WeakMap();
+        const observer = new ResizeObserver(entries => {
+            entries.forEach(({target, contentRect}) => {
+                if (widths.get(target) === contentRect.width) return;
+                widths.set(target, contentRect.width);
+                fitName(target);
+            });
+        });
+        titles.forEach(title => observer.observe(title));
+        document.fonts.ready.then(() => titles.forEach(fitName));
+    }
+
+    document.querySelectorAll('[data-eq-room-select], [data-eq-category-select], [data-eq-editor-select], [data-eq-sort]').forEach(select => {
         import('./booking-select.js').then(({enhanceBookingSelect}) => enhanceBookingSelect(select)).catch(() => {
             // Keep the native select usable if the enhanced control cannot load.
         });
@@ -140,32 +191,142 @@
         });
     });
 
+    document.querySelectorAll('[data-eq-compensation-max]').forEach(field => {
+        const groupedMoney = /^(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+)$/;
+        const max = Number(field.dataset.eqCompensationMax);
+        const help = document.getElementById(field.getAttribute('aria-describedby'));
+        const defaultHelp = help.textContent;
+        const formatError = 'Nhập số nguyên đồng, ví dụ 1.000 ₫.';
+        const limitError = 'Không được vượt quá ' + money.format(max) + ' ₫.';
+        let lastValidValue = '';
+
+        const showWarning = message => {
+            help.textContent = message || defaultHelp;
+            help.classList.toggle('eq-limit-message', Boolean(message));
+        };
+        const insertedText = event => event.data ?? event.dataTransfer?.getData('text/plain');
+
+        field.addEventListener('beforeinput', event => {
+            const text = insertedText(event);
+            if (!event.inputType.startsWith('insert') || !text) return;
+            const candidate = field.value.slice(0, field.selectionStart) + text + field.value.slice(field.selectionEnd);
+            const message = !groupedMoney.test(text) ? formatError
+                : Number(candidate.replaceAll('.', '')) > max ? limitError : '';
+            if (message) {
+                event.preventDefault();
+                showWarning(message);
+            }
+        });
+
+        const update = event => {
+            const value = field.value;
+            const digits = value.replaceAll('.', '');
+            const text = event ? insertedText(event) : null;
+            const regroup = event?.inputType.startsWith('delete') || (text && groupedMoney.test(text));
+            const valid = !value || (regroup ? /^[0-9]*$/.test(digits) : groupedMoney.test(value));
+            const message = !valid ? formatError : Number(digits) > max ? limitError : '';
+            if (message) {
+                if (event) field.value = lastValidValue;
+                else field.setCustomValidity(message);
+                showWarning(message);
+                return;
+            }
+            const formatted = digits.replace(/^0+(?=[0-9])/, '').replace(/\B(?=([0-9]{3})+(?![0-9]))/g, '.');
+            if (formatted !== value) {
+                let remaining = value.slice(field.selectionEnd).replace(/[^0-9]/g, '').length;
+                let caret = formatted.length;
+                while (remaining > 0 && caret > 0) {
+                    if (formatted[--caret] !== '.') remaining--;
+                }
+                if (formatted[caret - 1] === '.') caret--;
+                field.value = formatted;
+                field.setSelectionRange(caret, caret);
+            }
+            lastValidValue = formatted;
+            field.setCustomValidity('');
+            showWarning('');
+        };
+        field.addEventListener('input', update);
+        update();
+    });
+
     document.querySelectorAll('[data-eq-validate]').forEach(form => {
         const summary = form.querySelector('[data-eq-errors]');
         if (!summary) return;
         form.noValidate = true;
         const photo = form.querySelector('[data-eq-photo]');
         if (photo) {
+            const preview = form.querySelector('[data-eq-photo-preview]');
+            const fallback = form.querySelector('[data-eq-photo-fallback]');
+            const error = form.querySelector('[data-eq-photo-error]');
+            let previewUrl;
+            const reportPhotoError = message => {
+                photo.setCustomValidity(message);
+                error.textContent = message;
+                error.hidden = !message;
+            };
             photo.addEventListener('change', () => {
+                if (previewUrl) URL.revokeObjectURL(previewUrl);
+                previewUrl = undefined;
+                preview.removeAttribute('src');
+                preview.hidden = true;
+                fallback.hidden = false;
+                reportPhotoError('');
+
                 const file = photo.files[0];
-                photo.setCustomValidity(file && file.size > 5 * 1024 * 1024 ? 'Ảnh vượt quá giới hạn 5 MB.' : '');
+                if (!file) return;
+                if (file.size > 5 * 1024 * 1024) {
+                    reportPhotoError('Ảnh vượt quá giới hạn 5 MB.');
+                    return;
+                }
+                const invalidImage = 'Ảnh không hợp lệ. Hãy chọn ảnh JPEG hoặc PNG.';
+                if (!file.size || (file.type && !['image/jpeg', 'image/png'].includes(file.type))) {
+                    reportPhotoError(invalidImage);
+                    return;
+                }
+                const url = URL.createObjectURL(file);
+                previewUrl = url;
+                preview.src = url;
+                preview.decode().then(() => {
+                    if (previewUrl !== url) return;
+                    preview.hidden = false;
+                    fallback.hidden = true;
+                }, () => {
+                    if (previewUrl !== url) return;
+                    URL.revokeObjectURL(url);
+                    previewUrl = undefined;
+                    preview.removeAttribute('src');
+                    reportPhotoError(invalidImage);
+                });
             });
         }
-        const clear = event => {
-            event.target.removeAttribute('aria-invalid');
-            if (!form.querySelector('[aria-invalid="true"]')) summary.hidden = true;
-        };
-        form.addEventListener('input', clear);
-        form.addEventListener('change', clear);
-        form.addEventListener('submit', event => {
-            const invalid = Array.from(form.elements).filter(field => field.willValidate && !field.validity.valid);
-            if (!invalid.length) return;
-            event.preventDefault();
-            invalid.forEach(field => field.setAttribute('aria-invalid', 'true'));
+        const shownControl = field => field.closest('.booking-dropdown')?.querySelector('.booking-dropdown-trigger') || field;
+        const editor = form.matches('.eq-editor');
+        if (editor) {
+            form.querySelectorAll('[data-eq-text-field]').forEach(group => {
+                const field = group.querySelector('[maxlength]');
+                const count = group.querySelector('[data-eq-character-count]');
+                const warning = group.querySelector('[data-eq-limit-message]');
+                const limit = field.maxLength;
+                const updateText = () => {
+                    const value = field.value;
+                    const reachedLimit = value.length >= limit;
+                    count.textContent = value.length + '/' + limit;
+                    count.classList.toggle('is-at-limit', reachedLimit);
+                    const notice = reachedLimit ? 'Đã đạt giới hạn ký tự.' : '';
+                    if (warning.textContent !== notice) warning.textContent = notice;
+                    field.setCustomValidity(value.length > limit ? 'Tối đa ' + limit + ' ký tự.'
+                        : value && !value.trim() ? 'Vui lòng nhập nội dung.' : '');
+                };
+                field.addEventListener('input', updateText);
+                updateText();
+            });
+        }
+        const invalidFields = () => Array.from(form.elements).filter(field => field.willValidate && !field.validity.valid);
+        const showErrors = invalid => {
             const first = invalid[0];
-            const row = first.closest('[data-eq-device]');
-            if (row?.hidden) form.dispatchEvent(new CustomEvent('eq:show-device', {detail: row}));
-            const label = first.getAttribute('aria-label') || first.closest('label')?.firstChild?.textContent?.trim() || 'Thông tin nhập';
+            const fieldLabel = first.labels?.[0] || shownControl(first).labels?.[0];
+            const label = first.getAttribute('aria-label') || fieldLabel?.firstChild?.textContent?.trim() || 'Thông tin nhập';
             const validity = first.validity;
             let message = first.validationMessage;
             if (validity.valueMissing) message = 'Vui lòng nhập hoặc chọn thông tin.';
@@ -174,6 +335,28 @@
             else if (validity.badInput || validity.stepMismatch) message = 'Vui lòng nhập số nguyên hợp lệ.';
             summary.textContent = label + ' — ' + message + (invalid.length > 1 ? ' Kiểm tra thêm các trường được đánh dấu.' : '');
             summary.hidden = false;
+        };
+        const clear = event => {
+            shownControl(event.target).removeAttribute('aria-invalid');
+            if (summary.hidden) return;
+            if (editor) {
+                const invalid = invalidFields();
+                if (invalid.length) showErrors(invalid);
+                else summary.hidden = true;
+            } else if (!form.querySelector('[aria-invalid="true"]')) {
+                summary.hidden = true;
+            }
+        };
+        form.addEventListener('input', clear);
+        form.addEventListener('change', clear);
+        form.addEventListener('submit', event => {
+            const invalid = invalidFields();
+            if (!invalid.length) return;
+            event.preventDefault();
+            invalid.forEach(field => shownControl(field).setAttribute('aria-invalid', 'true'));
+            const row = invalid[0].closest('[data-eq-device]');
+            if (row?.hidden) form.dispatchEvent(new CustomEvent('eq:show-device', {detail: row}));
+            showErrors(invalid);
             summary.focus();
         });
     });

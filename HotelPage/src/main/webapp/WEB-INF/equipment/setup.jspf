@@ -49,13 +49,14 @@
                         <label class="eq-field eq-setup-search">Tìm trong danh mục
                             <input type="search" placeholder="Tên, hãng hoặc loại" data-eq-search>
                         </label>
-                        <label class="eq-field">Sắp xếp theo
-                            <select data-eq-sort>
+                        <div class="eq-field">
+                            <label for="setup-equipment-sort">Sắp xếp theo</label>
+                            <select id="setup-equipment-sort" data-eq-sort>
                                 <option value="name">Tên A–Z</option>
                                 <option value="price-asc">Mức bồi thường tăng dần</option>
                                 <option value="price-desc">Mức bồi thường giảm dần</option>
                             </select>
-                        </label>
+                        </div>
                     </div>
                 </div>
                 <div class="eq-notice eq-notice--error" data-eq-errors role="alert" tabindex="-1" hidden></div>

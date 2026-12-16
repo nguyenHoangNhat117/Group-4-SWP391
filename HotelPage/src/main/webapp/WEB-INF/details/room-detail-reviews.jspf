@@ -1,74 +1,52 @@
 <%@ page pageEncoding="UTF-8" %>
 <%@ page import="java.time.format.DateTimeFormatter" %>
 <c:set var="reviewDateFormat" value="${DateTimeFormatter.ofPattern('dd/MM/uuuu HH:mm')}"/>
-<div class="bg-white border rounded-4 shadow-sm ${inRoomPreview ? '' : 'p-4'}" id="review-title">
-    <h4 class="fw-bold mb-3">
-        <span><c:out value="${inRoomPreview ? 'Đánh giá của khách' : 'Đánh giá đã được duyệt'}"/></span>
+<section class="room-preview-section" aria-labelledby="room-preview-reviews-title">
+    <div class="room-preview-reviews-heading">
+        <h3 id="room-preview-reviews-title">Đánh giá của khách
+            <c:if test="${not empty reviews}"><span>(${reviews.size()} đánh giá)</span></c:if>
+        </h3>
         <c:if test="${not empty reviews}">
-            <span class="text-muted fw-normal fs-6">(${reviews.size()} <span>đánh giá</span>)</span>
+            <span class="room-preview-rating"><i class="bi bi-star-fill" aria-hidden="true"></i> ${averageStar} / 5 điểm trung bình</span>
         </c:if>
-    </h4>
+    </div>
+
     <c:choose>
         <c:when test="${empty reviews}">
-            <p class="text-muted mb-0"><span>Phòng này chưa có đánh giá được duyệt.</span></p>
+            <p class="room-preview-review-comment">Phòng này chưa có đánh giá.</p>
         </c:when>
         <c:otherwise>
-            <div class="mb-3 text-warning fw-semibold">
-                <i class="bi bi-star-fill"></i> ${averageStar} <span>/ 5 điểm trung bình</span>
-            </div>
-            <div style="${inRoomPreview ? '' : 'max-height: 390px; overflow-y: auto;'}" aria-label="Đánh giá của khách về phòng">
+            <ul class="room-preview-reviews">
                 <c:forEach var="review" items="${reviews}">
-                    <div class="review-box mb-2">
-                        <div class="d-flex align-items-center gap-2 mb-2">
-
-                            <img width="40"
-                                 height="40"
-                                 class="rounded-circle object-fit-cover"
-                                 src="${pageContext.request.contextPath}/avatar/image?reviewId=${review.reviewID}"
-                                 onerror="this.onerror=null;this.src='${pageContext.request.contextPath}/assets/img/avatar.jpg';"
-                                 alt="Ảnh đại diện khách hàng"/>
-
-                            <div>
-                                <strong><c:out value="${review.booking.customer.user.username}"/></strong>
-                                <c:if test="${not empty review.reviewDate}">
-                                    <time class="d-block text-muted" style="font-size: 0.75rem;"
-                                          datetime="${review.reviewDate.withSecond(0).withNano(0)}">${review.reviewDate.format(reviewDateFormat)}</time>
-                                </c:if>
+                    <li class="room-preview-review">
+                        <div class="room-preview-review-heading">
+                            <div class="room-preview-review-author">
+                                <img width="40" height="40" class="rounded-circle object-fit-cover" loading="lazy"
+                                     src="${pageContext.request.contextPath}/avatar/image?reviewId=${review.reviewID}"
+                                     onerror="this.onerror=null;this.src='${pageContext.request.contextPath}/assets/img/avatar.jpg';"
+                                     alt="">
+                                <div>
+                                    <strong><c:out value="${review.booking.customer.user.username}"/></strong>
+                                    <c:if test="${not empty review.reviewDate}">
+                                        <time datetime="${review.reviewDate.withSecond(0).withNano(0)}">${review.reviewDate.format(reviewDateFormat)}</time>
+                                    </c:if>
+                                </div>
                             </div>
-                            <span class="ms-auto text-warning fw-bold">
-
+                            <span class="room-preview-rating">
                                 <c:forEach var="i" begin="1" end="5">
-
                                     <c:choose>
-
-                                        <c:when test="${review.star >= i}">
-                                            <i class="bi bi-star-fill"></i>
-                                        </c:when>
-
-                                        <c:when test="${review.star >= i - 0.5}">
-                                            <i class="bi bi-star-half"></i>
-                                        </c:when>
-
-                                        <c:otherwise>
-                                            <i class="bi bi-star"></i>
-                                        </c:otherwise>
-
+                                        <c:when test="${review.star >= i}"><i class="bi bi-star-fill" aria-hidden="true"></i></c:when>
+                                        <c:when test="${review.star >= i - 0.5}"><i class="bi bi-star-half" aria-hidden="true"></i></c:when>
+                                        <c:otherwise><i class="bi bi-star" aria-hidden="true"></i></c:otherwise>
                                     </c:choose>
-
                                 </c:forEach>
-
-                                <span class="ms-1">
-                                    <c:out value="${review.star}"/>/5
-                                </span>
-
+                                <span class="ms-1"><c:out value="${review.star}"/>/5</span>
                             </span>
                         </div>
-                        <p class="mb-0 text-secondary" style="overflow-wrap: anywhere;">
-                            <c:out value="${review.comment}"/>
-                        </p>
-                    </div>
+                        <p class="room-preview-review-comment"><c:out value="${review.comment}"/></p>
+                    </li>
                 </c:forEach>
-            </div>
+            </ul>
         </c:otherwise>
     </c:choose>
-</div>
+</section>

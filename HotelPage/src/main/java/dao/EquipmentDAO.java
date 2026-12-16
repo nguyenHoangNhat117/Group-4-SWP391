@@ -41,6 +41,18 @@ public class EquipmentDAO extends DBContext {
         }
     }
 
+    public List<Equipment> findRelated(int categoryId, int excludedId, int limit) throws SQLException {
+        try (Connection conn = getConnection();
+                PreparedStatement ps = conn.prepareStatement(String.format(CATALOG, "")
+                        + "WHERE e.EquipmentCategoryID=? AND e.EquipmentID<>?" + ORDER
+                        + " OFFSET 0 ROWS FETCH NEXT ? ROWS ONLY")) {
+            ps.setInt(1, categoryId);
+            ps.setInt(2, excludedId);
+            ps.setInt(3, limit);
+            return items(ps);
+        }
+    }
+
     public Equipment find(int id) throws SQLException {
         try (Connection conn = getConnection()) {
             return find(conn, id, false);
@@ -150,11 +162,20 @@ public class EquipmentDAO extends DBContext {
     }
 
     public byte[] photo(int id, boolean staff) throws SQLException {
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(
-                "SELECT PhotoData FROM dbo.Equipment WHERE EquipmentID=?" + (staff ? "" : " AND IsActive=1"))) {
-            ps.setInt(1, id);
-            try (ResultSet row = ps.executeQuery()) {
-                return row.next() ? row.getBytes(1) : null;
+        try (Connection conn = getConnection()) {
+            String sql = "SELECT e.PhotoData FROM dbo.Equipment e WHERE e.EquipmentID=?";
+            if (!staff) {
+                String configuredForSale = RoomEquipmentDAO.installed(conn)
+                        ? " OR EXISTS (SELECT 1 FROM dbo.RoomTypeEquipment t JOIN dbo.RoomType rt ON rt.RoomTypeID=t.RoomTypeID"
+                                + " WHERE t.EquipmentID=e.EquipmentID AND " + RoomTypeDAO.OPEN_FOR_SALE + ")"
+                        : "";
+                sql += " AND (e.IsActive=1" + configuredForSale + ")";
+            }
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, id);
+                try (ResultSet row = ps.executeQuery()) {
+                    return row.next() ? row.getBytes(1) : null;
+                }
             }
         }
     }

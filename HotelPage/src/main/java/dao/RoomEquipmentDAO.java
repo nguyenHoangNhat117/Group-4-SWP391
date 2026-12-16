@@ -91,8 +91,13 @@ public class RoomEquipmentDAO extends OfflineOperationsDAO {
             if (!installed(c)) return Map.of();
             String ids = String.join(",", java.util.Collections.nCopies(types.size(), "?"));
             Map<Integer, List<Map<String, Object>>> result = new LinkedHashMap<>();
-            for (Map<String, Object> row : rows(c, "SELECT t.RoomTypeID,e.Name,t.Quantity FROM dbo.RoomTypeEquipment t "
-                    + "JOIN dbo.Equipment e ON e.EquipmentID=t.EquipmentID WHERE t.RoomTypeID IN (" + ids + ") "
+            for (Map<String, Object> row : rows(c, "SELECT t.RoomTypeID,e.EquipmentID,e.Name,b.Name AS Brand,t.Quantity,"
+                    + "COALESCE(CONVERT(int,e.PhotoSlot),CONVERT(int,c.PhotoSlot),-1) AS PhotoSlot,"
+                    + "CAST(CASE WHEN e.PhotoData IS NULL THEN 0 ELSE 1 END AS bit) AS UploadedPhoto "
+                    + "FROM dbo.RoomTypeEquipment t JOIN dbo.Equipment e ON e.EquipmentID=t.EquipmentID "
+                    + "JOIN dbo.EquipmentCategory c ON c.EquipmentCategoryID=e.EquipmentCategoryID "
+                    + "JOIN dbo.EquipmentBrand b ON b.EquipmentBrandID=e.EquipmentBrandID "
+                    + "WHERE t.RoomTypeID IN (" + ids + ") "
                     + "ORDER BY e.Name,e.EquipmentID", types.toArray())) {
                 result.computeIfAbsent((Integer) row.get("RoomTypeID"), id -> new ArrayList<>()).add(row);
             }
