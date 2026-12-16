@@ -14,7 +14,7 @@
     <c:forEach var="sheet" items="bootstrap.min,general,luxe-modern,luxe-shared-shell,luxe-ui">
         <link rel="stylesheet" href="<c:url value='/assets/css/${sheet}.css'/>">
     </c:forEach>
-    <link rel="stylesheet" href="<c:url value='/assets/css/luxe-promotions.css?v=emerald-7'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/luxe-promotions.css?v=emerald-11'/>">
 </head>
 <body>
 <div class="body-wrapper">
@@ -87,23 +87,25 @@
                                     <c:otherwise>Không yêu cầu tối thiểu</c:otherwise>
                                 </c:choose>
                             </p>
-                            <b class="offer-code"><c:out value="${offer.code}"/></b>
                             <div class="offer-usage">
                                 <progress value="${offer.usedQuantity}" max="${offer.totalQuantity}" aria-label="Tỷ lệ sử dụng"></progress>
                                 ${offer.reservedQuantity gt 0 ? 'Đã dùng hoặc giữ chỗ' : 'Đã dùng'}
                                 <fmt:formatNumber value="${offer.usedQuantity div offer.totalQuantity}" type="percent" maxFractionDigits="1"/>
                             </div>
-                            <div class="offer-code-row">
-                            <button type="button" hidden data-code="${fn:escapeXml(offer.code)}" aria-label="Sao chép mã ${fn:escapeXml(offer.code)}">
-                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                    <rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/>
-                                </svg>
-                                <span>Sao chép mã</span>
-                            </button>
+                            <div class="offer-actions">
+                                <b class="offer-code"><c:out value="${offer.code}"/></b>
+                                <button type="button" class="offer-open" aria-haspopup="dialog"
+                                        aria-controls="offer-details-${offer.id}" lang="en">View Details</button>
                             </div>
-                            <details class="offer-details">
-                                <summary lang="en">View Details</summary>
-                                <h4><c:out value="${empty offer.programName ? offer.code : offer.programName}"/></h4>
+                            <dialog class="offer-details" id="offer-details-${offer.id}"
+                                    aria-labelledby="offer-title-${offer.id}">
+                                <form method="dialog">
+                                    <button type="submit" class="offer-close" aria-label="Đóng chi tiết ưu đãi" autofocus>×</button>
+                                </form>
+                                <h4 id="offer-title-${offer.id}">Giảm <fmt:formatNumber value="${offer.applicableSaleOff}" maxFractionDigits="2"/>% · <c:out value="${offer.code}"/></h4>
+                                <c:if test="${not empty offer.programName}">
+                                    <strong><c:out value="${offer.programName}"/></strong>
+                                </c:if>
                                 <p class="offer-policy">Hạng phòng áp dụng: <c:out value="${offer.applicableRoomNames}" default="Tất cả hạng phòng"/></p>
                                 <c:if test="${not empty offer.programName}">
                                     <p class="offer-policy">Mỗi tài khoản dùng tối đa ${offer.perCustomerLimit} lượt. Tất cả phòng trong đơn phải thuộc các hạng trên.</p>
@@ -140,28 +142,17 @@
                             </div>
                         </dl>
                             <a href="<c:url value='/booking'/>">Đặt phòng <span aria-hidden="true">↗</span></a>
-                        </details>
+                            </dialog>
                         </div>
                     </article>
                 </c:forEach>
             </div>
-            <c:if test="${not empty promotions}">
-                <details class="offer-guide">
-                    <summary>Cách áp dụng mã giảm giá</summary>
-                    <ol>
-                        <li>Chọn ngày lưu trú, số khách và phòng bạn muốn đặt.</li>
-                        <li>Ở bước xác nhận, chọn mã trong mục <strong>Mã giảm giá</strong>. Chỉ các mã phù hợp với đơn và tài khoản của bạn mới xuất hiện.</li>
-                        <li>Kiểm tra số tiền được giảm và tổng thanh toán trước khi xác nhận.</li>
-                    </ol>
-                </details>
             </c:if>
-            </c:if>
-            <p class="offers-notice" role="status"></p>
         </section>
     </main>
     <%@ include file="/WEB-INF/include/footer.jsp" %>
 </div>
 <script src="<c:url value='/assets/js/bootstrap.bundle.min.js'/>"></script>
-<script src="<c:url value='/assets/js/customer-offers.js?v=6'/>"></script>
+<script src="<c:url value='/assets/js/customer-offers.js?v=9'/>"></script>
 </body>
 </html>
