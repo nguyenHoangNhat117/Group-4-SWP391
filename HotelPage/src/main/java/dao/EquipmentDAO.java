@@ -7,20 +7,16 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.Normalizer;
-import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.regex.Pattern;
 import model.Equipment;
-import model.EquipmentRental;
 
 public class EquipmentDAO extends DBContext {
     private static final String CATALOG = "SELECT e.EquipmentID,e.EquipmentCategoryID,e.EquipmentBrandID,e.Name,"
-            + "e.Description,e.StockQuantity,e.DailyRentalPrice,e.IsActive,c.Name AS CategoryName,b.Name AS BrandName,"
+            + "e.Description,e.StockQuantity,e.IsActive,c.Name AS CategoryName,b.Name AS BrandName,"
             + "CASE WHEN e.PhotoData IS NULL THEN 0 ELSE 1 END AS UploadedPhoto, "
             + "COALESCE(CONVERT(int,e.PhotoSlot), CONVERT(int,c.PhotoSlot), -1) AS DisplayPhotoSlot "
             + "FROM dbo.Equipment e%s JOIN dbo.EquipmentCategory c ON c.EquipmentCategoryID=e.EquipmentCategoryID "
@@ -79,7 +75,7 @@ public class EquipmentDAO extends DBContext {
         return new Equipment(row.getInt("EquipmentID"), row.getInt("EquipmentCategoryID"),
                 row.getInt("EquipmentBrandID"), row.getNString("CategoryName"), row.getNString("BrandName"),
                 row.getNString("Name"), row.getNString("Description"), row.getInt("StockQuantity"),
-                row.getBigDecimal("DailyRentalPrice"), row.getBoolean("IsActive"), row.getInt("DisplayPhotoSlot"),
+                row.getBoolean("IsActive"), row.getInt("DisplayPhotoSlot"),
                 row.getBoolean("UploadedPhoto"));
     }
 
@@ -148,7 +144,7 @@ public class EquipmentDAO extends DBContext {
         boolean creating = equipment.getId() == 0;
         String sql = creating
                 ? "INSERT dbo.Equipment(EquipmentCategoryID,EquipmentBrandID,Name,Description,PhotoData,MaxCompensation,"
-                        + "StockQuantity,DailyRentalPrice,IsActive) VALUES(?,?,?,?,?,?,0,0,0)"
+                        + "StockQuantity,IsActive) VALUES(?,?,?,?,?,?,0,0)"
                 : "UPDATE dbo.Equipment SET EquipmentCategoryID=?,EquipmentBrandID=?,Name=?,Description=?,"
                         + "PhotoData=COALESCE(?,PhotoData),MaxCompensation=? WHERE EquipmentID=?";
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -202,14 +198,12 @@ public class EquipmentDAO extends DBContext {
                 }
                 boolean stayCharges = StayChargeDAO.installed(conn);
                 String sql = "DELETE FROM dbo.Equipment WHERE EquipmentID=?"
-                        + " AND NOT EXISTS (SELECT 1 FROM dbo.BookingEquipment WHERE EquipmentID=?)"
                         + (stayCharges ? " AND NOT EXISTS (SELECT 1 FROM dbo.StayCharge WHERE EquipmentID=?)" : "")
                         + (inspections ? " AND NOT EXISTS (SELECT 1 FROM dbo.RoomEquipmentInspectionItem WHERE EquipmentID=?)" : "");
                 try (PreparedStatement delete = conn.prepareStatement(sql)) {
                     delete.setInt(1, id);
-                    delete.setInt(2, id);
-                    if (stayCharges) delete.setInt(3, id);
-                    if (inspections) delete.setInt(stayCharges ? 4 : 3, id);
+                    if (stayCharges) delete.setInt(2, id);
+                    if (inspections) delete.setInt(stayCharges ? 3 : 2, id);
                     if (delete.executeUpdate() == 1) {
                         conn.commit();
                         return Result.SAVED;
@@ -226,99 +220,5 @@ public class EquipmentDAO extends DBContext {
                 throw ex;
             }
         }
-    }
-
-    private static int available(Equipment item, Map<Integer, Long> reserved) {
-        return (int) Math.max(0, item.getStock() - reserved.getOrDefault(item.getId(), 0L));
-    }
-
-    // Use the peak simultaneous reservations. Disjoint rentals do not compete for the same unit.
-    private static Map<Integer, Long> reserved(Connection conn, LocalDate from, LocalDate to, Integer equipmentId)
-            throws SQLException {
-        String rentals = "SELECT e.EquipmentID,e.RentalStartDate,e.RentalEndDate,e.Quantity,d.BookingID "
-                + "FROM dbo.BookingEquipment e JOIN dbo.BookingDetail d ON d.BookingDetailID=e.BookingDetailID WHERE d.StayEndedAt IS NULL AND d.MissedAt IS NULL";
-        if (StayChargeDAO.installed(conn)) {
-            rentals += " UNION ALL SELECT EquipmentID,RentalStart,RentalEnd,Quantity,BookingID FROM dbo.StayCharge"
-                    + " WHERE Kind='rental' AND Status='posted' AND StockReleased=0 AND EXISTS (SELECT 1 FROM BookingDetail bd WHERE bd.BookingDetailID=StayCharge.BookingDetailID AND bd.StayEndedAt IS NULL)";
-        }
-        String sql = "SELECT e.EquipmentID,e.RentalStartDate,e.RentalEndDate,e.Quantity "
-                + "FROM (" + rentals + ") e JOIN dbo.Booking b ON b.BookingID=e.BookingID "
-                + "WHERE e.RentalStartDate<? AND e.RentalEndDate>? "
-                + "AND (b.Status IN ('confirmed','checked_in') OR (b.Status='pending' AND b.HoldExpiresAt>SYSUTCDATETIME()))"
-                + (equipmentId == null ? "" : " AND e.EquipmentID=?");
-        Map<Integer, TreeMap<LocalDate, Long>> events = new HashMap<>();
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setObject(1, to);
-            ps.setObject(2, from);
-            if (equipmentId != null) {
-                ps.setInt(3, equipmentId);
-            }
-            try (ResultSet rows = ps.executeQuery()) {
-                while (rows.next()) {
-                    LocalDate start = rows.getObject("RentalStartDate", LocalDate.class);
-                    LocalDate end = rows.getObject("RentalEndDate", LocalDate.class);
-                    long quantity = rows.getInt("Quantity");
-                    TreeMap<LocalDate, Long> dates = events.computeIfAbsent(rows.getInt("EquipmentID"), id -> new TreeMap<>());
-                    dates.merge(start.isBefore(from) ? from : start, quantity, Long::sum);
-                    dates.merge(end.isAfter(to) ? to : end, -quantity, Long::sum);
-                }
-            }
-        }
-        Map<Integer, Long> peak = new HashMap<>();
-        events.forEach((id, dates) -> {
-            long used = 0;
-            long highest = 0;
-            for (long change : dates.values()) {
-                used += change;
-                highest = Math.max(highest, used);
-            }
-            peak.put(id, highest);
-        });
-        return peak;
-    }
-
-    // Product locks are taken in id order and held until the booking and its rental rows commit.
-    static String checkAndLock(Connection conn, LocalDate from, LocalDate to, List<EquipmentRental> rentals)
-            throws SQLException {
-        Map<Integer, Long> quantities = new TreeMap<>();
-        Map<Integer, Equipment> items = new HashMap<>();
-        for (EquipmentRental rental : rentals) {
-            quantities.merge(rental.getEquipmentId(), (long) rental.getQuantity(), Long::sum);
-        }
-        for (int id : quantities.keySet()) {
-            items.put(id, find(conn, id, true));
-        }
-        for (EquipmentRental rental : rentals) {
-            Equipment item = items.get(rental.getEquipmentId());
-            if (item == null || !item.isActive() || item.getDailyPrice().compareTo(rental.getDailyPrice()) != 0
-                    || !item.getName().equals(rental.getName())) {
-                return rental.getName();
-            }
-        }
-        for (Map.Entry<Integer, Long> order : quantities.entrySet()) {
-            Equipment item = items.get(order.getKey());
-            if (order.getValue() > available(item, reserved(conn, from, to, item.getId()))) {
-                return item.getName();
-            }
-        }
-        return null;
-    }
-
-    static Map<Integer, List<EquipmentRental>> bookingRentals(Connection conn, int bookingId) throws SQLException {
-        Map<Integer, List<EquipmentRental>> result = new HashMap<>();
-        String sql = "SELECT e.* FROM dbo.BookingEquipment e JOIN dbo.BookingDetail d ON d.BookingDetailID=e.BookingDetailID "
-                + "WHERE d.BookingID=? ORDER BY e.BookingDetailID,e.EquipmentName,e.EquipmentID";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, bookingId);
-            try (ResultSet row = ps.executeQuery()) {
-                while (row.next()) {
-                    EquipmentRental rental = new EquipmentRental(row.getInt("EquipmentID"), row.getNString("EquipmentName"),
-                            row.getInt("Quantity"), row.getBigDecimal("DailyRentalPrice"),
-                            row.getObject("RentalStartDate", LocalDate.class), row.getObject("RentalEndDate", LocalDate.class));
-                    result.computeIfAbsent(row.getInt("BookingDetailID"), id -> new ArrayList<>()).add(rental);
-                }
-            }
-        }
-        return result;
     }
 }

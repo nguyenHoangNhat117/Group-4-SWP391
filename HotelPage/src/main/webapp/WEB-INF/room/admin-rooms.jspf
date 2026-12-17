@@ -247,6 +247,15 @@
                                     <div class="rm-history-list"></div>
                                 </details>
                             </c:if>
+                            <c:if test="${room.serviceCount > 0}">
+                                <details class="rm-history-box" data-service-history="roomNumber=${room.roomNumber}">
+                                    <summary>
+                                        <span><i class="bi bi-bell" aria-hidden="true"></i> Xem lịch sử sự kiện dịch vụ (${room.serviceCount})</span>
+                                        <i class="bi bi-chevron-down rm-history-chevron" aria-hidden="true"></i>
+                                    </summary>
+                                    <div class="rm-history-list"></div>
+                                </details>
+                            </c:if>
                             <c:if test="${not room.canDelete}">
                                 <p class="rm-note-box"><i class="bi bi-shield-check" aria-hidden="true"></i><span>Cần giữ hồ sơ phòng để đối soát lịch sử đặt phòng hoặc dịch vụ.</span></p>
                             </c:if>

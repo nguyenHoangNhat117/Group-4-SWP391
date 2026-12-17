@@ -17,9 +17,6 @@ public class Customer {
     private String lastName;    // Customer's last name
     private String email;       // Customer's email address
     private String phone;       // Customer's phone number
-    private String country;     // Customer's country of residence
-    private String city;        // Customer's city of residence
-    private String street;      // Customer's street address
     private String avatar;      // URL or path to customer's profile image
     private User user;          // Associated user account details
 
@@ -55,21 +52,15 @@ public class Customer {
      * @param lastName Customer's last name
      * @param email Customer's email address
      * @param phone Customer's phone number
-     * @param country Customer's country
-     * @param city Customer's city
-     * @param street Customer's street address
      * @param user Associated User account object
      */
     public Customer(int customerID, String firstName, String lastName, String email,
-            String phone, String country, String city, String street, User user) {
+            String phone, User user) {
         this.customerID = customerID;
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = email;
         this.phone = phone;
-        this.country = country;
-        this.city = city;
-        this.street = street;
         this.user = user;
     }
 
@@ -81,23 +72,17 @@ public class Customer {
      * @param lastName Customer's last name
      * @param email Customer's email address
      * @param phone Customer's phone number
-     * @param country Customer's country
-     * @param city Customer's city
-     * @param street Customer's street address
      * @param avatar Path/URL to customer's profile image
      * @param user Associated User account object
      */
     public Customer(int customerID, String firstName, String lastName, String email,
-            String phone, String country, String city, String street,
+            String phone,
             String avatar, User user) {
         this.customerID = customerID;
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = email;
         this.phone = phone;
-        this.country = country;
-        this.city = city;
-        this.street = street;
         this.avatar = avatar;
         this.user = user;
     }
@@ -145,33 +130,6 @@ public class Customer {
      */
     public String getPhone() {
         return phone;
-    }
-
-    /**
-     * Gets the customer's country.
-     *
-     * @return Country name as String
-     */
-    public String getCountry() {
-        return country;
-    }
-
-    /**
-     * Gets the customer's city.
-     *
-     * @return City name as String
-     */
-    public String getCity() {
-        return city;
-    }
-
-    /**
-     * Gets the customer's street address.
-     *
-     * @return Street address as String
-     */
-    public String getStreet() {
-        return street;
     }
 
     /**
@@ -226,33 +184,6 @@ public class Customer {
      */
     public void setPhone(String phone) {
         this.phone = phone;
-    }
-
-    /**
-     * Sets the customer's country.
-     *
-     * @param country The country to set
-     */
-    public void setCountry(String country) {
-        this.country = country;
-    }
-
-    /**
-     * Sets the customer's city.
-     *
-     * @param city The city to set
-     */
-    public void setCity(String city) {
-        this.city = city;
-    }
-
-    /**
-     * Sets the customer's street address.
-     *
-     * @param street The street address to set
-     */
-    public void setStreet(String street) {
-        this.street = street;
     }
 
     /**

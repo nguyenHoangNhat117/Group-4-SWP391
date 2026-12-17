@@ -65,7 +65,7 @@ INTO dbo.RoomServiceEventArchive(EventID,RoomNumber,ActorUserID,CreatedAt)
 WHERE RoomNumber NOT IN (SELECT RoomNumber FROM @plan);
 
 DELETE FROM dbo.Room WHERE RoomNumber NOT IN (SELECT RoomNumber FROM @plan);
-UPDATE dbo.RoomFloor SET MaxRooms=10, IsActive=1, RequiredRoomTypeID=NULL WHERE FloorNumber BETWEEN 1 AND 6;
+UPDATE dbo.RoomFloor SET MaxRooms=10, IsActive=1 WHERE FloorNumber BETWEEN 1 AND 6;
 UPDATE r SET RoomTypeID=p.RoomTypeID, FloorNumber=p.RoomNumber/100, Status='available'
 FROM dbo.Room r JOIN @plan p ON p.RoomNumber=r.RoomNumber;
 INSERT dbo.Room(RoomNumber,RoomTypeID,FloorNumber,Status,NeedsCleaning)

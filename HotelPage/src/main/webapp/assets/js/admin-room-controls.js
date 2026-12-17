@@ -6,12 +6,10 @@ let filters, map, catalog, result;
 
 function showDeletionReason(button) {
     const {name, rooms, bookings, discounts} = button.dataset;
-    const links = [];
-    if (Number(rooms)) links.push(rooms + ' phòng');
-    if (Number(bookings)) links.push(bookings + ' đơn đặt phòng');
     const reasons = [];
-    if (links.length) reasons.push('Hạng “' + name + '” có ' + links.join(' và ') + '.');
-    if (discounts) reasons.push('Hạng “' + name + '” đang liên kết với khuyến mãi ' + discounts + '.');
+    if (Number(rooms)) reasons.push(rooms + ' phòng');
+    if (Number(bookings)) reasons.push(bookings + ' đơn đặt phòng');
+    if (discounts) reasons.push('Đang liên kết với khuyến mãi: ' + discounts);
     const hints = [];
     if (Number(bookings)) {
         hints.push('Cần giữ hạng phòng để bảo toàn lịch sử đặt phòng.');
@@ -19,8 +17,28 @@ function showDeletionReason(button) {
         if (Number(rooms)) hints.push('Hãy chuyển các phòng sang hạng khác trước khi xóa.');
         if (discounts) hints.push('Hãy kiểm tra phạm vi áp dụng trong phần quản lý khuyến mãi.');
     }
-    document.getElementById('type-delete-reason').textContent =
-        [...reasons, ...hints].join(' ');
+    const container = document.getElementById('type-delete-reason');
+    const nodes = [];
+    if (reasons.length > 0) {
+        const intro = document.createElement('p');
+        intro.className = 'mb-2';
+        intro.textContent = 'Hạng “' + name + '” không thể xóa vì đang có:';
+        const list = document.createElement('ul');
+        list.className = 'room-lifecycle-reasons';
+        for (const reason of reasons) {
+            const item = document.createElement('li');
+            item.textContent = reason;
+            list.append(item);
+        }
+        nodes.push(intro, list);
+    }
+    if (hints.length > 0) {
+        const note = document.createElement('p');
+        note.className = 'room-lifecycle-note';
+        note.textContent = hints.join(' ');
+        nodes.push(note);
+    }
+    container.replaceChildren(...nodes);
     document.getElementById('type-delete-blocked').showModal();
 }
 
@@ -137,6 +155,7 @@ function bindWorkspace() {
     const params = new URLSearchParams(location.search);
     for (const dialog of workspace.querySelectorAll('.rm-quick')) bindQuickAdd(dialog);
     for (const details of workspace.querySelectorAll('[data-history]')) bindHistory(details);
+    for (const details of workspace.querySelectorAll('[data-service-history]')) bindServiceHistory(details);
     for (const field of filters.elements) {
         if (field.type !== 'hidden' && params.has(field.name)) field.value = params.get(field.name);
     }
@@ -285,28 +304,51 @@ workspace.addEventListener('click', event => {
 
 const bookingStates = {pending:'Chờ xác nhận', confirmed:'Đã xác nhận', checked_in:'Đang ở',
     checked_out:'Đã trả phòng', completed:'Hoàn thành', cancelled:'Đã hủy'};
-function bindHistory(details) {
+function bindLazyHistory(details, query, urlPrefix, dataKey, emptyText, errorText, formatRow) {
     details.addEventListener('toggle', async () => {
         if (!details.open || details.dataset.loaded) return;
         details.dataset.loaded = 'true';
         const list = details.querySelector('div');
         list.textContent = 'Đang tải…';
         try {
-            const response = await fetch('room?view=related-bookings&' + details.dataset.history);
+            const response = await fetch(urlPrefix + query);
             if (!response.ok) throw new Error();
-            const {bookings} = await response.json();
-            list.textContent = bookings.length ? '' : 'Chưa có đơn đặt phòng.';
-            for (const booking of bookings) {
+            const payload = await response.json();
+            const items = payload[dataKey] || [];
+            list.textContent = items.length ? '' : emptyText;
+            for (const item of items) {
                 const row = document.createElement('span');
-                row.textContent = '#' + booking.id + ' · ' + (bookingStates[booking.status] || booking.status)
-                    + ' · ' + booking.arrival + ' → ' + booking.departure;
+                row.textContent = formatRow(item);
                 list.append(row);
             }
         } catch {
             delete details.dataset.loaded;
-            list.textContent = 'Không tải được đơn. Đóng và mở lại để thử lại.';
+            list.textContent = errorText;
         }
     });
+}
+function bindHistory(details) {
+    bindLazyHistory(
+        details,
+        details.dataset.history,
+        'room?view=related-bookings&',
+        'bookings',
+        'Chưa có đơn đặt phòng.',
+        'Không tải được đơn. Đóng và mở lại để thử lại.',
+        booking => '#' + booking.id + ' · ' + (bookingStates[booking.status] || booking.status)
+            + ' · ' + booking.arrival + ' → ' + booking.departure
+    );
+}
+function bindServiceHistory(details) {
+    bindLazyHistory(
+        details,
+        details.dataset.serviceHistory,
+        'room?view=service-events&',
+        'events',
+        'Chưa có sự kiện dịch vụ.',
+        'Không tải được sự kiện dịch vụ. Đóng và mở lại để thử lại.',
+        event => event.time + ' · ' + event.action + ' · ' + event.actor
+    );
 }
 
 const toast = document.getElementById('rm-toast');

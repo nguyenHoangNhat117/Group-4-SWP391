@@ -1,4 +1,4 @@
--- Chạy trên database ứng dụng đã cập nhật main, sau room_equipment_defaults.sql và stay_damage_rates.sql.
+-- Chạy trên database ứng dụng đã cập nhật main, sau room_equipment_defaults.sql.
 -- Cài cấu hình đồ dùng, ảnh danh mục và số lượng mặc định. Giữ nguyên phiếu kiểm đếm và cấu hình đã có khi chạy lại.
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
@@ -11,8 +11,8 @@ SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 
 IF OBJECT_ID(N'dbo.RoomEquipmentInspectionItem', 'U') IS NULL
-    OR OBJECT_ID(N'dbo.StayDamageRate', 'U') IS NULL OR COL_LENGTH('dbo.RoomType','Beds') IS NULL
-    THROW 51000, N'Cần cài room_equipment_defaults.sql và stay_damage_rates.sql trước.', 1;
+    OR COL_LENGTH('dbo.RoomType','Beds') IS NULL
+    THROW 51000, N'Cần cài room_equipment_defaults.sql và kiểm tra RoomType.Beds trước.', 1;
 IF COL_LENGTH('dbo.RoomType', 'MaxTotalGuests') IS NULL OR COL_LENGTH('dbo.RoomType', 'MaxChildren') IS NULL
     THROW 51000, N'Cần cập nhật giới hạn khách theo hạng phòng trước.', 1;
 
@@ -30,13 +30,8 @@ BEGIN
         -- 0 = miễn phí
         UnitPrice decimal(12,0) NOT NULL CHECK (UnitPrice BETWEEN 0 AND 1000000000),
         Active bit NOT NULL DEFAULT 1,
-        LegacyRateID int NULL REFERENCES dbo.StayDamageRate(RateID),
         Revision rowversion
     );
-
-    -- Giữ bảng giá cũ làm tham chiếu lịch sử. Ưu tiên giá và trạng thái đã có.
-    INSERT dbo.RoomSupply(ItemName,PerBed,DefaultQty,UnitPrice,Active,LegacyRateID)
-    SELECT ItemName,0,2,UnitPrice,Active,RateID FROM dbo.StayDamageRate;
 
     DECLARE @defaults TABLE(ItemName nvarchar(250),PerBed bit,Qty int,Price int);
     INSERT @defaults VALUES
@@ -56,11 +51,8 @@ BEGIN
         (N'Dép phòng tái sử dụng (đôi)',0,2,60000),
         (N'Gương nhỏ trong phòng',0,1,250000);
 
-    UPDATE s SET PerBed=d.PerBed,DefaultQty=d.Qty
-    FROM dbo.RoomSupply s JOIN @defaults d ON s.ItemName=d.ItemName;
     INSERT dbo.RoomSupply(ItemName,PerBed,DefaultQty,UnitPrice)
-    SELECT ItemName,PerBed,Qty,Price FROM @defaults d
-    WHERE NOT EXISTS (SELECT 1 FROM dbo.RoomSupply s WHERE s.ItemName=d.ItemName);
+    SELECT ItemName,PerBed,Qty,Price FROM @defaults;
 
     CREATE TABLE dbo.RoomTypeSupply (
         RoomTypeID int NOT NULL REFERENCES dbo.RoomType(RoomTypeID) ON DELETE CASCADE,
@@ -271,7 +263,7 @@ JOIN dbo.BookingDetail d ON d.BookingID = b.BookingID;
     CROSS APPLY (
         SELECT COUNT(*) Rooms FROM dbo.Room r WITH (UPDLOCK, HOLDLOCK) WHERE r.FloorNumber = f.FloorNumber
     ) occupied
-    WHERE f.IsActive = 1 AND f.FloorNumber BETWEEN 1 AND 6 AND f.RequiredRoomTypeID IS NULL
+    WHERE f.IsActive = 1 AND f.FloorNumber BETWEEN 1 AND 6
         AND NOT EXISTS (
             SELECT 1 FROM dbo.Room r WITH (UPDLOCK, HOLDLOCK) WHERE r.RoomNumber = f.FloorNumber * 100 + n.Position
         )

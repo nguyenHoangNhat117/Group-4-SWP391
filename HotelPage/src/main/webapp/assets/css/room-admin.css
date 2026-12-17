@@ -218,7 +218,15 @@
 .room-lifecycle header .btn-close { filter: invert(1); min-width: 28px; min-height: 28px; }
 .room-lifecycle-body { padding: 20px; }
 .room-lifecycle-meta { font-weight: 700; }
-.room-lifecycle-note { color: #57655e; }
+.room-lifecycle-note { color: #57655e; margin-bottom: 0; }
+.room-lifecycle-reasons {
+    margin: 8px 0 12px;
+    padding-left: 20px;
+    display: grid;
+    gap: 5px;
+    color: #20312b;
+    font-weight: 500;
+}
 .room-lifecycle-feedback:empty { display: none; }
 .room-lifecycle-feedback.is-error { color: #822e22; }
 .room-lifecycle-feedback { color: #255944; font-weight: 650; }

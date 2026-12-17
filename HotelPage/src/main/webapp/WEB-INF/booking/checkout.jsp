@@ -77,7 +77,7 @@
                     <input type="hidden" name="action" value="confirm">
                     <input type="hidden" name="draft" value="${draftToken}">
                     <input type="hidden" name="csrfToken" value="${checkoutCsrfToken}">
-                    <c:if test="${contactError}"><p class="alert alert-warning" role="alert"><span>Vui lòng nhập đầy đủ họ tên, số điện thoại hợp lệ, email và quốc gia của người đại diện.</span></p></c:if>
+                    <c:if test="${contactError}"><p class="alert alert-warning" role="alert"><span>Vui lòng nhập đầy đủ họ tên, số điện thoại hợp lệ và email của người đại diện.</span></p></c:if>
                     <fieldset class="mb-4">
                         <legend class="h5 stay-form-heading"><span>Người đại diện</span></legend>
                         <%@ include file="booking-contact-fields.jspf" %>

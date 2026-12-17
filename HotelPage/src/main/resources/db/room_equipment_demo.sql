@@ -74,8 +74,8 @@ BEGIN
     DECLARE @Customer int=(SELECT MIN(CustomerID) FROM dbo.Customer WHERE Email=N'swp391-thietbi@example.test');
     IF @Customer IS NULL
     BEGIN
-        INSERT dbo.Customer(FirstName,LastName,Email,Phone,Country)
-        VALUES(N'DEMO',N'Trang thiết bị',N'swp391-thietbi@example.test',N'0900000001',N'Việt Nam');
+        INSERT dbo.Customer(FirstName,LastName,Email,Phone)
+        VALUES(N'DEMO',N'Trang thiết bị',N'swp391-thietbi@example.test',N'0900000001');
         SET @Customer=SCOPE_IDENTITY();
     END;
 

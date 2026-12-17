@@ -272,7 +272,7 @@ public class EquipmentServlet extends HttpServlet {
         if (description.isBlank() || description.length() > DESCRIPTION_LIMIT) {
             throw new IllegalArgumentException("Nhập mô tả thiết bị, tối đa " + DESCRIPTION_LIMIT + " ký tự.");
         }
-        return new Equipment(id, category, brand, "", "", name.strip(), description.strip(), 0, BigDecimal.ZERO, false);
+        return new Equipment(id, category, brand, "", "", name.strip(), description.strip(), 0, false);
     }
 
     private static BigDecimal compensation(HttpServletRequest request) {

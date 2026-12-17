@@ -14,7 +14,7 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/online-booking-select.css?v=4'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/booking-confirmation.css?v=11'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-confirmation.css?v=12'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=2'/>">
     </head>
     <body class="body-wrapper">
@@ -101,7 +101,7 @@
                                 <i class="bi bi-person" aria-hidden="true"></i><span>Thông tin người đại diện</span>
                             </legend>
                             <c:if test="${contactError}">
-                                <p class="alert alert-warning" role="alert"><span>Vui lòng nhập đầy đủ họ tên, số điện thoại hợp lệ, email và quốc gia của người đại diện.</span></p>
+                                <p class="alert alert-warning" role="alert"><span>Vui lòng nhập đầy đủ họ tên, số điện thoại hợp lệ và email của người đại diện.</span></p>
                             </c:if>
                             <c:set var="showConfirmationRequiredMarks" value="${true}"/>
                             <%@ include file="booking-contact-fields.jspf" %>
@@ -123,11 +123,16 @@
                                             </div>
                                         </div>
                                         <c:if test="${not empty includedEquipment[line.typeId]}">
-                                            <details class="mb-2">
-                                                <summary>Thiết bị có sẵn trong mỗi phòng</summary>
-                                                <ul class="mb-0">
+                                            <details class="confirmation-included-equipment">
+                                                <summary class="confirmation-disclosure">
+                                                    <span><i class="bi bi-check2-circle" aria-hidden="true"></i><span>Thiết bị có sẵn trong mỗi phòng (${fn:length(includedEquipment[line.typeId])})</span></span>
+                                                </summary>
+                                                <ul class="confirmation-included-list list-unstyled mb-0">
                                                     <c:forEach var="device" items="${includedEquipment[line.typeId]}">
-                                                        <li><c:out value="${device.Name}"/> × ${device.Quantity}</li>
+                                                        <li>
+                                                            <span class="confirmation-equipment-name"><c:out value="${device.Name}"/></span>
+                                                            <span class="confirmation-equipment-quantity">&times;${device.Quantity}</span>
+                                                        </li>
                                                     </c:forEach>
                                                 </ul>
                                             </details>

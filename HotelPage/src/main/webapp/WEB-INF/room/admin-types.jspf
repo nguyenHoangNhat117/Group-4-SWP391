@@ -173,9 +173,6 @@
                         <c:if test="${not empty group.linkedDiscounts}">
                             <p class="rm-note-box"><i class="bi bi-tag" aria-hidden="true"></i><span>Khuyến mãi liên kết: <strong><c:out value="${group.linkedDiscounts}"/></strong></span></p>
                         </c:if>
-                        <c:if test="${group.activeBookingCount > 0}">
-                            <p class="rm-note-box"><i class="bi bi-info-circle" aria-hidden="true"></i><span>Chưa thể giảm số giường vì còn đơn hiệu lực.</span></p>
-                        </c:if>
                         <c:if test="${operatingCount == 0}">
                             <p class="rm-note-box is-warn"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>Cần ít nhất một phòng đang khai thác để mở bán.</span></p>
                         </c:if>

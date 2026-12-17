@@ -8,8 +8,10 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -207,6 +209,39 @@ public class RoomDAO extends DBContext {
                 while (rows.next()) {
                     result.add(Map.of("id", rows.getInt(1), "status", rows.getString(2),
                             "arrival", rows.getString(3), "departure", rows.getString(4)));
+                }
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Lists recorded room-service events (e.g. housekeeping clean checks) for a physical room, newest first.
+     */
+    public List<Map<String, Object>> roomServiceEvents(int roomNumber) throws SQLException {
+        String sql = "SELECT e.EventID, e.CreatedAt, "
+                + "COALESCE(NULLIF(LTRIM(RTRIM(u.DisplayName)), ''), "
+                + "NULLIF(LTRIM(RTRIM(CONCAT(p.FirstName, ' ', p.LastName))), ''), "
+                + "u.Username, CONCAT('#', e.ActorUserID)) AS ActorName "
+                + "FROM RoomServiceEvent e "
+                + "LEFT JOIN [User] u ON u.UserID = e.ActorUserID "
+                + "LEFT JOIN AccountContact p ON p.UserID = u.UserID "
+                + "WHERE e.RoomNumber = ? "
+                + "ORDER BY e.CreatedAt DESC, e.EventID DESC";
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+        List<Map<String, Object>> result = new ArrayList<>();
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, roomNumber);
+            try (ResultSet rows = ps.executeQuery()) {
+                while (rows.next()) {
+                    Timestamp created = rows.getTimestamp(2);
+                    String time = created == null ? "—" : created.toLocalDateTime().format(fmt);
+                    String actor = rows.getString(3);
+                    result.add(Map.of(
+                            "id", rows.getLong(1),
+                            "time", time,
+                            "actor", actor == null ? "Nhân viên" : actor,
+                            "action", "Đã dọn và kiểm tra phòng"));
                 }
             }
         }

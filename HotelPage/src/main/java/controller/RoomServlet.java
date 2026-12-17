@@ -123,6 +123,20 @@ public class RoomServlet extends HttpServlet {
                 }
                 return;
             }
+            case "service-events": {
+                Integer room = positiveInt(request.getParameter("roomNumber"));
+                if (room == null) {
+                    response.sendError(400);
+                    return;
+                }
+                response.setHeader("Cache-Control", "no-store");
+                try {
+                    roomJson(response, 200, Map.of("events", roomDAO.roomServiceEvents(room)));
+                } catch (SQLException ex) {
+                    roomFailure(response, ex);
+                }
+                return;
+            }
             case "impact":
                 Integer number = positiveInt(request.getParameter("roomNumber"));
                 if (number == null) {

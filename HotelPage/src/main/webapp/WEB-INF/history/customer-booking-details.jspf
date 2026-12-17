@@ -134,20 +134,6 @@
                                                             </ul>
                                                         </c:otherwise>
                                                     </c:choose>
-                                                    <c:if test="${not empty roomDetail.equipmentRentals}">
-                                                        <div class="booking-detail-equipment">
-                                                            <h6>Thiết bị đã thuê</h6>
-                                                            <ul class="booking-detail-equipment-list">
-                                                                <c:forEach var="rental" items="${roomDetail.equipmentRentals}">
-                                                                    <li>
-                                                                        <span class="booking-detail-equipment-count">${rental.quantity} &times;</span>
-                                                                        <span class="booking-detail-equipment-name"><c:out value="${rental.name}"/></span>
-                                                                        <strong class="booking-detail-equipment-price"><ui:money amount="${rental.total}"/></strong>
-                                                                    </li>
-                                                                </c:forEach>
-                                                            </ul>
-                                                        </div>
-                                                    </c:if>
                                                 </div>
                                             </c:forEach>
                                         </c:if>
@@ -186,9 +172,6 @@
             <dl class="booking-detail-totals">
                 <c:if test="${not empty summary.rooms}">
                     <div><dt>Tiền phòng</dt><dd><ui:money amount="${summary.roomTotal}"/></dd></div>
-                </c:if>
-                <c:if test="${summary.equipmentTotal gt 0}">
-                    <div><dt>Tiền thuê thiết bị</dt><dd><ui:money amount="${summary.equipmentTotal}"/></dd></div>
                 </c:if>
                 <c:if test="${not empty summary.discountCode or summary.discountAmount > 0}">
                     <div>

@@ -36,9 +36,6 @@ public class CustomerDAO extends DBContext {
                 + "c.LastName, "
                 + "c.Email, "
                 + "c.Phone, "
-                + "c.Country, "
-                + "c.City, "
-                + "c.Street, "
                 + "c.Avatar, "
                 + "u.UserID, "
                 + "u.Username, "
@@ -87,9 +84,6 @@ public class CustomerDAO extends DBContext {
                 + "c.LastName, "
                 + "c.Email, "
                 + "c.Phone, "
-                + "c.Country, "
-                + "c.City, "
-                + "c.Street, "
                 + "c.Avatar, "
                 + "u.UserID, "
                 + "u.Username, "
@@ -144,9 +138,6 @@ public class CustomerDAO extends DBContext {
                 + "c.LastName, "
                 + "c.Email, "
                 + "c.Phone, "
-                + "c.Country, "
-                + "c.City, "
-                + "c.Street, "
                 + "c.Avatar, "
                 + "u.UserID, "
                 + "u.Username, "
@@ -228,9 +219,6 @@ public class CustomerDAO extends DBContext {
                 + "c.LastName, "
                 + "c.Email, "
                 + "c.Phone, "
-                + "c.Country, "
-                + "c.City, "
-                + "c.Street, "
                 + "c.Avatar, "
                 + "u.UserID, "
                 + "u.Username, "
@@ -492,10 +480,7 @@ public class CustomerDAO extends DBContext {
             String firstName,
             String lastName,
             String email,
-            String phone,
-            String country,
-            String city,
-            String street) {
+            String phone) {
 
         if (customerId <= 0) {
             return false;
@@ -503,8 +488,7 @@ public class CustomerDAO extends DBContext {
 
         String sql
                 = "UPDATE Customer SET "
-                + "FirstName = ?, LastName = ?, Email = ?, Phone = ?, "
-                + "Country = ?, City = ?, Street = ? "
+                + "FirstName = ?, LastName = ?, Email = ?, Phone = ? "
                 + "WHERE CustomerID = ? AND (Customer.UserID IS NULL OR EXISTS (SELECT 1 FROM [User] u WHERE u.UserID = Customer.UserID AND u.Role = 'customer'))";
 
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -513,10 +497,7 @@ public class CustomerDAO extends DBContext {
             ps.setString(2, emptyToNull(lastName));
             ps.setString(3, emptyToNull(email));
             ps.setString(4, emptyToNull(phone));
-            ps.setString(5, emptyToNull(country));
-            ps.setString(6, emptyToNull(city));
-            ps.setString(7, emptyToNull(street));
-            ps.setInt(8, customerId);
+            ps.setInt(5, customerId);
 
             return ps.executeUpdate() > 0;
 
@@ -538,10 +519,7 @@ public class CustomerDAO extends DBContext {
             String firstName,
             String lastName,
             String email,
-            String phone,
-            String country,
-            String city,
-            String street) {
+            String phone) {
 
         String sql
                 = "UPDATE Customer "
@@ -549,10 +527,7 @@ public class CustomerDAO extends DBContext {
                 + "FirstName = ?, "
                 + "LastName = ?, "
                 + "Email = ?, "
-                + "Phone = ?, "
-                + "Country = ?, "
-                + "City = ?, "
-                + "Street = ? "
+                + "Phone = ? "
                 + "WHERE UserID = ?";
 
         try (Connection conn = getConnection(); PreparedStatement ps
@@ -580,23 +555,8 @@ public class CustomerDAO extends DBContext {
                     emptyToNull(phone)
             );
 
-            ps.setString(
-                    5,
-                    emptyToNull(country)
-            );
-
-            ps.setString(
-                    6,
-                    emptyToNull(city)
-            );
-
-            ps.setString(
-                    7,
-                    emptyToNull(street)
-            );
-
             ps.setInt(
-                    8,
+                    5,
                     userId
             );
 
@@ -628,9 +588,6 @@ public class CustomerDAO extends DBContext {
                 + "LastName = ?, "
                 + "Email = ?, "
                 + "Phone = ?, "
-                + "Country = ?, "
-                + "City = ?, "
-                + "Street = ?, "
                 + "Avatar = ? "
                 + "WHERE UserID = ?";
 
@@ -666,33 +623,12 @@ public class CustomerDAO extends DBContext {
             ps.setString(
                     5,
                     emptyToNull(
-                            customer.getCountry()
-                    )
-            );
-
-            ps.setString(
-                    6,
-                    emptyToNull(
-                            customer.getCity()
-                    )
-            );
-
-            ps.setString(
-                    7,
-                    emptyToNull(
-                            customer.getStreet()
-                    )
-            );
-
-            ps.setString(
-                    8,
-                    emptyToNull(
                             customer.getAvatar()
                     )
             );
 
             ps.setInt(
-                    9,
+                    6,
                     customer
                             .getUser()
                             .getId()
@@ -842,24 +778,6 @@ public class CustomerDAO extends DBContext {
         customer.setPhone(
                 rs.getString(
                         "Phone"
-                )
-        );
-
-        customer.setCountry(
-                rs.getString(
-                        "Country"
-                )
-        );
-
-        customer.setCity(
-                rs.getString(
-                        "City"
-                )
-        );
-
-        customer.setStreet(
-                rs.getString(
-                        "Street"
                 )
         );
 

@@ -322,9 +322,6 @@
                                                         <c:if test="${not empty detail.roomTypeName}">
                                                             <span class="booking-room-type"><c:out value="${detail.roomTypeName}"/></span>
                                                         </c:if>
-                                                        <c:forEach var="rental" items="${detail.equipmentRentals}">
-                                                            <span class="booking-room-type">${rental.quantity} &times; <c:out value="${rental.name}"/></span>
-                                                        </c:forEach>
                                                     </th>
                                                     <td class="booking-stay-date">
                                                         <time datetime="${detail.checkInDate}">${detail.checkInDate.format(dateFormat)}</time>
@@ -487,19 +484,6 @@
                                     <strong><span>Điện thoại:</span></strong>
                                     <br>
                                     <c:out value="${empty booking.contact ? booking.customer.phone : booking.contact.phone}" default="-"/>
-                                </div>
-
-                                <div class="col-md-4">
-                                    <strong><span>Địa chỉ:</span></strong>
-                                    <br>
-                                    <c:choose>
-                                        <c:when test="${not empty booking.contact}"><c:out value="${booking.contact.country}"/></c:when>
-                                        <c:otherwise>
-                                            <c:out value="${booking.customer.street}"/>
-                                            <c:out value="${booking.customer.city}"/>
-                                            <c:out value="${booking.customer.country}"/>
-                                        </c:otherwise>
-                                    </c:choose>
                                 </div>
                             </div>
                         </div>

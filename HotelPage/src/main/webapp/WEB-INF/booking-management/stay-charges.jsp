@@ -122,7 +122,7 @@
                     <c:set var="hasReviewable" value="${false}"/>
                     <c:set var="hasReleasable" value="${false}"/>
                     <c:choose>
-                        <c:when test="${empty stay.items and empty stay.otherCharges and empty stay.rentals}">
+                        <c:when test="${empty stay.items and empty stay.otherCharges}">
                             <p class="sc-empty">Chưa có khoản phát sinh.</p>
                         </c:when>
                         <c:otherwise>
@@ -272,15 +272,6 @@
                                                     </c:choose>
                                                 </td>
                                             </tr>
-                                        </c:forEach>
-                                        <c:forEach var="rental" items="${stay.rentals}">
-                                            <c:if test="${rental.Prebooked eq 1}">
-                                                <tr>
-                                                    <th scope="row"><span class="sc-ledger-title"><c:out value="${rental.Title}"/></span><span class="sc-ledger-type">Thuê lúc đặt</span></th>
-                                                    <td class="sc-ledger-room">#${rental.RoomNumber}</td><td>${rental.Quantity} chiếc</td><td>—</td>
-                                                    <td class="sc-ledger-amount"><strong><ui:money amount="${rental.Amount}"/></strong></td>
-                                                </tr>
-                                            </c:if>
                                         </c:forEach>
                                         <c:forEach var="existing" items="${stay.otherCharges}">
                                             <tr>

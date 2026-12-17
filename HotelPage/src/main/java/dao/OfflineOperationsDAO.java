@@ -1090,11 +1090,10 @@ public class OfflineOperationsDAO extends DBContext {
     }
 
     static String rentalReturnPredicate(boolean stayChargesAvailable) {
-        String prebooked = "EXISTS (SELECT 1 FROM BookingEquipment e WHERE e.BookingDetailID=d.BookingDetailID)";
-        return "(" + prebooked + (stayChargesAvailable
-                ? " OR EXISTS (SELECT 1 FROM StayCharge s WHERE s.BookingDetailID=d.BookingDetailID"
+        return stayChargesAvailable
+                ? "EXISTS (SELECT 1 FROM StayCharge s WHERE s.BookingDetailID=d.BookingDetailID"
                         + " AND s.Kind='rental' AND s.StockReleased=0)"
-                : "") + ")";
+                : "1=0";
     }
 
     public String returnRooms(int id, int staff, String key, String[] selection, boolean earlyAccepted, boolean equipmentReturned,
