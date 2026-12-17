@@ -46,9 +46,6 @@
             <main class="staff-desk reservations"><div class="booking-list-shell" id="booking-desk">
                 <fmt:setLocale value="vi_VN" scope="page"/>
                 <ui:workspaceBanner section="" title="Quản lý đặt phòng">
-                    <a class="btn btn-primary" href="<c:url value='/departure-follow-up'/>">
-                        <i class="bi bi-clock-history" aria-hidden="true"></i> Quá hạn chưa bàn giao
-                    </a>
                 </ui:workspaceBanner>
 
                 <%-- Enter in a search field should retain the current task. --%>
