@@ -291,7 +291,7 @@
 .eq-editor-select { --eq-option-height: 2.6rem; }
 .eq-editor-select .booking-dropdown-choices { max-height: min(calc(5 * var(--eq-option-height) + .7rem + 2px), 60dvh); }
 .eq-editor-select .booking-dropdown-option { block-size: var(--eq-option-height); }
-.eq-editor-select .booking-dropdown-trigger[aria-invalid="true"] { border-color: var(--eq-error); box-shadow: 0 0 0 2px #982d2320; }
+:is(.eq-editor-select, .eq-inspection-item) .booking-dropdown-trigger[aria-invalid="true"] { border-color: var(--eq-error); box-shadow: 0 0 0 2px #982d2320; }
 .eq-full { grid-column: 1 / -1; }
 .eq-upload { align-self: start; min-width: 0; gap: .55rem; }
 .eq-upload-preview {
@@ -354,12 +354,18 @@
 .eq-checklist-card[open] > summary::after { transform: rotate(225deg); margin-bottom: -.25rem; }
 .eq-checklist-form, .eq-inspected-items, .eq-checklist-footer { padding: .9rem 1rem; }
 .eq-checklist-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .65rem; flex-wrap: wrap; margin: 0 0 1rem; }
-.eq-checklist-toolbar p { color: var(--eq-muted); margin: 0; }
+.eq-checklist-form .eq-checklist-toolbar h3 { margin: 0; }
 .eq-inspection-item { border: 1px solid var(--eq-line); border-radius: .7rem; background: #fff; padding: .75rem; margin-bottom: 1rem; }
 .eq-inspection-item.has-damage { border-color: #ddbd8c; background: #fffdfa; }
-.eq-inspection-item legend { float: none; width: auto; font-size: 1rem; font-weight: 700; padding: 0 .45rem; margin: 0; }
-.eq-inspection-item legend span { color: var(--eq-muted); margin-left: .25rem; }
-.eq-inspection-fields { grid-template-columns: minmax(10rem, 1.35fr) minmax(7rem, .65fr) minmax(9rem, 1fr); }
+.eq-inspection-item h4 { font-size: 1rem; font-weight: 700; margin: 0 0 .8rem; overflow-wrap: anywhere; }
+.eq-inspection-item h4 span { color: var(--eq-muted); margin-left: .25rem; }
+.eq-inspection-fields { align-items: start; grid-template-columns: minmax(10rem, 1.35fr) minmax(7rem, .65fr) minmax(9rem, 1fr); }
+.eq-field .eq-compensation-hint:not(.eq-limit-message) { color: var(--eq-ink); }
+.eq-inspection-value {
+    display: flex; align-items: center; min-height: 2.8rem; padding: .65rem .78rem;
+    border: 1px solid var(--eq-line); border-radius: .62rem; background: var(--eq-mint);
+    color: var(--eq-ink); font-weight: 650; overflow-wrap: anywhere;
+}
 .eq-inspected-items { margin: 0; list-style: none; }
 .eq-inspected-items li { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; border-bottom: 1px solid var(--eq-line); padding: .68rem 0; }
 .eq-inspected-items li > div { flex: 1 0 12rem; display: grid; gap: .1rem; }

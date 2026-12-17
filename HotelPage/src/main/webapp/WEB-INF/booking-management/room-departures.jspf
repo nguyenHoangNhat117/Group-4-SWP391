@@ -56,7 +56,7 @@
                         <c:url var="rdLink" value="${empty rd.creator ? '/booking-management' : '/counter-payment'}">
                             <c:param name="view" value="detail"/><c:param name="${empty rd.creator ? 'id' : 'bookingId'}" value="${rd.id}"/>
                         </c:url>
-                        <a href="<c:out value='${rdLink}'/>">${rd.ready ? 'Mở đơn · Kiểm tra thiết bị và thanh toán' : 'Mở đơn · Gia hạn và kiểm tra thiết bị'}</a>
+                        <a href="<c:out value='${rdLink}'/>#inspection-${rd.detail}">Mở đơn · Kiểm đếm đồ dùng và thiết bị</a>
                     </c:if>
                     <form method="post" action="<c:url value='/departure-follow-up'/>" data-rate="${rd.rate}" data-free="${rd.free}">
                         <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
@@ -68,7 +68,7 @@
                         <c:choose>
                             <c:when test="${rd.ready}">
                                 <strong>${empty rd.handed ? 'Phụ phí trả muộn' : 'Phụ phí đã ghi'} · <ui:money amount="${rd.fee}"/></strong>
-                                <label><input type="checkbox" name="equipmentReturned" value="yes"> Đã nhận lại thiết bị thuê (nếu có)</label>
+                                <c:if test="${rd.hasRental eq 1}"><label><input type="checkbox" name="equipmentReturned" value="yes"> Đã nhận lại thiết bị thuê</label></c:if>
                                 <button name="action" value="release">Xác nhận trả phòng</button>
                             </c:when>
                             <c:otherwise>

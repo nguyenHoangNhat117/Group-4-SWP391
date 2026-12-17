@@ -93,38 +93,52 @@ html.stay-charges-page {
     margin: 0;
 }
 
+.sc-detail-navigation {
+    margin-bottom: .85rem;
+}
+
 .sc-totals {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: .75rem;
-    margin: 0 0 1rem;
+    margin: 0 0 1.25rem;
+    overflow: hidden;
+    border: 1px solid #d7e4dc;
+    border-radius: 1rem;
+    background: #fff;
 }
 
 .sc-totals > div {
-    padding: .95rem 1rem;
-    border: 1px solid var(--sc-border);
-    border-radius: .75rem;
-    background: var(--sc-fill);
+    padding: clamp(.9rem, 2.4vw, 1.35rem) clamp(1rem, 2.8vw, 1.7rem);
+    min-width: 0;
+}
+
+.sc-totals > div + div {
+    border-inline-start: 1px solid #dce8e0;
 }
 
 .sc-totals .sc-totals-accent {
-    border-color: #c5d8ce;
-    color: #21483e;
-    background: #e6f0ea;
+    background: #edf5ef;
+    color: #1c503e;
 }
 
-.sc-totals dt,
 .sc-line small,
 .sc-empty {
     color: var(--sc-muted);
     font-size: .85rem;
 }
 
+.sc-totals dt {
+    color: #425c51;
+    font-size: .9rem;
+    font-weight: 650;
+}
+
 .sc-totals dd {
     margin: .35rem 0 0;
-    font-size: clamp(1.12rem, 2.4vw, 1.55rem);
+    font-size: clamp(1.25rem, 2.15vw, 1.85rem);
     font-weight: 750;
     font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
 }
 
 .sc-actions {
@@ -459,6 +473,80 @@ html.stay-charges-page {
     border-top: 1px solid var(--sc-border);
 }
 
+.sc-report-list {
+    width: 100%;
+    container-type: inline-size;
+    background: #fff;
+    border-color: #d6e3dc;
+    box-shadow: 0 .6rem 1.8rem #19392d0b;
+}
+
+.sc-report-heading {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #deebe4;
+    margin-bottom: .9rem;
+}
+
+.sc-report-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: .65rem;
+    width: min(100%, 34rem);
+}
+.sc-report-tools .sc-report-lookup { flex-wrap: nowrap; }
+
+.sc-report-lookup .form-control {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 auto;
+    min-height: 2.85rem;
+}
+
+.sc-report-lookup button { flex-shrink: 0; min-height: 2.85rem; white-space: nowrap; }
+
+.sc-report-filter {
+    display: flex;
+    align-items: end;
+    gap: .6rem;
+}
+
+.sc-report-filter .eq-field { flex: 1; }
+
+.sc-report-entries {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(9rem, .45fr) auto;
+    gap: .55rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sc-report-entry {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    row-gap: .6rem;
+    align-items: center;
+    padding: .8rem 1rem;
+    border: 1px solid #e0eae4;
+    border-radius: .7rem;
+    background: #fbfcfa;
+}
+
+.sc-report-entry:hover { border-color: #b7d1c4; }
+.sc-report-identity,.sc-report-state { display: grid; justify-items: start; gap: .2rem; min-width: 0; overflow-wrap: anywhere; }
+.sc-report-state { justify-items: center; text-align: center; }
+.sc-report-entry small { font-size: .83rem; color: #4d655e; }
+.sc-report-links { justify-self: end; display: flex; gap: .45rem; flex-wrap: wrap; justify-content: flex-end; }
+.sc-folio summary { font-weight: 700; color: var(--sc-accent); }
+.sc-folio p { margin: .65rem 0 0; color: var(--sc-muted); }
+
+@container (max-width: 40rem) {
+    .sc-report-entries { grid-template-columns: minmax(0, 1fr); }
+    .sc-report-links { justify-self: start; justify-content: flex-start; }
+}
+
 .sc-empty {
     margin: .65rem 0 0;
 }
@@ -522,7 +610,11 @@ html.stay-charges-page {
 }
 
 @media (max-width: 575.98px) {
-    .sc-totals, .sc-form {
+    .sc-totals, .sc-form, .sc-report-tools {
         grid-template-columns: minmax(0, 1fr);
+    }
+    .sc-totals > div + div {
+        border-inline-start: 0;
+        border-block-start: 1px solid #dce8e0;
     }
 }

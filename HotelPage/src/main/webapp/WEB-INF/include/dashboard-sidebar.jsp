@@ -27,6 +27,7 @@
                     <ui:dashboardLink path="/dashboard" label="Tổng quan"/>
                     <ui:dashboardLink path="/room" label="Quản lý phòng"/>
                     <ui:dashboardLink path="/equipment" label="Trang thiết bị"/>
+                    <ui:dashboardLink path="/room-supplies" label="Đồ dùng phòng"/>
                     <ui:dashboardLink path="/stay-charges" label="Phụ phí lưu trú"/>
                     <ui:dashboardLink path="/hotel-wallet" label="Quản lý ví"/>
                     <ui:dashboardLink path="/discounts" label="Khuyến mãi"/>

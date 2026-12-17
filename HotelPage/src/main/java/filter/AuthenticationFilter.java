@@ -38,6 +38,7 @@ import java.util.Objects;
             "/room",
             "/room-type",
             "/equipment",
+            "/room-supplies",
             "/discounts",
             "/reports",
             "/dashboard",
@@ -292,7 +293,7 @@ public class AuthenticationFilter implements Filter {
             return;
         }
 
-        if ("/room-type".equals(servletPath) || "/users".equals(fullPath)
+        if ("/room-supplies".equals(servletPath) || "/room-type".equals(servletPath) || "/users".equals(fullPath)
                 || fullPath.startsWith("/admin/")) {
 
             if (!isRole(role, "admin")) {

@@ -32,12 +32,14 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/management.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/staff-desk.css?v=1'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/reservations.css?v=2'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=1'/>">
-        <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=1'/>"></script>
+        <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=5'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/room-supplies.css?v=6'/>">
+        <script defer src="<c:url value='/assets/js/room-supplies.js'/>"></script>
+        <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=5'/>"></script>
     <link rel="stylesheet" href="<c:url value='/assets/css/guest-stay.css?v=10'/>">
     <script defer src="<c:url value='/assets/js/guest-limits.js?v=7'/>"></script>
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-tabs.css?v=2'/>">
-        <script defer src="<c:url value='/assets/js/booking-tabs.js?v=1'/>"></script>
+        <script defer src="<c:url value='/assets/js/booking-tabs.js?v=2'/>"></script>
     </head>
 
     <body class="management-page luxe-admin-suite luxe-admin-bookings">

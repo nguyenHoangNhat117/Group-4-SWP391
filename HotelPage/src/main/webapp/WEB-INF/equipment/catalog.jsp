@@ -236,6 +236,6 @@
     <%@ include file="../include/footer.jsp" %>
 </div>
 <script src="<c:url value='/assets/js/bootstrap.bundle.min.js'/>"></script>
-<script defer src="<c:url value='/assets/js/equipment-workflow.js?v=11'/>"></script>
+<script defer src="<c:url value='/assets/js/equipment-workflow.js?v=13'/>"></script>
 </body>
 </html>

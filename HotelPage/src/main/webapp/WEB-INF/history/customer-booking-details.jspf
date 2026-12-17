@@ -2,7 +2,7 @@
 <c:set var="summary" value="${bookingDetailsMap[booking.id]}"/>
 <c:set var="pendingOnlinePayment" value="${booking.onlineDepositPolicy and booking.status == 'pending'}"/>
 <c:set var="stayStatement" value="${stayStatements[booking.id]}"/>
-<c:set var="chargeLabels" value="${{'service':'Dịch vụ', 'rental':'Thuê thiết bị', 'damage':'Bồi thường', 'adjustment':'Điều chỉnh giảm'}}"/>
+<c:set var="chargeLabels" value="${{'supply':'Đồ dùng phòng', 'service':'Dịch vụ', 'rental':'Thuê thiết bị', 'damage':'Bồi thường', 'adjustment':'Điều chỉnh giảm'}}"/>
 <c:set var="refundLabels" value="${{'e_wallet':'Ví thành viên', 'cash':'Tiền mặt', 'bank_transfer':'Chuyển khoản'}}"/>
 
 <section class="customer-booking-details booking-detail-panel" aria-labelledby="booking-detail-title-${booking.id}">

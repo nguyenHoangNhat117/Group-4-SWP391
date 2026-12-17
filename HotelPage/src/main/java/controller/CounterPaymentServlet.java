@@ -230,8 +230,8 @@ public class CounterPaymentServlet extends HttpServlet {
                     successMessage = "Đã ghi nhận giờ bàn giao. Phụ phí: " + fee.toPlainString() + " VND.";
                     break;
                 case "inspect_equipment":
-                    new RoomEquipmentDAO().inspect(id, positive(r.getParameter("detailId")), actor.getId(), inspectionResults(r));
-                    successMessage = "Đã lưu kết quả kiểm tra thiết bị của phòng.";
+                    new RoomEquipmentDAO().inspect(id, positive(r.getParameter("detailId")), actor.getId(), inspectionResults(r), remainingSupplies(r));
+                    successMessage = "Đã gửi báo cáo bàn giao và ghi nhận phí đồ dùng (nếu có).";
                     break;
                 case "return_rooms":
                     successMessage = ops.returnRooms(id, actor.getId(), actionKey(key, action),
@@ -320,7 +320,7 @@ public class CounterPaymentServlet extends HttpServlet {
                 Map<String, String> draft = new HashMap<>();
                 draft.put("detailId", AuthSupport.text(request.getParameter("detailId")));
                 request.getParameterMap().forEach((name, values) -> {
-                    if (name.matches("(condition|affected|proposal|note)-[1-9][0-9]{0,9}") && values.length == 1) {
+                    if (name.matches("(condition|affected|proposal|note|remaining)-[1-9][0-9]{0,9}") && values.length == 1) {
                         String value = values[0];
                         draft.put(name, value.substring(0, Math.min(value.length(), 250)));
                     }
@@ -332,17 +332,37 @@ public class CounterPaymentServlet extends HttpServlet {
         }
     }
 
+    private Map<Integer,Integer> remainingSupplies(HttpServletRequest request) {
+        Map<Integer,Integer> counts = new TreeMap<>();
+        request.getParameterMap().forEach((name,values) -> {
+            if (!name.startsWith("remaining-")) return;
+            if (values.length != 1 || !values[0].matches("[0-9]{1,4}"))
+                throw new IllegalArgumentException("Nhập số lượng còn lại bằng số nguyên không âm.");
+            counts.put(positive(name.substring("remaining-".length())), Integer.parseInt(values[0]));
+        });
+        return counts;
+    }
+
     private Map<Integer, RoomEquipmentDAO.InspectionResult> inspectionResults(HttpServletRequest request) {
         Map<Integer, RoomEquipmentDAO.InspectionResult> results = new TreeMap<>();
         request.getParameterMap().forEach((name, values) -> {
             if (!name.startsWith("condition-")) return;
             if (values.length != 1) throw new IllegalArgumentException("Tình trạng thiết bị không hợp lệ.");
             int equipment = positive(name.substring("condition-".length()));
-            String quantity = AuthSupport.text(request.getParameter("affected-" + equipment));
-            String price = AuthSupport.text(request.getParameter("proposal-" + equipment));
+            String condition = values[0];
+            boolean partial = "partial".equals(condition);
+            boolean damage = partial || "lost".equals(condition);
+            String quantity = damage ? AuthSupport.text(request.getParameter("affected-" + equipment)) : "";
+            String price = partial ? AuthSupport.text(request.getParameter("proposal-" + equipment)) : "";
             String cap = AuthSupport.text(request.getParameter("cap-" + equipment));
-            results.put(equipment, new RoomEquipmentDAO.InspectionResult(values[0], quantity.isEmpty() ? 0 : Integer.parseInt(quantity),
-                    price.isEmpty() ? null : new BigDecimal(price), cap.isEmpty() ? null : new BigDecimal(cap),
+            if (!quantity.isEmpty() && !quantity.matches("[1-9][0-9]{0,3}")) {
+                throw new IllegalArgumentException("Số chiếc hư hoặc mất phải là số nguyên từ 1 trở lên.");
+            }
+            if (!price.isEmpty() && !price.matches("[0-9]{1,10}|[0-9]{1,3}(?:\\.[0-9]{3}){1,3}")) {
+                throw new IllegalArgumentException("Nhập số tiền nguyên đồng, ví dụ 10.000 ₫.");
+            }
+            results.put(equipment, new RoomEquipmentDAO.InspectionResult(condition, quantity.isEmpty() ? 0 : Integer.parseInt(quantity),
+                    price.isEmpty() ? null : new BigDecimal(price.replace(".", "")), cap.isEmpty() ? null : new BigDecimal(cap),
                     AuthSupport.text(request.getParameter("note-" + equipment))));
         });
         return results;

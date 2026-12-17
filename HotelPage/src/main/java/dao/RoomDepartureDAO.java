@@ -29,6 +29,7 @@ final class RoomDepartureDAO {
         String sql="SELECT b.BookingID AS id,d.BookingDetailID AS detail,d.RoomNumber AS room,d.CheckOutDate AS due,d.HandedBackAt AS handed,"
             +"b.CreatedByUserID AS creator,b.ContactName AS guest,b.ContactPhone AS phone,l.ApprovedTime AS approved,"
             +"x.Finding AS finding,x.RequestKey AS version,x.Note AS note,x.ObservedLocal AS observed,"
+            +"CASE WHEN "+rentalReturnPredicate(true)+" THEN 1 ELSE 0 END AS hasRental,"
             +StayExtensionDAO.LAST_RATE+" AS rate,n.arrival "+ACTIVE
             +" OUTER APPLY (SELECT MIN(z.CheckInDate) arrival FROM BookingDetail z JOIN Booking a ON a.BookingID=z.BookingID "
             +"WHERE z.BookingID<>d.BookingID AND z.CheckInDate>=d.CheckOutDate AND a.Status IN ('confirmed','pending') "

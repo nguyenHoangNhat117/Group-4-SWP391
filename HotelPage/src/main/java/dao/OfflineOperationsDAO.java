@@ -1089,7 +1089,7 @@ public class OfflineOperationsDAO extends DBContext {
                 "Ghi nhận giờ bàn giao ở mục Trả phòng muộn trước khi xác nhận trả phòng.");
     }
 
-    private static String rentalReturnPredicate(boolean stayChargesAvailable) {
+    static String rentalReturnPredicate(boolean stayChargesAvailable) {
         String prebooked = "EXISTS (SELECT 1 FROM BookingEquipment e WHERE e.BookingDetailID=d.BookingDetailID)";
         return "(" + prebooked + (stayChargesAvailable
                 ? " OR EXISTS (SELECT 1 FROM StayCharge s WHERE s.BookingDetailID=d.BookingDetailID"

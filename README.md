@@ -2,7 +2,7 @@
 
 ## Database quản lý phòng 30 phòng
 
-Ứng dụng mặc định kết nối tới `HotelDB_Rooms`. Biến môi trường hoặc thuộc tính JVM `DB_URL` được ưu tiên. Để dùng lại bản gốc, đặt `DB_URL=jdbc:sqlserver://127.0.0.1:1433;databaseName=HotelDB;encrypt=false` rồi khởi động lại ứng dụng.
+Ứng dụng mặc định kết nối tới `HotelDB`. Để dùng bản sao 30 phòng, đặt biến môi trường hoặc thuộc tính JVM `DB_URL=jdbc:sqlserver://127.0.0.1:1433;databaseName=HotelDB_Rooms;encrypt=false` rồi khởi động lại ứng dụng. Nếu tài khoản SQL Server của máy khác cấu hình mặc định, đặt thêm `DB_USER` và `DB_PASSWORD`.
 
 Máy đã có `HotelDB_Rooms` với 30 phòng không cần chạy lại. Để dựng trên máy khác từ bản HotelDB có cùng danh mục, ảnh và schema hiện hành, dừng các thao tác ghi rồi chạy trong SSMS theo thứ tự sau.
 
@@ -94,7 +94,14 @@ Chạy tiếp [migration theo dõi bàn giao](HotelPage/src/main/resources/db/de
 
 Chạy [migration UC-28](HotelPage/src/main/resources/db/stay_charges.sql) sau các migration thiết bị và thanh toán tại quầy. Nếu đã cài UC-28 trước khi có phương thức hoàn vào ví, chạy lại script này. Staff mở **Phụ phí lưu trú** từ chi tiết đơn. Admin mở mục cùng tên để xác minh và duyệt bồi thường. Khi phòng đã trả, Staff vẫn có thể ghi nhận khoản bồi thường vừa được duyệt. Mục **Thu / hoàn tại quầy** mặc định hoàn vào ví cho đơn liên kết tài khoản khách hàng đang hoạt động. Tiền mặt và chuyển khoản ghi nhận sau khi đã thực tế thu hoặc chi. Chạy `dao.StayChargeIntegrationCheck` với cùng classpath để kiểm tra UC-28 trên database riêng.
 
-Chạy [migration bảng giá bồi thường](HotelPage/src/main/resources/db/stay_damage_rates.sql) sau UC-28. Admin mở **Phụ phí lưu trú → Bảng giá bồi thường** để cấu hình giá. Staff dùng giá đang áp dụng khi khách đã đồng ý, hoặc gửi sự cố sang Admin xác minh. Cả hai thao tác có thể thực hiện trong kỳ lưu trú và sau khi trả phòng.
+Sau khi cập nhật database theo main, gồm [bảng giá bồi thường cũ](HotelPage/src/main/resources/db/stay_damage_rates.sql) và [cấu hình thiết bị](HotelPage/src/main/resources/db/room_equipment_defaults.sql), dừng ứng dụng rồi chạy [room_supplies_checkout.sql](HotelPage/src/main/resources/db/room_supplies_checkout.sql) trên database mà ứng dụng đang kết nối. Đây là file duy nhất của tính năng, gồm cấu trúc bảng, ảnh danh mục và số lượng mặc định theo giường và sức chứa. Lần đầu chạy, script sao chép bảng giá cũ để giữ liên kết với lịch sử. Các lần sau giữ nguyên cấu hình đã lưu. Đặt `@ResetCapacityDefaults = 1` nếu muốn áp dụng lại số lượng chuẩn.
+
+Để thử trên database phát triển đã cài [luồng bàn giao quá hạn](HotelPage/src/main/resources/db/room_departure.sql), đặt `@SeedStaffDemo = 1` ở cuối cùng file đó. Khối mẫu dùng vị trí trống trên mặt bằng và in số phòng, mã đơn. Staff tìm **Mẫu phụ phí** trong **Đơn đặt phòng** để thử kiểm đếm đồ dùng và báo thiết bị hư hoặc mất. Ca cuối nằm trong **Quá hạn chưa bàn giao**. Chạy lại giữ các đơn và kết quả kiểm đếm đã có.
+
+- Admin mở **Đồ dùng phòng** để thêm, sửa hoặc tạm ngưng đồ dùng. Giá 0 là miễn phí. Tại **Cấu hình theo hạng phòng**, nhập tổng số lượng thực cấp cho mỗi phòng, đặt 0 để bỏ món. Khi thêm đồ dùng hoặc hạng phòng mới, cần lưu cấu hình cho hạng phòng tương ứng.
+- Khi nhận từng phòng, hệ thống lưu tên, giá và số lượng đã cấp. Các phòng đã nhận trước khi nâng cấp giữ nguyên dữ liệu cũ.
+- Staff mở mục **Trả phòng**, nhập số còn dùng được và kiểm tra thiết bị. Phí đồ dùng bằng số đã trừ nhân đơn giá lúc nhận phòng. Staff chốt một lần, kể cả khi không phát sinh phí. Thiết bị cố định không cho thuê thêm.
+- Admin mở **Phụ phí lưu trú → Sự cố & Bồi thường** để xem báo cáo và duyệt hoặc từ chối bồi thường thiết bị. Phòng quá hạn cũng cần chốt kiểm tra. Giờ bàn giao và miễn phí trả muộn được xử lý riêng. Chỉ hoàn tất khi đã xử lý các khoản chờ và quyết toán đủ.
 
 Trước khi triển khai UC-26, chạy [migration giữ phòng khi gia hạn](HotelPage/src/main/resources/db/stay_extension.sql) sau khi nhập schema hoặc khi nâng cấp HotelDB. Lượt giữ có hiệu lực 10 phút trên cả luồng đặt online và tại quầy.
 

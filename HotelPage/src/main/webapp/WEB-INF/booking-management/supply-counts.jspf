@@ -1,0 +1,25 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:if test="${not empty inspection.supplies}">
+    <div class="rs-counts">
+        <h3>Đồ dùng phòng</h3>
+        <div class="rs-line rs-label"><span>Thông tin đồ dùng</span><span>Còn lại</span><span>Thành tiền</span></div>
+        <c:forEach var="supply" items="${inspection.supplies}">
+            <c:set var="remainingKey" value="remaining-${supply.SupplyID}"/>
+            <div class="rs-line" data-rs-line data-price="${supply.UnitPrice}">
+                <div><strong><c:out value="${supply.ItemName}"/></strong>
+                    <small>Đã cấp ${supply.Quantity} · Đã trừ <span data-deduct>0</span>
+                        <c:if test="${supply.UnitPrice gt 0}"> · <ui:money amount="${supply.UnitPrice}"/>/cái</c:if>
+                    </small>
+                </div>
+                <input type="number" name="${remainingKey}" min="0" max="${supply.Quantity}" required step="1"
+                    aria-label="Số còn lại của <c:out value='${supply.ItemName}'/>"
+                    value="<c:out value='${inspectionDraft.detailId eq inspection.id.toString() ? inspectionDraft[remainingKey] : supply.Quantity}'/>">
+                <span data-cost><c:choose>
+                    <c:when test="${supply.UnitPrice eq 0}">Miễn phí</c:when>
+                    <c:otherwise><ui:money amount="${supply.Amount}"/></c:otherwise>
+                </c:choose></span>
+            </div>
+        </c:forEach>
+        <div class="rs-total"><strong>Tổng phí đồ dùng</strong><output aria-live="polite" data-rs-total><ui:money amount="${inspection.supplyTotal}"/></output></div>
+    </div>
+</c:if>

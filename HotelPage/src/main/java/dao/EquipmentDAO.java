@@ -6,6 +6,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -13,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
 import model.Equipment;
 import model.EquipmentRental;
 
@@ -24,13 +26,17 @@ public class EquipmentDAO extends DBContext {
             + "FROM dbo.Equipment e%s JOIN dbo.EquipmentCategory c ON c.EquipmentCategoryID=e.EquipmentCategoryID "
             + "JOIN dbo.EquipmentBrand b ON b.EquipmentBrandID=e.EquipmentBrandID ";
     private static final String ORDER = " ORDER BY c.Name,b.Name,e.Name,e.EquipmentID";
+    private static final Pattern SEARCH_DIACRITICS = Pattern.compile("[\\p{M}đĐ]");
 
     public List<Equipment> search(String keyword, Integer categoryId, boolean activeOnly) throws SQLException {
-        String like = "%" + keyword.replace("~", "~~").replace("%", "~%")
+        String query = Normalizer.normalize(keyword, Normalizer.Form.NFC);
+        boolean matchDiacritics = SEARCH_DIACRITICS.matcher(Normalizer.normalize(query, Normalizer.Form.NFD)).find();
+        String collation = matchDiacritics ? "Vietnamese_100_CI_AS" : "Latin1_General_100_CI_AI";
+        String like = "%" + query.replace("~", "~~").replace("%", "~%")
                 .replace("_", "~_").replace("[", "~[") + "%";
         try (Connection conn = getConnection();
                 PreparedStatement ps = conn.prepareStatement(String.format(CATALOG, "")
-                        + "WHERE e.Name COLLATE Latin1_General_100_CI_AI LIKE ? ESCAPE N'~'"
+                        + "WHERE e.Name COLLATE " + collation + " LIKE ? ESCAPE N'~'"
                         + (categoryId == null ? "" : " AND c.EquipmentCategoryID=?")
                         + (activeOnly ? " AND e.IsActive=1" : "") + ORDER)) {
             ps.setNString(1, like);

@@ -1,6 +1,8 @@
 (() => {
     const money = new Intl.NumberFormat('vi-VN');
-    const normalize = text => text.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
+    const normalize = text => text.toLocaleLowerCase('vi').normalize('NFC').trim().replace(/\s+/g, ' ');
+    const withoutDiacritics = text => text.normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
+    const nameOrder = new Intl.Collator('vi', {numeric:true, sensitivity:'base'});
 
     const deleteDialog = document.getElementById('equipment-delete-dialog');
     if (deleteDialog) {
@@ -53,8 +55,11 @@
         document.fonts.ready.then(() => titles.forEach(fitName));
     }
 
-    document.querySelectorAll('[data-eq-room-select], [data-eq-category-select], [data-eq-editor-select], [data-eq-sort]').forEach(select => {
-        import('./booking-select.js').then(({enhanceBookingSelect}) => enhanceBookingSelect(select)).catch(() => {
+    document.querySelectorAll('[data-eq-room-select], [data-eq-category-select], [data-eq-editor-select], [data-eq-sort], [data-eq-condition]').forEach(select => {
+        import('./booking-select.js').then(({enhanceBookingSelect}) => {
+            const sync = enhanceBookingSelect(select);
+            if (select.matches('[data-eq-condition]')) select.addEventListener('change', sync);
+        }).catch(() => {
             // Keep the native select usable if the enhanced control cannot load.
         });
     });
@@ -65,6 +70,7 @@
         const search = form.querySelector('[data-eq-search]');
         const sort = form.querySelector('[data-eq-sort]');
         const original = Array.from(form.querySelectorAll('[data-eq-device]'));
+        const itemLabel = form.dataset.eqItemLabel || 'thiết bị';
         const count = form.querySelector('[data-eq-count]');
         const empty = form.querySelector('[data-eq-empty]');
         const pagination = form.querySelector('[data-eq-pagination]');
@@ -84,12 +90,16 @@
                 row.querySelector('[data-eq-step="1"]').disabled = quantity >= Number(input.max);
                 if (quantity > 0) selected++;
             });
-            count.textContent = money.format(selected) + ' loại thiết bị được chọn';
+            count.textContent = money.format(selected) + ' loại ' + itemLabel + ' được chọn';
         };
 
         const render = (focusPage = false) => {
-            const query = normalize(search.value.trim());
-            const matches = ordered.filter(row => normalize(row.querySelector('.eq-setup-device').textContent).includes(query));
+            const query = normalize(search.value);
+            const matchDiacritics = query !== withoutDiacritics(query);
+            const matches = ordered.filter(row => {
+                const text = normalize(row.querySelector('.eq-setup-device').textContent);
+                return (matchDiacritics ? text : withoutDiacritics(text)).includes(query);
+            });
             const totalPages = Math.max(1, Math.ceil(matches.length / pageSize));
             page = Math.min(page, totalPages);
             const start = (page - 1) * pageSize;
@@ -98,7 +108,7 @@
             empty.hidden = matches.length > 0 || !original.length;
             pagination.hidden = !matches.length;
             pageStatus.textContent = matches.length ? (start + 1) + '–' + Math.min(start + pageSize, matches.length)
-                    + ' / ' + matches.length + ' thiết bị' : '';
+                    + ' / ' + matches.length + ' ' + itemLabel : '';
             controls.replaceChildren();
             if (totalPages === 1) return;
 
@@ -123,16 +133,18 @@
         };
 
         const updateSort = () => {
-            ordered = original.slice();
-            if (sort.value !== 'name') {
-                const direction = sort.value === 'price-asc' ? 1 : -1;
-                ordered.sort((left, right) => {
-                    const a = left.dataset.eqPrice;
-                    const b = right.dataset.eqPrice;
-                    if (!a || !b) return Number(!a) - Number(!b);
-                    return direction * (Number(a) - Number(b));
-                });
-            }
+            const byPrice = sort.value === 'price-asc' || sort.value === 'price-desc';
+            const direction = ['name-desc', 'price-desc'].includes(sort.value) ? -1 : 1;
+            ordered = original.slice().sort((left, right) => {
+                const leftName = left.querySelector('.eq-setup-device strong').textContent.trim();
+                const rightName = right.querySelector('.eq-setup-device strong').textContent.trim();
+                const byName = nameOrder.compare(leftName, rightName);
+                if (!byPrice) return direction * byName;
+                const a = left.dataset.eqPrice;
+                const b = right.dataset.eqPrice;
+                if (!a || !b) return Number(!a) - Number(!b) || byName;
+                return direction * (Number(a) - Number(b)) || byName;
+            });
             ordered.forEach(row => list.insertBefore(row, empty));
             page = 1;
             render();
@@ -163,41 +175,83 @@
 
     document.querySelectorAll('[data-eq-inspection]').forEach(form => {
         const items = Array.from(form.querySelectorAll('[data-eq-inspection-item]'));
-        const update = item => {
-            const condition = item.querySelector('[data-eq-condition]').value;
-            const damage = condition === 'partial' || condition === 'lost';
-            item.classList.toggle('has-damage', damage);
-            item.querySelectorAll('[data-eq-damage-only]').forEach(label => {
-                label.hidden = !damage;
-                label.querySelector('input').disabled = !damage;
-            });
-            item.querySelector('[data-eq-lost-hint]').hidden = condition !== 'lost';
-            item.querySelector('[data-eq-affected]').required = damage;
-            item.querySelector('[data-eq-proposal]').required = condition === 'partial';
-            item.querySelector('[data-eq-note]').required = damage;
-        };
         const normal = form.querySelector('[data-eq-mark-normal]');
-        normal.hidden = false;
-        normal.addEventListener('click', () => items.forEach(item => {
-            const select = item.querySelector('[data-eq-condition]');
-            if (!select.value) {
-                select.value = 'ok';
-                select.dispatchEvent(new Event('change', {bubbles: true}));
-            }
-        }));
+        if (normal) {
+            normal.hidden = false;
+            normal.addEventListener('click', () => items.forEach(item => {
+                const select = item.querySelector('[data-eq-condition]');
+                if (!select.value) {
+                    select.value = 'ok';
+                    select.dispatchEvent(new Event('change', {bubbles: true}));
+                }
+            }));
+        }
         items.forEach(item => {
-            item.querySelector('[data-eq-condition]').addEventListener('change', () => update(item));
-            update(item);
+            const condition = item.querySelector('[data-eq-condition]');
+            const quantityGroup = item.querySelector('[data-eq-damage-quantity]');
+            const quantity = quantityGroup.querySelector('input');
+            const quantityWarning = quantityGroup.querySelector('small');
+            const maximumQuantity = Number(quantity.dataset.eqAffected);
+            const priceGroup = item.querySelector('[data-eq-partial-price]');
+            const price = priceGroup.querySelector('input');
+            const totalGroup = item.querySelector('[data-eq-lost-total]');
+            const total = totalGroup.querySelector('output');
+            const note = item.querySelector('[data-eq-note]');
+            const noteRequired = item.querySelector('[data-eq-note-required]');
+            const unitCap = Number(item.dataset.eqUnitCap);
+            const quantityError = 'Chỉ nhập số nguyên từ 1 đến ' + maximumQuantity + '.';
+            const validQuantity = value => /^[1-9][0-9]*$/.test(value) && Number(value) <= maximumQuantity;
+            let lastQuantity = validQuantity(quantity.value) ? quantity.value : '';
+
+            const updateTotal = () => {
+                if (condition.value !== 'lost') return;
+                total.value = validQuantity(quantity.value) && item.dataset.eqUnitCap !== ''
+                    ? money.format(Number(quantity.value) * unitCap) + ' ₫' : '—';
+            };
+            const checkQuantity = event => {
+                const valid = !quantity.value || validQuantity(quantity.value);
+                if (valid) lastQuantity = quantity.value;
+                else if (event) quantity.value = lastQuantity;
+                quantity.setCustomValidity(!valid && !event ? quantityError : '');
+                quantityWarning.textContent = valid ? '' : quantityError;
+                quantityWarning.hidden = valid;
+                updateTotal();
+            };
+            const update = () => {
+                const partial = condition.value === 'partial';
+                const lost = condition.value === 'lost';
+                const damage = partial || lost;
+                item.classList.toggle('has-damage', damage);
+                quantityGroup.hidden = !damage;
+                quantity.disabled = !damage;
+                quantity.required = damage && maximumQuantity > 1;
+                priceGroup.hidden = !partial;
+                price.disabled = !partial;
+                price.required = partial;
+                totalGroup.hidden = !lost;
+                note.required = damage;
+                noteRequired.hidden = !damage;
+                updateTotal();
+            };
+            condition.addEventListener('change', update);
+            if (maximumQuantity > 1) {
+                quantity.addEventListener('input', checkQuantity);
+                checkQuantity();
+            }
+            update();
         });
     });
 
     document.querySelectorAll('[data-eq-compensation-max]').forEach(field => {
         const groupedMoney = /^(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+)$/;
         const max = Number(field.dataset.eqCompensationMax);
+        const min = Number(field.dataset.eqCompensationMin || 0);
         const help = document.getElementById(field.getAttribute('aria-describedby'));
         const defaultHelp = help.textContent;
         const formatError = 'Nhập số nguyên đồng, ví dụ 1.000 ₫.';
         const limitError = 'Không được vượt quá ' + money.format(max) + ' ₫.';
+        const amountError = digits => Number(digits) > max ? limitError
+            : digits && Number(digits) < min ? 'Nhập ít nhất ' + money.format(min) + ' ₫.' : '';
         let lastValidValue = '';
 
         const showWarning = message => {
@@ -210,8 +264,7 @@
             const text = insertedText(event);
             if (!event.inputType.startsWith('insert') || !text) return;
             const candidate = field.value.slice(0, field.selectionStart) + text + field.value.slice(field.selectionEnd);
-            const message = !groupedMoney.test(text) ? formatError
-                : Number(candidate.replaceAll('.', '')) > max ? limitError : '';
+            const message = !groupedMoney.test(text) ? formatError : amountError(candidate.replaceAll('.', ''));
             if (message) {
                 event.preventDefault();
                 showWarning(message);
@@ -222,9 +275,9 @@
             const value = field.value;
             const digits = value.replaceAll('.', '');
             const text = event ? insertedText(event) : null;
-            const regroup = event?.inputType.startsWith('delete') || (text && groupedMoney.test(text));
+            const regroup = event?.inputType?.startsWith('delete') || (text && groupedMoney.test(text));
             const valid = !value || (regroup ? /^[0-9]*$/.test(digits) : groupedMoney.test(value));
-            const message = !valid ? formatError : Number(digits) > max ? limitError : '';
+            const message = !valid ? formatError : amountError(digits);
             if (message) {
                 if (event) field.value = lastValidValue;
                 else field.setCustomValidity(message);
@@ -302,26 +355,25 @@
         }
         const shownControl = field => field.closest('.booking-dropdown')?.querySelector('.booking-dropdown-trigger') || field;
         const editor = form.matches('.eq-editor');
-        if (editor) {
-            form.querySelectorAll('[data-eq-text-field]').forEach(group => {
-                const field = group.querySelector('[maxlength]');
-                const count = group.querySelector('[data-eq-character-count]');
-                const warning = group.querySelector('[data-eq-limit-message]');
-                const limit = field.maxLength;
-                const updateText = () => {
-                    const value = field.value;
-                    const reachedLimit = value.length >= limit;
-                    count.textContent = value.length + '/' + limit;
-                    count.classList.toggle('is-at-limit', reachedLimit);
-                    const notice = reachedLimit ? 'Đã đạt giới hạn ký tự.' : '';
-                    if (warning.textContent !== notice) warning.textContent = notice;
-                    field.setCustomValidity(value.length > limit ? 'Tối đa ' + limit + ' ký tự.'
-                        : value && !value.trim() ? 'Vui lòng nhập nội dung.' : '');
-                };
-                field.addEventListener('input', updateText);
-                updateText();
-            });
-        }
+        form.querySelectorAll('[data-eq-text-field]').forEach(group => {
+            const field = group.querySelector('[maxlength]');
+            const count = group.querySelector('[data-eq-character-count]');
+            const warning = group.querySelector('[data-eq-limit-message]');
+            const limit = field.maxLength;
+            const updateText = () => {
+                const value = field.value;
+                const reachedLimit = value.length >= limit;
+                count.textContent = value.length + '/' + limit;
+                count.classList.toggle('is-at-limit', reachedLimit);
+                const notice = reachedLimit ? 'Đã đạt giới hạn ký tự.' : '';
+                if (warning.textContent !== notice) warning.textContent = notice;
+                field.setCustomValidity(value.length > limit ? 'Tối đa ' + limit + ' ký tự.'
+                    : field.required && value && !value.trim() ? 'Vui lòng nhập nội dung.' : '');
+            };
+            field.addEventListener('input', updateText);
+            field.closest('[data-eq-inspection-item]')?.querySelector('[data-eq-condition]').addEventListener('change', updateText);
+            updateText();
+        });
         const invalidFields = () => Array.from(form.elements).filter(field => field.willValidate && !field.validity.valid);
         const showErrors = invalid => {
             const first = invalid[0];

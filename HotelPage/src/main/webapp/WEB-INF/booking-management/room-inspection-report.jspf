@@ -1,0 +1,83 @@
+<%@ page pageEncoding="UTF-8" %>
+<div class="rs-report">
+    <p class="rs-report-inspector">Người kiểm tra <strong><c:out value="${inspection.inspector}" default="Nhân viên"/></strong> · <c:out value="${inspection.checkedTime}"/></p>
+    <div class="rs-report-sections">
+        <section class="rs-report-section">
+            <h3>Trang thiết bị</h3>
+            <c:choose>
+                <c:when test="${empty inspection.items}"><p>Không có thiết bị trong danh sách kiểm đếm.</p></c:when>
+                <c:otherwise>
+                    <c:if test="${not inspection.damage}"><p>Không phát hiện hư hại hoặc mất thiết bị.</p></c:if>
+                    <ul class="eq-inspected-items">
+                        <c:forEach var="device" items="${inspection.items}">
+                            <li>
+                                <div><strong><c:out value="${device.EquipmentName}"/> × ${device.Quantity}</strong>
+                                    <c:if test="${device.AffectedQuantity gt 0}"><small>Đề xuất <ui:money amount="${device.ProposedUnitPrice}"/>/chiếc</small></c:if>
+                                    <c:if test="${not empty device.Note}"><small><c:out value="${device.Note}"/></small></c:if>
+                                </div>
+                                <span class="eq-pill ${device.AffectedQuantity gt 0 ? 'eq-pill--attention' : 'eq-pill--neutral'}"><c:choose>
+                                    <c:when test="${device.Condition eq 'wear'}">Hao mòn thông thường</c:when>
+                                    <c:when test="${device.Condition eq 'partial'}">Hư một phần · ${device.AffectedQuantity} chiếc</c:when>
+                                    <c:when test="${device.Condition eq 'lost'}">Mất hoặc hư hoàn toàn · ${device.AffectedQuantity} chiếc</c:when>
+                                    <c:otherwise>Bình thường</c:otherwise>
+                                </c:choose></span>
+                                <c:choose>
+                                    <c:when test="${reviewer and device.ChargeStatus eq 'pending'}">
+                                        <a class="eq-button eq-button--secondary" href="#stay-review" data-review-case="${device.ChargeID}">Duyệt bồi thường</a>
+                                    </c:when>
+                                    <c:when test="${device.ChargeStatus eq 'pending'}"><span class="eq-pill eq-pill--attention">Chờ duyệt</span></c:when>
+                                    <c:when test="${device.ChargeStatus eq 'posted'}"><span class="eq-pill eq-pill--success">Đã duyệt</span></c:when>
+                                    <c:when test="${device.ChargeStatus eq 'rejected'}"><span class="eq-pill eq-pill--neutral">Không thu</span></c:when>
+                                </c:choose>
+                            </li>
+                        </c:forEach>
+                    </ul>
+                </c:otherwise>
+            </c:choose>
+        </section>
+        <section class="rs-report-section">
+            <h3>Đồ dùng phòng</h3>
+            <c:choose>
+                <c:when test="${empty inspection.supplies}">
+                    <p class="rs-report-empty">Lượt lưu trú này chưa có dữ liệu kiểm đếm đồ dùng.</p>
+                </c:when>
+                <c:otherwise>
+                    <div class="rs-report-supply-groups">
+                        <c:forEach var="supplyGroup" items="free,charged">
+                            <c:set var="freeGroup" value="${supplyGroup eq 'free'}"/>
+                            <c:set var="groupHasItems" value="${false}"/>
+                            <section class="rs-report-supply-group">
+                                <h4>${freeGroup ? 'Miễn phí' : 'Tính phí khi thiếu'}</h4>
+                                <c:forEach var="supply" items="${inspection.supplies}">
+                                    <c:if test="${freeGroup eq (supply.UnitPrice eq 0)}">
+                                        <c:if test="${not groupHasItems}">
+                                            <div class="rs-line rs-label"><span>Thông tin đồ dùng</span><span>Còn lại</span><span>Thành tiền</span></div>
+                                            <c:set var="groupHasItems" value="${true}"/>
+                                        </c:if>
+                                        <div class="rs-line">
+                                            <div>
+                                                <strong><c:out value="${supply.ItemName}"/></strong>
+                                                <small>Đã cấp ${supply.Quantity} · Đã trừ ${supply.Quantity - supply.RemainingQty}
+                                                    <c:if test="${not freeGroup}"> · <ui:money amount="${supply.UnitPrice}"/>/cái</c:if>
+                                                </small>
+                                            </div>
+                                            <span>${supply.RemainingQty}</span>
+                                            <c:choose>
+                                                <c:when test="${freeGroup}"><span class="rs-report-free">Miễn phí</span></c:when>
+                                                <c:otherwise><span><ui:money amount="${supply.Amount}"/></span></c:otherwise>
+                                            </c:choose>
+                                        </div>
+                                    </c:if>
+                                </c:forEach>
+                                <c:if test="${not groupHasItems}"><p class="rs-report-empty">Không có đồ dùng.</p></c:if>
+                                <c:if test="${not freeGroup}">
+                                    <div class="rs-total"><strong>Tổng phí đồ dùng</strong><output><ui:money amount="${inspection.supplyTotal}"/></output></div>
+                                </c:if>
+                            </section>
+                        </c:forEach>
+                    </div>
+                </c:otherwise>
+            </c:choose>
+        </section>
+    </div>
+</div>
