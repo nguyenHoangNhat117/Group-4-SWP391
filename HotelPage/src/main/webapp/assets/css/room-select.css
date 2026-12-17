@@ -1,0 +1,59 @@
+/* Keep native select keyboard, validation and modal behavior. */
+@supports (appearance: base-select) {
+    html.room-admin-page body select.form-select:not([multiple]),
+    html.room-admin-page body select.form-select:not([multiple])::picker(select) {
+        appearance:base-select;
+    }
+    html.room-admin-page body select.form-select:not([multiple]) {
+        display:flex;
+        justify-content:space-between;
+        gap:8px;
+        background-image:none;
+        padding:10px 14px;
+        color:#362a21;
+        border:1px solid #d9caba;
+        border-radius:12px;
+        align-items:center;
+        min-width:0;
+    }
+    html.room-admin-page body select.form-select:not([multiple]):open {
+        background:#f4efe7;
+        border-color:#926d45;
+        box-shadow:none;
+        outline:none;
+    }
+    html.room-admin-page body select.form-select:not([multiple])::picker-icon {
+        content:"";
+        flex:none;
+        width:8px;
+        height:8px;
+        border-right:2px solid #876038;
+        border-bottom:2px solid #876038;
+        margin:0 3px 3px auto;
+        rotate:45deg;
+    }
+    html.room-admin-page body select.form-select:not([multiple]):open::picker-icon { rotate:225deg; margin-top:5px; }
+    html.room-admin-page body select.form-select:not([multiple])::picker(select) {
+        margin-block:6px;
+        padding:6px;
+        border:1px solid #e7ddd0;
+        border-radius:14px;
+        background:white;
+        box-shadow:0 10px 24px #39291926;
+        max-height:min(310px,50dvh);
+        overflow:auto;
+    }
+    html.room-admin-page body select.form-select:not([multiple]) option {
+        display:flex;
+        align-items:center;
+        padding:10px 13px;
+        min-height:44px;
+        color:#362a21;
+        border-radius:9px;
+        white-space:normal;
+        overflow-wrap:anywhere;
+    }
+    html.room-admin-page body select.form-select:not([multiple]) option:hover { background:#faf5ef; }
+    html.room-admin-page body select.form-select:not([multiple]) option:checked { background:#f4e9db; font-weight:650; }
+    html.room-admin-page body select.form-select:not([multiple]) option::checkmark { order:1; margin-left:auto; color:#875b31; }
+}

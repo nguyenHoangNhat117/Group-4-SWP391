@@ -23,24 +23,6 @@ BEGIN TRY
             );';
     END;
 
-    IF OBJECT_ID(N'dbo.RoomMaintenance', N'U') IS NULL
-    BEGIN
-        CREATE TABLE dbo.RoomMaintenance (
-            MaintenanceID int IDENTITY(1,1) NOT NULL CONSTRAINT PK_RoomMaintenance PRIMARY KEY,
-            RoomNumber int NOT NULL CONSTRAINT FK_RoomMaintenance_Room
-                REFERENCES dbo.Room(RoomNumber) ON UPDATE CASCADE,
-            StartsOn date NOT NULL,
-            ReopensOn date NOT NULL,
-            Reason nvarchar(250) NOT NULL,
-            CancelledAt datetime2 NULL,
-            CONSTRAINT CK_RoomMaintenance_Dates CHECK (StartsOn < ReopensOn)
-        );
-
-        CREATE INDEX IX_RoomMaintenance_Active
-            ON dbo.RoomMaintenance(RoomNumber, ReopensOn) INCLUDE (StartsOn, CancelledAt)
-            WHERE CancelledAt IS NULL;
-    END;
-
     COMMIT;
 END TRY
 BEGIN CATCH

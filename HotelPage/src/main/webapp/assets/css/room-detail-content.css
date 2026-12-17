@@ -143,26 +143,73 @@
     line-height: 1.55;
 }
 .room-preview-specs {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
-    margin: 0;
+    padding: .85rem 1rem;
     border: 1px solid var(--preview-rule);
     border-radius: .8rem;
     background: var(--preview-paper);
+    color: var(--preview-ink);
+    container-type: inline-size;
 }
-.room-preview-specs > div { padding: .8rem .9rem; }
-.room-preview-specs > div + div { border-inline-start: 1px solid var(--preview-rule); }
+.room-preview-specs dl {
+    display: grid;
+    grid-template-columns: 4fr 5fr;
+    margin: 0;
+}
+.room-preview-specs dl > div + div {
+    padding-inline-start: 1rem;
+    border-inline-start: 1px solid var(--preview-rule);
+}
+.room-preview-specs dt {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+}
+.room-preview-specs svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    fill: none;
+    stroke: var(--preview-gold);
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
 .room-preview-specs dt, .room-preview-caption {
     color: var(--preview-muted);
     font-size: .88rem;
     font-weight: 600;
 }
-.room-preview-value {
+.room-preview-specs dd {
     margin: .2rem 0 0;
     color: var(--preview-ink);
-    font-size: 1rem;
+    font-size: 1.1rem;
     font-weight: 650;
     line-height: 1.4;
+}
+.room-preview-guests {
+    display: grid;
+    gap: .3rem;
+    list-style: none;
+    margin: .7rem 0 0;
+    padding: .65rem 0 0;
+    border-top: 1px solid var(--preview-rule);
+    font-size: .92rem;
+    line-height: 1.45;
+}
+.room-preview-guests li {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0 .75rem;
+}
+.room-preview-guests span + span { color: var(--preview-muted); }
+@container (max-width: 20rem) {
+    .room-preview-guests li { flex-direction: column; }
+    .room-preview-specs dd { font-size: 1rem; }
+    .room-preview-specs dl > div + div { padding-inline-start: .6rem; }
+}
+@container (max-width: 15rem) {
+    .room-preview-specs dl { grid-template-columns: 1fr; gap: .5rem; }
+    .room-preview-specs dl > div + div { padding: 0; border: 0; }
 }
 .room-preview-rate {
     display: grid;
@@ -279,7 +326,7 @@
 @media (max-width: 420px) {
     .room-preview-heading { gap: .4rem .45rem; }
     .room-preview-stock { padding-inline: .45rem; }
-    .room-preview-specs > div { padding-inline: .55rem; }
+    .room-preview-specs { padding-inline: .75rem; }
     .room-preview-rate { gap: .5rem; }
     #room-preview .room-preview-book { padding-inline: .5rem; }
 }

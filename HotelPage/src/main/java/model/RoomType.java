@@ -21,6 +21,7 @@ public class RoomType {
     private int roomCount;
     private int bookingCount;
     private int activeBookingCount;
+    private String linkedDiscounts;
     private String picture;         // URL or path to room type image (optional)
     /**
      * Default constructor creates an empty RoomType object.
@@ -137,6 +138,8 @@ public class RoomType {
     public int getRoomCount() { return roomCount; }
     public int getBookingCount() { return bookingCount; }
     public int getActiveBookingCount() { return activeBookingCount; }
+    public String getLinkedDiscounts() { return linkedDiscounts; }
+    public void setLinkedDiscounts(String linkedDiscounts) { this.linkedDiscounts = linkedDiscounts; }
 
     public void setUsage(int roomCount, int bookingCount, int activeBookingCount) {
         this.roomCount = roomCount;

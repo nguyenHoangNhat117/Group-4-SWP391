@@ -265,42 +265,6 @@
     background-color: #edf1ed;
 }
 
-.room-maintenance-date-input { position: relative; display: flex; gap: 6px; }
-.room-maintenance-date-input input { min-width: 0; }
-.maintenance-picker:not([hidden]) {
-    display: flex;
-    justify-content: center;
-    margin: 8px 0 18px;
-    container-type: inline-size;
-}
-.maintenance-picker .litepicker {
-    --litepicker-day-width: min(38px, calc((100cqw - 32px) / 7));
-    font-family: var(--lx-sans);
-}
-.room-lifecycle .room-calendar-toggle[aria-expanded="true"] {
-    background: #185744;
-    color: #fff;
-}
-.room-maintenance-date-input:has([aria-expanded="true"]) input { border-color: #185744; }
-.room-lifecycle .room-calendar-toggle {
-    flex: 0 0 44px;
-    padding: 0;
-    border: 1px solid #d8e1d8;
-    color: var(--lx-admin-primary);
-}
-.room-lifecycle .room-calendar-toggle:hover { background: #edf1ed; }
-.room-maintenance-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 10px; }
-.room-maintenance-list { margin-top: 18px; padding-top: 12px; border-top: 1px solid #d8e1d8; }
-.room-maintenance-list h3 { font: 700 1rem var(--lx-sans); }
-.room-maintenance-period {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 10px 0;
-    border-bottom: 1px solid #e7ede7;
-}
 .room-admin .room-admin-icon:hover, .room-admin .room-admin-edit-link:hover, .room-admin-group-menu:hover {
     border-color: #a9bdad;
     background: #e8f0e6;

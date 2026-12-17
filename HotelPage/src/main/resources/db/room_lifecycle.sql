@@ -1,7 +1,6 @@
 SET XACT_ABORT ON;
 
 IF COL_LENGTH(N'dbo.RoomFloor', N'IsActive') IS NULL
-   OR OBJECT_ID(N'dbo.RoomMaintenance', N'U') IS NULL
     THROW 51042, N'Run room_operations.sql in the application database before room_lifecycle.sql.', 1;
 
 IF COL_LENGTH(N'dbo.BookingDetail', N'RoomTypeID') IS NULL
@@ -15,8 +14,6 @@ BEGIN TRY
         ALTER TABLE dbo.BookingDetail ADD BookedRoomTypeName nvarchar(255) NULL;
     IF COL_LENGTH(N'dbo.BookingDetail', N'AssignedRoomNumber') IS NULL
         ALTER TABLE dbo.BookingDetail ADD AssignedRoomNumber int NULL;
-    IF COL_LENGTH(N'dbo.RoomMaintenance', N'EndedAt') IS NULL
-        ALTER TABLE dbo.RoomMaintenance ADD EndedAt datetime2 NULL;
 
     -- Recover details that predate snapshots from the references still present at migration time.
     EXEC sys.sp_executesql N'

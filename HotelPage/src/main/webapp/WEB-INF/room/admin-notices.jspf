@@ -1,0 +1,40 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:if test="${not empty createdRooms}">
+    <div class="alert alert-success" role="status">
+        <div><span>Số phòng đã thêm</span> <strong>${createdRooms.size()}</strong></div>
+        <details class="mt-2">
+            <summary><span>Xem phòng vừa thêm</span></summary>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <c:forEach var="createdNumber" items="${createdRooms}">
+                    <a class="btn btn-sm btn-outline-success"
+                       href="${pageContext.request.contextPath}/room?room-number=${createdNumber}">#${createdNumber}</a>
+                </c:forEach>
+            </div>
+        </details>
+    </div>
+</c:if>
+<c:if test="${param['room-updated'] == '1'}">
+    <p class="alert alert-success" role="status"><span>Đã cập nhật phòng.</span></p>
+</c:if>
+
+<c:if test="${param.deleted == '1' or param.saved == '1' or param['sale-updated'] == '1' or param['room-deleted'] == '1'}">
+    <p class="alert alert-success" role="status">
+        <span><c:out value="${param.deleted == '1' ? 'Đã xóa hạng phòng.' : param.saved == '1' ? 'Đã lưu hạng phòng.' : param['sale-updated'] == '1' ? 'Đã cập nhật trạng thái mở bán.' : 'Đã xóa phòng.'}"/></span>
+    </p>
+</c:if>
+<c:if test="${param.error == 'linked-discount'}">
+    <p class="alert alert-danger" role="alert">Không thể xóa hạng phòng vì còn liên kết với khuyến mãi. Hãy kiểm tra phạm vi áp dụng trong phần quản lý khuyến mãi.</p>
+</c:if>
+<c:if test="${param.error == 'in-use' or param.error == 'type-delete-failed' or param.error == 'room-history'}">
+    <p class="alert alert-danger" role="alert">
+        <span><c:out value="${param.error == 'in-use' ? 'Hạng phòng này đang được sử dụng nên không thể xóa.' : param.error == 'type-delete-failed' ? 'Không thể xóa hạng phòng. Hãy tải lại danh sách rồi thử lại.' : 'Phòng có lịch sử đặt phòng hoặc phục vụ nên không thể xóa. Có thể ngừng khai thác trên hồ sơ phòng.'}"/></span>
+    </p>
+</c:if>
+<c:if test="${param.error == 'active-booking' || param.error == 'delete-failed'}">
+    <div class="alert alert-danger" role="alert">
+        <span><c:out value="${param.error == 'active-booking' ? 'Không thể xóa phòng vì sẽ ảnh hưởng đến đơn đặt phòng đang hiệu lực.' : 'Không thể xóa phòng. Phòng có thể đã có lịch sử đặt phòng.'}"/></span>
+        <c:if test="${param.error == 'active-booking' and not empty param.stayFrom and not empty param.stayTo}">
+            <span class="d-block"><span>Kỳ lưu trú bị ảnh hưởng</span> <c:out value="${param.stayFrom}"/> → <c:out value="${param.stayTo}"/></span>
+        </c:if>
+    </div>
+</c:if>

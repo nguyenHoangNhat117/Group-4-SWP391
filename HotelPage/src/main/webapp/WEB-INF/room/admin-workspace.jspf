@@ -1,0 +1,20 @@
+<%@ page pageEncoding="UTF-8" %>
+<main class="room-admin rm">
+    <ui:workspaceBanner section="Vận hành khách sạn" title="Quản lý phòng">
+        <div class="room-admin-hero-actions">
+            <c:choose>
+                <c:when test="${adminTab == 'types' or empty roomTypes}">
+                    <a class="btn room-admin-hero-primary" href="<c:url value='/room-type?view=create'/>"><i class="bi bi-plus-lg"></i> Thêm hạng phòng</a>
+                </c:when>
+                <c:otherwise>
+                    <a class="btn room-admin-hero-primary" href="<c:url value='/room?view=create'/>"><i class="bi bi-plus-lg"></i> Thêm phòng</a>
+                </c:otherwise>
+            </c:choose>
+        </div>
+    </ui:workspaceBanner>
+    <nav class="rm-tabs" aria-label="Quản lý phòng">
+        <a href="<c:url value='/room'/>" aria-current="${adminTab == 'rooms' ? 'page' : 'false'}"><i class="bi bi-door-open"></i> Phòng</a>
+        <a href="<c:url value='/room?tab=types'/>" aria-current="${adminTab == 'types' ? 'page' : 'false'}"><i class="bi bi-collection"></i> Hạng phòng</a>
+    </nav>
+    <%@include file="admin-panel.jspf" %>
+</main>

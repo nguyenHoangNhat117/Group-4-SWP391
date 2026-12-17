@@ -15,7 +15,7 @@
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-ui.css?v=shared-footer" />
         <link rel="stylesheet"
               href="${pageContext.request.contextPath}/assets/css/luxe-home-motion.css?v=home-showcase-1">
-        <link rel="stylesheet" href="<c:url value='/assets/css/room-detail-content.css?v=11'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/room-detail-content.css?v=12'/>">
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/equipment.css?v=6">
         <c:if test="${empty sessionScope.loggedUser or sessionScope.loggedUser.role == 'customer'}">
             <link rel="stylesheet" href="<c:url value='/assets/css/customer-room-preview.css?v=2'/>">

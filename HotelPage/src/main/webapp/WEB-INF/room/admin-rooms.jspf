@@ -1,0 +1,339 @@
+<%@ page pageEncoding="UTF-8" %>
+<section class="rm-metrics" aria-label="Tổng quan tình trạng phòng">
+    <button type="button" class="rm-metric rm-metric--overview" data-kpi-filter="all" aria-pressed="false">
+        <span class="rm-metric-head">
+            <span class="rm-metric-icon" aria-hidden="true"><i class="bi bi-building-check"></i></span>
+            <span class="rm-metric-label">Đang khai thác</span>
+            <span class="rm-metric-badge">Công suất ${occupancyRate}%</span>
+        </span>
+        <span class="rm-metric-value">
+            <b>${operatingRooms}</b>
+            <span class="rm-metric-total">/ ${totalRooms} phòng</span>
+        </span>
+        <span class="rm-metric-bar" aria-hidden="true">
+            <c:if test="${totalRooms > 0}">
+                <c:if test="${readyRooms > 0}"><i class="seg-ready" style="flex-grow:${readyRooms}"></i></c:if>
+                <c:if test="${occupiedRooms > 0}"><i class="seg-busy" style="flex-grow:${occupiedRooms}"></i></c:if>
+                <c:if test="${dirtyRooms > 0}"><i class="seg-dirty" style="flex-grow:${dirtyRooms}"></i></c:if>
+                <c:if test="${retiredRooms > 0}"><i class="seg-off" style="flex-grow:${retiredRooms}"></i></c:if>
+            </c:if>
+        </span>
+    </button>
+    <button type="button" class="rm-metric ready" data-kpi-filter="ready" aria-pressed="false">
+        <span class="rm-metric-head">
+            <span class="rm-metric-icon" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
+            <span class="rm-metric-label">Sẵn sàng</span>
+        </span>
+        <span class="rm-metric-value"><b>${readyRooms}</b></span>
+        <span class="rm-metric-sub">${operatingRooms > 0 ? readyRate : 0}% phòng khai thác</span>
+    </button>
+    <button type="button" class="rm-metric busy" data-kpi-filter="occupied" aria-pressed="false">
+        <span class="rm-metric-head">
+            <span class="rm-metric-icon" aria-hidden="true"><i class="bi bi-person-check"></i></span>
+            <span class="rm-metric-label">Đang có khách</span>
+        </span>
+        <span class="rm-metric-value"><b>${occupiedRooms}</b></span>
+        <span class="rm-metric-sub"><c:choose><c:when test="${arrivingRooms > 0}">${arrivingRooms} phòng nhận hôm nay</c:when><c:otherwise>${occupancyRate}% công suất phòng</c:otherwise></c:choose></span>
+    </button>
+    <button type="button" class="rm-metric dirty" data-kpi-filter="dirty" aria-pressed="false">
+        <span class="rm-metric-head">
+            <span class="rm-metric-icon" aria-hidden="true"><i class="bi bi-stars"></i></span>
+            <span class="rm-metric-label">Cần dọn</span>
+        </span>
+        <span class="rm-metric-value"><b>${dirtyRooms}</b></span>
+        <span class="rm-metric-sub">${dirtyRooms > 0 ? 'Chờ buồng phòng xử lý' : 'Đã dọn sạch sẽ'}</span>
+    </button>
+    <button type="button" class="rm-metric off" data-kpi-filter="retired" aria-pressed="false">
+        <span class="rm-metric-head">
+            <span class="rm-metric-icon" aria-hidden="true"><i class="bi bi-slash-circle"></i></span>
+            <span class="rm-metric-label">Ngừng khai thác</span>
+        </span>
+        <span class="rm-metric-value"><b>${retiredRooms}</b></span>
+        <span class="rm-metric-sub">${retiredRooms > 0 ? 'Tạm khóa vận hành' : 'Hoạt động toàn bộ'}</span>
+    </button>
+</section>
+<form class="rm-filters" data-filters role="search">
+    <label>Số phòng<input class="form-control" type="search" inputmode="numeric" name="room-number" placeholder="Tìm số phòng"></label>
+    <button class="rm-btn rm-more" type="button" aria-expanded="false" aria-controls="rm-extra">Bộ lọc</button>
+    <div id="rm-extra">
+    <label>Hạng phòng<select name="room-type-id" class="form-select">
+        <option value="">Tất cả hạng</option>
+        <c:forEach var="type" items="${roomTypes}"><option value="${type.id}"><c:out value="${type.name}"/></option></c:forEach>
+    </select></label>
+    <label>Tầng<select class="form-select" name="floor-number">
+        <option value="">Tất cả tầng</option>
+        <c:forEach var="entry" items="${floorRooms}"><option value="${entry.key}">${entry.key == 0 ? 'Chưa gán' : 'Tầng ' }${entry.key == 0 ? '' : entry.key}</option></c:forEach>
+    </select></label>
+    <label>Khai thác<select class="form-select" name="status">
+        <option value="">Tất cả</option><option value="available">Hoạt động</option><option value="out_of_service">Đã ngừng</option>
+    </select></label>
+    <label>Lưu trú<select class="form-select" name="stay">
+        <option value="">Tất cả</option><option value="occupied">Có khách</option><option value="empty">Trống</option><option value="arrival">Nhận hôm nay</option>
+    </select></label>
+    <label>Vệ sinh<select class="form-select" name="cleaning">
+        <option value="">Tất cả</option><option value="dirty">Cần dọn</option><option value="clean">Đã dọn</option>
+    </select></label>
+    <a href="<c:url value='/room'/>">Xóa bộ lọc</a>
+    </div>
+</form>
+<p class="my-3" data-results role="status" hidden></p>
+<c:if test="${empty roomTypes}">
+    <p class="alert alert-info">Hãy tạo hạng phòng trước khi thêm phòng vào tầng.</p>
+</c:if>
+<div id="rm-map">
+<c:forEach var="entry" items="${floorRooms}">
+    <c:set var="plan" value="${floorPlans[entry.key]}"/>
+    <c:set var="flReady" value="0"/>
+    <c:set var="flBusy" value="0"/>
+    <c:set var="flDirty" value="0"/>
+    <c:set var="flOff" value="0"/>
+    <c:forEach var="r" items="${entry.value}">
+        <c:choose>
+            <c:when test="${r.status == 'out_of_service'}"><c:set var="flOff" value="${flOff + 1}"/></c:when>
+            <c:when test="${r.occupied}"><c:set var="flBusy" value="${flBusy + 1}"/></c:when>
+            <c:when test="${r.needsCleaning}"><c:set var="flDirty" value="${flDirty + 1}"/></c:when>
+            <c:otherwise><c:set var="flReady" value="${flReady + 1}"/></c:otherwise>
+        </c:choose>
+    </c:forEach>
+    <section class="rm-box rm-floor" data-floor="${entry.key}">
+        <header class="rm-floor-head">
+            <div class="rm-floor-id">
+                <span class="rm-floor-badge" aria-hidden="true">${entry.key == 0 ? '—' : 'T'}${entry.key == 0 ? '' : entry.key}</span>
+                <div>
+                    <h2>${entry.key == 0 ? 'Chưa gán tầng' : 'Tầng '}${entry.key == 0 ? '' : entry.key}</h2>
+                    <span class="rm-usage">${entry.value.size()}<c:if test="${not empty plan}"> / ${plan.maxRooms} phòng</c:if></span>
+                </div>
+            </div>
+            <div class="rm-floor-summary" aria-label="Tóm tắt tầng">
+                <c:if test="${flReady > 0}"><span class="rm-floor-dot ready"><b>${flReady}</b> sẵn sàng</span></c:if>
+                <c:if test="${flBusy > 0}"><span class="rm-floor-dot busy"><b>${flBusy}</b> có khách</span></c:if>
+                <c:if test="${flDirty > 0}"><span class="rm-floor-dot dirty"><b>${flDirty}</b> cần dọn</span></c:if>
+                <c:if test="${flOff > 0}"><span class="rm-floor-dot off"><b>${flOff}</b> ngừng</span></c:if>
+            </div>
+            <div class="rm-floor-action">
+                <c:choose>
+                    <c:when test="${not empty plan and empty plan.availableNumbers}">
+                        <span class="rm-floor-full"><i class="bi bi-check2-all" aria-hidden="true"></i> Đủ phòng</span>
+                    </c:when>
+                    <c:when test="${not empty plan.availableNumbers and not empty roomTypes}">
+                        <button type="button" class="rm-btn rm-floor-add" data-quick-add aria-haspopup="dialog"
+                                aria-label="Thêm phòng tầng ${plan.floor}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm phòng</button>
+                    </c:when>
+                </c:choose>
+            </div>
+        </header>
+        <c:if test="${not empty entry.value}">
+            <div class="rm-floor-bar" aria-hidden="true">
+                <c:if test="${flReady > 0}"><i class="seg-ready" style="flex-grow:${flReady}"></i></c:if>
+                <c:if test="${flBusy > 0}"><i class="seg-busy" style="flex-grow:${flBusy}"></i></c:if>
+                <c:if test="${flDirty > 0}"><i class="seg-dirty" style="flex-grow:${flDirty}"></i></c:if>
+                <c:if test="${flOff > 0}"><i class="seg-off" style="flex-grow:${flOff}"></i></c:if>
+            </div>
+        </c:if>
+        <div class="rm-grid">
+            <c:forEach var="room" items="${entry.value}">
+                <c:set var="type" value="${typesById[room.typeId]}"/>
+                <c:set var="off" value="${room.status == 'out_of_service'}"/>
+                <c:set var="tone" value="${off ? 'off' : room.occupied ? 'busy' : room.needsCleaning ? 'dirty' : 'ready'}"/>
+                <button type="button" class="rm-unit ${tone}" data-open="unit-${room.roomNumber}" aria-haspopup="dialog"
+                        data-number="${room.roomNumber}" data-type="${room.typeId}" data-state="${room.status}"
+                        data-stay="${room.occupied ? 'occupied' : 'empty'}" data-cleaning="${room.needsCleaning ? 'dirty' : 'clean'}" data-arrival="${room.arriving}">
+                    <span class="rm-unit-top">
+                        <span class="rm-unit-num"><strong>${room.roomNumber}</strong></span>
+                        <span class="rm-unit-icon" aria-hidden="true">
+                            <i class="bi ${off ? 'bi-slash-circle' : room.occupied ? 'bi-person-fill' : room.needsCleaning ? 'bi-stars' : 'bi-check2'}"></i>
+                        </span>
+                    </span>
+                    <span class="rm-unit-type">
+                        <span class="rm-name"><c:out value="${type.name}"/></span>
+                        <c:if test="${not type.active}"><span class="rm-unit-paused">Ngừng bán</span></c:if>
+                    </span>
+                    <span class="rm-unit-foot">
+                        <span class="rm-unit-state">${off ? 'Ngừng khai thác' : room.occupied ? 'Có khách' : room.needsCleaning ? 'Cần dọn' : 'Sẵn sàng'}</span>
+                        <c:choose>
+                            <c:when test="${room.arriving}"><span class="rm-unit-flag busy"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Nhận hôm nay</span></c:when>
+                            <c:when test="${room.occupied and room.needsCleaning}"><span class="rm-unit-flag dirty"><i class="bi bi-stars" aria-hidden="true"></i> Cần dọn</span></c:when>
+                            <c:when test="${not off and not room.needsCleaning}"><span class="rm-unit-clean"><i class="bi bi-check-lg" aria-hidden="true"></i> Sạch</span></c:when>
+                        </c:choose>
+                    </span>
+                </button>
+                <c:url var="typePhotoUrl" value="/assets/img/${empty type.displayPicture ? 'avatar.jpg' : type.displayPicture}"/>
+                <c:set var="operation" value="${off ? 'Mở lại khai thác' : 'Ngừng khai thác'}"/>
+                <dialog class="rm-sheet rm-sheet--room" id="unit-${room.roomNumber}" aria-labelledby="title-${room.roomNumber}"
+                        data-room-actions data-number="${room.roomNumber}" data-floor="${room.floorNumber}"
+                        data-type="${room.typeId}" data-state="${room.status}" data-active="${type.active}"
+                        data-can-delete="${room.canDelete}" data-bookings="${room.bookingCount}" data-service="${room.serviceCount}">
+                    <header class="rm-sheet-head">
+                        <div class="rm-sheet-title-wrap">
+                            <span class="rm-sheet-eyebrow">${empty room.floorNumber ? 'Chưa gán tầng' : 'Tầng '}${room.floorNumber} · Hồ sơ phòng</span>
+                            <div class="rm-sheet-title-row">
+                                <h2 id="title-${room.roomNumber}">Phòng ${room.roomNumber}</h2>
+                                <span class="rm-pill ${tone}">${off ? 'Ngừng khai thác' : room.occupied ? 'Có khách' : room.needsCleaning ? 'Cần dọn' : 'Trống, đã dọn'}</span>
+                            </div>
+                        </div>
+                        <button type="button" class="rm-sheet-close" data-dismiss aria-label="Đóng"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                    </header>
+                    <div class="rm-sheet-body">
+                        <section class="rm-sheet-hero" aria-label="Thông tin hạng phòng">
+                            <img class="rm-sheet-thumb" src="<c:out value='${typePhotoUrl}'/>" alt="<c:out value='${type.name}'/>" loading="lazy">
+                            <div class="rm-sheet-hero-info">
+                                <div class="rm-sheet-hero-top">
+                                    <h3><c:out value="${type.name}"/></h3>
+                                    <span class="rm-sheet-tag ${type.active ? 'ready' : 'off'}">${type.active ? 'Đang mở bán' : 'Ngừng bán'}</span>
+                                </div>
+                                <div class="rm-sheet-specs">
+                                    <span><i class="bi bi-moon-stars" aria-hidden="true"></i> ${type.beds} giường</span>
+                                    <span><i class="bi bi-people" aria-hidden="true"></i> Tối đa ${type.capacity} khách</span>
+                                </div>
+                                <div class="rm-sheet-price"><strong><ui:money amount="${type.pricePerNight}"/></strong> <span>/ đêm</span></div>
+                            </div>
+                        </section>
+
+                        <section class="rm-sheet-section" aria-label="Tình trạng vận hành">
+                            <h4 class="rm-sheet-sec-title">Tình trạng vận hành</h4>
+                            <dl class="rm-status-list">
+                                <div class="rm-status-row">
+                                    <dt><i class="bi bi-power" aria-hidden="true"></i> Khai thác</dt>
+                                    <dd><span class="rm-sheet-tag ${off ? 'off' : 'ready'}">${off ? 'Đã ngừng' : 'Hoạt động'}</span></dd>
+                                </div>
+                                <div class="rm-status-row">
+                                    <dt><i class="bi bi-door-closed" aria-hidden="true"></i> Lưu trú</dt>
+                                    <dd>
+                                        <c:choose>
+                                            <c:when test="${off}"><span class="rm-sheet-dash">—</span></c:when>
+                                            <c:otherwise>
+                                                <span class="rm-sheet-tag ${room.occupied ? 'busy' : 'ready'}">${room.occupied ? 'Đang có khách' : 'Trống'}</span>
+                                                <c:if test="${room.arriving}"><span class="rm-sheet-tag busy">Nhận hôm nay</span></c:if>
+                                            </c:otherwise>
+                                        </c:choose>
+                                    </dd>
+                                </div>
+                                <div class="rm-status-row">
+                                    <dt><i class="bi bi-stars" aria-hidden="true"></i> Vệ sinh</dt>
+                                    <dd>
+                                        <c:choose>
+                                            <c:when test="${off}"><span class="rm-sheet-dash">—</span></c:when>
+                                            <c:otherwise><span class="rm-sheet-tag ${room.needsCleaning ? 'dirty' : 'ready'}">${room.needsCleaning ? 'Cần dọn' : 'Đã dọn'}</span></c:otherwise>
+                                        </c:choose>
+                                    </dd>
+                                </div>
+                            </dl>
+                        </section>
+
+                        <section class="rm-sheet-section" aria-label="Hồ sơ và đối soát">
+                            <h4 class="rm-sheet-sec-title">Hồ sơ &amp; đối soát</h4>
+                            <div class="rm-sheet-counters">
+                                <div class="rm-sheet-counter">
+                                    <span class="rm-sheet-counter-icon" aria-hidden="true"><i class="bi bi-calendar2-check"></i></span>
+                                    <div>
+                                        <b>${room.bookingCount}</b>
+                                        <span>Đơn liên quan</span>
+                                    </div>
+                                </div>
+                                <div class="rm-sheet-counter">
+                                    <span class="rm-sheet-counter-icon" aria-hidden="true"><i class="bi bi-bell"></i></span>
+                                    <div>
+                                        <b>${room.serviceCount}</b>
+                                        <span>Sự kiện dịch vụ</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <c:if test="${room.bookingCount > 0}">
+                                <details class="rm-history-box" data-history="roomNumber=${room.roomNumber}">
+                                    <summary>
+                                        <span><i class="bi bi-clock-history" aria-hidden="true"></i> Xem lịch sử đơn liên quan (${room.bookingCount})</span>
+                                        <i class="bi bi-chevron-down rm-history-chevron" aria-hidden="true"></i>
+                                    </summary>
+                                    <div class="rm-history-list"></div>
+                                </details>
+                            </c:if>
+                            <c:if test="${not room.canDelete}">
+                                <p class="rm-note-box"><i class="bi bi-shield-check" aria-hidden="true"></i><span>Cần giữ hồ sơ phòng để đối soát lịch sử đặt phòng hoặc dịch vụ.</span></p>
+                            </c:if>
+                        </section>
+                    </div>
+                    <div class="rm-sheet-footer">
+                        <div class="rm-sheet-actions" role="group" aria-label="Thao tác phòng ${room.roomNumber}">
+                            <button type="button" class="rm-sheet-btn is-primary" data-admin-room-preview data-stock="${off ? 'Ngừng khai thác' : 'Đang khai thác'}"
+                                    data-preview-url="<c:url value='/room?view=preview&amp;roomNumber=${room.roomNumber}'/>"
+                                    data-preview-name="#${room.roomNumber} · <c:out value='${type.name}'/>">
+                                <ui:actionIcon name="eye"/><span>Xem tiện nghi</span>
+                            </button>
+                            <button type="button" class="rm-sheet-btn" data-room-action="update">
+                                <ui:actionIcon name="edit"/><span>Đổi hạng phòng</span>
+                            </button>
+                            <button type="button" class="rm-sheet-btn ${off ? 'is-reopen' : 'is-warn'}" data-room-action="${off ? 'reopen-room' : 'retire-room'}">
+                                <ui:actionIcon name="power"/><span>${operation}</span>
+                            </button>
+                            <button type="button" class="rm-sheet-btn is-danger ${not room.canDelete ? 'is-locked' : ''}" data-room-action="delete">
+                                <ui:actionIcon name="trash"/><span>Xóa phòng</span>
+                            </button>
+                        </div>
+                    </div>
+                </dialog>
+            </c:forEach>
+            <c:if test="${not empty plan.availableNumbers and not empty roomTypes}">
+                <button type="button" class="rm-add" data-quick-add aria-haspopup="dialog"
+                        aria-label="Thêm nhanh phòng tầng ${plan.floor}">
+                    <span class="rm-add-icon" aria-hidden="true"><i class="bi bi-plus-lg"></i></span>
+                    <strong>Thêm phòng</strong>
+                    <small>Còn ${plan.availableNumbers.size()} vị trí</small>
+                </button>
+                <dialog class="rm-quick" aria-labelledby="quick-title-${plan.floor}">
+                    <form method="post" action="<c:url value='/room'/>">
+                        <input type="hidden" name="action" value="create">
+                        <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                        <input type="hidden" name="version-${plan.floor}" value="${plan.version}">
+                        <header>
+                            <h2 id="quick-title-${plan.floor}">Thêm phòng tầng ${plan.floor}</h2>
+                            <button type="button" class="btn-close" data-cancel aria-label="Đóng"></button>
+                        </header>
+                        <p>Còn ${plan.availableNumbers.size()} vị trí. Hệ thống tự cấp số phòng theo mặt bằng.</p>
+                        <label for="quick-count-${plan.floor}">Số lượng</label>
+                        <select id="quick-count-${plan.floor}" name="quantity-${plan.floor}" class="form-select" required data-quantity>
+                            <c:forEach var="number" items="${plan.availableNumbers}" varStatus="slot">
+                                <option value="${slot.count}" data-number="${number}">${slot.count}</option>
+                            </c:forEach>
+                        </select>
+                        <div class="rm-allocation">Số phòng dự kiến <output for="quick-count-${plan.floor}"></output></div>
+                        <label for="quick-type-${plan.floor}">Hạng phòng mặc định</label>
+                        <select id="quick-type-${plan.floor}" name="room-type-id" class="form-select" required autofocus>
+                            <option value="">Chọn hạng phòng</option>
+                            <c:forEach var="choice" items="${roomTypes}">
+                                <option value="${choice.id}"><c:out value="${choice.name}"/>${choice.active ? '' : ' (ngừng bán)'}</option>
+                            </c:forEach>
+                        </select>
+                        <details class="rm-overrides" hidden>
+                            <summary>Chọn hạng riêng cho từng phòng</summary>
+                            <div data-assignments></div>
+                        </details>
+                        <p class="rm-total" aria-live="polite"></p>
+                        <p role="alert" class="text-danger" hidden></p>
+                        <button type="button" class="rm-btn" data-reload hidden>Tải lại danh sách</button>
+                        <div class="rm-actions">
+                            <button type="button" class="rm-btn" data-cancel>Hủy</button>
+                            <button type="submit" class="rm-btn primary">Lưu phòng</button>
+                        </div>
+                    </form>
+                </dialog>
+            </c:if>
+        </div>
+    </section>
+</c:forEach>
+</div>
+<template id="room-edit-type-template">
+    <p class="room-lifecycle-meta" data-room-location></p>
+    <p class="room-lifecycle-note">Tầng và số phòng cố định theo vị trí vật lý.</p>
+    <form data-room-form="update">
+        <label class="form-label" for="room-lifecycle-type">Hạng phòng</label>
+        <select id="room-lifecycle-type" name="room-type-id" class="form-select" required autofocus>
+            <c:forEach var="type" items="${roomTypes}">
+                <option value="${type.id}" data-active="${type.active}"><c:out value="${type.name}"/></option>
+            </c:forEach>
+        </select>
+        <div class="room-lifecycle-actions">
+            <button type="button" class="btn btn-outline-secondary" data-room-close>Hủy</button>
+            <button type="submit" class="btn room-lifecycle-primary">Lưu thay đổi</button>
+        </div>
+    </form>
+</template>

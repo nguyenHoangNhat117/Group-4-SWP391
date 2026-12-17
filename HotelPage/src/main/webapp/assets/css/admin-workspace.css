@@ -159,7 +159,6 @@ main.room-admin, main.admin-overview {
     box-shadow: 0 12px 35px #0c332623;
     padding: 5px;
 }
-.room-admin-row-buttons [data-room-action="maintenance"] { color: #895716; }
 .room-admin-row-buttons [data-room-action="reopen-room"] { color: #176149; }
 .room-admin-row-buttons .room-admin-delete.is-muted { color: #67736e; cursor: pointer; }
 
@@ -265,18 +264,67 @@ main.room-admin, main.admin-overview {
 .room-admin .category-title h3 { font-size: 21px; margin: 0; }
 .category-specs { margin-top: 9px; color: #50655d; font-size: 13px; }
 .category-specs i { color: #447364; margin-right: 3px; }
-.category-policy { margin-top: 7px; font-size: 13px; color: #405d53; }
-.category-policy summary { width: fit-content; color: #176149; font-weight: 600; cursor: pointer; }
-.category-policy summary:hover { text-decoration: underline; }
-.category-policy ul { margin: 8px 0 0; padding: 8px 12px; border-left: 2px solid #b6d5c8; list-style: none; background: #f5f9f7; }
-.category-policy li + li { margin-top: 5px; }
-.room-admin .room-admin-group-summary:has(.category-policy[open]) { align-items: start; }
+.room-admin .room-admin-group-summary:has(.category-policy) { align-items: start; row-gap: 4px; }
+.room-admin .room-admin-group-summary img { grid-row: 1 / 3; }
+.category-policy { grid-column: 2 / -1; min-width: 0; color: var(--room-ink); }
+.category-policy summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    min-height: 32px;
+    color: #176149;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+}
+.category-policy summary::-webkit-details-marker { display: none; }
+.category-policy summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.category-policy summary:focus-visible { outline: 2px solid var(--room-accent); outline-offset: 3px; }
+.category-policy summary i { font-size: 12px; }
+.category-policy[open] summary i { transform: rotate(180deg); }
+.policy-guests {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px;
+    padding: 0;
+    margin: 6px 0 0;
+    list-style: none;
+    border: 1px solid #dce8e1;
+    border-radius: 12px;
+    background: #dce8e1;
+    overflow: hidden;
+}
+.policy-guests li { flex: 1 1 255px; min-width: 0; padding: 15px 18px; background: #f7faf8; }
+.policy-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.policy-group i {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    font-size: 18px;
+    background: #e2f1e9;
+    color: #246149;
+}
+.policy-group strong { font-size: 15px; color: var(--room-ink); }
+.policy-guests small { display: block; color: #52665e; font-size: 12px; line-height: 1.5; }
+.policy-group span { margin-left: auto; font-size: 13px; color: #405d53; }
+.policy-group b { margin-left: 3px; color: var(--room-ink); font-size: 17px; }
+.policy-guests p { margin: 10px 0 2px; font-size: 13px; color: #52665e; }
+.policy-guests p strong { font-size: 16px; color: #176149; font-variant-numeric: tabular-nums; }
 .category-metrics { display: flex; margin: 0; }
 .category-metrics > div { padding-inline: clamp(14px,1.5vw,26px); border-left: 1px solid #e0e8e4; }
 .category-metrics dt { color: #536861; font-size: 12px; font-weight: 500; }
 .category-metrics dd { margin: 4px 0 0; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
 .category-metrics > div:last-child dd { color: #176149; }
 .category-metrics .category-match { font-size: 12px; color: #536861; font-weight: 500; }
+@container inventory (max-width: 1010px) {
+    .room-admin .room-admin-group-summary img { grid-row: auto; }
+    .room-admin .room-admin-group-summary:has(.category-policy) { row-gap: 12px; }
+    .category-policy { grid-column: 1 / -1; }
+}
 @container inventory (max-width: 940px) {
     .room-admin .room-admin-group-summary { grid-template-columns: auto minmax(0,1fr); gap: 14px; }
     .category-metrics { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr 1.25fr; }
@@ -287,6 +335,8 @@ main.room-admin, main.admin-overview {
     .room-admin .room-admin-group-heading { position: relative; padding: 14px; }
     .room-admin-group-actions { position: absolute; right: 12px; top: 12px; }
     .room-admin .room-admin-group-summary img { width: 66px; height: 66px; }
+    .category-policy summary { min-height: 44px; }
+    .policy-guests li { padding: 12px 14px; }
     .category-info { padding-right: 36px; }
     .category-title, .category-specs { gap: 4px 8px; }
     .category-specs { font-size: 12px; }

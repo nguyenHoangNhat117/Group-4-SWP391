@@ -72,7 +72,7 @@
                                 </c:when>
                                 <c:otherwise>
                                     <c:if test="${departureRoom.Status ne 'available'}">
-                                        <span class="departure-tag">${departureRoom.Status eq 'maintenance' ? 'Bảo trì' : 'Chưa thể bàn giao'}</span>
+                                        <span class="departure-tag">Chưa thể bàn giao</span>
                                     </c:if>
                                     <c:choose>
                                         <c:when test="${departureRoom.NeedsCleaning}">

@@ -393,7 +393,7 @@ html:has(.booking-search-page) { scroll-snap-type: none; }
     color: #111827;
 }
 .cart-amount { justify-self: end; font-weight: 600; }
-.cart-quantity { white-space: nowrap; color: #263e35; font-size: .9rem; }
+.cart-quantity { display: block; white-space: nowrap; color: #263e35; font-size: .9rem; }
 .cart-party {
     grid-column: 1 / -1;
     margin-top: .25rem;

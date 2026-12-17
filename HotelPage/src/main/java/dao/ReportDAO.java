@@ -172,7 +172,7 @@ public class ReportDAO extends DBContext {
     public List<ReportStatistic> getRoomStatusStatistics() {
         List<ReportStatistic> rows = query(
                 "SELECT Status, COUNT_BIG(*) AS TotalCount "
-                + "FROM (SELECT " + RoomDAO.effectiveStatusSql() + " AS Status FROM Room r) states GROUP BY Status",
+                + "FROM Room GROUP BY Status",
                 rs -> new ReportStatistic(
                         rs.getString("Status"),
                         rs.getLong("TotalCount"),
@@ -183,7 +183,6 @@ public class ReportDAO extends DBContext {
         return completeStatuses(
                 rows,
                 "available",
-                "maintenance",
                 "out_of_service"
         );
     }

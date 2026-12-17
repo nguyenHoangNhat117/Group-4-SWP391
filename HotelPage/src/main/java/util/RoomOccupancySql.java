@@ -11,6 +11,13 @@ public final class RoomOccupancySql {
         return value;
     }
 
+    /** A retired type may have only a snapshot. Never assign that history to the current type. */
+    public static String historicalType(String detailAlias, String roomAlias) {
+        String d = alias(detailAlias);
+        return "COALESCE(" + d + ".RoomTypeID, CASE WHEN " + d + ".BookedRoomTypeName IS NULL THEN "
+                + alias(roomAlias) + ".RoomTypeID END)";
+    }
+
     public static String endDate(String bookingAlias, String detailAlias) {
         String b = alias(bookingAlias);
         String d = alias(detailAlias);
@@ -36,16 +43,6 @@ public final class RoomOccupancySql {
         // Lượt nhận/trả trong cùng ngày không chiếm thêm đêm sau khi trả và dọn xong.
         return active(b) + " AND " + end + ">" + d + ".CheckInDate"
                 + " AND " + d + ".CheckInDate<? AND " + end + ">?";
-    }
-
-    public static String noMaintenance(String roomAlias, String to, String from) {
-        return noMaintenance(roomAlias, to, from, false);
-    }
-
-    public static String noMaintenance(String roomAlias, String to, String from, boolean excludePeriod) {
-        return "NOT EXISTS (SELECT 1 FROM RoomMaintenance m WHERE m.RoomNumber=" + alias(roomAlias)
-                + ".RoomNumber AND m.CancelledAt IS NULL AND m.EndedAt IS NULL AND m.StartsOn<" + to + " AND m.ReopensOn>" + from
-                + (excludePeriod ? " AND m.MaintenanceID<>?" : "") + ")";
     }
 
     public static String active(String bookingAlias) {

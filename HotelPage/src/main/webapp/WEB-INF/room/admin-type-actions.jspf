@@ -1,0 +1,70 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:url var="editUrl" value="/room-type">
+    <c:param name="view" value="update"/>
+    <c:param name="id" value="${group.id}"/>
+    <c:param name="page-index" value="1"/>
+</c:url>
+<c:set var="saleAction" value="${group.active ? 'Ngừng bán' : 'Mở bán lại'}"/>
+<c:set var="salePrompt" value="${group.active ? 'Ngừng bán “{name}”? Hạng phòng sẽ ngừng nhận đặt phòng mới. Các đơn hiện có vẫn được giữ nguyên.' : 'Mở bán lại “{name}”? Hạng phòng sẽ xuất hiện trong kết quả tìm kiếm khi còn phòng trống.'}"/>
+<c:set var="typeDeleteLocked" value="${group.roomCount > 0 or group.bookingCount > 0 or not empty group.linkedDiscounts}"/>
+<div class="rm-menu rm-type-actions" role="group" aria-label="Thao tác hạng phòng ${group.name}">
+    <button type="button" class="rm-icon-btn" data-open="type-${group.id}" aria-haspopup="dialog"
+            aria-label="Xem chi tiết" title="Xem chi tiết">
+        <ui:actionIcon name="eye"/>
+    </button>
+    <a class="rm-icon-btn" href="<c:out value='${editUrl}'/>"
+       aria-label="Sửa hạng phòng" title="Sửa hạng phòng">
+        <ui:actionIcon name="edit"/>
+    </a>
+    <form method="post" action="<c:url value='/room-type'/>"
+          data-confirm="<c:out value='${salePrompt}'/>"
+          data-confirm-target="<c:out value='${group.name}'/>"
+          data-confirm-title="<c:out value='${saleAction}'/>"
+          data-confirm-label="<c:out value='${saleAction}'/>">
+        <input type="hidden" name="action" value="sale">
+        <input type="hidden" name="active" value="${not group.active}">
+        <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+        <input type="hidden" name="id" value="${group.id}">
+        <input type="hidden" name="page-index" value="1">
+        <c:choose>
+            <c:when test="${not group.active and operatingCount == 0}">
+                <button class="rm-icon-btn is-reopen" type="button" data-sale-unavailable
+                        aria-haspopup="dialog" aria-controls="sale-unavailable"
+                        aria-label="${saleAction}" title="${saleAction}">
+                    <ui:actionIcon name="power"/>
+                </button>
+            </c:when>
+            <c:otherwise>
+                <button class="rm-icon-btn ${group.active ? 'is-warn' : 'is-reopen'}" type="submit"
+                        aria-label="${saleAction}" title="${saleAction}">
+                    <ui:actionIcon name="power"/>
+                </button>
+            </c:otherwise>
+        </c:choose>
+    </form>
+    <c:choose>
+        <c:when test="${typeDeleteLocked}">
+            <button type="button" class="rm-icon-btn text-danger is-locked" aria-haspopup="dialog"
+                    aria-controls="type-delete-blocked" data-delete-blocked
+                    data-rooms="${group.roomCount}" data-bookings="${group.bookingCount}"
+                    data-discounts="<c:out value='${group.linkedDiscounts}'/>"
+                    data-name="<c:out value='${group.name}'/>"
+                    aria-label="Xóa hạng phòng" title="Xóa hạng phòng">
+                <ui:actionIcon name="trash"/>
+            </button>
+        </c:when>
+        <c:otherwise>
+            <form method="post" action="<c:url value='/room-type?action=delete'/>"
+                  data-confirm="Xóa hạng phòng “{name}”? Thao tác này không thể hoàn tác."
+                  data-confirm-target="<c:out value='${group.name}'/>">
+                <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                <input type="hidden" name="id" value="${group.id}">
+                <input type="hidden" name="page-index" value="1">
+                <button class="rm-icon-btn text-danger" type="submit"
+                        aria-label="Xóa hạng phòng" title="Xóa hạng phòng">
+                    <ui:actionIcon name="trash"/>
+                </button>
+            </form>
+        </c:otherwise>
+    </c:choose>
+</div>

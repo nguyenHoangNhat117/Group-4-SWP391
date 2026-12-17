@@ -1,14 +1,13 @@
 # Quản lý phòng và hạng phòng của Admin
 
-**Cập nhật ngày 14/12/2026** theo mã nguồn HotelPage và [HotelDB_13.12.sql](../../HotelDB_13.12.sql). Tài liệu giữ nguyên 101 mã tình huống để đối chiếu với các lần kiểm thử trước. Các URL tính từ đường dẫn gốc của ứng dụng.
+**Cập nhật ngày 17/12/2026** theo mã nguồn HotelPage và [HotelDB_13.12.sql](../../HotelDB_13.12.sql). Tài liệu giữ mã tình huống để đối chiếu với các lần kiểm thử trước. Các URL tính từ đường dẫn gốc của ứng dụng.
 
 | Cần tra cứu | Mã tình huống | Nội dung |
 |---|---|---|
 | Truy cập và tra cứu | Q01–Q08, DS01–DS15 | Quyền admin, bộ lọc, phân trang, xem trước và thống kê |
 | Quản lý hạng | H01–H23, B01–B09 | Tạo, sửa, ảnh, sức chứa, mở bán, ngừng bán và xóa |
 | Khai báo phòng | P01–P12 | Giới hạn tầng, cấp số và xử lý hai người cùng tạo phòng |
-| Thay đổi phòng | K01–K07, V01–V13 | Kiểm tra đơn, chuyển phòng tạm, đổi hạng, ngừng, mở lại và xóa |
-| Bảo trì | BT01–BT14 | Tạo, sửa, gia hạn, hủy và kết thúc sớm |
+| Thay đổi phòng | K01, K03–K07, V01–V13 | Kiểm tra đơn, chuyển phòng tạm, đổi hạng, ngừng, mở lại và xóa |
 
 Mục 10 giải thích các quy tắc dễ nhầm. Mục 11 hướng dẫn cập nhật cơ sở dữ liệu. Mục 12 ghi phạm vi đã kiểm thử.
 
@@ -17,14 +16,14 @@ Mục 10 giải thích các quy tắc dễ nhầm. Mục 11 hướng dẫn cập
 1. Admin vào **Quản lý phòng** tại `/room`. Nếu chưa có hạng, chọn **Thêm hạng phòng**, nhập thông tin và ảnh. Hạng vừa lưu ở trạng thái **Tạm ẩn**.
 2. Chọn **Thêm phòng** từ đầu trang hoặc từ menu của hạng. Chọn số lượng theo tầng, hạng dùng chung và hạng riêng nếu cần. Hệ thống tự cấp số phòng.
 3. Quay lại nhóm hạng, chọn **Mở bán lại** và xác nhận. Khách có thể tìm thấy hạng khi đáp ứng điều kiện tìm kiếm và còn phòng cho kỳ lưu trú.
-4. Trong vận hành, dùng **Bảo trì** khi biết khoảng thời gian gián đoạn, **Ngừng khai thác** khi muốn giữ hồ sơ nhưng chưa có ngày mở lại, hoặc **Ngừng bán** để ẩn cả hạng khỏi luồng nhận đơn mới.
+4. Trong vận hành, dùng **Ngừng khai thác** khi muốn giữ hồ sơ nhưng chưa có ngày mở lại, hoặc **Ngừng bán** để ẩn cả hạng khỏi luồng nhận đơn mới.
 5. Khi loại bỏ hồ sơ, kiểm tra lịch sử từng phòng trước, sau đó kiểm tra các liên kết của hạng. Không có thao tác xóa hạng kèm toàn bộ phòng.
 
 | Đối tượng | Dữ liệu quyết định | Ý nghĩa |
 |---|---|---|
 | Hạng phòng | `RoomType.RoomTypeID`, `IsActive` | Quản lý tên, ảnh, mô tả, giá, giường, sức chứa, phụ thu và quyền mở bán chung. |
 | Phòng vật lý | `Room.RoomNumber`, `FloorNumber`, `RoomTypeID`, `Status` | Một phòng thuộc một hạng tại một thời điểm. Admin đổi được hạng, số và tầng cố định. |
-| Trạng thái hôm nay | `Room.Status` và `RoomMaintenance` | Phòng lưu `available` được hiển thị là `maintenance` nếu lịch đang hiệu lực. `out_of_service` là ngừng khai thác. |
+| Trạng thái phòng | `Room.Status` | `available` là đang hoạt động, `out_of_service` là ngừng khai thác. |
 | Lưu trú và vệ sinh | Booking có trạng thái `checked_in`, cờ `NeedsCleaning` | Hai nhãn độc lập với trạng thái vận hành. “Đang hoạt động” vẫn có thể đang có khách hoặc cần dọn. Admin chỉ xem hai nhãn này tại đây. |
 | Khả năng nhận đơn | Hạng mở bán, số phòng phù hợp, lịch và các đơn đang giữ chỗ | Phải xét cả kỳ khách ở. Không thể lấy tổng số phòng trong nhóm làm số phòng bán được. |
 
@@ -39,7 +38,7 @@ Mục 10 giải thích các quy tắc dễ nhầm. Mục 11 hướng dẫn cập
 | Q05 | Gửi action quản trị không hỗ trợ hoặc view lạ | POST trả 400, GET view lạ trả 404. DELETE trên `/room` chỉ nhận `action=delete` với admin, sai điều kiện tại servlet trả 403. |
 | Q06 | GET `/room?view=update`, `delete` hoặc `floor-settings` | Chuyển về danh sách. Sửa và xóa phòng dùng hộp thoại. Không có màn hình cấu hình tầng hoạt động qua các URL này. |
 | Q07 | GET `/room-type` không có view | Chuyển 302 về `/room?page-index=…`. View tạo và sửa dùng chung form. GET sale/delete trả 404. Dùng POST từ danh sách để đổi trạng thái bán hoặc xóa. |
-| Q08 | Đóng hộp thoại hoặc hủy trước khi gửi | Không ghi thay đổi. Nếu đã lưu lịch bảo trì thành công, đóng hộp thoại chỉ tải lại danh sách, không hoàn tác lịch. |
+| Q08 | Đóng hộp thoại hoặc hủy trước khi gửi | Không ghi thay đổi. |
 
 ## 3. Danh sách, bộ lọc và xem trước
 
@@ -50,18 +49,18 @@ Mục 10 giải thích các quy tắc dễ nhầm. Mục 11 hướng dẫn cập
 | DS01 | Chưa có hạng | Vẫn có nút thêm hạng. Nút thêm phòng đầu trang chỉ hiện khi đã có hạng. |
 | DS02 | Không lọc hoặc chỉ lọc theo hạng | Kể cả hạng ẩn và hạng chưa có phòng vẫn có thể xuất hiện. Nhóm trống hiển thị thông báo chưa có phòng vật lý. |
 | DS03 | Lọc số phòng | Cắt khoảng trắng, tìm đúng số nguyên dương. Để trống bỏ lọc. Nhập chữ, số âm, 0 hoặc số vượt kiểu int cho danh sách rỗng. Không tìm theo một phần số. |
-| DS04 | Lọc hạng, tầng, trạng thái cùng lúc | Các điều kiện kết hợp bằng AND. Tầng 0 tìm phòng chưa gán tầng. Trạng thái nhận `available`, `maintenance`, `out_of_service` theo hôm nay. Khi lọc số, tầng hoặc trạng thái, ẩn nhóm không có phòng khớp. |
+| DS04 | Lọc hạng, tầng, trạng thái cùng lúc | Các điều kiện kết hợp bằng AND. Tầng 0 tìm phòng chưa gán tầng. Trạng thái nhận `available` hoặc `out_of_service`. Khi lọc số, tầng hoặc trạng thái, ẩn nhóm không có phòng khớp. |
 | DS05 | Tham số lọc bất thường | ID hạng hoặc tầng sai định dạng bị bỏ qua, trừ chuỗi tầng “0”. ID dương không khớp cho kết quả rỗng. Trạng thái lạ bị bỏ qua. Đặt lại quay về `/room`. |
 | DS06 | Không chọn thứ tự giá | Phòng theo tầng tăng dần rồi số phòng, chưa gán tầng ở cuối. Hạng theo vị trí phòng đầu tiên trong kết quả, nhóm rỗng ở cuối theo ID. |
 | DS07 | Giá tăng hoặc giảm | `sort=asc/desc` sắp xếp hạng theo giá đêm, bằng giá thì ID tăng. Giá trị khác dùng mặc định. |
 | DS08 | Nhiều kết quả | 5 **hạng** mỗi trang. Trang không hợp lệ về 1, vượt giới hạn về trang cuối nếu có. Liên kết trang giữ bộ lọc. Với JavaScript, mỗi nhóm hiện 5 **phòng** đầu, có thể mở rộng và thu gọn. |
-| DS09 | Xem bốn số thống kê | Đếm toàn bộ phòng sau lọc trên mọi trang, số đang có khách, cần dọn, đang bảo trì. Một phòng có thể đóng góp vào nhiều chỉ số. |
+| DS09 | Xem bốn số thống kê | Đếm tổng số phòng sau lọc trên mọi trang, số phòng đang có khách, cần dọn và ngừng khai thác. Một phòng có thể đóng góp vào nhiều chỉ số. |
 | DS10 | Xem đầu nhóm | Ảnh, tên, nhãn mở bán theo IsActive, giường, sức chứa, suất trẻ em, giá, tổng phòng và số đơn còn hiệu lực tính trên cả hạng. Khi lọc bớt phòng có thêm số khớp. |
 | DS11 | Đếm đơn | Đếm BookingID khác nhau. Ưu tiên hạng lưu trên BookingDetail, thiếu mới dùng hạng hiện tại của phòng. Đơn hiệu lực gồm checked_in hoặc pending/confirmed còn hiệu lực có ngày trả sau hôm nay. Tổng lịch sử dùng để xét xóa gồm cả đơn đã hủy. |
 | DS12 | Phòng thiếu tầng hoặc số không thuộc tầng | Hiển thị “Chưa gán tầng” khi thiếu tầng và “Kiểm tra mặt bằng” nếu cặp tầng, số phòng không nằm trong sơ đồ. Sửa phòng không thay đổi vị trí này. |
 | DS13 | Xem trước `/room?view=preview&roomNumber=…` | Mở hộp thoại, lấy trạng thái từ dòng, lấy thông tin hạng kể cả hạng ẩn, dữ liệu thiết bị và đánh giá theo số phòng. Tính sao trung bình làm tròn một chữ số. Thiếu phòng hoặc hạng trả 404. |
-| DS14 | GET `/room?view=admin-list` | Trả JSON toàn bộ phòng không phân trang, gồm số, tầng, ID hạng, trạng thái hiệu lực, quyền xóa và số đơn, lịch bảo trì, sự kiện dịch vụ. |
-| DS15 | Lỗi SQL khi tải danh sách, tầng, sơ đồ hoặc lịch | Các API admin-list và maintenance trả JSON 500, trang JSP chuyển lỗi lên container. Không coi đó là kết quả tìm kiếm rỗng. |
+| DS14 | GET `/room?view=admin-list` | Trả JSON toàn bộ phòng không phân trang, gồm số, tầng, ID hạng, trạng thái hiệu lực, quyền xóa và số đơn và sự kiện dịch vụ. |
+| DS15 | Lỗi SQL khi tải danh sách, tầng, sơ đồ | API admin-list trả JSON 500, trang JSP chuyển lỗi lên container. Không coi đó là kết quả tìm kiếm rỗng. |
 
 ## 4. Thêm và sửa hạng phòng
 
@@ -118,7 +117,7 @@ Từ menu hạng, chọn thao tác và xác nhận. Giao diện gửi POST đế
 | Mã | Tình huống | Kết quả |
 |---|---|---|
 | B01 | `sale` với `active=true`, có ít nhất một phòng có trạng thái lưu là available | Khóa và kiểm tra hạng, đặt IsActive = 1, chuyển về danh sách với `sale-updated=1`. Không yêu cầu có phòng trống ngay hôm nay. |
-| B02 | Mở bán khi chưa có phòng hoặc tất cả phòng đều ngừng khai thác | Hạng chưa có phòng hiện ngay popup “Hạng phòng phải có ít nhất một phòng đang hoạt động để mở bán.” Nếu server phát hiện không còn phòng hoạt động sau khi xác nhận, chuyển về danh sách và hiện cùng popup. Hạng vẫn tạm ẩn. Phòng đang bảo trì theo lịch vẫn tính nếu trạng thái lưu là `available`, nhưng có thể hết chỗ trong kỳ bảo trì. |
+| B02 | Mở bán khi chưa có phòng hoặc tất cả phòng đều ngừng khai thác | Hạng chưa có phòng hiện ngay popup “Hạng phòng phải có ít nhất một phòng đang hoạt động để mở bán.” Nếu server phát hiện không còn phòng hoạt động sau khi xác nhận, chuyển về danh sách và hiện cùng popup. Hạng vẫn tạm ẩn. |
 | B03 | `sale` với `active=false` | Đặt IsActive = 0 kể cả khi còn đơn. Giữ phòng, lịch và các đơn đã tạo. Không thay đổi trạng thái vận hành từng phòng. |
 | B04 | ID sai hoặc active khác chuỗi `true` hay `false` | 400. ID đúng định dạng nhưng hạng không còn khi đổi trạng thái trả 404. Gửi lại cùng trạng thái vẫn có thể thành công nếu đủ điều kiện. |
 | B05 | Đổi hạng, xóa hoặc ngừng khai thác làm hạng cũ mất phòng đủ điều kiện cuối cùng | Tự chuyển hạng cũ về tạm ẩn trong giao dịch. Thêm phòng, chuyển phòng vào hạng đích hoặc mở lại phòng không tự bật bán hạng. |
@@ -135,7 +134,7 @@ Từ menu hạng, chọn thao tác và xác nhận. Giao diện gửi POST đế
 |---|---|---|
 | P01 | Mở từ menu của hạng | `room-type-id` chọn sẵn hạng. Danh sách lấy tất cả hạng kể cả tạm ẩn. Không có hạng hoặc hết số có thể khai báo thì khóa form và nút lưu. |
 | P02 | Xác định mặt bằng | Chỉ tầng đang bật trong RoomFloor và có trong HotelRoomLayout. Tầng 1–6 lần lượt có các dải 101–110, 201–210, 301–310, 401–410, 501–510, 601–610. |
-| P03 | Tính số còn đăng ký được | Lấy MaxRooms của tầng (tối đa 10 vị trí vật lý) trừ số hồ sơ đã gán tầng, thấp nhất 0. Loại mọi số đã tồn tại trên toàn khách sạn. Phòng có khách, cần dọn, bảo trì hay ngừng khai thác đều vẫn chiếm số. |
+| P03 | Tính số còn đăng ký được | Lấy MaxRooms của tầng (tối đa 10 vị trí vật lý) trừ số hồ sơ đã gán tầng, thấp nhất 0. Loại mọi số đã tồn tại trên toàn khách sạn. Phòng có khách, cần dọn hay ngừng khai thác đều vẫn chiếm số. |
 | P04 | Tầng còn số xen kẽ | Lấy theo thứ tự sơ đồ. Ví dụ đã có 101, 103 và 104 thì chọn thêm hai phòng được 102 và 105 nếu các số này chưa dùng. Không tự nhập hoặc chọn bỏ qua số đầu. |
 | P05 | Chọn nhiều tầng, nhiều hạng | Duyệt tầng 1 đến 6. Mỗi vị trí lấy `type-tầng-chỉSố` từ chỉ số 0 nếu có, nếu trống dùng hạng chung. UI yêu cầu hạng chung, server vẫn có thể nhận đủ hạng riêng cho mọi vị trí. |
 | P06 | Để trống hoặc chọn 0 tất cả tầng | Bỏ qua từng tầng trống hoặc 0. Nếu không còn lựa chọn, giao diện và server yêu cầu chọn số lượng. JS khóa nút trong khi gửi để tránh bấm lặp. |
@@ -153,18 +152,17 @@ Từ menu hạng, chọn thao tác và xác nhận. Giao diện gửi POST đế
 | Mã | Tình huống | Cách xử lý |
 |---|---|---|
 | K01 | Đổi sang hạng khác hoặc chuyển sang ngừng khai thác | Chặn nếu phòng có checked_in, hoặc pending/confirmed còn hiệu lực đã gán cố định (`IsProvisionalRoom=0`) với ngày trả sau hôm nay. Không cần đơn bắt đầu hôm nay. |
-| K02 | Bảo trì có ngày bắt đầu và mở lại | Kiểm tra giao nhau với kỳ đã gán cố định theo mục 9. Đơn tương lai nằm ngoài lịch không tự động chặn. |
-| K03 | Đơn pending/confirmed tạm gán phòng đang bị loại hoặc trùng lịch bảo trì | Thử xếp lại trong **cùng hạng** cho suốt kỳ ở. Có thể cập nhật RoomNumber của dòng tạm bị ảnh hưởng. Không tự chuyển khách đã nhận phòng. |
+| K03 | Đơn pending/confirmed tạm gán phòng đang bị loại | Thử xếp lại trong **cùng hạng** cho suốt kỳ ở. Có thể cập nhật RoomNumber của dòng tạm bị ảnh hưởng. Không tự chuyển khách đã nhận phòng. |
 | K04 | Đơn giữ theo hạng, RoomNumber NULL | Vẫn phải chứng minh còn cách bố trí. Máy tính thử phương án nhưng không ghi số phòng cố định cho dòng chưa gán chỉ vì admin thao tác. |
-| K05 | Nhiều kỳ trùng nhau | Nạp phòng có trạng thái lưu available, loại phòng bị rút, xét khoảng bảo trì, kỳ đã chiếm và thời gian trả muộn. Gom các kỳ liên quan và thử các cách xếp. Mỗi kỳ cần một phòng liên tục, không ghép đêm rời ở các phòng khác nhau. |
+| K05 | Nhiều kỳ trùng nhau | Nạp phòng có trạng thái lưu available, loại phòng bị rút, xét kỳ đã chiếm và thời gian trả muộn. Gom các kỳ liên quan và thử các cách xếp. Mỗi kỳ cần một phòng liên tục, không ghép đêm rời ở các phòng khác nhau. |
 | K06 | Có phương án | Ghi lại những dòng tạm cần di chuyển có nguồn phòng cũ, kiểm tra chúng vẫn còn tạm gán đúng phòng. Ghi cùng giao dịch với thay đổi vận hành. |
 | K07 | Không có phương án | Hoàn tác toàn bộ và trả HTTP 409. Trường `bookingIds` chứa mã đơn của nhóm kỳ lưu trú giao nhau mà hệ thống không xếp được. Nếu dòng tạm bị đổi đồng thời khiến câu lệnh cập nhật thất bại, giao dịch cũng hoàn tác và trả 500. |
 
-**Đọc thông báo xung đột.** Khi đổi hạng, ngừng khai thác hoặc tạo/sửa lịch bảo trì, hộp thoại hiển thị khoảng ngày và các mã đơn dưới dạng `#77, #81`. Với đơn cố định, khoảng ngày trong thông báo thuộc dòng xung đột đầu tiên. Mỗi đơn trong danh sách có thể có ngày nhận và trả khác nhau. Với đơn tạm, danh sách cho biết nhóm cần rà soát. Admin kiểm tra từng đơn trước khi thử lại.
+**Đọc thông báo xung đột.** Khi đổi hạng hoặc ngừng khai thác, hộp thoại hiển thị khoảng ngày và các mã đơn dưới dạng `#77, #81`. Với đơn cố định, khoảng ngày trong thông báo thuộc dòng xung đột đầu tiên. Mỗi đơn trong danh sách có thể có ngày nhận và trả khác nhau. Với đơn tạm, danh sách cho biết nhóm cần rà soát. Admin kiểm tra từng đơn trước khi thử lại.
 
-Các lỗi 409 khác như lịch bảo trì trùng nhau, phòng còn lịch mở hoặc phòng đã có lịch sử chỉ trả `message`. Riêng H23 trả trang sửa hạng kèm liên kết đến từng đơn bị ảnh hưởng.
+Các lỗi 409 khác như phòng đã có lịch sử chỉ trả `message`. Riêng H23 trả trang sửa hạng kèm liên kết đến từng đơn bị ảnh hưởng.
 
-**Ví dụ.** Hạng A có 101 và 102. Đơn tạm ở 101 từ ngày 10 đến 13. Khi bảo trì 101 từ 11 đến 12, nếu 102 trống suốt 10–13 thì có thể chuyển đơn sang 102. Nếu 102 đã có khách cố định đêm 12, việc chỉ trống đêm 11 chưa đủ. Nếu đơn ở 101 đã gán cố định thì chặn ngay khi trùng lịch, dù 102 trống.
+**Ví dụ.** Hạng A có 101 và 102. Khi ngừng khai thác 101, đơn tạm từ ngày 10 đến 13 chỉ có thể chuyển sang 102 nếu phòng đó trống suốt kỳ.
 
 ## 8. Sửa, ngừng khai thác, mở lại và xóa phòng
 
@@ -172,49 +170,19 @@ Các lỗi 409 khác như lịch bảo trì trùng nhau, phòng còn lịch mở
 
 | Mã | Tình huống | Kết quả |
 |---|---|---|
-| V01 | **Sửa** → POST `update` | Chỉ đổi RoomTypeID. Giữ số, tầng, trạng thái, cờ vệ sinh và lịch theo số phòng. Hạng đích có thể tạm ẩn. |
+| V01 | **Sửa** → POST `update` | Chỉ đổi RoomTypeID. Giữ số, tầng, trạng thái, cờ vệ sinh. Hạng đích có thể tạm ẩn. |
 | V02 | Gửi thêm trường như tầng, trạng thái hoặc lặp roomNumber khi sửa | 400. Thiếu hoặc sai số dương của phòng/hạng cũng 400. Phòng không còn trả 404. Hạng đích không tồn tại khi DAO kiểm tra trả 409. |
 | V03 | Chọn lại hạng cũ | Vẫn có thể trả 200 vì thực hiện UPDATE, không chạy kiểm tra giảm tồn do đổi hạng. |
-| V04 | Đổi hạng thực sự | Khóa hạng cũ và mới theo thứ tự ID. Kiểm tra K01. Nếu trạng thái lưu cũ available, kiểm tra cả K03–K07 cho hạng cũ. Lịch bảo trì mở không tự chặn đổi hạng. Phòng ngừng khai thác cũng có thể đổi hạng. |
-| V05 | **Ngừng khai thác** → POST `retire-room` | Phải hết lịch bảo trì đang chạy và sắp tới. Nếu còn, trả 409, yêu cầu kết thúc hoặc hủy lịch trước. Sau đó kiểm tra đơn như V04. |
-| V06 | Ngừng thành công | Đặt out_of_service, giữ số và lịch sử. Xét tự ẩn hạng theo B05. Gửi lại yêu cầu ngừng cho phòng đã ngừng có thể vẫn thành công nếu không có lịch mở. |
-| V07 | **Mở lại** → POST `reopen-room` | Chỉ áp dụng cho `out_of_service` khi hạng còn tồn tại. Trong cùng giao dịch, đặt `Status='available'` và `NeedsCleaning=1`. Nếu `roomTypeInactive=true`, giao diện nhắc admin mở bán lại hạng khi sẵn sàng. Nếu cờ bằng `false`, chỉ báo phòng cần dọn. Trạng thái khác trả 409. |
-| V08 | **Xóa** khi đã có lịch sử | Giao diện cho biết số đơn khác nhau, số lịch bảo trì, số sự kiện dịch vụ. Gợi ý ngừng khai thác nếu phòng chưa ngừng. Không có nút xác nhận xóa thật trong trường hợp này. |
-| V09 | Xét lịch sử tại DB | Chặn xóa nếu số phòng khớp `BookingDetail.RoomNumber` **hoặc** `BookingDetail.AssignedRoomNumber`, kể cả khi số hiện tại đã thành NULL. Mỗi BookingID chỉ tính một lần. Một sự kiện dịch vụ hoặc một lịch bảo trì cũng đủ chặn xóa. Vẫn tính đơn hủy, lịch đã hủy và lịch đã kết thúc. Nếu lịch sử phát sinh sau khi mở hộp thoại, server trả 409. |
+| V04 | Đổi hạng thực sự | Khóa hạng cũ và mới theo thứ tự ID. Kiểm tra K01. Nếu trạng thái lưu cũ available, kiểm tra cả K03–K07 cho hạng cũ. Phòng ngừng khai thác cũng có thể đổi hạng. |
+| V05 | **Ngừng khai thác** → POST `retire-room` | Kiểm tra đơn như V04. |
+| V06 | Ngừng thành công | Đặt out_of_service, giữ số và lịch sử. Xét tự ẩn hạng theo B05. Gửi lại yêu cầu ngừng cho phòng đã ngừng có thể vẫn thành công. |
+| V07 | **Mở lại** → POST `reopen-room` | Chỉ áp dụng cho `out_of_service` khi hạng còn tồn tại. Trong cùng giao dịch, đặt `Status='available'` và `NeedsCleaning=0` (Đã dọn). Nếu `roomTypeInactive=true`, giao diện nhắc admin mở bán lại hạng khi sẵn sàng. Nếu cờ bằng `false`, chỉ báo mở lại thành công và trạng thái “Đã dọn”. Trạng thái khác trả 409. |
+| V08 | **Xóa** khi đã có lịch sử | Giao diện cho biết số đơn khác nhau, số sự kiện dịch vụ. Gợi ý ngừng khai thác nếu phòng chưa ngừng. Không có nút xác nhận xóa thật trong trường hợp này. |
+| V09 | Xét lịch sử tại DB | Chặn xóa nếu số phòng khớp `BookingDetail.RoomNumber` **hoặc** `BookingDetail.AssignedRoomNumber`, kể cả khi số hiện tại đã thành NULL. Mỗi BookingID chỉ tính một lần. Một sự kiện dịch vụ cũng đủ chặn xóa. Vẫn tính đơn hủy. Nếu lịch sử phát sinh sau khi mở hộp thoại, server trả 409. |
 | V10 | Xóa phòng chưa có lịch sử | Xác nhận xóa vĩnh viễn. UI dùng DELETE `?action=delete&roomNumber=…`, servlet cũng nhận POST delete. DAO xóa có điều kiện, nếu trạng thái lưu available vẫn kiểm tra tồn hạng. Thiếu chỗ cho đơn chưa gán sẽ rollback dù nút xóa khả dụng. |
 | V11 | Xóa thành công | Trả 200, giải phóng số để cấp lại nếu phù hợp sơ đồ, xét tự ẩn hạng cũ. Không bắt buộc ngừng khai thác trước khi xóa. |
 | V12 | Xóa với số sai hoặc phòng đã mất | Số không phải số nguyên dương trả 400, không tìm thấy trả 404. Thông báo yêu cầu số nguyên dương. |
 | V13 | Lỗi DB trong changeRoom | DAO ném SQLException, servlet ghi log và trả HTTP 500 với JSON message. Các thao tác vận hành tra phòng trước, không tìm thấy trả 404. |
-
-## 9. Quản lý bảo trì
-
-**Luồng chính.** Chọn **Bảo trì** trên phòng chưa ngừng khai thác → tải lịch → nhập ngày bắt đầu, ngày mở lại, lý do → lưu. Sau khi thêm, hủy hoặc kết thúc thành công, hộp thoại vẫn mở và tải lại lịch. Khi đóng, danh sách phòng được làm mới.
-
-| Mã | Tình huống | Xử lý |
-|---|---|---|
-| BT01 | GET `/room?view=maintenance&roomNumber=…` | Trả ngày hiện tại `today`, ngày mở lại muộn nhất `latestReopen` và danh sách `periods` theo ngày bắt đầu. Mỗi lịch có `id`, `start`, `reopen`, `reason`, `inProgress`. Chỉ lấy lịch chưa hủy, chưa kết thúc và còn ngày mở lại sau hôm nay. Phòng không tồn tại trả 404. |
-| BT02 | POST `schedule-maintenance` | Giao diện nhận dd/mm/yyyy, chuyển sang yyyy-MM-dd cho starts-on và reopens-on. Sai định dạng bị JS chặn hoặc server trả 400 khi không phân tích được ngày. |
-| BT03 | Kiểm tra ngày và lý do | Lịch mới phải bắt đầu từ hôm nay trở đi. Khi sửa lịch đang chạy, giữ ngày bắt đầu cũ dù đã qua. Ngày mở lại phải sau cả hôm nay và ngày bắt đầu, tối đa `today.plusYears(1)` tính cả ngày giới hạn. Lý do phải có nội dung và dài tối đa 250 ký tự. Vi phạm tại DAO trả 409. |
-| BT04 | Phòng đã ngừng hoặc trùng lịch chưa đóng | 409. Hai khoảng trùng nếu ngày bắt đầu cũ trước ngày mở lại mới và ngày mở lại cũ sau ngày bắt đầu mới. Cho phép nhiều lịch không giao nhau. |
-| BT05 | Hai lịch liền nhau | Lịch 10–13 chặn ngày 10, 11, 12. Lịch sau được bắt đầu ngày 13. Nếu không có lịch tiếp theo thì ngày 13 hết hiệu lực tự động, không cần bấm mở phòng. |
-| BT06 | POST update-maintenance với maintenance-id | Khóa lịch đang chạy hoặc sắp tới, giữ nguyên ngày bắt đầu, sửa ngày mở lại và lý do. Loại chính lịch đang sửa khi kiểm tra trùng. Xét đơn và tồn cho thời gian còn lại, ngày mở lại phải sau hôm nay và ngày bắt đầu, trong một năm từ hôm nay. Cập nhật và dời đơn tạm trong cùng giao dịch, lỗi hoàn tác cả hai. |
-| BT07 | Đơn gán cố định pending, confirmed, checked_in còn hiệu lực giao với lịch | 409 kèm khoảng ngày và bookingIds. Kiểm tra ngày nhận trước ngày mở lại và ngày kết thúc hiệu lực sau ngày bắt đầu. Có tính thời gian gia hạn lưu trú còn hiệu lực khi khớp ngày trả. |
-| BT08 | Bắt đầu hôm nay và khách đã nhận phòng, ngày nhận không sau hôm nay | Vẫn chặn khi khách chưa checkout kể cả ngày trả dự kiến là hôm nay hoặc đã qua. Lịch tương lai sau kỳ ở có thể được phép. |
-| BT09 | Khách được duyệt trả muộn | Xét giờ trả đã duyệt cộng thời gian dọn. Nếu ảnh hưởng đến giờ nhận phòng, khoảng bị chiếm có thể kéo dài. Lịch bảo trì giao với khoảng chặn trên phòng bị từ chối 409. |
-| BT10 | Tạo hoặc sửa lịch hợp lệ | Ghi lịch, tính lại số phòng còn đáp ứng được và thử chuyển đơn tạm theo K03–K07. Thành công trả 200 rồi tải lại danh sách lịch. Nếu không đủ phòng, hoàn tác cả lịch lẫn việc chuyển đơn. Khi sửa thất bại, lịch cũ vẫn có hiệu lực. |
-| BT11 | Hủy lịch tương lai | POST `cancel-maintenance` với đúng phòng và `maintenance-id` khi ngày bắt đầu > hôm nay. Ghi `CancelledAt` theo UTC và giữ lịch sử. Vì bảo trì chưa bắt đầu, giữ nguyên `NeedsCleaning`. Phòng sạch vẫn sạch, phòng đang cần dọn vẫn cần dọn. |
-| BT12 | Kết thúc sớm | POST `end-maintenance` khi ngày bắt đầu ≤ hôm nay < ngày mở lại. Ghi `EndedAt` theo UTC và đặt `Room.NeedsCleaning=1` trong cùng giao dịch. Khi thành công, lịch ngừng chặn phòng và giao diện báo **Cần dọn** như V07. Giữ nguyên vị trí các đơn tạm đã dời. Nếu lịch không còn hợp lệ, trả 409 và giữ nguyên cờ vệ sinh. Nếu ghi cờ thất bại, hoàn tác cả giao dịch và trả 500. |
-| BT13 | Không tìm được đúng phòng hoặc lịch | Phòng không tồn tại trả 404. Khi sửa, thiếu `maintenance-id` hoặc ID không phải số nguyên dương trả 400. ID dương không thuộc phòng, lịch đã đóng hoặc hết hạn trả 409. Khi hủy hoặc kết thúc, ID không hợp lệ hay sai thời điểm đều trả 409. |
-| BT14 | Lỗi SQL khi tải, tạo, sửa, hủy hoặc kết thúc lịch | Trả HTTP 500 với JSON chứa `message`. Giao diện giữ hộp thoại và báo lỗi. Khi gửi thay đổi mà phản hồi không phải JSON, giao diện cảnh báo phiên có thể đã hết hạn và đề nghị tải lại. |
-
-### Sửa hoặc gia hạn một lịch đã có
-
-1. Vào **Bảo trì** của phòng, chọn **Sửa lịch** ở đúng dòng. Form nạp ngày bắt đầu, ngày mở lại và lý do. Ngày bắt đầu chỉ đọc.
-2. Sửa ngày mở lại hoặc lý do. Chọn **Hủy sửa** để bỏ nội dung vừa nhập mà vẫn giữ lịch. Nút **Hủy lịch** ở dòng lịch tương lai sẽ hủy chính lịch đó.
-3. Chọn **Cập nhật lịch**. Trình duyệt gửi POST `/room?action=update-maintenance&roomNumber=…` kèm `maintenance-id`, `reopens-on`, `reason` và header CSRF. Server đọc lại ngày bắt đầu từ bản ghi đã khóa.
-4. Hệ thống kiểm tra lịch khác, đơn cố định, trả muộn và khả năng xếp lại các đơn tạm. Nếu lịch đã bắt đầu, phần kiểm tra đơn tính từ hôm nay. Muốn thay đổi ngày bắt đầu, admin cần xử lý lịch cũ rồi tạo lịch khác.
-
-Ví dụ, ngày 14/12/2026 có thể gia hạn lịch đang chạy đến hết giới hạn mở lại ngày 14/12/2027. Ngày 15/12/2027 vượt giới hạn. Với ngày hiện tại là 29/02/2028, ngày mở lại muộn nhất là 28/02/2029. Nếu cần đóng lâu hơn, xử lý các lịch còn mở trước khi chọn **Ngừng khai thác**.
 
 ## 10. Những điểm cần chú ý khi đối chiếu giao diện và dữ liệu
 
@@ -224,7 +192,7 @@ Ví dụ, ngày 14/12/2026 có thể gia hạn lịch đang chạy đến hết 
 | Tầng 6 | SQL mẫu đặt MaxRooms = 10 như năm tầng còn lại. Khi giảm MaxRooms, hồ sơ hiện có vẫn được giữ, chỉ giới hạn số phòng mới. |
 | Nhãn trẻ em trên thẻ hạng | Thẻ hiển thị MaxChildren. Đây là số suất bổ sung. Với một người lớn, trẻ có thể chiếm chỗ tiêu chuẩn còn dư. |
 | Có lịch sử và có đơn bị ảnh hưởng | Kiểm tra xóa phòng nhìn vào liên kết lịch sử theo số phòng. Kiểm tra tồn nhìn cả đơn chưa gán. Vì vậy không có lịch sử vẫn có thể thiếu tồn, và hết đơn hiệu lực vẫn có thể bị chặn xóa. |
-| Chọn thao tác khi phòng cuối cùng tạm đóng | Bảo trì theo lịch vẫn giữ điều kiện mở bán của hạng. Ngừng khai thác phòng cuối đủ điều kiện làm hạng tự ẩn. Khi đưa phòng trở lại, kiểm tra và mở bán hạng riêng. |
+| Chọn thao tác khi phòng cuối cùng tạm đóng | Ngừng khai thác phòng cuối đủ điều kiện làm hạng tự ẩn. Khi đưa phòng trở lại, kiểm tra và mở bán hạng riêng. |
 | Tổng đơn hiệu lực và giảm sức chứa | Cùng dùng định nghĩa đơn hiệu lực gồm checked_in và pending/confirmed đủ điều kiện. Không dùng riêng con số trên giao diện để suy ra thao tác có bị chặn hay không. |
 
 ## 11. Cập nhật cơ sở dữ liệu
@@ -233,9 +201,9 @@ Ví dụ, ngày 14/12/2026 có thể gia hạn lịch đang chạy đến hết 
 |---|---|
 | Khởi tạo mới | Dùng [HotelDB_13.12.sql](../../HotelDB_13.12.sql) đã cập nhật. Sáu tầng có giới hạn 10 phòng mỗi tầng. Ràng buộc `CK_Room_Status` chỉ nhận `available` và `out_of_service`. |
 | Nâng cấp DB đang dùng | Kiểm tra đã áp dụng [room_operations.sql](../src/main/resources/db/room_operations.sql) và [room_lifecycle.sql](../src/main/resources/db/room_lifecycle.sql). Chọn đúng database đích rồi chạy [admin_room_management.sql](../src/main/resources/db/admin_room_management.sql) một lần. |
-| Migration báo lỗi 51001 | Giao dịch đã hoàn tác. Xác định các phòng lưu `maintenance` thiếu lịch đang hiệu lực theo ngày Việt Nam. Bổ sung ngày và lý do bảo trì thực tế rồi chạy lại. Một lịch chỉ bắt đầu trong tương lai không đáp ứng điều kiện này. |
+| DB có lịch bảo trì cũ | Chạy [remove_room_maintenance.sql](../src/main/resources/db/remove_room_maintenance.sql) trước khi nâng cấp. Lịch đã đóng sẽ bị xóa. Nếu có lịch đang mở, xử lý chúng trên phiên bản cũ rồi chạy lại. |
 
-Khi nâng cấp thành công, phòng bảo trì kiểu cũ chuyển sang `available` và vẫn bị chặn theo lịch hiện hành. Script chỉ đổi `MaxRooms` của tầng 6 từ 1 thành 10. Nếu khách sạn chủ động giới hạn tầng 6 ở một phòng, cần xem lại cấu hình này trước khi chạy.
+Script admin_room_management.sql chỉ đổi `MaxRooms` của tầng 6 từ 1 thành 10. Nếu khách sạn chủ động giới hạn tầng 6 ở một phòng, cần xem lại cấu hình này trước khi chạy.
 
 ## 12. Phạm vi kiểm thử ngày 14/12/2026
 
@@ -243,8 +211,7 @@ Maven đã đóng gói thành công. Tomcat Jasper biên dịch được ba tran
 
 | Chương trình | Nội dung đã kiểm tra |
 |---|---|
-| [LateCheckoutIntegrationCheck](../src/test/java/dao/LateCheckoutIntegrationCheck.java) | Giới hạn và phiên bản tầng, mở lại phòng cần dọn, chặn xóa theo số đã gán, giảm sức chứa với khách đang ở, mã đơn xung đột, sửa lịch, dời đơn tạm và hoàn tác khi thiếu phòng. BT11–BT12 kiểm tra cờ vệ sinh khi hủy, kết thúc sớm, gửi lại yêu cầu và hoàn tác khi lỗi ghi cờ. |
-| [RoomMaintenanceCheck](../src/test/java/dao/RoomMaintenanceCheck.java) | Ngày giới hạn trong năm nhuận, ngày bắt đầu, ngày mở lại, độ dài và nội dung lý do khi tạo hoặc sửa lịch. |
+| LateCheckoutIntegrationCheck | Kiểm tra phiên bản tầng, mở lại phòng với trạng thái “Đã dọn”, chặn xóa theo số đã gán và dời đơn tạm. |
 | [RoomOperationCheck](../src/test/java/controller/RoomOperationCheck.java) | Giả lập lỗi SQL khi mở lại phòng để kiểm tra JSON 500 và kiểm tra dọn ảnh upload cũ trong thư mục tạm. |
 | Các bộ kiểm tra liên quan | [Phân quyền](../src/test/java/util/RolePermissionCheck.java), [thông báo](../src/test/java/dao/StaffNotificationIntegrationCheck.java), [chi phí lưu trú](../src/test/java/dao/StayChargeIntegrationCheck.java) và [thanh toán ví](../src/test/java/dao/WalletBookingPaymentIntegrationCheck.java). |
 
@@ -253,7 +220,7 @@ Maven đã đóng gói thành công. Tomcat Jasper biên dịch được ba tran
 ## 13. Nguồn để tra cứu
 
 - [AuthenticationFilter](../src/main/java/filter/AuthenticationFilter.java) và [AuthSupport](../src/main/java/util/AuthSupport.java) kiểm tra phiên, quyền và CSRF.
-- [RoomServlet](../src/main/java/controller/RoomServlet.java) và [RoomDAO](../src/main/java/dao/RoomDAO.java) xử lý danh sách, tạo lô, đổi hạng, vận hành, bảo trì và xóa.
+- [RoomServlet](../src/main/java/controller/RoomServlet.java) và [RoomDAO](../src/main/java/dao/RoomDAO.java) xử lý danh sách, tạo lô, đổi hạng, vận hành và xóa.
 - [RoomTypeServlet](../src/main/java/controller/RoomTypeServlet.java), [RoomTypeDAO](../src/main/java/dao/RoomTypeDAO.java), [RoomTypeValidator](../src/main/java/util/RoomTypeValidator.java) và [RoomTypeImageServlet](../src/main/java/controller/RoomTypeImageServlet.java) xử lý hạng và ảnh.
 - [HotelRoomLayout](../src/main/java/model/HotelRoomLayout.java), [RoomTypeInventory](../src/main/java/dao/RoomTypeInventory.java), [RoomOccupancySql](../src/main/java/util/RoomOccupancySql.java) và [OnlineStayPolicy](../src/main/java/util/OnlineStayPolicy.java) quy định sơ đồ, cách xếp phòng, thời gian chiếm chỗ và sức chứa.
 - [Danh sách](../src/main/webapp/WEB-INF/room/room.jsp), [tạo phòng](../src/main/webapp/WEB-INF/room/create.jsp), [form hạng](../src/main/webapp/WEB-INF/roomType/form.jsp), [trường tạo hạng](../src/main/webapp/WEB-INF/roomType/create-fields.jspf), [hộp thoại](../src/main/webapp/WEB-INF/room/room-lifecycle.jspf) và [JavaScript vận hành](../src/main/webapp/assets/js/admin-room-lifecycle.js) thể hiện thao tác trên trình duyệt.

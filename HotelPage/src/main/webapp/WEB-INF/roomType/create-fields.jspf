@@ -10,7 +10,11 @@
                 <div>
                     <label class="form-label" for="beds">Số giường</label>
                     <input class="form-control" type="number" id="beds" name="beds"
-                           value="<c:out value='${formValues.beds}'/>" inputmode="numeric" min="1" max="10" step="1" required>
+                           value="<c:out value='${formValues.beds}'/>" inputmode="numeric"
+                           min="${editing and roomType.activeBookingCount > 0 ? roomType.beds : 1}" max="10" step="1" required>
+                    <c:if test="${editing and roomType.activeBookingCount > 0}">
+                        <small class="form-text">Giữ tối thiểu ${roomType.beds} giường vì còn ${roomType.activeBookingCount} đơn đặt phòng có hiệu lực.</small>
+                    </c:if>
                 </div>
                 <div class="room-type-field-wide">
                     <label class="form-label" for="description">Mô tả</label>

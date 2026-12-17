@@ -27,13 +27,17 @@ public class RoomTypeDAO extends DBContext {
             + RoomOccupancySql.active("b") + " AND d.CheckOutDate>?))";
 
     private static final String ADMIN_TYPES = "SELECT rt.*, "
+            + "(SELECT STRING_AGG(CONVERT(nvarchar(max), CONCAT_WS(N' ', NULLIF(TRIM(p.ProgramName), N''), "
+            + "COALESCE(NULLIF(TRIM(p.Code), N''), CONCAT(N'#', p.DiscountID)))), N', ') "
+            + "WITHIN GROUP (ORDER BY p.DiscountID) FROM DiscountRoomType dr "
+            + "JOIN Discount p ON p.DiscountID=dr.DiscountID WHERE dr.RoomTypeID=rt.RoomTypeID) AS LinkedDiscounts, "
             + "(SELECT COUNT(*) FROM Room WHERE RoomTypeID=rt.RoomTypeID) AS RoomCount, "
             + "usage.BookingCount,usage.ActiveBookingCount FROM RoomType rt OUTER APPLY ("
             + "SELECT COUNT(DISTINCT b.BookingID) AS BookingCount,"
             + "COUNT(DISTINCT CASE WHEN " + ACTIVE_STAY + " THEN b.BookingID END) AS ActiveBookingCount "
             + "FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
             + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber "
-            + "WHERE COALESCE(d.RoomTypeID,r.RoomTypeID)=rt.RoomTypeID) usage";
+            + "WHERE " + RoomOccupancySql.historicalType("d", "r") + "=rt.RoomTypeID) usage";
 
     public List<RoomType> getAll() {
         return getAll(false);
@@ -158,11 +162,15 @@ public class RoomTypeDAO extends DBContext {
     public static final class CapacityConflict extends SQLException {
         private final List<Integer> bookingIds;
 
-        CapacityConflict(Set<Integer> bookingIds) {
+        private final boolean fewerBeds;
+
+        CapacityConflict(Set<Integer> bookingIds, boolean fewerBeds) {
             super("Room type capacity affects upcoming bookings");
             this.bookingIds = List.copyOf(bookingIds);
+            this.fewerBeds = fewerBeds;
         }
 
+        public boolean isBedReduction() { return fewerBeds; }
         public List<Integer> getBookingIds() { return bookingIds; }
     }
 
@@ -231,7 +239,7 @@ public class RoomTypeDAO extends DBContext {
             }
         }
         Set<Integer> affected = capacityConflicts(conn, current, proposed);
-        if (!affected.isEmpty()) throw new CapacityConflict(affected);
+        if (!affected.isEmpty()) throw new CapacityConflict(affected, proposed.getBeds() < current.getBeds());
         return current.getPicture();
     }
 
@@ -246,7 +254,8 @@ public class RoomTypeDAO extends DBContext {
         boolean fewerChildren = proposed.getMaxChildren() < current.getMaxChildren();
         boolean fewerInfants = proposed.getMaxInfants() < current.getMaxInfants();
         boolean lowerTotal = proposed.getMaxTotalGuests() < current.getMaxTotalGuests();
-        if (!fewerAdults && !fewerChildren && !fewerInfants && !lowerTotal) return Set.of();
+        boolean fewerBeds = proposed.getBeds() < current.getBeds();
+        if (!fewerBeds && !fewerAdults && !fewerChildren && !fewerInfants && !lowerTotal) return Set.of();
 
         String sql = "SELECT b.BookingID, d.GuestCount, d.BookedAdults, d.BookedChildren, d.BookedInfants, d.ActualAdults,d.ActualChildren,d.ActualInfants,d.StayEndedAt "
                 + "FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
@@ -258,6 +267,10 @@ public class RoomTypeDAO extends DBContext {
             read.setObject(2, ReportPeriod.today());
             try (ResultSet rows = read.executeQuery()) {
                 while (rows.next()) {
+                    if (fewerBeds) {
+                        affected.add(rows.getInt("BookingID"));
+                        continue;
+                    }
                     Integer adults = rows.getObject("BookedAdults", Integer.class);
                     Integer children = rows.getObject("BookedChildren", Integer.class);
                     boolean incompatible;
@@ -287,7 +300,7 @@ public class RoomTypeDAO extends DBContext {
     }
 
     public enum DeleteResult {
-        DELETED, IN_USE, NOT_FOUND, FAILED
+        DELETED, IN_USE, LINKED_DISCOUNT, NOT_FOUND, FAILED
     }
 
     public boolean pictureInUse(String picture) throws SQLException {
@@ -316,11 +329,21 @@ public class RoomTypeDAO extends DBContext {
                     }
                     oldPicture = roomType.getString(1);
                 }
+                try (PreparedStatement discounts = conn.prepareStatement(
+                        "SELECT 1 FROM DiscountRoomType WHERE RoomTypeID=?")) {
+                    discounts.setInt(1, id);
+                    try (ResultSet rows = discounts.executeQuery()) {
+                        if (rows.next()) {
+                            conn.rollback();
+                            return DeleteResult.LINKED_DISCOUNT;
+                        }
+                    }
+                }
                 delete.setInt(1, id);
                 try {
                     delete.executeUpdate();
                 } catch (SQLException ex) {
-                    // SQL Server rejects deletion when a Room still references this type.
+                    // Other foreign keys may still reference this type.
                     if (ex.getErrorCode() == 547) {
                         conn.rollback();
                         return DeleteResult.IN_USE;
@@ -388,6 +411,7 @@ public class RoomTypeDAO extends DBContext {
     private static RoomType mapAdminRoomType(ResultSet row) throws SQLException {
         RoomType type = mapRoomType(row);
         type.setUsage(row.getInt("RoomCount"), row.getInt("BookingCount"), row.getInt("ActiveBookingCount"));
+        type.setLinkedDiscounts(row.getString("LinkedDiscounts"));
         return type;
     }
 }

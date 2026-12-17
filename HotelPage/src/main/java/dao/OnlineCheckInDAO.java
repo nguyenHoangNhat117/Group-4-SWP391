@@ -24,13 +24,12 @@ import util.RoomOccupancySql;
  */
 public final class OnlineCheckInDAO {
 
-    private static final String NO_ROOM = "Không đủ phòng sẵn sàng đúng loại. Kiểm tra phòng bẩn, bảo trì hoặc khách chưa trả rồi thử lại.";
+    private static final String NO_ROOM = "Không đủ phòng sẵn sàng đúng loại. Kiểm tra phòng bẩn hoặc khách chưa trả rồi thử lại.";
     private static final String ROOM_CHANGED = "Phòng đã chọn vừa thay đổi hoặc có lịch trùng. Vui lòng tải lại và chọn lại.";
     private static final String ELIGIBLE_ROOM = "r.RoomTypeID=? AND r.Status='available' AND r.NeedsCleaning=0 "
             + "AND NOT EXISTS (SELECT 1 FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
             + "WHERE d.RoomNumber=r.RoomNumber AND (b.BookingID<>? OR d.StayStartedAt IS NOT NULL) AND ((b.Status='checked_in' AND d.StayEndedAt IS NULL AND d.MissedAt IS NULL) OR ("
-            + RoomOccupancySql.overlaps("b", "d") + "))) AND "
-            + RoomOccupancySql.noMaintenance("r", "?", "?");
+            + RoomOccupancySql.overlaps("b", "d") + ")))";
 
     private OnlineCheckInDAO() {
     }
@@ -453,8 +452,6 @@ public final class OnlineCheckInDAO {
         ps.setInt(start + 1, bookingId);
         ps.setObject(start + 2, to);
         ps.setObject(start + 3, from);
-        ps.setObject(start + 4, to);
-        ps.setObject(start + 5, from);
     }
 
     private static Map<Integer, Integer> suggest(List<Slot> slots) {

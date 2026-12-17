@@ -1,0 +1,200 @@
+<%@ page pageEncoding="UTF-8" %>
+<section class="rm-metrics rm-metrics--types" aria-label="Tổng quan hạng phòng">
+    <button type="button" class="rm-metric rm-metric--overview" data-kpi-sale="" aria-pressed="false">
+        <span class="rm-metric-head">
+            <span class="rm-metric-icon" aria-hidden="true"><i class="bi bi-collection"></i></span>
+            <span class="rm-metric-label">Tổng hạng phòng</span>
+        </span>
+        <span class="rm-metric-value">
+            <b>${roomTypes.size()}</b>
+            <span class="rm-metric-total">hạng · ${totalRooms} phòng</span>
+        </span>
+        <span class="rm-metric-bar" aria-hidden="true">
+            <c:if test="${not empty roomTypes}">
+                <c:if test="${openTypes > 0}"><i class="seg-ready" style="flex-grow:${openTypes}"></i></c:if>
+                <c:if test="${roomTypes.size() - openTypes > 0}"><i class="seg-off" style="flex-grow:${roomTypes.size() - openTypes}"></i></c:if>
+            </c:if>
+        </span>
+    </button>
+    <button type="button" class="rm-metric ready" data-kpi-sale="true" aria-pressed="false">
+        <span class="rm-metric-head">
+            <span class="rm-metric-icon" aria-hidden="true"><i class="bi bi-bag-check"></i></span>
+            <span class="rm-metric-label">Đang mở bán</span>
+        </span>
+        <span class="rm-metric-value"><b>${openTypes}</b></span>
+        <span class="rm-metric-sub">Hiển thị trên kênh đặt phòng</span>
+    </button>
+    <button type="button" class="rm-metric off" data-kpi-sale="false" aria-pressed="false">
+        <span class="rm-metric-head">
+            <span class="rm-metric-icon" aria-hidden="true"><i class="bi bi-pause-circle"></i></span>
+            <span class="rm-metric-label">Ngừng bán</span>
+        </span>
+        <span class="rm-metric-value"><b>${roomTypes.size() - openTypes}</b></span>
+        <span class="rm-metric-sub">${roomTypes.size() - openTypes > 0 ? 'Đang ẩn khỏi khách đặt' : 'Mở bán toàn bộ hạng'}</span>
+    </button>
+</section>
+<form class="rm-filters" data-filters role="search">
+    <input type="hidden" name="tab" value="types">
+    <label>Tên hạng phòng<input class="form-control" name="q" type="search" placeholder="Tìm hạng phòng"></label>
+    <label>Trạng thái bán<select class="form-select" name="sale">
+        <option value="">Tất cả</option><option value="true">Đang mở bán</option><option value="false">Ngừng bán</option>
+    </select></label>
+    <label>Sắp xếp<select class="form-select" name="sort">
+        <option value="">Mặc định</option><option value="asc">Giá tăng dần</option><option value="desc">Giá giảm dần</option>
+    </select></label>
+    <a href="<c:url value='/room?tab=types'/>">Xóa bộ lọc</a>
+</form>
+<p class="my-3" data-results role="status" hidden></p>
+<div class="rm-box rm-catalog">
+    <div class="rm-type rm-heading">
+        <span>Hạng phòng</span>
+        <span>Giá niêm yết</span>
+        <span>Quy mô phòng</span>
+        <span>Đơn hiệu lực</span>
+        <span>Trạng thái bán</span>
+        <span class="rm-actions-col">Thao tác</span>
+    </div>
+    <c:forEach var="group" items="${roomTypes}">
+        <c:set var="operatingCount" value="${empty operatingByType[group.id] ? 0 : operatingByType[group.id]}"/>
+        <c:set var="stockPct" value="${group.roomCount > 0 ? (operatingCount * 100 / group.roomCount) : 0}"/>
+        <c:url var="pictureUrl" value="/assets/img/${empty group.displayPicture ? 'avatar.jpg' : group.displayPicture}"/>
+        <div class="rm-type" data-sale="${group.active}" data-price="${group.pricePerNight}" data-id="${group.id}">
+            <button type="button" class="rm-type-name" data-open="type-${group.id}" aria-haspopup="dialog">
+                <span class="rm-type-thumb"><img src="<c:out value='${pictureUrl}'/>" alt="" loading="lazy"></span>
+                <span class="rm-type-info">
+                    <span class="rm-type-title-row">
+                        <strong><c:out value="${group.name}"/></strong>
+                        <c:if test="${not empty group.linkedDiscounts}"><span class="rm-type-promo" title="<c:out value='${group.linkedDiscounts}'/>"><i class="bi bi-tag-fill" aria-hidden="true"></i> KM</span></c:if>
+                    </span>
+                    <span class="rm-type-specs">
+                        <span><i class="bi bi-moon-stars" aria-hidden="true"></i> ${group.beds} giường</span>
+                        <span><i class="bi bi-people" aria-hidden="true"></i> ${group.capacity} người lớn<c:if test="${group.maxChildren > 0}"> · ${group.maxChildren} trẻ em</c:if></span>
+                    </span>
+                </span>
+            </button>
+            <div class="rm-type-price">
+                <b><ui:money amount="${group.pricePerNight}"/></b>
+                <span>/ đêm</span>
+            </div>
+            <div class="rm-type-stock">
+                <div class="rm-type-stock-text">
+                    <b>${operatingCount}</b><span>/ ${group.roomCount} phòng</span>
+                </div>
+                <div class="rm-type-stock-bar" aria-hidden="true">
+                    <i style="width:${stockPct}%"></i>
+                </div>
+            </div>
+            <div class="rm-type-bookings">
+                <b>${group.activeBookingCount}</b>
+                <span>${group.bookingCount} tổng đơn</span>
+            </div>
+            <span class="rm-pill ${group.active ? 'ready' : 'off'}">${group.active ? 'Đang mở bán' : 'Ngừng bán'}</span>
+            <%@include file="admin-type-actions.jspf" %>
+            <c:set var="typeDeleteLocked" value="${group.roomCount > 0 or group.bookingCount > 0 or not empty group.linkedDiscounts}"/>
+            <dialog id="type-${group.id}" class="rm-sheet rm-sheet--room" aria-labelledby="type-title-${group.id}">
+                <header class="rm-sheet-head">
+                    <div class="rm-sheet-title-wrap">
+                        <span class="rm-sheet-eyebrow">Hồ sơ hạng phòng</span>
+                        <div class="rm-sheet-title-row">
+                            <h2 id="type-title-${group.id}"><c:out value="${group.name}"/></h2>
+                            <span class="rm-pill ${group.active ? 'ready' : 'off'}">${group.active ? 'Đang mở bán' : 'Ngừng bán'}</span>
+                        </div>
+                    </div>
+                    <button type="button" class="rm-sheet-close" data-dismiss aria-label="Đóng"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                </header>
+                <div class="rm-sheet-body">
+                    <section class="rm-type-hero" aria-label="Giới thiệu hạng phòng">
+                        <div class="rm-type-cover">
+                            <img src="<c:out value='${pictureUrl}'/>" alt="<c:out value='${group.name}'/>" loading="lazy">
+                            <span class="rm-type-price-badge"><strong><ui:money amount="${group.pricePerNight}"/></strong> / đêm</span>
+                        </div>
+                        <c:if test="${not empty group.description}">
+                            <p class="rm-type-desc"><c:out value="${group.description}"/></p>
+                        </c:if>
+                    </section>
+
+                    <section class="rm-sheet-section" aria-label="Sức chứa và chính sách giá">
+                        <h4 class="rm-sheet-sec-title">Sức chứa &amp; chính sách giá</h4>
+                        <div class="rm-spec-grid">
+                            <div class="rm-spec-chip"><span>Số giường</span><b>${group.beds}</b></div>
+                            <div class="rm-spec-chip"><span>Người lớn</span><b>${group.capacity}</b></div>
+                            <div class="rm-spec-chip"><span>Trẻ 2–11 tuổi</span><b>${group.maxChildren}</b></div>
+                            <div class="rm-spec-chip"><span>Trẻ &lt; 2 tuổi</span><b>${group.maxInfants}</b></div>
+                        </div>
+                        <c:if test="${group.capacity > 1 or group.maxChildren > 0 or group.maxInfants > 0}">
+                            <dl class="rm-status-list">
+                                <c:if test="${group.capacity > 1}">
+                                    <div class="rm-status-row">
+                                        <dt><i class="bi bi-person-plus" aria-hidden="true"></i> Thêm người lớn sau nhận phòng</dt>
+                                        <dd><strong class="rm-policy-val"><ui:money amount="${group.laterAdultRate}"/> / người / đêm</strong></dd>
+                                    </div>
+                                </c:if>
+                                <c:if test="${group.maxChildren > 0}">
+                                    <div class="rm-status-row">
+                                        <dt><i class="bi bi-people" aria-hidden="true"></i> Phụ thu trẻ em (2–11 tuổi)</dt>
+                                        <dd><strong class="rm-policy-val"><ui:money amount="${group.childSurchargePerNight}"/> / trẻ / đêm</strong></dd>
+                                    </div>
+                                </c:if>
+                                <c:if test="${group.maxInfants > 0}">
+                                    <div class="rm-status-row">
+                                        <dt><i class="bi bi-heart" aria-hidden="true"></i> Trẻ dưới 2 tuổi</dt>
+                                        <dd><span class="rm-sheet-tag ready">Miễn phí</span></dd>
+                                    </div>
+                                </c:if>
+                            </dl>
+                        </c:if>
+                    </section>
+
+                    <section class="rm-sheet-section" aria-label="Phòng và đơn liên quan">
+                        <h4 class="rm-sheet-sec-title">Phòng &amp; đơn liên quan</h4>
+                        <div class="rm-sheet-counters">
+                            <a class="rm-sheet-counter rm-sheet-counter--link" href="<c:url value='/room?room-type-id=${group.id}'/>">
+                                <span class="rm-sheet-counter-icon" aria-hidden="true"><i class="bi bi-door-open"></i></span>
+                                <div>
+                                    <b>${operatingCount} / ${group.roomCount}</b>
+                                    <span>Phòng khai thác →</span>
+                                </div>
+                            </a>
+                            <div class="rm-sheet-counter">
+                                <span class="rm-sheet-counter-icon" aria-hidden="true"><i class="bi bi-calendar2-check"></i></span>
+                                <div>
+                                    <b>${group.activeBookingCount}</b>
+                                    <span>Đơn hiệu lực (${group.bookingCount})</span>
+                                </div>
+                            </div>
+                        </div>
+                        <details class="rm-history-box" data-history="typeId=${group.id}">
+                            <summary>
+                                <span><i class="bi bi-clock-history" aria-hidden="true"></i> Xem lịch sử đơn (${group.bookingCount} đơn · ${group.activeBookingCount} hiệu lực)</span>
+                                <i class="bi bi-chevron-down rm-history-chevron" aria-hidden="true"></i>
+                            </summary>
+                            <div class="rm-history-list"></div>
+                        </details>
+                        <c:if test="${not empty group.linkedDiscounts}">
+                            <p class="rm-note-box"><i class="bi bi-tag" aria-hidden="true"></i><span>Khuyến mãi liên kết: <strong><c:out value="${group.linkedDiscounts}"/></strong></span></p>
+                        </c:if>
+                        <c:if test="${group.activeBookingCount > 0}">
+                            <p class="rm-note-box"><i class="bi bi-info-circle" aria-hidden="true"></i><span>Chưa thể giảm số giường vì còn đơn hiệu lực.</span></p>
+                        </c:if>
+                        <c:if test="${operatingCount == 0}">
+                            <p class="rm-note-box is-warn"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>Cần ít nhất một phòng đang khai thác để mở bán.</span></p>
+                        </c:if>
+                    </section>
+                </div>
+                <div class="rm-sheet-footer">
+                    <div class="rm-sheet-actions rm-sheet-actions--3" role="group" aria-label="Thao tác hạng phòng ${group.name}">
+                        <a class="rm-sheet-btn is-primary" href="<c:out value='${editUrl}'/>">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i><span>Sửa hạng phòng</span>
+                        </a>
+                        <button type="button" class="rm-sheet-btn ${group.active ? 'is-warn' : 'is-reopen'}" data-forward="sale">
+                            <i class="bi bi-power" aria-hidden="true"></i><span>${saleAction}</span>
+                        </button>
+                        <button type="button" class="rm-sheet-btn is-danger ${typeDeleteLocked ? 'is-locked' : ''}" data-forward="delete">
+                            <i class="bi bi-trash3" aria-hidden="true"></i><span>Xóa hạng phòng</span>
+                        </button>
+                    </div>
+                </div>
+            </dialog>
+        </div>
+    </c:forEach>
+</div>

@@ -71,6 +71,25 @@ public final class OnlineBookingDraft {
         saveContact(previous.contactFields, previous.contact);
     }
 
+    public OnlineBookingDraft withCurrentPrices(Map<Integer, RoomType> currentTypes) {
+        List<RoomLine> updated = new java.util.ArrayList<>(rooms);
+        boolean changed = false;
+        for (int i = 0; i < rooms.size(); i++) {
+            RoomLine line = rooms.get(i);
+            RoomType type = currentTypes.get(line.typeId);
+            if (type != null && line.baseNightly.compareTo(type.getPricePerNight()) != 0) {
+                updated.set(i, new RoomLine(type, line.parties));
+                changed = true;
+            }
+        }
+        if (!changed) {
+            return this;
+        }
+        OnlineBookingDraft draft = new OnlineBookingDraft(checkIn, checkOut, updated);
+        draft.copyContactFrom(this);
+        return draft;
+    }
+
     public BigDecimal getRoomTotal() {
         return roomAmounts().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
     }

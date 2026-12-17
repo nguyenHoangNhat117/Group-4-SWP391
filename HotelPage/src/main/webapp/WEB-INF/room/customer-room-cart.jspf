@@ -42,7 +42,7 @@
                             <img src="<c:out value='${cartPicture}'/>" alt="" width="80" height="76">
                             <div class="cart-details">
                                 <strong><c:out value="${line.name}"/>
-                                    <c:if test="${group.quantity > 1}"><span class="cart-quantity">× ${group.quantity} phòng</span></c:if>
+                                    <span class="cart-quantity">× ${group.quantity} phòng</span>
                                 </strong>
                                 <div><ui:money amount="${line.nightly(party)}"/> × ${cart.nights} đêm</div>
                             </div>

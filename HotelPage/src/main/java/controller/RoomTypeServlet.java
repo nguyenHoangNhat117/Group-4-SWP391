@@ -1,5 +1,6 @@
 package controller;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import dao.RoomTypeDAO;
 import dao.RoomTypeDAO.SaveResult;
 import jakarta.servlet.ServletException;
@@ -127,10 +128,12 @@ public class RoomTypeServlet extends HttpServlet {
                     } else {
                         switch (dao.setActive(id, Boolean.parseBoolean(active))) {
                             case UPDATED:
-                                redirectToList(request, response, "&sale-updated=1");
+                                listResult(request, response, "&sale-updated=1", 200,
+                                        Boolean.parseBoolean(active) ? "Đã mở bán hạng phòng." : "Đã ngừng bán hạng phòng.");
                                 break;
                             case NO_ROOMS:
-                                redirectToList(request, response, "&error=no-operating-room");
+                                listResult(request, response, "&error=no-operating-room", 409,
+                                        "Cần ít nhất một phòng đang khai thác để mở bán.");
                                 break;
                             default:
                                 response.sendError(HttpServletResponse.SC_NOT_FOUND);
@@ -145,13 +148,22 @@ public class RoomTypeServlet extends HttpServlet {
                         return;
                     }
                     RoomTypeDAO.DeleteResult result = dao.deleteRoomType(id, picture -> removeUpload(dao, picture));
-                    String resultQuery;
                     switch (result) {
-                        case DELETED: resultQuery = "&deleted=1"; break;
-                        case IN_USE: resultQuery = "&error=in-use"; break;
-                        default: resultQuery = "&error=type-delete-failed";
+                        case DELETED:
+                            listResult(request, response, "&deleted=1", 200, "Đã xóa hạng phòng.");
+                            break;
+                        case LINKED_DISCOUNT:
+                            listResult(request, response, "&error=linked-discount", 409,
+                                    "Không thể xóa vì hạng phòng còn liên kết với khuyến mãi.");
+                            break;
+                        case IN_USE:
+                            listResult(request, response, "&error=in-use", 409,
+                                    "Hạng phòng này đang được sử dụng nên không thể xóa.");
+                            break;
+                        default:
+                            listResult(request, response, "&error=type-delete-failed", 409,
+                                    "Không thể xóa hạng phòng. Hãy cập nhật danh sách rồi thử lại.");
                     }
-                    redirectToList(request, response, resultQuery);
                     return;
                 }
                 default:
@@ -160,6 +172,17 @@ public class RoomTypeServlet extends HttpServlet {
         } catch (SQLException ex) {
             throw new ServletException("Could not manage room type", ex);
         }
+    }
+
+    private static void listResult(HttpServletRequest request, HttpServletResponse response,
+            String redirectQuery, int status, String message) throws IOException {
+        if (!"application/json".equalsIgnoreCase(request.getHeader("Accept"))) {
+            redirectToList(request, response, redirectQuery);
+            return;
+        }
+        response.setStatus(status);
+        response.setContentType("application/json;charset=UTF-8");
+        new ObjectMapper().writeValue(response.getOutputStream(), Map.of("message", message));
     }
 
     private static boolean requireAdmin(HttpServletRequest request, HttpServletResponse response) throws IOException {
@@ -231,7 +254,9 @@ public class RoomTypeServlet extends HttpServlet {
         } catch (RoomTypeDAO.CapacityConflict ex) {
             response.setStatus(HttpServletResponse.SC_CONFLICT);
             request.setAttribute("capacityBookingIds", ex.getBookingIds());
-            showError(request, response, existing, values, hasImage, "Không thể giảm sức chứa vì các đơn bên dưới còn hiệu lực và có thể vượt giới hạn mới. Hãy kiểm tra, bố trí phòng phù hợp hoặc xử lý với khách trước khi lưu lại.");
+            showError(request, response, existing, values, hasImage, ex.isBedReduction()
+                    ? "Không thể giảm số giường khi các đơn đặt phòng bên dưới còn hiệu lực."
+                    : "Không thể giảm sức chứa vì các đơn bên dưới còn hiệu lực và có thể vượt giới hạn mới. Hãy kiểm tra, bố trí phòng phù hợp hoặc xử lý với khách trước khi lưu lại.");
             return;
         } catch (IOException | SQLException ex) {
             LOGGER.log(Level.SEVERE, "Could not save room type", ex);
@@ -357,6 +382,6 @@ public class RoomTypeServlet extends HttpServlet {
     private static void redirectToList(HttpServletRequest request, HttpServletResponse response, String result, int status) {
         int page = Math.max(1, positiveInt(request.getParameter("page-index")));
         response.setStatus(status);
-        response.setHeader("Location", request.getContextPath() + "/room?page-index=" + page + result);
+        response.setHeader("Location", request.getContextPath() + "/room?tab=types&page-index=" + page + result);
     }
 }

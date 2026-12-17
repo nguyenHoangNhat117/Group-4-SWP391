@@ -47,7 +47,7 @@ public class Room {
     /**
      * Gets the current operational status of the room.
      *
-     * @return String describing room status (e.g., "Available", "Maintenance")
+     * @return String describing room status (e.g., "available", "out_of_service")
      */
     public String getStatus() {
         return status;

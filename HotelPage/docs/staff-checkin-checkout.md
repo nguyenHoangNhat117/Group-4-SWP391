@@ -43,7 +43,7 @@ Tài liệu mô tả luồng staff trong HotelPage theo mã nguồn và giao di�
 | TH19 | Đoàn online đến từng đợt | Có thể ghi 0 ở phòng chưa ai đến, tổng toàn đơn phải có khách. Vẫn xếp đủ phòng. Nếu đơn có cơ cấu khách, nhập riêng người lớn, trẻ em và bé dưới 2 tuổi theo từng phòng. |
 | TH20 | Trẻ đến trước người lớn hoặc vượt cơ cấu đặt | Không ghi trẻ ở một mình. Kiểm tra giới hạn từng nhóm, chỗ trẻ em, trẻ dưới 2 tuổi và sức chứa. Không chuyển số khách tùy ý giữa các phòng để vượt giới hạn. |
 | TH21 | Đơn tại quầy có nhiều phòng | Nhập ít nhất 1 khách từng phòng, không vượt sức chứa. Xác nhận mỗi phòng có người từ đủ 18 tuổi đã đối chiếu giấy tờ. Tổng cả đơn tối đa 1.000 khách. |
-| TH22 | Phòng bẩn, bảo trì, khách trước chưa trả, trùng lịch hoặc cần giữ cho đơn khác | Chọn phòng khác đủ điều kiện cùng hạng. Nếu thiếu phòng, phối hợp dọn hoặc xử lý lịch rồi kiểm tra lại. Không tự nâng hạng hay bỏ qua điều kiện. |
+| TH22 | Phòng bẩn, khách trước chưa trả, trùng lịch hoặc cần giữ cho đơn khác | Chọn phòng khác đủ điều kiện cùng hạng. Nếu thiếu phòng, phối hợp dọn hoặc xử lý lịch rồi kiểm tra lại. Không tự nâng hạng hay bỏ qua điều kiện. |
 | TH23 | Hai staff cùng chọn một phòng hoặc bấm xác nhận bị lỗi | Tải lại đơn và tình trạng phòng. Nếu đã nhận thành công thì dừng. Nếu phòng vừa bị chiếm, chọn lại. Không giao chìa khóa khi chưa rõ kết quả. |
 
 ## 3. Xử lý trong thời gian lưu trú
