@@ -1,6 +1,7 @@
 package dao;
 
 import db.DBContext;
+import util.RoomOccupancySql;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -319,7 +320,7 @@ public class ReviewDAO extends DBContext {
                 + "ON u.UserID = c.UserID "
                 + "WHERE r.ReviewStatus = 'approved' AND EXISTS ("
                 + "SELECT 1 FROM BookingDetail bd LEFT JOIN Room rm ON rm.RoomNumber = bd.RoomNumber "
-                + "WHERE bd.BookingID = r.BookingID AND COALESCE(bd.RoomTypeID, rm.RoomTypeID) = ?) "
+                + "WHERE bd.BookingID = r.BookingID AND " + RoomOccupancySql.historicalType("bd", "rm") + " = ?) "
                 + "ORDER BY r.ReviewDate DESC, "
                 + "r.ReviewID DESC";
 

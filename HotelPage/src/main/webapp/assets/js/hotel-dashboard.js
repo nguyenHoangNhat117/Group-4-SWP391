@@ -9,8 +9,8 @@
     const whole = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 0});
     const decimal = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 2});
     const compact = new Intl.NumberFormat('vi-VN', {notation: 'compact', maximumFractionDigits: 1});
-    const labels = {pending: 'Pending', confirmed: 'Confirmed', cancelled: 'Cancelled', checked_in: 'Checked in', checked_out: 'Checked out', completed: 'Completed', paid: 'Paid', failed: 'Failed', refunded: 'Refunded', available: 'Operational', maintenance: 'Maintenance', out_of_service: 'Out of service'};
-    const colors = {pending: '#cfb16f', confirmed: '#91a395', cancelled: '#bc8972', checked_in: '#596f60', checked_out: '#9a94aa', completed: '#a58a64', paid: '#8c9f8f', failed: '#bc8972', refunded: '#9a94aa', available: '#7c9182', maintenance: '#c8a76c', out_of_service: '#bc8972'};
+    const labels = {pending: 'Pending', confirmed: 'Confirmed', cancelled: 'Cancelled', checked_in: 'Checked in', checked_out: 'Checked out', completed: 'Completed', paid: 'Paid', failed: 'Failed', refunded: 'Refunded', available: 'Operational', out_of_service: 'Out of service'};
+    const colors = {pending: '#cfb16f', confirmed: '#91a395', cancelled: '#bc8972', checked_in: '#596f60', checked_out: '#9a94aa', completed: '#a58a64', paid: '#8c9f8f', failed: '#bc8972', refunded: '#9a94aa', available: '#7c9182', out_of_service: '#bc8972'};
     const num = value => Number.isFinite(Number(value)) ? Number(value) : 0;
     const money = value => decimal.format(value) + ' ₫';
     const name = key => labels[key] || key;

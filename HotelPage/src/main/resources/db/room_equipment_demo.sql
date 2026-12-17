@@ -88,10 +88,7 @@ BEGIN
         AND NOT EXISTS (SELECT 1 FROM dbo.BookingDetail d JOIN dbo.Booking b ON b.BookingID=d.BookingID
             WHERE d.RoomNumber=r.RoomNumber AND b.Status IN ('pending','confirmed','checked_in')
                 AND d.StayEndedAt IS NULL AND d.MissedAt IS NULL
-                AND d.CheckInDate<DATEADD(day,1,@Today) AND d.CheckOutDate>=@Today)
-        AND NOT EXISTS (SELECT 1 FROM dbo.RoomMaintenance m WHERE m.RoomNumber=r.RoomNumber
-            AND m.CancelledAt IS NULL AND m.EndedAt IS NULL
-            AND m.StartsOn<DATEADD(day,1,@Today) AND m.ReopensOn>@Today);
+                AND d.CheckInDate<DATEADD(day,1,@Today) AND d.CheckOutDate>=@Today);
 
     DECLARE @Selected TABLE (RoomNumber int PRIMARY KEY);
     DECLARE @Details TABLE (BookingDetailID int PRIMARY KEY);

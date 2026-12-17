@@ -93,8 +93,6 @@ public final class DisplayLabels {
                 return "Đã duyệt";
             case "available":
                 return "Sẵn sàng";
-            case "maintenance":
-                return "Bảo trì";
             case "out_of_service":
             case "out of service":
                 return "Ngừng phục vụ";

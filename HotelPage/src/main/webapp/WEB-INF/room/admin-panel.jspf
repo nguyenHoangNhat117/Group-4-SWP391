@@ -1,0 +1,8 @@
+<%@ page pageEncoding="UTF-8" %>
+<div class="rm-panel">
+    <%@include file="admin-notices.jspf" %>
+    <c:choose>
+        <c:when test="${adminTab == 'types'}"><%@include file="admin-types.jspf" %></c:when>
+        <c:otherwise><%@include file="admin-rooms.jspf" %></c:otherwise>
+    </c:choose>
+</div>

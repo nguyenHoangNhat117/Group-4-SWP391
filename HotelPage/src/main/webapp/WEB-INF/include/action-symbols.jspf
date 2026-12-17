@@ -8,7 +8,6 @@
     <symbol id="action-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
     <symbol id="action-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
     <symbol id="action-more" viewBox="0 0 24 24"><path stroke-width="4" d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
-    <symbol id="action-wrench" viewBox="0 0 24 24"><path d="M21 6.5a6 6 0 0 1-7.7 7.3L6 21.1a2.2 2.2 0 0 1-3.1-3.1l7.3-7.3A6 6 0 0 1 17.5 3l-4 4 3.5 3.5Z"/></symbol>
     <symbol id="action-power" viewBox="0 0 24 24"><path d="M12 2v10M6 5a9 9 0 1 0 12 0"/></symbol>
     <symbol id="action-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></symbol>
     <symbol id="action-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7L12 18l-6.2 3.4 1.2-7-5.1-5 7-1Z"/></symbol>

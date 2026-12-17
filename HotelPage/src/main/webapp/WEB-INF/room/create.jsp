@@ -11,6 +11,7 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/general.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/room-select.css?v=1'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/room-create.css?v=6'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/admin-room-forms.css?v=2'/>">
     </head>
@@ -47,7 +48,7 @@
                                     <div>
                                         <h2>Tầng ${plan.floor} <span>${plan.registered}/${plan.maxRooms} phòng</span></h2>
                                         <progress class="floor-meter" aria-label="Phòng đã đăng ký ở tầng ${plan.floor}" max="${plan.maxRooms > 0 ? plan.maxRooms : 1}" value="${plan.registered}"></progress>
-                                        <p>${plan.operating} hoạt động · ${plan.maintenance} bảo trì · ${plan.retired} ngừng khai thác</p>
+                                        <p>${plan.operating} hoạt động · ${plan.retired} ngừng khai thác</p>
                                         <c:if test="${not empty plan.availableNumbers}">
                                             <p>Còn thêm được ${plan.availableNumbers.size()} phòng</p>
                                         </c:if>

@@ -25,6 +25,7 @@
 
             <main class="room-types-page">
                 <c:url var="listUrl" value="/room">
+                    <c:param name="tab" value="types"/>
                     <c:if test="${not empty param['page-index']}">
                         <c:param name="page-index" value="${param['page-index']}"/>
                     </c:if>

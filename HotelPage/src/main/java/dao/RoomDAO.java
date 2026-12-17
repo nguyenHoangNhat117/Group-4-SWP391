@@ -76,20 +76,6 @@ public class RoomDAO extends DBContext {
         }
     }
 
-    public List<AvailableType> findRoomSelectionTypes(LocalDate from, LocalDate to, int adults,
-            int children, int infants, String sort) throws SQLException {
-        List<AvailableType> types = findAvailableTypes(from, to, adults, null, model.RoomPriceBand.ALL, sort);
-        model.OnlineBookingDraft.RoomParty party = new model.OnlineBookingDraft.RoomParty(adults, children, infants);
-        types.removeIf(type -> !party.fits(type.getType()));
-        java.util.Comparator<AvailableType> byPrice = java.util.Comparator.comparing(
-                type -> party.nightly(type.getType()));
-        if ("price_desc".equals(sort)) {
-            byPrice = byPrice.reversed();
-        }
-        types.sort(byPrice.thenComparingInt(type -> type.getType().getId()));
-        return types;
-    }
-
     public List<AvailableType> findAvailableTypes(LocalDate from, LocalDate to, int guests,
             Integer typeId, model.RoomPriceBand band, String sort) throws SQLException {
         String order;
@@ -110,7 +96,7 @@ public class RoomDAO extends DBContext {
                 + "SELECT COUNT(*) AS ReviewCount, CAST(AVG(rv.Star) AS DECIMAL(3,1)) AS Rating "
                 + "FROM Review rv WHERE rv.ReviewStatus='approved' AND EXISTS ("
                 + "SELECT 1 FROM BookingDetail bd LEFT JOIN Room r ON r.RoomNumber=bd.RoomNumber "
-                + "WHERE bd.BookingID=rv.BookingID AND COALESCE(bd.RoomTypeID,r.RoomTypeID)=rt.RoomTypeID)"
+                + "WHERE bd.BookingID=rv.BookingID AND " + RoomOccupancySql.historicalType("bd", "r") + "=rt.RoomTypeID)"
                 + ") reviews WHERE " + SALE_FILTER + " ORDER BY " + order;
         List<AvailableType> types = new ArrayList<>();
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -204,34 +190,52 @@ public class RoomDAO extends DBContext {
 
     private static final int PAGE_SIZE = 6;
     private static final String ROOM_HAS_HISTORY = "EXISTS (SELECT 1 FROM BookingDetail d WHERE d.RoomNumber=r.RoomNumber OR d.AssignedRoomNumber=r.RoomNumber)"
-            + " OR EXISTS (SELECT 1 FROM RoomServiceEvent e WHERE e.RoomNumber=r.RoomNumber)"
-            + " OR EXISTS (SELECT 1 FROM RoomMaintenance m WHERE m.RoomNumber=r.RoomNumber)";
+            + " OR EXISTS (SELECT 1 FROM RoomServiceEvent e WHERE e.RoomNumber=r.RoomNumber)";
 
-    static String effectiveStatusSql() {
-        String today = "CONVERT(date,DATEADD(MINUTE,420,SYSUTCDATETIME()))";
-        return "CASE WHEN r.Status='available' AND NOT "
-                + RoomOccupancySql.noMaintenance("r", "DATEADD(day,1," + today + ")", today)
-                + " THEN 'maintenance' ELSE r.Status END";
+    public List<Map<String, Object>> relatedBookings(Integer room, Integer type) throws SQLException {
+        boolean physical = room != null;
+        String sql = "SELECT DISTINCT b.BookingID, b.Status, d.CheckInDate, d.CheckOutDate "
+                + "FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
+                + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber WHERE "
+                + (physical ? "(d.RoomNumber=? OR d.AssignedRoomNumber=?)" : RoomOccupancySql.historicalType("d", "r") + "=?")
+                + " ORDER BY d.CheckInDate DESC, b.BookingID DESC";
+        List<Map<String, Object>> result = new ArrayList<>();
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, physical ? room : type);
+            if (physical) ps.setInt(2, room);
+            try (ResultSet rows = ps.executeQuery()) {
+                while (rows.next()) {
+                    result.add(Map.of("id", rows.getInt(1), "status", rows.getString(2),
+                            "arrival", rows.getString(3), "departure", rows.getString(4)));
+                }
+            }
+        }
+        return result;
     }
 
     public List<AdminRoom> findAdminRooms(Integer typeId, Integer roomNumber, String status, Integer floor) throws SQLException {
-        String sql = "SELECT r.RoomNumber,r.RoomTypeID,roomState.Status,r.NeedsCleaning,r.FloorNumber,"
+        String sql = "SELECT r.RoomNumber,r.RoomTypeID,r.Status,r.NeedsCleaning,r.FloorNumber,"
                 + "CASE WHEN EXISTS (SELECT 1 FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
                 + "WHERE d.RoomNumber=r.RoomNumber AND b.Status='checked_in' AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL AND d.MissedAt IS NULL) THEN 1 ELSE 0 END AS Occupied,"
+                + "CASE WHEN EXISTS (SELECT 1 FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
+                + "WHERE d.RoomNumber=r.RoomNumber AND d.IsProvisionalRoom=0 AND d.CheckInDate=? "
+                + "AND b.Status IN ('pending','confirmed') AND " + RoomOccupancySql.active("b") + ") THEN 1 ELSE 0 END AS Arriving,"
                 + "(SELECT COUNT(DISTINCT d.BookingID) FROM BookingDetail d WHERE d.RoomNumber=r.RoomNumber OR d.AssignedRoomNumber=r.RoomNumber) AS BookingCount,"
-                + "(SELECT COUNT(*) FROM RoomServiceEvent e WHERE e.RoomNumber=r.RoomNumber) AS ServiceCount,"
-                + "(SELECT COUNT(*) FROM RoomMaintenance m WHERE m.RoomNumber=r.RoomNumber) AS MaintenanceCount FROM Room r"
-                + " CROSS APPLY (VALUES (" + effectiveStatusSql() + ")) roomState(Status)"
-                + ADMIN_ROOM_FILTER + " AND (? IS NULL OR roomState.Status=?)"
+                + "(SELECT COUNT(*) FROM RoomServiceEvent e WHERE e.RoomNumber=r.RoomNumber) AS ServiceCount FROM Room r"
+                + ADMIN_ROOM_FILTER + " AND (? IS NULL OR r.Status=?)"
                 + " AND (? IS NULL OR COALESCE(r.FloorNumber,0)=?)"
                 + " ORDER BY CASE WHEN r.FloorNumber IS NULL THEN 1 ELSE 0 END, r.FloorNumber, r.RoomNumber";
         List<AdminRoom> rooms = new ArrayList<>();
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-            bindAdminRoomFilter(ps, typeId, roomNumber);
-            ps.setString(5, status);
+            ps.setObject(1, ReportPeriod.today());
+            ps.setObject(2, typeId, Types.INTEGER);
+            ps.setObject(3, typeId, Types.INTEGER);
+            ps.setObject(4, roomNumber, Types.INTEGER);
+            ps.setObject(5, roomNumber, Types.INTEGER);
             ps.setString(6, status);
-            ps.setObject(7, floor, Types.INTEGER);
+            ps.setString(7, status);
             ps.setObject(8, floor, Types.INTEGER);
+            ps.setObject(9, floor, Types.INTEGER);
             try (ResultSet rows = ps.executeQuery()) {
                 while (rows.next()) {
                     rooms.add(new AdminRoom(rows));
@@ -247,9 +251,9 @@ public class RoomDAO extends DBContext {
         private final String status;
         private final boolean needsCleaning;
         private final boolean occupied;
+        private final boolean arriving;
         private final int bookingCount;
         private final int serviceCount;
-        private final int maintenanceCount;
         private final Integer floorNumber;
 
         private AdminRoom(ResultSet row) throws SQLException {
@@ -258,9 +262,9 @@ public class RoomDAO extends DBContext {
             status = row.getString("Status");
             needsCleaning = row.getBoolean("NeedsCleaning");
             occupied = row.getBoolean("Occupied");
+            arriving = row.getBoolean("Arriving");
             bookingCount = row.getInt("BookingCount");
             serviceCount = row.getInt("ServiceCount");
-            maintenanceCount = row.getInt("MaintenanceCount");
             floorNumber = row.getObject("FloorNumber", Integer.class);
         }
 
@@ -268,12 +272,12 @@ public class RoomDAO extends DBContext {
         public int getTypeId() { return typeId; }
         public String getStatus() { return status; }
         public boolean isNeedsCleaning() { return needsCleaning; }
+        public boolean isArriving() { return arriving; }
         public boolean isOccupied() { return occupied; }
         public boolean isHasHistory() { return !isCanDelete(); }
-        public boolean isCanDelete() { return bookingCount == 0 && serviceCount == 0 && maintenanceCount == 0; }
+        public boolean isCanDelete() { return bookingCount == 0 && serviceCount == 0; }
         public int getBookingCount() { return bookingCount; }
         public int getServiceCount() { return serviceCount; }
-        public int getMaintenanceCount() { return maintenanceCount; }
         public Integer getFloorNumber() { return floorNumber; }
         public boolean isInHotelLayout() { return HotelRoomLayout.contains(floorNumber, roomNumber); }
     }
@@ -436,7 +440,7 @@ public class RoomDAO extends DBContext {
                 + "    ON b.BookingID = bd.BookingID "
                 + "    WHERE bd.RoomNumber = r.RoomNumber "
                 + "    AND " + RoomOccupancySql.overlaps("b", "bd") + " "
-                + ") AND " + RoomOccupancySql.noMaintenance("r", "?", "?") + " "
+                + ") "
                 + "ORDER BY r.RoomNumber";
 
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -446,8 +450,6 @@ public class RoomDAO extends DBContext {
              */
             ps.setObject(1, checkOutDate);
             ps.setObject(2, checkInDate);
-            ps.setObject(3, checkOutDate);
-            ps.setObject(4, checkInDate);
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -499,7 +501,7 @@ public class RoomDAO extends DBContext {
                 + "    ON b.BookingID = bd.BookingID "
                 + "    WHERE bd.RoomNumber = r.RoomNumber "
                 + "    AND " + RoomOccupancySql.overlaps("b", "bd") + " "
-                + ") AND " + RoomOccupancySql.noMaintenance("r", "?", "?") + " "
+                + ") "
                 + "ORDER BY r.RoomNumber "
                 + "OFFSET ? ROWS "
                 + "FETCH NEXT ? ROWS ONLY";
@@ -507,10 +509,8 @@ public class RoomDAO extends DBContext {
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setObject(1, checkOutDate);
             ps.setObject(2, checkInDate);
-            ps.setObject(3, checkOutDate);
-            ps.setObject(4, checkInDate);
-            ps.setInt(5, (index - 1) * PAGE_SIZE);
-            ps.setInt(6, PAGE_SIZE);
+            ps.setInt(3, (index - 1) * PAGE_SIZE);
+            ps.setInt(4, PAGE_SIZE);
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -549,13 +549,11 @@ public class RoomDAO extends DBContext {
                 + "    ON b.BookingID = bd.BookingID "
                 + "    WHERE bd.RoomNumber = r.RoomNumber "
                 + "    AND " + RoomOccupancySql.overlaps("b", "bd") + " "
-                + ") AND " + RoomOccupancySql.noMaintenance("r", "?", "?");
+                + ")";
 
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setObject(1, checkOutDate);
             ps.setObject(2, checkInDate);
-            ps.setObject(3, checkOutDate);
-            ps.setObject(4, checkInDate);
 
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -661,7 +659,7 @@ public class RoomDAO extends DBContext {
                 + "    JOIN Booking b ON b.BookingID = bd.BookingID "
                 + "    WHERE bd.RoomNumber = r.RoomNumber "
                 + "    AND " + RoomOccupancySql.overlaps("b", "bd") + " "
-                + ") AND " + RoomOccupancySql.noMaintenance("r", "?", "?") + " "
+                + ") "
         );
 
         if (roomTypeId != null && roomTypeId > 0) {
@@ -690,8 +688,6 @@ public class RoomDAO extends DBContext {
 
             int paramIdx = 1;
             ps.setInt(paramIdx++, guestCount);
-            ps.setObject(paramIdx++, checkOutDate);
-            ps.setObject(paramIdx++, checkInDate);
             ps.setObject(paramIdx++, checkOutDate);
             ps.setObject(paramIdx++, checkInDate);
 
@@ -751,7 +747,7 @@ public class RoomDAO extends DBContext {
                 + "    JOIN Booking b ON b.BookingID = bd.BookingID "
                 + "    WHERE bd.RoomNumber = r.RoomNumber "
                 + "    AND " + RoomOccupancySql.overlaps("b", "bd") + " "
-                + ") AND " + RoomOccupancySql.noMaintenance("r", "?", "?") + " "
+                + ") "
         );
 
         if (roomTypeId != null && roomTypeId > 0) {
@@ -768,8 +764,6 @@ public class RoomDAO extends DBContext {
 
             int paramIdx = 1;
             ps.setInt(paramIdx++, guestCount);
-            ps.setObject(paramIdx++, checkOutDate);
-            ps.setObject(paramIdx++, checkInDate);
             ps.setObject(paramIdx++, checkOutDate);
             ps.setObject(paramIdx++, checkInDate);
 
@@ -884,7 +878,7 @@ public class RoomDAO extends DBContext {
             }
         }
         try (Statement statement = conn.createStatement();
-                ResultSet rows = statement.executeQuery("SELECT r.RoomNumber,r.FloorNumber," + effectiveStatusSql()
+                ResultSet rows = statement.executeQuery("SELECT r.RoomNumber,r.FloorNumber,r.Status"
                         + " FROM Room r")) {
             while (rows.next()) {
                 occupiedNumbers.add(rows.getInt(1));
@@ -893,7 +887,6 @@ public class RoomDAO extends DBContext {
                     plan.registered++;
                     switch (rows.getString(3)) {
                         case "out_of_service": plan.retired++; break;
-                        case "maintenance": plan.maintenance++; break;
                         default: plan.operating++; break;
                     }
                 }
@@ -919,7 +912,6 @@ public class RoomDAO extends DBContext {
         private final List<Integer> availableNumbers = new ArrayList<>();
         private int registered;
         private int operating;
-        private int maintenance;
         private int retired;
         private int mask;
 
@@ -934,7 +926,6 @@ public class RoomDAO extends DBContext {
         public int getFloor() { return floor; }
         public int getRegistered() { return registered; }
         public int getOperating() { return operating; }
-        public int getMaintenance() { return maintenance; }
         public int getRetired() { return retired; }
         public List<Integer> getAvailableNumbers() { return availableNumbers; }
         public int getVersion() { return ((registered * (HotelRoomLayout.ROOMS_PER_FLOOR + 1) + maxRooms) << HotelRoomLayout.ROOMS_PER_FLOOR) | mask; }
@@ -1037,7 +1028,12 @@ public class RoomDAO extends DBContext {
 
         public List<Integer> getBookingIds() { return bookingIds; }
 
-        private InventoryConflict(LocalDate from, LocalDate to, List<Integer> bookingIds) {
+        private final boolean fixed;
+
+        public boolean isFixed() { return fixed; }
+
+        private InventoryConflict(LocalDate from, LocalDate to, List<Integer> bookingIds, boolean fixed) {
+            this.fixed = fixed;
             this.bookingIds = List.copyOf(bookingIds);
             this.from = from;
             this.to = to;
@@ -1103,9 +1099,6 @@ public class RoomDAO extends DBContext {
                 }
                 boolean reopening = "available".equals(status);
                 boolean inactive = (requestedType != null || reopening) && !verifyRoomType(conn, newType);
-                if ("out_of_service".equals(status) && !listMaintenance(conn, roomNumber).isEmpty()) {
-                    throw new RoomManagementConflict("maintenance-open");
-                }
                 String newStatus = status == null ? oldStatus : status;
                 boolean reducing = changingType || (!oldStatus.equals(newStatus) && "out_of_service".equals(newStatus));
                 if (reducing) {
@@ -1117,7 +1110,7 @@ public class RoomDAO extends DBContext {
                 }
 
                 try (PreparedStatement ps = conn.prepareStatement(
-                        "UPDATE Room SET RoomTypeID=?, Status=?" + (reopening ? ", NeedsCleaning=1" : "") + " WHERE RoomNumber=?")) {
+                        "UPDATE Room SET RoomTypeID=?, Status=?" + (reopening ? ", NeedsCleaning=0" : "") + " WHERE RoomNumber=?")) {
                     ps.setInt(1, newType);
                     ps.setString(2, newStatus);
                     ps.setInt(3, roomNumber);
@@ -1135,185 +1128,27 @@ public class RoomDAO extends DBContext {
         }
     }
 
-    public List<MaintenancePeriod> listMaintenance(int roomNumber) throws SQLException {
-        try (Connection conn = getConnection()) {
-            return listMaintenance(conn, roomNumber);
-        }
-    }
-
-    private static List<MaintenancePeriod> listMaintenance(Connection conn, int roomNumber) throws SQLException {
-        String sql = "SELECT MaintenanceID, StartsOn, ReopensOn, Reason FROM RoomMaintenance "
-                + "WHERE RoomNumber=? AND ReopensOn>? AND CancelledAt IS NULL AND EndedAt IS NULL ORDER BY StartsOn";
-        List<MaintenancePeriod> periods = new ArrayList<>();
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, roomNumber);
-            ps.setObject(2, ReportPeriod.today());
-            try (ResultSet rows = ps.executeQuery()) {
-                while (rows.next()) {
-                    periods.add(new MaintenancePeriod(rows.getInt(1), rows.getObject(2, LocalDate.class),
-                            rows.getObject(3, LocalDate.class), rows.getString(4)));
-                }
+    // Read-only estimate. changeRoom repeats the checks under locks before saving.
+    public Map<String, Object> previewRemoval(int number) throws SQLException {
+        try (Connection conn = getConnection();
+                PreparedStatement ps = conn.prepareStatement("SELECT RoomTypeID, Status FROM Room WHERE RoomNumber=?")) {
+            ps.setInt(1, number);
+            int type;
+            boolean operating;
+            try (ResultSet row = ps.executeQuery()) {
+                if (!row.next()) throw new RoomManagementConflict("invalid-number");
+                type = row.getInt(1);
+                operating = "available".equals(row.getString(2));
             }
-        }
-        return periods;
-    }
-
-    public static final class MaintenancePeriod {
-        private final int id;
-        private final LocalDate start;
-        private final LocalDate reopen;
-        private final String reason;
-
-        private MaintenancePeriod(int id, LocalDate start, LocalDate reopen, String reason) {
-            this.id = id;
-            this.start = start;
-            this.reopen = reopen;
-            this.reason = reason;
-        }
-
-        public int getId() { return id; }
-        public LocalDate getStart() { return start; }
-        public LocalDate getReopen() { return reopen; }
-        public String getReason() { return reason; }
-    }
-
-    public void scheduleMaintenance(int roomNumber, LocalDate start, LocalDate reopen, String reason)
-            throws SQLException {
-        saveMaintenance(roomNumber, null, start, reopen, reason);
-    }
-
-    public void updateMaintenance(int roomNumber, int periodId, LocalDate reopen, String reason) throws SQLException {
-        saveMaintenance(roomNumber, periodId, null, reopen, reason);
-    }
-
-    static void validateMaintenance(LocalDate today, boolean editing, LocalDate start, LocalDate reopen, String reason) {
-        if (start == null || reopen == null || (!editing && start.isBefore(today))
-                || !reopen.isAfter(today) || !reopen.isAfter(start) || reopen.isAfter(today.plusYears(1))
-                || reason == null || reason.isBlank() || reason.length() > 250) {
-            throw new RoomManagementConflict("maintenance-input");
-        }
-    }
-
-    private void saveMaintenance(int roomNumber, Integer periodId, LocalDate start, LocalDate reopen, String reason)
-            throws SQLException {
-        LocalDate today = ReportPeriod.today();
-        boolean editing = periodId != null;
-        try (Connection conn = getConnection()) {
-            conn.setAutoCommit(false);
-            try {
-                lockFloors(conn);
-                Integer type = currentType(conn, roomNumber);
-                if (type == null) {
-                    throw new RoomManagementConflict("maintenance-unavailable");
-                }
-                BookingDAO.lockRoomType(conn, type);
-                if (editing) {
-                    try (PreparedStatement ps = conn.prepareStatement(
-                            "SELECT StartsOn FROM RoomMaintenance WITH (UPDLOCK,HOLDLOCK) "
-                            + "WHERE RoomNumber=? AND MaintenanceID=? AND ReopensOn>? "
-                            + "AND CancelledAt IS NULL AND EndedAt IS NULL")) {
-                        ps.setInt(1, roomNumber);
-                        ps.setInt(2, periodId);
-                        ps.setObject(3, today);
-                        try (ResultSet rows = ps.executeQuery()) {
-                            if (!rows.next()) throw new RoomManagementConflict("maintenance-changed");
-                            start = rows.getObject(1, LocalDate.class);
-                        }
-                    }
-                }
-                validateMaintenance(today, editing, start, reopen, reason);
-                try (PreparedStatement ps = conn.prepareStatement(
-                        "SELECT 1 FROM Room r WHERE r.RoomNumber=? AND r.Status='available' AND "
-                        + RoomOccupancySql.noMaintenance("r", "?", "?", editing))) {
-                    ps.setInt(1, roomNumber);
-                    ps.setObject(2, reopen);
-                    ps.setObject(3, start);
-                    if (editing) ps.setInt(4, periodId);
-                    try (ResultSet rows = ps.executeQuery()) {
-                        if (!rows.next()) throw new RoomManagementConflict("maintenance-unavailable");
-                    }
-                }
-                LocalDate from = start.isBefore(today) ? today : start;
-                checkMaintenanceBookings(conn, roomNumber, from, reopen, today);
-                List<Integer> late = RoomTypeInventory.lateCheckoutConflicts(conn, type, roomNumber, from, reopen);
-                if (!late.isEmpty()) throw new InventoryConflict(from, reopen, late);
-
-                String sql = editing
-                        ? "UPDATE RoomMaintenance SET ReopensOn=?, Reason=? WHERE RoomNumber=? AND MaintenanceID=?"
-                        : "INSERT RoomMaintenance(ReopensOn, Reason, RoomNumber, StartsOn) VALUES (?,?,?,?)";
-                try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                    ps.setObject(1, reopen);
-                    ps.setNString(2, reason);
-                    ps.setInt(3, roomNumber);
-                    if (editing) ps.setInt(4, periodId);
-                    else ps.setObject(4, start);
-                    if (ps.executeUpdate() != 1) throw new RoomManagementConflict("maintenance-changed");
-                }
-                RoomTypeInventory inventory = RoomTypeInventory.load(conn, type, today, null);
-                RoomTypeInventory.Stay conflict = inventory.moveHolds(conn);
-                if (conflict != null) {
-                    throw new InventoryConflict(conflict.from, conflict.to, inventory.affectedBookings(conflict));
-                }
-                conn.commit();
-            } catch (SQLException | RuntimeException ex) {
-                conn.rollback();
-                throw ex;
+            LocalDate today = ReportPeriod.today();
+            checkFixedBookings(conn, number, today);
+            if (!operating) return Map.of();
+            RoomTypeInventory inventory = RoomTypeInventory.load(conn, type, today, number);
+            RoomTypeInventory.Stay conflict = inventory.planHolds(new LinkedHashMap<>());
+            if (conflict != null) {
+                throw new InventoryConflict(conflict.from, conflict.to, inventory.affectedBookings(conflict), false);
             }
-        }
-    }
-
-    private static void checkMaintenanceBookings(Connection conn, int roomNumber, LocalDate start, LocalDate reopen,
-            LocalDate today) throws SQLException {
-        String sql = "SELECT b.BookingID,d.CheckInDate," + RoomOccupancySql.endDate("b", "d")
-                + " FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
-                + "WHERE d.RoomNumber=? AND d.IsProvisionalRoom=0 AND b.Status IN ('pending','confirmed','checked_in') AND "
-                + "((" + RoomOccupancySql.overlaps("b", "d") + ") "
-                + "OR (?=1 AND b.Status='checked_in' AND d.StayEndedAt IS NULL AND d.MissedAt IS NULL AND d.CheckInDate<=?)) ORDER BY d.CheckInDate";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, roomNumber);
-            ps.setObject(2, reopen);
-            ps.setObject(3, start);
-            ps.setBoolean(4, start.equals(today));
-            ps.setObject(5, today);
-            try (ResultSet rows = ps.executeQuery()) {
-                rejectBookingConflicts(rows);
-            }
-        }
-    }
-
-    public boolean closeMaintenance(int roomNumber, int periodId, boolean endEarly) throws SQLException {
-        LocalDate today = ReportPeriod.today();
-        String state = endEarly ? "EndedAt" : "CancelledAt";
-        String timing = endEarly ? "StartsOn<=?" : "StartsOn>?";
-        String sql = "UPDATE RoomMaintenance SET " + state + "=SYSUTCDATETIME() "
-                + "WHERE RoomNumber=? AND MaintenanceID=? AND ReopensOn>? AND " + timing
-                + " AND CancelledAt IS NULL AND EndedAt IS NULL";
-        try (Connection conn = getConnection()) {
-            conn.setAutoCommit(false);
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setInt(1, roomNumber);
-                ps.setInt(2, periodId);
-                ps.setObject(3, today);
-                ps.setObject(4, today);
-                if (ps.executeUpdate() != 1) {
-                    conn.rollback();
-                    return false;
-                }
-                if (endEarly) {
-                    try (PreparedStatement markDirty = conn.prepareStatement(
-                            "UPDATE Room SET NeedsCleaning=1 WHERE RoomNumber=?")) {
-                        markDirty.setInt(1, roomNumber);
-                        if (markDirty.executeUpdate() != 1) {
-                            throw new SQLException("Could not mark room for cleaning after maintenance");
-                        }
-                    }
-                }
-                conn.commit();
-                return true;
-            } catch (SQLException | RuntimeException ex) {
-                conn.rollback();
-                throw ex;
-            }
+            return inventory.previewRemoval();
         }
     }
 
@@ -1322,7 +1157,7 @@ public class RoomDAO extends DBContext {
         RoomTypeInventory inventory = RoomTypeInventory.load(conn, typeId, today, roomNumber);
         RoomTypeInventory.Stay conflict = inventory.moveHolds(conn);
         if (conflict != null) {
-            throw new InventoryConflict(conflict.from, conflict.to, inventory.affectedBookings(conflict));
+            throw new InventoryConflict(conflict.from, conflict.to, inventory.affectedBookings(conflict), false);
         }
     }
 
@@ -1355,7 +1190,7 @@ public class RoomDAO extends DBContext {
         do {
             ids.add(rows.getInt(1));
         } while (rows.next());
-        throw new InventoryConflict(from, to, List.copyOf(ids));
+        throw new InventoryConflict(from, to, List.copyOf(ids), true);
     }
 
     private static void checkFixedBookings(Connection conn, int roomNumber, LocalDate today) throws SQLException {

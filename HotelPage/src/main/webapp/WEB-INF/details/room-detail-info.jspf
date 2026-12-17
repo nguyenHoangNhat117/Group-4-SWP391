@@ -30,16 +30,30 @@
             <c:out value="${not empty roomType.description ? roomType.description : 'Không gian nghỉ ngơi thoải mái trong kỳ lưu trú.'}"/>
         </p>
 
-        <dl class="room-preview-specs">
-            <div>
-                <dt>Số giường</dt>
-                <dd class="room-preview-value">${roomType.beds} giường</dd>
-            </div>
-            <div>
-                <dt>Sức chứa</dt>
-                <dd class="room-preview-value"><ui:roomCapacity type="${roomType}" hideZero="${true}"/></dd>
-            </div>
-        </dl>
+        <div class="room-preview-specs">
+            <dl>
+                <div>
+                    <dt>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 12V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6M6 12V8h5v4m2 0V8h5v4M2 20v-6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6M2 17h20"/>
+                        </svg>
+                        Số giường
+                    </dt>
+                    <dd>${roomType.beds} giường</dd>
+                </div>
+                <div>
+                    <dt>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="9" cy="8" r="4"/>
+                            <path d="M2 20v-1a7 5 0 0 1 14 0v1M16 4a4 4 0 0 1 0 8m2 2.5c3 1 4 2.5 4 5.5"/>
+                        </svg>
+                        Sức chứa
+                    </dt>
+                    <dd>Tối đa ${roomType.maxGuestsIncludingInfants} khách</dd>
+                </div>
+            </dl>
+            <ui:roomCapacity type="${roomType}" hideZero="${true}"/>
+        </div>
 
         <div class="room-preview-rate">
             <div>

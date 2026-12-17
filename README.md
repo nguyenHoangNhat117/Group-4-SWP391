@@ -1,5 +1,17 @@
 # Group 4 SWP391
 
+## Database quản lý phòng 30 phòng
+
+Ứng dụng mặc định kết nối tới `HotelDB_Rooms`. Biến môi trường hoặc thuộc tính JVM `DB_URL` được ưu tiên. Để dùng lại bản gốc, đặt `DB_URL=jdbc:sqlserver://127.0.0.1:1433;databaseName=HotelDB;encrypt=false` rồi khởi động lại ứng dụng.
+
+Máy đã có `HotelDB_Rooms` với 30 phòng không cần chạy lại. Để dựng trên máy khác từ bản HotelDB có cùng danh mục, ảnh và schema hiện hành, dừng các thao tác ghi rồi chạy trong SSMS theo thứ tự sau.
+
+1. [Sao lưu và tạo bản sao độc lập](HotelPage/src/main/resources/db/hotel_rooms_clone.sql). Script từ chối ghi đè database đích. Giữ tệp sao lưu ở nơi hạn chế truy cập vì có dữ liệu khách hàng.
+2. [Thiết lập 6 tầng và 6 hạng](HotelPage/src/main/resources/db/hotel_rooms_30.sql). Script kiểm tra các đơn đang hoạt động và lịch sử trước khi lưu. Nếu báo lỗi, dừng triển khai để kiểm tra dữ liệu nguồn.
+
+Mỗi tầng dùng 5 trong 10 vị trí. Phòng đã rút khỏi mặt bằng vẫn có số phòng lịch sử trong `BookingDetail.AssignedRoomNumber`, các sự kiện dịch vụ tương ứng nằm trong `RoomServiceEventArchive`. Đơn thuộc hạng đã loại bỏ giữ tên và giá lúc đặt. Hai database độc lập, không tự đồng bộ giao dịch mới.
+
+
 ## Đồng bộ voucher Customer cho máy demo tháng 12/2026
 
 Chỉ dùng trên **HotelDB demo riêng**, đã nhập dữ liệu nền. Sao lưu trước khi chạy và dừng ứng dụng.
@@ -100,9 +112,11 @@ Sao lưu HotelDB rồi chạy [migration trang thiết bị](HotelPage/src/main/
 
 Trước khi triển khai chức năng quản lý phòng, chạy [migration quản lý phòng](HotelPage/src/main/resources/db/room_management.sql) trên HotelDB. Migration tạo danh mục 5 tầng, cho phép đổi số phòng và giữ liên kết với đặt phòng và lịch sử dịch vụ. Migration giữ tầng đã gán. Admin có thể dùng bộ lọc **Chưa gán tầng** để tìm và gán tầng thực tế.
 
-Trước khi triển khai bản **Quản lý phòng**, chạy [migration vận hành phòng](HotelPage/src/main/resources/db/room_operations.sql) sau `room_management.sql`. Sau khi áp dụng các migration đặt phòng theo hạng và giữ phòng online, chạy [migration vòng đời phòng](HotelPage/src/main/resources/db/room_lifecycle.sql). Migration bổ sung tên hạng đã đặt, số phòng đã gán và thời điểm kết thúc bảo trì sớm. Tên hạng của đơn cũ được điền theo dữ liệu còn truy được khi nâng cấp. Các phòng cũ ngoài mặt bằng cần Admin đối chiếu trên danh sách.
+Với DB cũ, chạy [migration xóa lịch bảo trì phòng](HotelPage/src/main/resources/db/remove_room_maintenance.sql) trước khi nâng cấp ứng dụng. Script xóa lịch sử bảo trì và dừng nếu còn lịch đang mở.
 
-Admin chọn số lượng cần thêm theo tầng và chọn hạng phòng chung hoặc theo từng số dự kiến. Hệ thống cấp số trống nhỏ nhất theo [mặt bằng khách sạn](HotelPage/src/main/java/model/HotelRoomLayout.java). Cả phòng hoạt động, bảo trì và ngừng khai thác đều tính trong 10 phòng vật lý mỗi tầng. Số phòng và tầng cố định sau khi tạo. Dùng các thao tác **Sửa**, **Bảo trì**, **Ngừng khai thác** hoặc **Mở lại** ngay tại danh sách phòng.
+Trước khi triển khai bản **Quản lý phòng**, chạy [migration vận hành phòng](HotelPage/src/main/resources/db/room_operations.sql) sau `room_management.sql`. Sau khi áp dụng các migration đặt phòng theo hạng và giữ phòng online, chạy [migration vòng đời phòng](HotelPage/src/main/resources/db/room_lifecycle.sql). Migration bổ sung tên hạng đã đặt và số phòng đã gán. Tên hạng của đơn cũ được điền theo dữ liệu còn truy được khi nâng cấp. Các phòng cũ ngoài mặt bằng cần Admin đối chiếu trên danh sách.
+
+Admin chọn số lượng cần thêm theo tầng và chọn hạng phòng chung hoặc theo từng số dự kiến. Hệ thống cấp số trống nhỏ nhất theo [mặt bằng khách sạn](HotelPage/src/main/java/model/HotelRoomLayout.java). Cả phòng hoạt động và ngừng khai thác đều tính trong 10 phòng vật lý mỗi tầng. Số phòng và tầng cố định sau khi tạo. Dùng các thao tác **Sửa**, **Ngừng khai thác** hoặc **Mở lại** ngay tại danh sách phòng.
 
 Với HotelDB đang dùng, chạy [migration giữ phòng online](HotelPage/src/main/resources/db/online_room_reservations.sql) trước khi triển khai bản có giữ phòng theo số phòng và lưu người lớn, trẻ em theo từng phòng.
 
