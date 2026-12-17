@@ -107,12 +107,14 @@ public class RoomEquipmentDAO extends OfflineOperationsDAO {
 
     static void capture(Connection c, int booking, Collection<Integer> details) throws SQLException {
         if (!installed(c)) return;
+        boolean supplies = RoomSupplyDAO.installed(c);
         for (int detail : details) {
             int inserted = execute(c, "INSERT dbo.RoomEquipmentInspection(BookingDetailID) "
                     + "SELECT d.BookingDetailID FROM dbo.BookingDetail d JOIN dbo.Room r ON r.RoomNumber=d.RoomNumber "
-                    + "WHERE d.BookingID=? AND d.BookingDetailID=? AND EXISTS "
-                    + "(SELECT 1 FROM dbo.RoomTypeEquipment t WHERE t.RoomTypeID=r.RoomTypeID)", booking, detail);
+                    + "WHERE d.BookingID=? AND d.BookingDetailID=? AND (?=1 OR EXISTS "
+                    + "(SELECT 1 FROM dbo.RoomTypeEquipment t WHERE t.RoomTypeID=r.RoomTypeID))", booking, detail, supplies);
             if (inserted == 1) {
+                if (supplies) RoomSupplyDAO.capture(c,detail);
                 execute(c, "INSERT dbo.RoomEquipmentInspectionItem(BookingDetailID,EquipmentID,EquipmentName,Quantity) "
                         + "SELECT d.BookingDetailID,e.EquipmentID,e.Name,t.Quantity FROM dbo.BookingDetail d "
                         + "JOIN dbo.Room r ON r.RoomNumber=d.RoomNumber JOIN dbo.RoomTypeEquipment t ON t.RoomTypeID=r.RoomTypeID "
@@ -127,20 +129,22 @@ public class RoomEquipmentDAO extends OfflineOperationsDAO {
                 + "JOIN dbo.BookingDetail d ON d.BookingDetailID=i.BookingDetailID WHERE d.BookingID=? AND i.CheckedAt IS NULL";
         BigDecimal remaining = detail == null ? money(c, query, booking)
                 : money(c, query + " AND d.BookingDetailID=?", booking, detail);
-        require(remaining.signum() == 0, "Kiểm tra thiết bị của phòng trước khi trả phòng hoặc hoàn tất hồ sơ.");
+        require(remaining.signum() == 0, "Chốt đồ dùng và thiết bị của phòng trước khi trả phòng hoặc hoàn tất hồ sơ.");
     }
 
     public Collection<Map<String, Object>> inspections(int booking) throws SQLException {
         try (Connection c = getConnection()) {
             if (!installed(c)) return List.of();
+            var supplies = RoomSupplyDAO.byRoom(c,booking);
             Map<Integer, Map<String, Object>> rooms = new LinkedHashMap<>();
             Map<Integer, List<Map<String, Object>>> items = new LinkedHashMap<>();
-            for (Map<String, Object> row : rows(c, "SELECT d.BookingDetailID,d.RoomNumber,i.CheckedAt,"
-                    + "s.EquipmentID,s.EquipmentName,s.Quantity,s.Condition,s.AffectedQuantity,s.Note,s.ProposedUnitPrice,"
+            for (Map<String, Object> row : rows(c, "SELECT d.BookingDetailID,d.RoomNumber,i.CheckedAt,u.DisplayName AS Inspector,"
+                    + "s.EquipmentID,s.EquipmentName,s.Quantity,s.Condition,s.AffectedQuantity,s.Note,s.ProposedUnitPrice,s.ChargeID,"
                     + "COALESCE(s.MaxCompensation,e.MaxCompensation) AS MaxCompensation,sc.Status AS ChargeStatus "
                     + "FROM dbo.RoomEquipmentInspection i JOIN dbo.BookingDetail d ON d.BookingDetailID=i.BookingDetailID "
-                    + "JOIN dbo.RoomEquipmentInspectionItem s ON s.BookingDetailID=i.BookingDetailID "
-                    + "JOIN dbo.Equipment e ON e.EquipmentID=s.EquipmentID LEFT JOIN dbo.StayCharge sc ON sc.ChargeID=s.ChargeID "
+                    + "LEFT JOIN dbo.[User] u ON u.UserID=i.CheckedBy "
+                    + "LEFT JOIN dbo.RoomEquipmentInspectionItem s ON s.BookingDetailID=i.BookingDetailID "
+                    + "LEFT JOIN dbo.Equipment e ON e.EquipmentID=s.EquipmentID LEFT JOIN dbo.StayCharge sc ON sc.ChargeID=s.ChargeID "
                     + "WHERE d.BookingID=? ORDER BY d.RoomNumber,s.EquipmentName,s.EquipmentID", booking)) {
                 int detail = (Integer) row.get("BookingDetailID");
                 if (!rooms.containsKey(detail)) {
@@ -150,9 +154,24 @@ public class RoomEquipmentDAO extends OfflineOperationsDAO {
                     room.put("number", row.get("RoomNumber"));
                     room.put("checked", row.get("CheckedAt") != null);
                     room.put("items", items.get(detail));
+                    var inventory = supplies.getOrDefault(detail,List.of());
+                    room.put("supplies", inventory);
+                    room.put("supplyTotal", inventory.stream().map(s -> (BigDecimal)s.get("Amount"))
+                            .reduce(ZERO,BigDecimal::add));
+                    room.put("inspector", row.get("Inspector"));
+                    room.put("damage", false);
+                    room.put("pendingDamage", false);
+                    room.put("approvedDamage", false);
+                    if (row.get("CheckedAt") != null) {
+                        room.put("checkedTime", ((java.sql.Timestamp)row.get("CheckedAt")).toLocalDateTime()
+                                .plusHours(7).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+                    }
                     rooms.put(detail, room);
                 }
-                items.get(detail).add(row);
+                if (row.get("EquipmentID") != null) items.get(detail).add(row);
+                if (row.get("ChargeStatus") != null) rooms.get(detail).put("damage",true);
+                if ("pending".equals(row.get("ChargeStatus"))) rooms.get(detail).put("pendingDamage",true);
+                if ("posted".equals(row.get("ChargeStatus"))) rooms.get(detail).put("approvedDamage",true);
             }
             return rooms.values();
         }
@@ -174,7 +193,8 @@ public class RoomEquipmentDAO extends OfflineOperationsDAO {
         }
     }
 
-    public void inspect(int booking, int detail, int staff, Map<Integer, InspectionResult> results) throws SQLException {
+    public void inspect(int booking, int detail, int staff, Map<Integer, InspectionResult> results,
+                        Map<Integer,Integer> remaining) throws SQLException {
         transaction(c -> {
             require(installed(c), INSTALL);
             require(money(c, "SELECT COUNT(*) FROM dbo.[User] WITH(HOLDLOCK) WHERE UserID=? "
@@ -185,7 +205,7 @@ public class RoomEquipmentDAO extends OfflineOperationsDAO {
                     + "JOIN dbo.BookingDetail d ON d.BookingDetailID=i.BookingDetailID WHERE d.BookingID=? "
                     + "AND d.BookingDetailID=? AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL", booking, detail);
             require(!room.isEmpty(), "Không tìm thấy checklist của phòng đang lưu trú.");
-            if (room.get(0).get("CheckedAt") != null) return null;
+            require(room.get(0).get("CheckedAt") == null, "Phòng đã được chốt. Vui lòng xem báo cáo đã lưu.");
 
             List<Map<String, Object>> items = rows(c, "SELECT s.EquipmentID,s.EquipmentName,s.Quantity,e.MaxCompensation "
                     + "FROM dbo.RoomEquipmentInspectionItem s JOIN dbo.Equipment e WITH(HOLDLOCK) ON e.EquipmentID=s.EquipmentID "
@@ -205,13 +225,20 @@ public class RoomEquipmentDAO extends OfflineOperationsDAO {
                 int affected = 0;
                 BigDecimal price = ZERO;
                 if (damage) {
-                    require(result.quotedMaximum != null && maximum.compareTo(result.quotedMaximum) == 0, "Giá bồi thường đã đổi. Tải lại checklist trước khi gửi.");
+                    require(maximum != null && result.quotedMaximum != null && maximum.compareTo(result.quotedMaximum) == 0,
+                            "Giá bồi thường đã đổi. Tải lại checklist trước khi gửi.");
                     affected = result.quantity;
                     require(affected >= 1 && affected <= available, "Số lượng hư hại của " + name + " phải từ 1 đến " + available + ".");
                     require(!result.note.isBlank(), "Ghi rõ tình trạng và căn cứ đề xuất của " + name + ".");
-                    price = "lost".equals(result.condition) && result.price == null ? maximum : result.price;
-                    require(validPrice(price, maximum) && price.multiply(BigDecimal.valueOf(affected)).compareTo(MAX_AMOUNT) <= 0,
-                            "Mức đề xuất của " + name + " phải là số nguyên đồng trong giới hạn bồi thường.");
+                    if ("lost".equals(result.condition)) {
+                        price = maximum;
+                    } else {
+                        price = result.price;
+                        require(validPrice(price, maximum) && price.signum() > 0,
+                                "Mức đề xuất của " + name + " phải là số nguyên từ 1 ₫ đến mức bồi thường tối đa.");
+                    }
+                    require(price.multiply(BigDecimal.valueOf(affected)).compareTo(MAX_AMOUNT) <= 0,
+                            "Tổng bồi thường của " + name + " không được vượt quá 1.000.000.000 ₫.");
                     List<Map<String, Object>> saved = rows(c, "INSERT dbo.StayCharge(BookingID,BookingDetailID,EquipmentID,"
                             + "Kind,Status,Title,Note,Quantity,UnitPrice,Amount,CreatedBy,RequestKey) OUTPUT inserted.ChargeID "
                             + "VALUES(?,?,?,'damage','pending',?,?,?,?,0,?,?)", booking, detail, equipment, name,
@@ -222,11 +249,12 @@ public class RoomEquipmentDAO extends OfflineOperationsDAO {
                         + "ProposedUnitPrice=?,MaxCompensation=?,ChargeID=? WHERE BookingDetailID=? AND EquipmentID=?",
                         result.condition, affected, result.note, price, maximum, charge, detail, equipment);
             }
+            BigDecimal total = RoomSupplyDAO.countRoom(c,booking,detail,staff,stay,remaining);
             execute(c, "UPDATE dbo.RoomEquipmentInspection SET CheckedAt=SYSUTCDATETIME(),CheckedBy=? WHERE BookingDetailID=?",
                     staff, detail);
             event(c, booking, staff, UUID.randomUUID().toString(), "equipment_inspection",
-                    "Đã kiểm tra thiết bị phòng #" + money(c, "SELECT RoomNumber FROM dbo.BookingDetail WHERE BookingDetailID=?", detail),
-                    ZERO);
+                    "Đã kiểm tra đồ dùng và thiết bị phòng #" + money(c, "SELECT RoomNumber FROM dbo.BookingDetail WHERE BookingDetailID=?", detail),
+                    total);
             return null;
         });
     }

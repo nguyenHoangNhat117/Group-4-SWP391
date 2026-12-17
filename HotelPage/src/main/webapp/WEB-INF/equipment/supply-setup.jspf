@@ -1,0 +1,95 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:url var="supplySetupUrl" value="/room-supplies"><c:param name="view" value="setup"/></c:url>
+<c:choose>
+    <c:when test="${empty supplies.selected}">
+        <div class="eq-section-heading"><h2>Chọn hạng phòng</h2></div>
+        <div class="eq-room-types" role="group" aria-label="Hạng phòng">
+            <c:forEach var="room" items="${supplies.rooms}">
+                <c:url var="typeUrl" value="/room-supplies">
+                    <c:param name="view" value="setup"/><c:param name="type" value="${room.RoomTypeID}"/>
+                </c:url>
+                <a class="eq-room-type" href="<c:out value='${typeUrl}'/>">
+                    <ui:roomTypePhoto picture="${room.DisplayPicture}"/>
+                    <div class="eq-room-type-copy">
+                        <span><strong><c:out value="${room.Name}"/></strong><span aria-hidden="true">→</span></span>
+                        <small>${room.Beds} giường${room.IsActive ? '' : ' · Tạm ngưng'}</small>
+                    </div>
+                </a>
+            </c:forEach>
+        </div>
+        <c:if test="${empty supplies.rooms}"><p class="eq-empty">Chưa có hạng phòng.</p></c:if>
+    </c:when>
+    <c:otherwise>
+        <div class="eq-setup-toolbar">
+            <form action="${supplyUrl}" method="get" class="eq-setup-picker">
+                <input type="hidden" name="view" value="setup">
+                <label class="visually-hidden" for="supply-room-type">Chọn hạng phòng</label>
+                <select class="eq-room-select" id="supply-room-type" name="type" data-eq-room-select required>
+                    <c:forEach var="room" items="${supplies.rooms}">
+                        <option value="${room.RoomTypeID}" ${supplies.selected.RoomTypeID eq room.RoomTypeID ? 'selected' : ''}><c:out value="${room.Name}"/></option>
+                    </c:forEach>
+                </select>
+                <button type="submit" class="eq-button eq-button--primary">Mở cấu hình</button>
+            </form>
+            <a class="eq-button eq-button--secondary" href="${supplySetupUrl}"><span aria-hidden="true">←</span> Quay lại</a>
+        </div>
+        <form action="${supplyUrl}" method="post" class="eq-setup-form" data-eq-setup data-eq-item-label="đồ dùng" data-eq-validate>
+            <input type="hidden" name="action" value="setup">
+            <input type="hidden" name="type" value="${supplies.selected.RoomTypeID}">
+            <input type="hidden" name="beds" value="${supplies.selected.Beds}">
+            <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+            <div class="eq-setup-heading">
+                <div>
+                    <h2><c:out value="${supplies.selected.Name}"/> · ${supplies.selected.Beds} giường</h2>
+                    <p>Số lượng tính trên mỗi phòng. Đặt về 0 để bỏ món khỏi cấu hình.</p>
+                </div>
+                <div class="eq-setup-filters">
+                    <label class="eq-field eq-setup-search">Tìm trong danh mục
+                        <input type="search" placeholder="Tên đồ dùng" data-eq-search>
+                    </label>
+                    <div class="eq-field">
+                        <label for="supply-sort">Sắp xếp theo</label>
+                        <select id="supply-sort" data-eq-sort>
+                            <option value="name">Tên A–Z</option>
+                            <option value="name-desc">Tên Z–A</option>
+                            <option value="price-asc">Giá tăng dần</option>
+                            <option value="price-desc">Giá giảm dần</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="eq-notice eq-notice--error" data-eq-errors role="alert" tabindex="-1" hidden></div>
+            <div class="eq-setup-items" id="eq-setup-list">
+                <c:forEach var="item" items="${supplies.items}">
+                    <div class="eq-setup-row ${item.Quantity gt 0 ? 'is-selected' : ''}" data-eq-device data-eq-price="${item.UnitPrice}">
+                        <div class="eq-setup-device"><strong><c:out value="${item.ItemName}"/></strong></div>
+                        <span class="eq-setup-cap">
+                            <small>Giá tiền/cái</small>
+                            <c:choose>
+                                <c:when test="${item.UnitPrice eq 0}">Miễn phí</c:when>
+                                <c:otherwise><ui:money amount="${item.UnitPrice}"/></c:otherwise>
+                            </c:choose>
+                        </span>
+                        <input type="hidden" name="original-${item.SupplyID}" value="${item.VersionKey}-${item.Quantity}">
+                        <div class="eq-stepper">
+                            <button type="button" data-eq-step="-1" aria-label="Giảm số lượng <c:out value='${item.ItemName}'/>">−</button>
+                            <input name="qty-${item.SupplyID}" type="number" min="0" max="1000" step="1" data-eq-quantity
+                                   value="${item.Quantity}" required aria-label="Số lượng mỗi phòng của <c:out value='${item.ItemName}'/>">
+                            <button type="button" data-eq-step="1" aria-label="Tăng số lượng <c:out value='${item.ItemName}'/>">+</button>
+                        </div>
+                    </div>
+                </c:forEach>
+                <c:if test="${empty supplies.items}"><p class="eq-empty">Chưa có đồ dùng để cấu hình.</p></c:if>
+                <p class="eq-empty" data-eq-empty hidden>Không tìm thấy đồ dùng.</p>
+            </div>
+            <nav class="eq-pagination" aria-label="Phân trang đồ dùng" data-eq-pagination hidden>
+                <span class="eq-page-status" data-eq-page-status aria-live="polite"></span>
+                <div class="eq-page-controls" data-eq-page-controls></div>
+            </nav>
+            <div class="eq-footer-actions">
+                <output data-eq-count aria-live="polite"></output>
+                <button type="submit" class="eq-button eq-button--primary">Lưu cấu hình</button>
+            </div>
+        </form>
+    </c:otherwise>
+</c:choose>

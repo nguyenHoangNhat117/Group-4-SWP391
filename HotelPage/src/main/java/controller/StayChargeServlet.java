@@ -1,6 +1,6 @@
 package controller;
 
-import dao.EquipmentDAO;
+import dao.RoomEquipmentDAO;
 import dao.OfflineOperationsDAO;
 import dao.StayChargeDAO;
 import dao.StayExtensionDAO;
@@ -17,6 +17,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import model.User;
 import util.AuthSupport;
@@ -26,6 +27,7 @@ import util.ReportPeriod;
 public class StayChargeServlet extends HttpServlet {
     private static final String URL = "/stay-charges";
     private static final String MESSAGE = "stayChargeMessage";
+    private static final Set<String> REPORT_STATUSES = Set.of("all", "resolved", "approved");
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -37,6 +39,9 @@ public class StayChargeServlet extends HttpServlet {
         try {
             StayChargeDAO dao = new StayChargeDAO();
             request.setAttribute("reviewer", admin);
+            String reportStatus = text(request, "reportStatus");
+            if (!REPORT_STATUSES.contains(reportStatus)) reportStatus = "all";
+            request.setAttribute("reportStatus", reportStatus);
             boolean exceptions = admin && rawId.isEmpty() && "exceptions".equals(request.getParameter("tab"));
             if (admin && rawId.isEmpty()) {
                 request.setAttribute("review", exceptions);
@@ -54,7 +59,7 @@ public class StayChargeServlet extends HttpServlet {
                     request.setAttribute("cancelLoadError",true);
                 }
                 try {
-                    request.setAttribute("damageQueue", dao.reviewQueue());
+                    request.setAttribute("damageQueue", dao.reviewQueue(reportStatus));
                 } catch (SQLException ex) {
                     if (!exceptions) throw ex;
                     log("Unable to load damage count", ex);
@@ -74,10 +79,10 @@ public class StayChargeServlet extends HttpServlet {
                 Map<String, Object> booking = dao.view(id);
                 request.setAttribute("bookingId", id);
                 request.setAttribute("stay", booking);
+                request.setAttribute("openReport", optionalInt(request, "report"));
                 request.setAttribute("today", ReportPeriod.today());
-                if (!admin && Boolean.TRUE.equals(booking.get("inHouse"))) {
-                    request.setAttribute("equipment", new EquipmentDAO().search("", null, true));
-                }
+                request.setAttribute("roomReports", new RoomEquipmentDAO().inspections(id).stream()
+                        .filter(room -> Boolean.TRUE.equals(room.get("checked"))).collect(java.util.stream.Collectors.toList()));
             }
             request.setAttribute("requestKey", UUID.randomUUID().toString());
             synchronized (session) {
@@ -114,8 +119,9 @@ public class StayChargeServlet extends HttpServlet {
         if (!AuthSupport.checkCsrf(request, response)) return;
         HttpSession session = request.getSession(false);
         String action = text(request, "action");
-        if ("damage_rate".equals(action)) {
-            saveDamageRate(request, response, session);
+        if ("rental".equals(action) || "damage".equals(action) || "damage_tariff".equals(action)
+                || "damage_rate".equals(action)) {
+            response.sendError(400, "Thao tác cũ đã ngừng. Kiểm tra đồ dùng và thiết bị tại bước trả phòng.");
             return;
         }
         boolean cancelDecision="extension_approve_wallet".equals(action) || "extension_reject".equals(action);
@@ -184,28 +190,6 @@ public class StayChargeServlet extends HttpServlet {
                             Integer.parseInt(text(request, "quantity")), decimal(request, "price"));
                     message = "Đã ghi khoản dịch vụ.";
                     break;
-                case "rental":
-                    String[] selected = text(request, "equipment").split(":", -1);
-                    if (selected.length != 2) throw new IllegalArgumentException("Chọn thiết bị cần thuê.");
-                    dao.rent(id, actor, key, Integer.parseInt(text(request, "room")), Integer.parseInt(selected[0]),
-                            Integer.parseInt(text(request, "quantity")), LocalDate.parse(text(request, "start")),
-                            LocalDate.parse(text(request, "end")), new BigDecimal(selected[1]));
-                    message = "Đã ghi lần thuê bổ sung.";
-                    break;
-                case "damage":
-                    dao.damage(id, actor, key, Integer.parseInt(text(request, "room")),
-                            optionalInt(request, "rentedEquipment"), Integer.parseInt(text(request, "quantity")),
-                            text(request, "title"), text(request, "note"));
-                    message = "Đã gửi sự cố cho quản trị viên xác minh.";
-                    break;
-                case "damage_tariff":
-                    String[] rate = text(request, "rate").split(":", -1);
-                    if (rate.length != 2) throw new IllegalArgumentException("Chọn vật dụng theo bảng giá.");
-                    dao.postRatedDamage(id, actor, key, Integer.parseInt(text(request, "room")),
-                            Integer.parseInt(rate[0]), Integer.parseInt(text(request, "quantity")),
-                            new BigDecimal(rate[1]), text(request, "note"), "yes".equals(text(request, "agreed")));
-                    message = "Đã gửi mức bồi thường để quản trị viên duyệt.";
-                    break;
                 case "review":
                     String decision = text(request, "decision");
                     if (!"approve".equals(decision) && !"reject".equals(decision)) {
@@ -268,31 +252,6 @@ public class StayChargeServlet extends HttpServlet {
         response.setStatus(HttpServletResponse.SC_SEE_OTHER);
         response.setHeader("Location", request.getContextPath() + URL + "?bookingId=" + id
                 + (retryReview ? "#stay-review" : ""));
-    }
-
-    private void saveDamageRate(HttpServletRequest request, HttpServletResponse response, HttpSession session)
-            throws IOException {
-        User actor = user(session);
-        if (!"admin".equals(actor.getRole())) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN);
-            return;
-        }
-        String message;
-        try {
-            new StayChargeDAO().saveDamageRate(actor.getId(), optionalInt(request, "rateId"),
-                    text(request, "title"), decimal(request, "price"), "yes".equals(text(request, "active")));
-            message = "Đã lưu bảng giá bồi thường.";
-        } catch (NumberFormatException ex) {
-            message = "Kiểm tra mã vật dụng và đơn giá.";
-        } catch (IllegalArgumentException ex) {
-            message = ex.getMessage();
-        } catch (SQLException ex) {
-            log("Unable to save damage rate", ex);
-            message = "Chưa lưu được giá bồi thường. Tải lại trang và thử lại.";
-        }
-        session.setAttribute(MESSAGE, message);
-        response.setStatus(HttpServletResponse.SC_SEE_OTHER);
-        response.setHeader("Location", request.getContextPath() + URL + "#damage-rates");
     }
 
     private static User user(HttpSession session) {

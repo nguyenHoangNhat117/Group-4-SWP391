@@ -3,7 +3,7 @@
     <div class="eq-section-heading">
         <h2>Trả phòng · Bàn giao phòng</h2>
         <c:if test="${not empty equipmentInspections}">
-            <a class="eq-button eq-button--secondary" href="#equipment-inspection">Đến checklist thiết bị</a>
+            <a class="eq-button eq-button--secondary" href="#equipment-inspection">Kiểm đếm đồ dùng và thiết bị</a>
         </c:if>
     </div>
     <c:if test="${not empty roomReturnNotice}">

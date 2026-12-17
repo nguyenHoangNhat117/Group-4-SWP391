@@ -12,12 +12,14 @@
     <link rel="stylesheet" href="<c:url value='/assets/css/general.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/stay-charges.css?v=8'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/stay-charges.css?v=13'/>">
     <c:if test="${reviewer and empty bookingId and review}">
         <link rel="stylesheet" href="<c:url value='/assets/css/departure-follow-up.css?v=1'/>">
     </c:if>
     <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=1'/>">
-    <script defer src="<c:url value='/assets/js/stay-charges.js?v=6'/>"></script>
+    <link rel="stylesheet" href="<c:url value='/assets/css/room-supplies.css?v=5'/>">
+    <script defer src="<c:url value='/assets/js/room-supplies.js'/>"></script>
+    <script defer src="<c:url value='/assets/js/stay-charges.js?v=8'/>"></script>
     <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=1'/>"></script>
 </head>
 <body>
@@ -25,21 +27,28 @@
     <%@ include file="/WEB-INF/include/header.jsp" %>
     <main class="container sc-page">
         <c:url var="chargeUrl" value="/stay-charges"/>
-        <c:choose>
-            <c:when test="${reviewer}">
-                <c:url var="backUrl" value="${empty bookingId ? '/dashboard' : '/stay-charges'}"/>
-            </c:when>
-            <c:when test="${not empty stay.Offline}">
-                <c:url var="backUrl" value="/counter-payment"><c:param name="bookingId" value="${bookingId}"/></c:url>
-            </c:when>
-            <c:otherwise>
-                <c:url var="backUrl" value="/booking-management"><c:param name="view" value="detail"/><c:param name="id" value="${bookingId}"/></c:url>
-            </c:otherwise>
-        </c:choose>
         <c:set var="chargeHeading">${reviewer and empty bookingId ? 'Quản lý phụ phí lưu trú' : 'Phụ phí lưu trú'}<c:if test="${not empty bookingId}"> #${bookingId}</c:if></c:set>
-        <ui:workspaceBanner section="Lưu trú" title="${chargeHeading}">
-            <a class="btn btn-outline-secondary" href="${backUrl}">${reviewer ? 'Quay lại' : 'Chi tiết đặt phòng'}</a>
-        </ui:workspaceBanner>
+        <ui:workspaceBanner section="Lưu trú" title="${chargeHeading}"/>
+        <c:if test="${not empty bookingId}">
+            <c:choose>
+                <c:when test="${reviewer}">
+                    <c:url var="backUrl" value="/stay-charges">
+                        <c:if test="${reportStatus ne 'all'}"><c:param name="reportStatus" value="${reportStatus}"/></c:if>
+                    </c:url>
+                </c:when>
+                <c:when test="${not empty stay.Offline}">
+                    <c:url var="backUrl" value="/counter-payment"><c:param name="bookingId" value="${bookingId}"/></c:url>
+                </c:when>
+                <c:otherwise>
+                    <c:url var="backUrl" value="/booking-management"><c:param name="view" value="detail"/><c:param name="id" value="${bookingId}"/></c:url>
+                </c:otherwise>
+            </c:choose>
+            <div class="sc-detail-navigation">
+                <a class="eq-button eq-button--secondary" href="<c:out value='${backUrl}'/>">
+                    <span aria-hidden="true">←</span> Quay lại
+                </a>
+            </div>
+        </c:if>
         <c:if test="${reviewer and empty bookingId}">
             <nav class="sc-review-tabs" aria-label="Nhóm phụ phí lưu trú">
                 <a href="${chargeUrl}" aria-current="${review ? 'false' : 'page'}">Sự cố &amp; Bồi thường
@@ -70,93 +79,10 @@
                 <p class="alert alert-warning" role="alert">Cần chạy migration stay_charges.sql để mở bảng kê.</p>
             </c:when>
             <c:when test="${reviewer and empty bookingId}">
-                <section class="sc-panel" aria-labelledby="sc-review-title">
-                    <div class="sc-panel-heading">
-                        <h2 id="sc-review-title">Hồ sơ cần theo dõi</h2>
-                        <form method="get" action="${chargeUrl}" class="sc-lookup">
-                            <input class="form-control" name="bookingId" type="number" min="1" placeholder="Mã đơn" aria-label="Mã đơn" required>
-                            <button class="btn btn-outline-primary">Mở bảng kê</button>
-                        </form>
-                    </div>
-                    <c:if test="${empty queue.cases}"><p class="sc-empty">Không có sự cố chờ xử lý.</p></c:if>
-                    <ul class="sc-queue">
-                        <c:forEach var="entry" items="${queue.cases}">
-                            <c:url var="itemUrl" value="/stay-charges"><c:param name="bookingId" value="${entry.BookingID}"/></c:url>
-                            <li>
-                                <div><strong>Đơn #${entry.BookingID}</strong>
-                                    <c:if test="${entry.PendingCount gt 0}"><span class="eq-pill eq-pill--attention">${entry.PendingCount} khoản chờ duyệt</span></c:if>
-                                </div>
-                                <a class="eq-button eq-button--secondary" href="${itemUrl}${entry.PendingCount gt 0 ? '#stay-review' : ''}">
-                                    ${entry.PendingCount gt 0 ? 'Xử lý bồi thường' : 'Mở bảng kê'}
-                                </a>
-                            </li>
-                        </c:forEach>
-                    </ul>
-                </section>
-                <%@ include file="stay-damage-rates.jspf" %>
+                <%@ include file="stay-report-list.jspf" %>
             </c:when>
             <c:otherwise>
-                <c:if test="${reviewer and not empty stay.waiting and (stay.Status eq 'confirmed' or stay.Status eq 'checked_in')}">
-                    <details class="sc-panel"><summary>Duyệt khách đến muộn</summary>
-                        <form method="post" class="sc-form" action="${chargeUrl}">
-                            <%@ include file="stay-charge-token.jspf" %>
-                            <input type="hidden" name="action" value="arrival_hold">
-                            <select class="form-select" name="room" aria-label="Phòng chờ nhận" required>
-                                <c:forEach var="r" items="${stay.waiting}"><option value="${r.BookingDetailID}">#${r.BookingDetailID} · <c:out value="${r.BookedRoomTypeName}"/> ${r.UntilLocal}</option></c:forEach>
-                            </select>
-                            <label>Giữ đến<input type="datetime-local" name="until" class="form-control" required></label>
-                            <label>Giờ khách dự kiến đến và lý do<input class="form-control" name="reason" maxlength="250" required></label>
-                            <button class="btn btn-primary">Duyệt giữ phòng</button>
-                        </form>
-                    </details>
-                </c:if>
-                <c:if test="${not empty stay.FolioReason}">
-                    <p role="status">Tài chính còn mở · Phụ trách #${stay.FolioOwner} · Hạn ${stay.FolioDue} · <c:out value="${stay.FolioReason}"/></p>
-                </c:if>
-                <c:if test="${reviewer and (stay.Status eq 'completed' or stay.Status eq 'checked_out' or stay.Status eq 'checked_in')}">
-                    <details class="sc-panel"><summary>Mở tài chính và nhận theo dõi</summary>
-                        <form class="sc-form" method="post" action="${chargeUrl}">
-                            <%@ include file="stay-charge-token.jspf" %>
-                            <input type="hidden" name="action" value="folio_open">
-                            <label>Lý do<input class="form-control" name="reason" required maxlength="300"></label>
-                            <label>Hạn xử lý<input class="form-control" name="due" type="date" min="${today}" required></label>
-                            <button class="btn btn-primary">Xác nhận</button>
-                        </form>
-                    </details>
-                </c:if>
-                <c:if test="${stay.ExtensionReview}">
-                    <section class="sc-panel"><strong>Khoản gia hạn đã quá hạn giữ · Chưa ghi thu</strong>
-                        <c:if test="${reviewer}">
-                            <form class="sc-form" method="post" action="${chargeUrl}">
-                                <%@ include file="stay-charge-token.jspf" %>
-                                <input type="hidden" name="action" value="extension_resolved">
-                                <label>Kết quả kiểm tra và chứng từ hoàn bên ngoài nếu có<input class="form-control" name="reason" required maxlength="500"></label>
-                                <button class="btn btn-primary">Xác nhận đã xử lý ngoài hệ thống</button>
-                            </form>
-                        </c:if>
-                    </section>
-                </c:if>
-                <c:forEach var="miss" items="${stay.missed}">
-                    <section class="sc-panel">
-                        <strong>Khách không đến · <c:out value="${miss.BookedRoomTypeName}"/> #${miss.BookingDetailID}</strong>
-                        <p>Giá phòng trước điều chỉnh <ui:money amount="${miss.Gross}"/></p>
-                        <c:choose>
-                            <c:when test="${miss.MissedReduction ne null}">Đã giảm <ui:money amount="${miss.MissedReduction}"/></c:when>
-                            <c:when test="${reviewer}">
-                                <form method="post" class="sc-form" action="${chargeUrl}">
-                                    <%@ include file="stay-charge-token.jspf" %>
-                                    <input type="hidden" name="action" value="missed_review">
-                                    <input type="hidden" name="room" value="${miss.BookingDetailID}">
-                                    <label>Giảm theo chính sách (đ)<input type="number" name="price" min="0" step="1" max="${miss.Gross}" class="form-control" required></label>
-                                    <label>Căn cứ tính tiền<input name="reason" class="form-control" maxlength="300" required></label>
-                                    <button class="btn btn-primary">Chốt đối soát</button>
-                                </form>
-                            </c:when>
-                            <c:otherwise>Chờ quản trị viên đối soát</c:otherwise>
-                        </c:choose>
-                    </section>
-                </c:forEach>
-                <dl class="sc-totals">
+                <dl class="sc-totals" aria-label="Tóm tắt thanh toán">
                     <div><dt>Tổng tiền đơn</dt><dd><ui:money amount="${stay.TotalPrice}"/></dd></div>
                     <div><dt>Đã thu sau hoàn</dt><dd><ui:money amount="${stay.Paid}"/></dd></div>
                     <div class="sc-totals-accent"><dt>${stay.refund gt 0 ? 'Được phép hoàn' : 'Còn phải thu'}</dt><dd><ui:money amount="${stay.refund gt 0 ? stay.refund : stay.remaining}"/></dd></div>
@@ -164,51 +90,30 @@
                 <c:if test="${stay.awaitingRefund gt 0}">
                     <p class="alert alert-warning">Tiền dư chưa được duyệt hoàn · <ui:money amount="${stay.awaitingRefund}"/></p>
                 </c:if>
-                <c:if test="${not reviewer and stay.inHouse}">
-                    <section class="sc-panel" aria-labelledby="sc-new-title">
-                        <h2 id="sc-new-title">Ghi phát sinh</h2>
-                        <div class="sc-actions" data-stay-actions>
-                            <details>
-                                <summary>Dịch vụ</summary>
-                                <form class="sc-form" method="post" action="${chargeUrl}" data-stay-price>
-                                    <%@ include file="stay-charge-token.jspf" %>
-                                    <input type="hidden" name="action" value="service">
-                                    <label class="sc-field sc-wide">Tên dịch vụ
-                                        <input class="form-control" name="title" maxlength="250" placeholder="Ví dụ: Minibar" required>
-                                    </label>
-                                    <c:set var="roomRequired" value="${false}"/>
-                                    <%@ include file="stay-charge-room.jspf" %>
-                                    <label class="sc-field">Số lượng<input class="form-control" type="number" name="quantity" min="1" max="1000" value="1" required></label>
-                                    <label class="sc-field">Đơn giá (đ)<input class="form-control" type="number" name="price" min="1" max="1000000000" step="1" required></label>
-                                    <div class="sc-submit sc-wide"><output aria-live="polite" data-stay-total>0 đ</output><button class="btn btn-primary">Ghi phí dịch vụ</button></div>
-                                </form>
+                <c:if test="${not empty roomReports}">
+                    <section class="sc-panel" id="rs-reports" aria-labelledby="sc-detail-report-title">
+                        <h2 id="sc-detail-report-title">Báo cáo bàn giao phòng</h2>
+                        <c:forEach var="inspection" items="${roomReports}">
+                            <details class="eq-checklist-card" id="report-${inspection.id}" ${openReport eq inspection.id ? 'open' : ''}>
+                                <summary>
+                                    <span><strong>Phòng #${inspection.number}</strong>
+                                        <small>${fn:length(inspection.items)} loại thiết bị ·
+                                            <c:choose>
+                                                <c:when test="${empty inspection.supplies}">Chưa có dữ liệu đồ dùng</c:when>
+                                                <c:otherwise>${fn:length(inspection.supplies)} loại đồ dùng</c:otherwise>
+                                            </c:choose>
+                                        </small>
+                                    </span>
+                                    <c:if test="${not inspection.pendingDamage}">
+                                        <span class="eq-pill ${inspection.approvedDamage ? 'eq-pill--success' : 'eq-pill--neutral'}">
+                                            ${inspection.approvedDamage ? 'Đã duyệt' : 'Đã xử lý'}
+                                        </span>
+                                    </c:if>
+                                </summary>
+                                <%@ include file="room-inspection-report.jspf" %>
                             </details>
-                            <details>
-                                <summary>Thuê thiết bị</summary>
-                                <form class="sc-form" method="post" action="${chargeUrl}" data-stay-price>
-                                    <%@ include file="stay-charge-token.jspf" %>
-                                    <input type="hidden" name="action" value="rental">
-                                    <label class="sc-field sc-wide">Thiết bị
-                                        <select class="form-select" name="equipment" required>
-                                            <option value="">Chọn thiết bị</option>
-                                            <c:forEach var="equipment" items="${equipment}">
-                                                <option value="${equipment.id}:${equipment.dailyPrice}"><c:out value="${equipment.name}"/> · <c:out value="${equipment.dailyPrice.stripTrailingZeros().toPlainString()}"/> đ/ngày</option>
-                                            </c:forEach>
-                                        </select>
-                                    </label>
-                                    <c:set var="roomRequired" value="${true}"/>
-                                    <%@ include file="stay-charge-room.jspf" %>
-                                    <label class="sc-field">Số lượng<input class="form-control" type="number" name="quantity" min="1" max="1000" value="1" required></label>
-                                    <label class="sc-field">Ngày bắt đầu<input class="form-control" type="date" name="start" min="${today}" value="${today}" required></label>
-                                    <label class="sc-field">Ngày kết thúc<input class="form-control" type="date" name="end" min="${today}" required></label>
-                                    <div class="sc-submit sc-wide"><output aria-live="polite" data-stay-total>0 đ</output><button class="btn btn-primary">Xác nhận thuê</button></div>
-                                </form>
-                            </details>
-                        </div>
+                        </c:forEach>
                     </section>
-                </c:if>
-                <c:if test="${not reviewer and stay.canReportDamage and not empty stay.rooms}">
-                    <%@ include file="stay-damage-report.jspf" %>
                 </c:if>
                 <section class="sc-panel sc-ledger" aria-labelledby="sc-ledger-title">
                     <h2 id="sc-ledger-title">Bảng kê phụ phí</h2>
@@ -246,6 +151,7 @@
                                                         <c:choose>
                                                             <c:when test="${line.Kind eq 'extra_guest'}">Phụ thu khách</c:when>
                                                             <c:when test="${line.Kind eq 'extension'}">Gia hạn</c:when>
+                                                            <c:when test="${line.Kind eq 'supply'}">Đồ dùng phòng</c:when>
                                                             <c:when test="${line.Kind eq 'service'}">Dịch vụ</c:when>
                                                             <c:when test="${line.Kind eq 'rental'}">Thuê thiết bị</c:when>
                                                             <c:when test="${line.Kind eq 'damage'}">Hư hỏng / mất</c:when>
@@ -269,7 +175,7 @@
                                                 <td class="sc-ledger-room">${empty line.RoomNumber ? 'Toàn đơn' : '#'}${line.RoomNumber}</td>
                                                 <td class="sc-ledger-price">
                                                     <c:choose>
-                                                        <c:when test="${line.Kind eq 'extra_guest' or line.Kind eq 'extension' or line.Kind eq 'service' or line.Kind eq 'rental' or (line.Kind eq 'damage' and line.Status eq 'posted')}">
+                                                        <c:when test="${line.Kind eq 'extra_guest' or line.Kind eq 'extension' or line.Kind eq 'supply' or line.Kind eq 'service' or line.Kind eq 'rental' or (line.Kind eq 'damage' and line.Status eq 'posted')}">
                                                             ${line.Quantity} × <ui:money amount="${line.UnitPrice}"/>${line.Kind eq 'rental' ? '/ngày' : ''}
                                                         </c:when>
                                                         <c:when test="${line.Kind eq 'damage'}">${line.Quantity}</c:when>
@@ -285,9 +191,6 @@
                                                         <c:when test="${line.Status eq 'pending'}"><span class="sc-status">${empty line.DisputedAt ? 'Chờ xác minh' : 'Tranh chấp'}</span>
                                                         <c:if test="${line.UnitPrice gt 0}"><small>Đề xuất ${line.Quantity} × <ui:money amount="${line.UnitPrice}"/></small></c:if>
                                                         <c:out value="${line.GuestResponse}"/>
-                                                        <c:if test="${reviewer}">
-                                                            <a class="eq-button eq-button--secondary" href="#stay-review" data-review-case="${line.ChargeID}">Xử lý</a>
-                                                        </c:if>
                                                         <c:if test="${not reviewer and empty line.DisputedAt}">
                                                             <details><summary>Ghi tranh chấp</summary>
                                                                 <form method="post" action="${chargeUrl}">
@@ -467,6 +370,90 @@
                         </div>
                     </c:if>
                 </section>
+                <c:if test="${reviewer and not empty stay.waiting and (stay.Status eq 'confirmed' or stay.Status eq 'checked_in')}">
+                    <details class="sc-panel"><summary>Duyệt khách đến muộn</summary>
+                        <form method="post" class="sc-form" action="${chargeUrl}">
+                            <%@ include file="stay-charge-token.jspf" %>
+                            <input type="hidden" name="action" value="arrival_hold">
+                            <select class="form-select" name="room" aria-label="Phòng chờ nhận" required>
+                                <c:forEach var="r" items="${stay.waiting}"><option value="${r.BookingDetailID}">#${r.BookingDetailID} · <c:out value="${r.BookedRoomTypeName}"/> ${r.UntilLocal}</option></c:forEach>
+                            </select>
+                            <label>Giữ đến<input type="datetime-local" name="until" class="form-control" required></label>
+                            <label>Giờ khách dự kiến đến và lý do<input class="form-control" name="reason" maxlength="250" required></label>
+                            <button class="btn btn-primary">Duyệt giữ phòng</button>
+                        </form>
+                    </details>
+                </c:if>
+                <c:if test="${not empty stay.FolioReason}">
+                    <p role="status">Tài chính còn mở · Phụ trách #${stay.FolioOwner} · Hạn ${stay.FolioDue} · <c:out value="${stay.FolioReason}"/></p>
+                </c:if>
+                <c:if test="${reviewer and (stay.Status eq 'completed' or stay.Status eq 'checked_out' or stay.Status eq 'checked_in')}">
+                    <details class="sc-panel sc-folio"><summary>Nhận theo dõi quyết toán</summary>
+                        <p>Ghi lý do và hạn xử lý để bạn phụ trách hồ sơ này.<c:if test="${stay.Status eq 'completed'}">
+                            Khi xác nhận, đơn sẽ chuyển từ Hoàn tất về Đã trả phòng để tiếp tục quyết toán.</c:if></p>
+                        <form class="sc-form" method="post" action="${chargeUrl}">
+                            <%@ include file="stay-charge-token.jspf" %>
+                            <input type="hidden" name="action" value="folio_open">
+                            <label>Lý do<input class="form-control" name="reason" required maxlength="300"></label>
+                            <label>Hạn xử lý<input class="form-control" name="due" type="date" min="${today}" required></label>
+                            <div class="sc-submit sc-wide"><button class="eq-button eq-button--primary">Nhận theo dõi</button></div>
+                        </form>
+                    </details>
+                </c:if>
+                <c:if test="${stay.ExtensionReview}">
+                    <section class="sc-panel"><strong>Khoản gia hạn đã quá hạn giữ · Chưa ghi thu</strong>
+                        <c:if test="${reviewer}">
+                            <form class="sc-form" method="post" action="${chargeUrl}">
+                                <%@ include file="stay-charge-token.jspf" %>
+                                <input type="hidden" name="action" value="extension_resolved">
+                                <label>Kết quả kiểm tra và chứng từ hoàn bên ngoài nếu có<input class="form-control" name="reason" required maxlength="500"></label>
+                                <button class="btn btn-primary">Xác nhận đã xử lý ngoài hệ thống</button>
+                            </form>
+                        </c:if>
+                    </section>
+                </c:if>
+                <c:forEach var="miss" items="${stay.missed}">
+                    <section class="sc-panel">
+                        <strong>Khách không đến · <c:out value="${miss.BookedRoomTypeName}"/> #${miss.BookingDetailID}</strong>
+                        <p>Giá phòng trước điều chỉnh <ui:money amount="${miss.Gross}"/></p>
+                        <c:choose>
+                            <c:when test="${miss.MissedReduction ne null}">Đã giảm <ui:money amount="${miss.MissedReduction}"/></c:when>
+                            <c:when test="${reviewer}">
+                                <form method="post" class="sc-form" action="${chargeUrl}">
+                                    <%@ include file="stay-charge-token.jspf" %>
+                                    <input type="hidden" name="action" value="missed_review">
+                                    <input type="hidden" name="room" value="${miss.BookingDetailID}">
+                                    <label>Giảm theo chính sách (đ)<input type="number" name="price" min="0" step="1" max="${miss.Gross}" class="form-control" required></label>
+                                    <label>Căn cứ tính tiền<input name="reason" class="form-control" maxlength="300" required></label>
+                                    <button class="btn btn-primary">Chốt đối soát</button>
+                                </form>
+                            </c:when>
+                            <c:otherwise>Chờ quản trị viên đối soát</c:otherwise>
+                        </c:choose>
+                    </section>
+                </c:forEach>
+                <c:if test="${not reviewer and stay.inHouse}">
+                    <section class="sc-panel" aria-labelledby="sc-new-title">
+                        <h2 id="sc-new-title">Ghi phát sinh</h2>
+                        <div class="sc-actions" data-stay-actions>
+                            <details>
+                                <summary>Dịch vụ</summary>
+                                <form class="sc-form" method="post" action="${chargeUrl}" data-stay-price>
+                                    <%@ include file="stay-charge-token.jspf" %>
+                                    <input type="hidden" name="action" value="service">
+                                    <label class="sc-field sc-wide">Tên dịch vụ
+                                        <input class="form-control" name="title" maxlength="250" placeholder="Ví dụ: Minibar" required>
+                                    </label>
+                                    <c:set var="roomRequired" value="${false}"/>
+                                    <%@ include file="stay-charge-room.jspf" %>
+                                    <label class="sc-field">Số lượng<input class="form-control" type="number" name="quantity" min="1" max="1000" value="1" required></label>
+                                    <label class="sc-field">Đơn giá (đ)<input class="form-control" type="number" name="price" min="1" max="1000000000" step="1" required></label>
+                                    <div class="sc-submit sc-wide"><output aria-live="polite" data-stay-total>0 đ</output><button class="btn btn-primary">Ghi phí dịch vụ</button></div>
+                                </form>
+                            </details>
+                        </div>
+                    </section>
+                </c:if>
                 <c:if test="${not empty stay.refunds or (not reviewer and (stay.refund gt 0 or stay.canCollectAfterDeparture))}">
                     <section class="sc-panel" aria-labelledby="sc-settlement-title">
                         <h2 id="sc-settlement-title">Thu / hoàn tại quầy</h2>

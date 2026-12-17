@@ -11,8 +11,10 @@
 <%@taglib prefix="ui" tagdir="/WEB-INF/tags"%>
 <!DOCTYPE html>
 <html lang="vi" class="uc09-page"><head>
-    <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=1'/>">
-    <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=1'/>"></script>
+    <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=5'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/room-supplies.css?v=6'/>">
+    <script defer src="<c:url value='/assets/js/room-supplies.js'/>"></script>
+    <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=5'/>"></script>
         <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
         <c:set var="receptionCheckIn" value="${not summary.offline and (summary.status eq 'confirmed' or not empty operations.checkIn) and empty activeQr}"/>
         <c:set var="pageTitle" value="${receptionCheckIn ? 'Nhận phòng' : (summary.offline ? 'Đặt phòng tại quầy' : 'Thu tiền tại quầy và trả phòng')}"/>

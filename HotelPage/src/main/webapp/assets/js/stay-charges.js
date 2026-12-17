@@ -1,4 +1,8 @@
 (() => {
+    document.querySelectorAll('[data-sc-report-filter]').forEach(form => {
+        form.elements.reportStatus.addEventListener('change', () => form.requestSubmit());
+    });
+
     document.querySelectorAll('.sc-extension-open').forEach(button => {
         const dialog = document.getElementById(button.getAttribute('aria-controls'));
         if (!dialog) return;
@@ -11,43 +15,12 @@
         const fields = form.elements;
         const total = form.querySelector('[data-stay-total]');
         const update = () => {
-            let unit = Number(fields.rate ? fields.rate.value.split(':')[1] || 0 : fields.price?.value || 0);
-            let days = 1;
-            if (fields.equipment) {
-                const checkOut = fields.room.selectedOptions[0]?.dataset.checkout || '';
-                fields.start.max = checkOut;
-                fields.end.max = checkOut;
-                unit = Number(fields.equipment.value.split(':')[1] || 0);
-                days = Math.max(0, (fields.end.valueAsNumber - fields.start.valueAsNumber) / 86400000 || 0);
-                fields.end.setCustomValidity(fields.start.value && fields.end.value && days === 0
-                    ? 'Ngày kết thúc phải sau ngày bắt đầu.' : '');
-            }
-            total.textContent = money.format(Number(fields.quantity.value || 0) * unit * days) + ' đ';
+            const unit = Number(fields.price.value || 0);
+            total.textContent = money.format(Number(fields.quantity.value || 0) * unit) + ' đ';
         };
         form.addEventListener('input', update);
         form.addEventListener('change', update);
         update();
-    });
-
-    document.querySelectorAll('[data-stay-damage]').forEach(form => {
-        const {room, rentedEquipment, title} = form.elements;
-        if (!rentedEquipment) return;
-        const other = form.querySelector('[data-stay-item]');
-        const updateItem = () => {
-            other.hidden = rentedEquipment.value !== '';
-            title.required = !other.hidden;
-        };
-        const filter = () => {
-            for (const option of rentedEquipment.options) {
-                option.hidden = Boolean(option.dataset.room) && option.dataset.room !== room.value;
-                option.disabled = option.hidden;
-            }
-            if (rentedEquipment.selectedOptions[0]?.disabled) rentedEquipment.value = '';
-            updateItem();
-        };
-        room.addEventListener('change', filter);
-        rentedEquipment.addEventListener('change', updateItem);
-        filter();
     });
 
     document.querySelectorAll('[data-stay-adjust]').forEach(form => {

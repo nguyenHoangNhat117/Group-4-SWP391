@@ -52,6 +52,11 @@
         const target = document.getElementById(id);
         const pane = target && root.contains(target) && target.closest('[data-pane]');
         // Khi lưu khách bằng popup, máy chủ trả về đường dẫn chung của quầy.
+        if (id === 'booking-actions' && root.querySelector('#room-returns .eq-notice')) {
+            select('departure');
+            root.querySelector('#room-returns').scrollIntoView({block: 'start', behavior: 'instant'});
+            return;
+        }
         if (id === 'booking-actions' && pane) {
             select(history.state?.bookingView === 'guests' && has('guests') ? 'guests' : pane.dataset.pane);
             nav.scrollIntoView({block: 'start', behavior: 'instant'});

@@ -1,0 +1,72 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:set var="itemId" value="${empty supplyItem ? 0 : supplyItem.SupplyID}"/>
+<c:set var="hasDraft" value="${not empty supplyDraft and supplyDraft.id eq itemId}"/>
+<c:set var="paid" value="${hasDraft ? supplyDraft.fee eq 'paid' : (empty supplyItem ? supplyGroup eq 'paid' : supplyItem.UnitPrice gt 0)}"/>
+<c:url var="cancelUrl" value="/room-supplies">
+    <c:if test="${not empty supplyGroup}"><c:param name="group" value="${supplyGroup}"/></c:if>
+</c:url>
+<c:choose>
+    <c:when test="${supplyItem.HasPhoto}">
+        <c:url var="editorPhoto" value="/room-supplies"><c:param name="photo" value="${itemId}"/></c:url>
+    </c:when>
+    <c:when test="${not empty supplyItem.CatalogImageKey}">
+        <c:url var="editorPhoto" value="/assets/img/room-supplies/${supplyItem.CatalogImageKey}.jpg"/>
+    </c:when>
+</c:choose>
+<div class="eq-section-heading">
+    <h2>${empty supplyItem ? 'Nhập thông tin đồ dùng' : 'Thông tin đồ dùng'}</h2>
+    <a class="eq-button eq-button--secondary" href="<c:out value='${cancelUrl}'/>">← Về danh mục</a>
+</div>
+<form class="rs-editor" method="post" action="${supplyUrl}" enctype="multipart/form-data" data-rs-editor>
+    <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+    <input type="hidden" name="action" value="item">
+    <input type="hidden" name="group" value="${supplyGroup}">
+    <input type="hidden" name="id" value="${itemId}">
+    <input type="hidden" name="revision" value="<c:out value='${hasDraft ? supplyDraft.revision : supplyItem.VersionKey}'/>">
+    <div class="rs-editor-grid">
+        <div class="rs-editor-fields">
+            <label class="eq-field"><span>Tên đồ dùng <span class="eq-required" aria-hidden="true">*</span></span>
+                <input name="name" value="<c:out value='${hasDraft ? supplyDraft.name : supplyItem.ItemName}'/>" required maxlength="250">
+            </label>
+            <label class="eq-field"><span>Số lượng <span class="eq-required" aria-hidden="true">*</span></span>
+                <input type="number" name="defaultQty" value="<c:out value='${hasDraft ? supplyDraft.defaultQty : (empty supplyItem ? 1 : supplyItem.DefaultQty)}'/>" min="1" max="1000" required>
+            </label>
+            <fieldset class="rs-fee-options"><legend>Nhóm đồ dùng</legend>
+                <label><input type="radio" name="fee" value="free" ${paid ? '' : 'checked'} required> Miễn phí</label>
+                <label><input type="radio" name="fee" value="paid" ${paid ? 'checked' : ''}> Tính phí khi thiếu</label>
+            </fieldset>
+            <p class="rs-free-price" data-rs-free ${paid ? 'hidden' : ''}>Giá tiền/cái <strong>Miễn phí</strong></p>
+            <label class="eq-field" data-rs-paid ${paid ? '' : 'hidden'}><span>Giá tiền/cái (₫) <span class="eq-required" aria-hidden="true">*</span></span>
+                <input type="text" name="price" inputmode="numeric" ${paid ? 'required' : 'disabled'}
+                       value="<c:out value='${hasDraft ? supplyDraft.price : (paid and not empty supplyItem ? supplyItem.UnitPrice : "")}'/>"
+                       aria-describedby="rs-price-help" data-eq-compensation-max="1000000"
+                       pattern="[1-9][0-9]{0,6}|[1-9][0-9]{0,2}(\.[0-9]{3}){1,2}">
+                <small id="rs-price-help" role="status">Từ 1 đến 1.000.000 ₫</small>
+            </label>
+            <c:choose>
+                <c:when test="${empty supplyItem}"><input type="hidden" name="active" value="yes"></c:when>
+                <c:otherwise>
+                    <label><input type="checkbox" name="active" value="yes" ${(hasDraft ? supplyDraft.active eq 'true' : supplyItem.Active) ? 'checked' : ''}>
+                        Sử dụng cho lượt nhận phòng mới</label>
+                </c:otherwise>
+            </c:choose>
+        </div>
+        <label class="eq-field rs-editor-photo"><span>Ảnh đồ dùng <span class="eq-required" aria-hidden="true">*</span></span>
+            <span class="rs-preview">
+                <c:choose>
+                    <c:when test="${not empty editorPhoto}">
+                        <img data-rs-preview src="<c:out value='${editorPhoto}'/>" alt="Xem trước ảnh đồ dùng">
+                    </c:when>
+                    <c:otherwise><img data-rs-preview alt="Xem trước ảnh đồ dùng" hidden></c:otherwise>
+                </c:choose>
+                <span data-rs-placeholder ${empty editorPhoto ? '' : 'hidden'}>Chưa chọn ảnh</span>
+            </span>
+            <input type="file" name="photo" accept="image/jpeg,image/png" aria-describedby="rs-photo-help" ${empty editorPhoto ? 'required' : ''}>
+            <small id="rs-photo-help">JPEG hoặc PNG, tối đa 5 MB</small>
+        </label>
+    </div>
+    <div class="eq-footer-actions">
+        <a class="eq-button eq-button--secondary" href="<c:out value='${cancelUrl}'/>">Hủy</a>
+        <button class="eq-button eq-button--primary">Lưu đồ dùng</button>
+    </div>
+</form>

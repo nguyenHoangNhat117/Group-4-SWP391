@@ -9,9 +9,8 @@
             <div class="eq-room-types" aria-label="Các hạng phòng">
                 <c:forEach var="room" items="${equipmentSetup.types}">
                     <c:url var="typeUrl" value="/equipment"><c:param name="view" value="setup"/><c:param name="type" value="${room.RoomTypeID}"/></c:url>
-                    <c:url var="roomPhoto" value="/assets/img/${empty room.DisplayPicture ? 'avatar.jpg' : room.DisplayPicture}"/>
                     <a class="eq-room-type" href="${typeUrl}">
-                        <img class="eq-room-type-photo" src="<c:out value='${roomPhoto}'/>" alt="" loading="lazy" decoding="async">
+                        <ui:roomTypePhoto picture="${room.DisplayPicture}"/>
                         <div class="eq-room-type-copy">
                             <span><strong><c:out value="${room.Name}"/></strong><span aria-hidden="true">→</span></span>
                             <small><c:out value="${room.DeviceCount}" default="0"/> loại thiết bị</small>
@@ -53,6 +52,7 @@
                             <label for="setup-equipment-sort">Sắp xếp theo</label>
                             <select id="setup-equipment-sort" data-eq-sort>
                                 <option value="name">Tên A–Z</option>
+                                <option value="name-desc">Tên Z–A</option>
                                 <option value="price-asc">Mức bồi thường tăng dần</option>
                                 <option value="price-desc">Mức bồi thường giảm dần</option>
                             </select>

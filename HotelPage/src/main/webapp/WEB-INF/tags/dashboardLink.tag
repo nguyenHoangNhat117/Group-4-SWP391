@@ -17,6 +17,7 @@
                 <c:when test="${path == '/users' or path == '/customers'}"><path d="M15 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M3 21v-2a6 5 0 0 1 6-5h4a6 5 0 0 1 6 5v2 M18 5q5 3 0 6"/></c:when>
                 <c:when test="${path == '/room'}"><path d="M2 20V6m20 14v-7H2m0 4h20M5 13V9h5v4m2 0V7h7q3 0 3 3v3"/></c:when>
                 <c:when test="${path == '/equipment'}"><path d="M3 4h18v13H3z M12 17v4m-5 0h10"/></c:when>
+                <c:when test="${path == '/room-supplies'}"><path d="M3 8h18v13H3z M2 4h20v4H2z M9 12h6"/></c:when>
                 <c:when test="${path == '/stay-charges'}"><path d="M5 3h14v19l-4-2-3 2-3-2-4 2z M9 8h6M9 12h6m-6 4h3"/></c:when>
                 <c:when test="${path == '/departure-follow-up'}"><path d="M8 5H4v16h16V5h-4M8 3h8v4H8z M8 14l3 3 5-6"/></c:when>
                 <c:when test="${path == '/reports'}"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/></c:when>
