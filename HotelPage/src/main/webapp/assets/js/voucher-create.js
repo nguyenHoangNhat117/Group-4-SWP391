@@ -1,5 +1,4 @@
-(() => {
-    const form = document.getElementById('voucher-form');
+function initializeVoucherCreate(form, signal) {
     const code = document.getElementById('voucher-code');
     const rate = document.getElementById('sale-off');
     const quantity = document.getElementById('quantity');
@@ -96,11 +95,12 @@
         if (!roomPicker.contains(event.target)) {
             roomPicker.open = false;
         }
-    });
-    window.addEventListener('pageshow', refreshDateBounds);
+    }, {signal});
+    window.addEventListener('pageshow', refreshDateBounds, {signal});
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) refreshDateBounds();
-    });
+    }, {signal});
+    signal?.addEventListener('abort', () => clearTimeout(midnightTimer), {once: true});
     form.addEventListener('submit', event => {
         refreshDateBounds();
         const pastDate = dates.find(date => date.value && date.value < date.min);
@@ -127,4 +127,7 @@
     refreshDateBounds();
     refresh();
     refreshRoomSelection();
-})();
+}
+
+const standaloneCreateForm = document.getElementById('voucher-form');
+if (standaloneCreateForm) initializeVoucherCreate(standaloneCreateForm);

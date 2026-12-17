@@ -1,8 +1,5 @@
-(() => {
+function initializeVoucherUpdate(form, signal) {
     const deactivateMessage = 'Các đơn đang giữ chỗ vẫn giữ ưu đãi; voucher không áp dụng cho lượt mới.';
-    const form = document.getElementById('voucher-update-form');
-    if (!form) return;
-
     const quantity = document.getElementById('quantity');
     const rate = document.getElementById('sale-off');
     const limit = document.getElementById('per-customer-limit');
@@ -107,14 +104,15 @@
     }
     start.addEventListener('change', refreshDates);
     end.addEventListener('change', refreshDates);
-    window.addEventListener('pageshow', refreshDates);
+    window.addEventListener('pageshow', refreshDates, {signal});
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) refreshDates();
-    });
+    }, {signal});
     roomPicker.addEventListener('change', refreshRooms);
     document.addEventListener('click', event => {
         if (!roomPicker.contains(event.target)) roomPicker.open = false;
-    });
+    }, {signal});
+    signal?.addEventListener('abort', () => clearTimeout(midnightTimer), {once: true});
 
     form.addEventListener('submit', event => {
         refreshDates();
@@ -146,4 +144,6 @@
     refreshDates();
     refreshAmounts();
     refreshRooms();
-})();
+}
+const standaloneVoucherForm = document.getElementById('voucher-update-form');
+if (standaloneVoucherForm) initializeVoucherUpdate(standaloneVoucherForm);

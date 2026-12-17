@@ -12,6 +12,7 @@ public class AdminAccount {
     public int id, customerId;
     public String username = "", role = "customer", status = "active", displayName = "";
     public String firstName = "", lastName = "", email = "", phone = "", version = "";
+    public String city = "";
     public boolean hasDependencies;
     public LocalDateTime createdAt;
     public static final List<String> ROLES = Collections.unmodifiableList(Arrays.asList("customer", "staff", "admin"));
@@ -26,6 +27,9 @@ public class AdminAccount {
         role = AuthSupport.text(role);
         status = AuthSupport.text(status);
         Map<String, String> errors = new LinkedHashMap<>();
+        if (!util.VietnamProvinces.isValid(city)) {
+            errors.put("city", "Vui lòng chọn tỉnh/thành phố trong danh sách.");
+        }
         if (creating && (!AuthSupport.validUsername(username) || username.contains("@"))) {
             errors.put("username", "Username: 3–50 ký tự, không chứa @ hoặc ký tự điều khiển.");
         }

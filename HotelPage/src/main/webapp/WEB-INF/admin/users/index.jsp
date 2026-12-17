@@ -237,6 +237,7 @@
                                 <span class="users-cell-label" aria-hidden="true">Liên hệ</span>
                                 <span><%=row.email.isEmpty() ? "—" : h(row.email)%></span>
                                 <% if (!row.phone.isEmpty()) { %><small><%=h(row.phone)%></small><% } %>
+                                <% if (!row.city.isEmpty()) { %><small><%=h(row.city)%></small><% } %>
                             </td>
                             <td class="users-role" role="cell">
                                 <span class="users-cell-label" aria-hidden="true">Vai trò</span>
@@ -328,6 +329,13 @@
                                     <%=options(AdminAccount.ROLES, form.role)%>
                                 </select>
                             </div>
+                            <div class="<%=creating ? "col-12" : "col-md-6"%>">
+                                <label class="form-label" for="userCity">Tỉnh/Thành phố</label>
+                                <select class="users-select" id="userCity" name="city">
+                                    <option value="">Chưa cập nhật</option>
+                                    <%=options(util.VietnamProvinces.NAMES, form.city)%>
+                                </select>
+                            </div>
                             <% if (!creating) { %>
                                 <div class="col-md-6">
                                     <label class="form-label" for="accountStatus">Trạng thái</label>
@@ -367,6 +375,7 @@
                             <div><dt>Ngày tạo</dt><dd><%=inspect.createdAt.format(JOINED)%></dd></div>
                             <div><dt>Email</dt><dd><%=inspect.email.isEmpty() ? "—" : h(inspect.email)%></dd></div>
                             <div><dt>Điện thoại</dt><dd><%=inspect.phone.isEmpty() ? "—" : h(inspect.phone)%></dd></div>
+                            <div><dt>Địa chỉ (Tỉnh/Thành phố)</dt><dd><%=inspect.city.isEmpty() ? "Chưa cập nhật" : h(inspect.city)%></dd></div>
                         </dl>
                     </div>
                     <footer class="modal-footer justify-content-between">

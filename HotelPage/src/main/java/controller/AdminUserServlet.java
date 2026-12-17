@@ -171,6 +171,8 @@ public class AdminUserServlet extends HttpServlet {
         a.lastName = text(r, "lastName");
         a.email = text(r, "email");
         a.phone = text(r, "phone");
+        String[] cities = r.getParameterValues("city");
+        a.city = cities != null && cities.length == 1 ? cities[0] : null;
         a.role = text(r, "accountRole");
         a.status = text(r, "accountStatus");
         a.version = text(r, "version");

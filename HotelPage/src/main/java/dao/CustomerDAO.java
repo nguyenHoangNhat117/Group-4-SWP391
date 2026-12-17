@@ -145,6 +145,7 @@ public class CustomerDAO extends DBContext {
                 + "u.[Role], "
                 + "u.DisplayName, "
                 + "u.AccountStatus, "
+                + "c.City, "
                 + "CONVERT(char(16), CAST(u.AccountVersion AS binary(8)), 2) AS AccountVersion, "
                 + "u.CreatedAt "
                 + "FROM Customer c "
@@ -166,6 +167,7 @@ public class CustomerDAO extends DBContext {
                 if (rs.next()) {
 
                     Customer customer = mapCustomer(rs);
+                    customer.setCity(rs.getNString("City"));
                     customer.setAccountVersion(rs.getString("AccountVersion"));
                     return customer;
                 }

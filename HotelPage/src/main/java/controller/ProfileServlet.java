@@ -3,6 +3,7 @@ package controller;
 import jakarta.servlet.http.HttpSession;
 import java.sql.SQLException;
 import java.util.Optional;
+import util.VietnamProvinces;
 import util.AuthSupport;
 import java.io.IOException;
 import jakarta.servlet.ServletException;
@@ -16,7 +17,6 @@ import dao.ProfileDAO;
 
 @WebServlet(name = "ProfileServlet", urlPatterns = {"/profile"})
 public class ProfileServlet extends HttpServlet {
-
     private final ProfileDAO profiles;
 
     public ProfileServlet() {
@@ -76,6 +76,7 @@ public class ProfileServlet extends HttpServlet {
             profile = draft;
         }
         request.setAttribute("customer", profile);
+        request.setAttribute("provinces", VietnamProvinces.NAMES);
         request.getRequestDispatcher("/WEB-INF/profile/profile.jsp").forward(request, response);
     }
 
@@ -113,6 +114,15 @@ public class ProfileServlet extends HttpServlet {
         draft.setPhone(request.getParameter("phone").strip());
 
         String error = validate(name, draft);
+        if ("customer".equalsIgnoreCase(user.getRole())) {
+            String[] cities = request.getParameterValues("city");
+            if (cities == null || cities.length != 1
+                    || !VietnamProvinces.isValid(cities[0])) {
+                error = "Vui lòng chọn tỉnh/thành phố trong danh sách.";
+            } else {
+                draft.setCity(cities[0]);
+            }
+        }
         int status = 400;
         if (error == null) {
             try {
