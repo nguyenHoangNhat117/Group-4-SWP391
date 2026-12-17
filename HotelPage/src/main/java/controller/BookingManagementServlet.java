@@ -141,10 +141,8 @@ public class BookingManagementServlet
         }
 
         String roomInput = request.getParameter("room-number");
-        String source = request.getParameter("source");
-        if (!"online".equals(source) && !"offline".equals(source)) {
-            source = null;
-        }
+        // The retired booking channel filter must not hide historical bookings.
+        String source = null;
         Integer roomNumber = parseId(roomInput == null ? null : roomInput.trim());
         boolean invalidRoom = roomInput != null && !roomInput.isBlank() && roomNumber == null;
 

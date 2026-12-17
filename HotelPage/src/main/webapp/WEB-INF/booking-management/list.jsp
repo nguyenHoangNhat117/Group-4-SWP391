@@ -24,7 +24,7 @@
               href="${pageContext.request.contextPath}/assets/css/luxe-shared-shell.css">
         <link rel="stylesheet"
               href="${pageContext.request.contextPath}/assets/css/luxe-ui.css">
-        <%@ include file="/WEB-INF/include/date-picker.jsp" %>
+        <script defer src="<c:url value='/assets/js/booking-calendar-loader.js?v=1'/>"></script>
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
         <c:url var="bookingListStyles" value="/assets/css/booking-management.css">
             <c:param name="v" value="staff-calendar-3"/>
@@ -34,11 +34,12 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
     <link rel="stylesheet" href="<c:url value='/assets/css/staff-desk.css?v=3'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/reservations.css?v=1'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/booking-desk.css?v=6'/>">
-        <script defer src="<c:url value='/assets/js/booking-desk.js'/>"></script>
-    </head>
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-desk.css?v=7'/>">
+        <script defer src="<c:url value='/assets/js/booking-desk.js?v=2'/>"></script>
+    <link rel="stylesheet" href="<c:url value='/assets/css/booking-immediate.css?v=1'/>">
+</head>
 
-    <body class="management-page luxe-admin-suite luxe-admin-bookings">
+    <body class="booking-immediate disable-animation management-page luxe-admin-suite luxe-admin-bookings">
         <div class="body-wrapper">
             <%@include file="/WEB-INF/include/header.jsp"%>
 
@@ -67,6 +68,7 @@
                     </button>
                 </nav>
 
+                    <div id="bd-feedback">
                     <c:if test="${param.message == 'invalid-data'}">
                         <div class="alert alert-danger">
                             <span>Thông tin đặt phòng không hợp lệ.</span>
@@ -86,6 +88,7 @@
                         </div>
                     </c:if>
 
+                    </div>
                     <div class="card booking-filter-card mb-4">
                         <div class="card-body">
                             <form action="${pageContext.request.contextPath}/booking-management"
@@ -159,7 +162,7 @@
                                     </select>
                                 </div>
                                 <div class="bd-buttons">
-                                    <button type="button" id="bd-more" aria-controls="bd-extra" aria-expanded="${not empty roomInput or not empty selectedSource or not empty fromDate or not empty toDate or invalidDates}"><i class="bi bi-sliders"></i> Bộ lọc</button>
+                                    <button type="button" id="bd-more" aria-controls="bd-extra" aria-expanded="${not empty roomInput or not empty fromDate or not empty toDate or invalidDates}"><i class="bi bi-sliders"></i> Bộ lọc</button>
                                     <button class="bd-submit" type="submit" name="task" value="${deskTask}">Tìm kiếm</button>
                                     <a href="<c:url value='/booking-management'/>">Đặt lại</a>
                                 </div>
@@ -170,14 +173,7 @@
                                            id="room-number" name="room-number" class="form-control ${invalidRoom ? 'is-invalid' : ''}"
                                            value="${fn:escapeXml(roomInput)}">
                                 </div>
-                                <div class="booking-filter-field">
-                                    <input type="hidden" name="sort" value="${param.sort == 'asc' ? 'asc' : param.sort == 'desc' ? 'desc' : ''}"><label for="source" class="form-label fw-semibold"><span>Nguồn đặt phòng</span></label>
-                                    <select id="source" name="source" class="form-select">
-                                        <option value="">Tất cả</option>
-                                        <option value="online" ${selectedSource eq 'online' ? 'selected' : ''}>Trực tuyến</option>
-                                        <option value="offline" ${selectedSource eq 'offline' ? 'selected' : ''}>Tại quầy (cũ)</option>
-                                    </select>
-                                </div>
+                                <input type="hidden" name="sort" value="${param.sort == 'asc' ? 'asc' : param.sort == 'desc' ? 'desc' : ''}">
 
                                 <div class="booking-filter-field">
                                     <label for="from-date"
@@ -215,6 +211,7 @@
                         </div>
                     </div>
 
+                    <div id="bd-results">
                     <c:choose>
                         <c:when test="${not empty bookings}">
                             <div class="desk-results-title"><h2>Danh sách đặt phòng</h2><span>${totalBookings} đơn</span></div>
@@ -234,7 +231,7 @@
                                             <tr>
 
                                                 <td title="Đặt lúc ${booking.bookingDate.format(DateTimeFormatter.ofPattern('dd/MM/uuuu HH:mm'))}">
-                                                    <b>#${booking.id}</b><c:if test="${booking.offline}"><small>Tại quầy</small></c:if>
+                                                    <b>#${booking.id}</b><c:if test="${booking.offline}"><small>Đơn cũ</small></c:if>
                                                 </td>
                                                 <td class="bd-customer"><b>
                                                     <c:choose>
@@ -389,7 +386,7 @@
                             <c:param name="page" value="${currentPage - 1}"/>
                             <c:param name="keyword" value="${keyword}"/>
                             <c:param name="room-number" value="${roomInput}"/>
-                            <c:param name="source" value="${selectedSource}"/><c:param name="sort" value="${param.sort == 'asc' ? 'asc' : param.sort == 'desc' ? 'desc' : ''}"/>
+                            <c:param name="sort" value="${param.sort == 'asc' ? 'asc' : param.sort == 'desc' ? 'desc' : ''}"/>
                             <c:param name="task" value="${deskTask}"/><c:param name="payment" value="${deskPayment}"/>
                             <c:param name="status" value="${selectedStatus}"/>
                             <c:param name="from-date" value="${fromDate}"/>
@@ -401,7 +398,7 @@
                             <c:param name="page" value="${currentPage + 1}"/>
                             <c:param name="keyword" value="${keyword}"/>
                             <c:param name="room-number" value="${roomInput}"/>
-                            <c:param name="source" value="${selectedSource}"/><c:param name="sort" value="${param.sort == 'asc' ? 'asc' : param.sort == 'desc' ? 'desc' : ''}"/>
+                            <c:param name="sort" value="${param.sort == 'asc' ? 'asc' : param.sort == 'desc' ? 'desc' : ''}"/>
                             <c:param name="task" value="${deskTask}"/><c:param name="payment" value="${deskPayment}"/>
                             <c:param name="status" value="${selectedStatus}"/>
                             <c:param name="from-date" value="${fromDate}"/>
@@ -423,7 +420,7 @@
                                         <c:param name="page" value="${i}"/>
                                         <c:param name="keyword" value="${keyword}"/>
                                         <c:param name="room-number" value="${roomInput}"/>
-                                        <c:param name="source" value="${selectedSource}"/><c:param name="sort" value="${param.sort == 'asc' ? 'asc' : param.sort == 'desc' ? 'desc' : ''}"/>
+                                        <c:param name="sort" value="${param.sort == 'asc' ? 'asc' : param.sort == 'desc' ? 'desc' : ''}"/>
                                         <c:param name="task" value="${deskTask}"/><c:param name="payment" value="${deskPayment}"/>
                             <c:param name="status" value="${selectedStatus}"/>
                                         <c:param name="from-date" value="${fromDate}"/>
@@ -447,6 +444,7 @@
                             </ul>
                         </nav>
                     </c:if>
+                    </div>
                 </div>
             </main>
 
@@ -454,6 +452,6 @@
         </div>
 
         <script src="${pageContext.request.contextPath}/assets/js/bootstrap.bundle.min.js"></script>
-    <script src="${pageContext.request.contextPath}/assets/js/management.js"></script>
+
 </body>
 </html>

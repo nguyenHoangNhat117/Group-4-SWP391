@@ -1,4 +1,10 @@
 (() => {
+    let lifetime;
+    const initialize = () => {
+        lifetime?.abort();
+        lifetime = new AbortController();
+        const listen = (target, type, handler, options = {}) => target.addEventListener(type, handler, {...options, signal: lifetime.signal});
+(() => {
     "use strict";
 
     const form = document.getElementById("booking-status-form");
@@ -7,6 +13,7 @@
     const current = document.getElementById("current-booking-status");
     const currentPreview = document.getElementById("booking-dialog-current");
     const nextPreview = document.getElementById("booking-dialog-next");
+    if (!form || !dialog) return;
     const transition = dialog.querySelector(".booking-dialog-transition");
     const submit = document.getElementById("booking-dialog-submit");
     let confirmed = false;
@@ -43,4 +50,9 @@
         confirmed = false;
         closeDialog();
     });
+})();
+
+    };
+    (window.bookingViews ||= {})['booking-detail'] = initialize;
+    initialize();
 })();

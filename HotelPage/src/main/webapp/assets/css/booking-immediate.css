@@ -1,0 +1,17 @@
+/* Nội dung nghiệp vụ hiện ngay, không chờ hiệu ứng khi cuộn. */
+body.booking-immediate main {
+    animation: none !important;
+}
+body.booking-immediate main *,
+body.booking-immediate dialog,
+body.booking-immediate dialog * {
+    animation: none !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+}
+body.booking-immediate .lx-pre {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+}

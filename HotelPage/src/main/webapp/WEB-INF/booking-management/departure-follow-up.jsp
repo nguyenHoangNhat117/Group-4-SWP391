@@ -14,8 +14,9 @@
     <%@ include file="/WEB-INF/include/date-picker.jsp" %>
     <link rel="stylesheet" href="<c:url value='/assets/css/departure-follow-up.css?v=2'/>">
     <script defer src="<c:url value='/assets/js/departure-follow-up.js?v=1'/>"></script>
+<link rel="stylesheet" href="<c:url value='/assets/css/booking-immediate.css?v=1'/>">
 </head>
-<body>
+<body class="booking-immediate disable-animation">
 <div class="body-wrapper">
     <%@ include file="/WEB-INF/include/header.jsp" %>
     <main class="container departure-page py-4 py-lg-5">

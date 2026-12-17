@@ -86,6 +86,9 @@
                                     Chỉ xác nhận sau khi đã nhận đủ tiền.
                                 </p>
                             </div>
+                            <div data-counter-static-qr hidden>
+                                <img class="counter-static-qr" src="<c:url value='/assets/img/counter-transfer-qr.jpg'/>" alt="Mã QR chuyển khoản tại quầy của nhóm">
+                            </div>
                             <div class="booking-counter-submit">
                                 <p class="booking-counter-due">
                                     <span>Số tiền thu lần này</span>

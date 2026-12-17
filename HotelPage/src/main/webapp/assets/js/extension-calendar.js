@@ -1,4 +1,10 @@
 (() => {
+    let lifetime;
+    const initialize = () => {
+        lifetime?.abort();
+        lifetime = new AbortController();
+        const listen = (target, type, handler, options = {}) => target.addEventListener(type, handler, {...options, signal: lifetime.signal});
+(() => {
     const field = document.getElementById('new-checkout');
     if (!field) return;
     const form = field.form;
@@ -177,7 +183,7 @@
     };
     prev.onclick = () => { month.setUTCMonth(month.getUTCMonth() - 1); render(); };
     next.onclick = () => { month.setUTCMonth(month.getUTCMonth() + 1); render(); };
-    document.addEventListener('click', event => {
+    listen(document, 'click', event => {
         if (event.target !== field && !panel.contains(event.target)) toggle(false);
     });
     form.addEventListener('keydown', event => {
@@ -186,6 +192,11 @@
             field.focus();
         }
     });
-    window.addEventListener('pageshow', refresh);
+    listen(window, 'pageshow', refresh);
     refresh();
+})();
+
+    };
+    (window.bookingViews ||= {})['extension-calendar'] = initialize;
+    initialize();
 })();

@@ -1,4 +1,10 @@
 (() => {
+    let lifetime;
+    const initialize = () => {
+        lifetime?.abort();
+        lifetime = new AbortController();
+        const listen = (target, type, handler, options = {}) => target.addEventListener(type, handler, {...options, signal: lifetime.signal});
+(() => {
     'use strict';
     const editor = document.querySelector('[data-rs-editor]');
     if (editor) {
@@ -82,5 +88,10 @@
         if (target?.matches('details.eq-checklist-card')) target.open = true;
     }
     openReport();
-    window.addEventListener('hashchange',openReport);
+    listen(window, 'hashchange',openReport);
+})();
+
+    };
+    (window.bookingViews ||= {})['room-supplies'] = initialize;
+    initialize();
 })();

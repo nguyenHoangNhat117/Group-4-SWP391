@@ -12,8 +12,9 @@
               content="width=device-width, initial-scale=1">
 
         <title>Chi tiết đặt phòng</title>
+        <link rel="stylesheet" href="<c:url value='/assets/css/counter-static-qr.css?v=5'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/extension-calendar.css?v=7'/>">
-        <script defer src="<c:url value='/assets/js/extension-calendar.js?v=5'/>"></script>
+        <script defer src="<c:url value='/assets/js/extension-calendar.js?v=workflow-1'/>"></script>
 
         <link rel="stylesheet"
               href="${pageContext.request.contextPath}/assets/css/bootstrap.min.css">
@@ -34,15 +35,16 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/reservations.css?v=2'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=5'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/room-supplies.css?v=6'/>">
-        <script defer src="<c:url value='/assets/js/room-supplies.js'/>"></script>
-        <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=5'/>"></script>
+        <script defer src="<c:url value='/assets/js/room-supplies.js?v=workflow-1'/>"></script>
+        <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=workflow-1'/>"></script>
     <link rel="stylesheet" href="<c:url value='/assets/css/guest-stay.css?v=10'/>">
-    <script defer src="<c:url value='/assets/js/guest-limits.js?v=7'/>"></script>
-        <link rel="stylesheet" href="<c:url value='/assets/css/booking-tabs.css?v=2'/>">
-        <script defer src="<c:url value='/assets/js/booking-tabs.js?v=2'/>"></script>
-    </head>
+    <script defer src="<c:url value='/assets/js/guest-limits.js?v=workflow-1'/>"></script>
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-tabs.css?v=3'/>">
+        <script defer src="<c:url value='/assets/js/booking-tabs.js?v=continuous-1'/>"></script>
+    <link rel="stylesheet" href="<c:url value='/assets/css/booking-immediate.css?v=1'/>">
+</head>
 
-    <body class="management-page luxe-admin-suite luxe-admin-bookings">
+    <body class="booking-immediate disable-animation management-page luxe-admin-suite luxe-admin-bookings">
         <div class="body-wrapper booking-detail-page">
             <%@include file="/WEB-INF/include/header.jsp"%>
 
@@ -538,14 +540,16 @@
 
         <script src="${pageContext.request.contextPath}/assets/js/bootstrap.bundle.min.js"></script>
         <c:if test="${not empty nextStatuses}">
-            <script src="<c:url value='/assets/js/booking-detail.js?v=2'/>"></script>
+            <script src="<c:url value='/assets/js/booking-detail.js?v=workflow-1'/>"></script>
         </c:if>
         <c:if test="${booking.onlineDepositPolicy}">
             <link rel="stylesheet" href="<c:url value='/assets/css/cash-confirm.css?v=1'/>">
-            <script defer src="<c:url value='/assets/js/offline-counter.js?v=confirm-2'/>"></script>
+            <script defer src="<c:url value='/assets/js/offline-counter.js?v=static-qr-2'/>"></script>
+            <script defer src="<c:url value='/assets/js/booking-payment-feedback.js?v=workflow-1'/>"></script>
         </c:if>
         <c:if test="${not empty lateCheckout}">
-            <script defer src="<c:url value='/assets/js/late-checkout.js?v=2'/>"></script>
+            <script defer src="<c:url value='/assets/js/late-checkout.js?v=workflow-1'/>"></script>
         </c:if>
-    </body>
+    <script defer src="<c:url value='/assets/js/booking-workflow.js?v=1'/>"></script>
+</body>
 </html>
