@@ -11,7 +11,7 @@ public class AdminAccount {
 
     public int id, customerId;
     public String username = "", role = "customer", status = "active", displayName = "";
-    public String firstName = "", lastName = "", email = "", phone = "", country = "", city = "", street = "", version = "";
+    public String firstName = "", lastName = "", email = "", phone = "", version = "";
     public boolean hasDependencies;
     public LocalDateTime createdAt;
     public static final List<String> ROLES = Collections.unmodifiableList(Arrays.asList("customer", "staff", "admin"));
@@ -23,9 +23,6 @@ public class AdminAccount {
         lastName = AuthSupport.text(lastName);
         email = AuthSupport.text(email);
         phone = util.OfflineCustomerContact.phone(phone);
-        country = AuthSupport.text(country);
-        city = AuthSupport.text(city);
-        street = AuthSupport.text(street);
         role = AuthSupport.text(role);
         status = AuthSupport.text(status);
         Map<String, String> errors = new LinkedHashMap<>();
@@ -46,9 +43,6 @@ public class AdminAccount {
         }
         if (!STATUSES.contains(status) || (creating && !"active".equals(status))) {
             errors.put("status", "Status không hợp lệ.");
-        }
-        if (!bounded(country, 50) || !bounded(city, 50) || !bounded(street, 100)) {
-            errors.put("address", "Địa chỉ vượt giới hạn hoặc có ký tự điều khiển.");
         }
         return errors;
     }

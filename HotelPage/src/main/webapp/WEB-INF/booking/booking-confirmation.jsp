@@ -101,7 +101,7 @@
                                 <i class="bi bi-person" aria-hidden="true"></i><span>Thông tin người đại diện</span>
                             </legend>
                             <c:if test="${contactError}">
-                                <p class="alert alert-warning" role="alert"><span>Vui lòng nhập đầy đủ họ tên, số điện thoại hợp lệ, email và quốc gia của người đại diện.</span></p>
+                                <p class="alert alert-warning" role="alert"><span>Vui lòng nhập đầy đủ họ tên, số điện thoại hợp lệ và email của người đại diện.</span></p>
                             </c:if>
                             <c:set var="showConfirmationRequiredMarks" value="${true}"/>
                             <%@ include file="booking-contact-fields.jspf" %>

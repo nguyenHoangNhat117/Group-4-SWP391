@@ -13,7 +13,7 @@ import java.security.NoSuchAlgorithmException;
 public class AdminUserDAO extends DBContext {
 
     private static final String FROM = " FROM [User] u LEFT JOIN AccountContact p ON p.UserID=u.UserID LEFT JOIN Customer c ON c.UserID=u.UserID ";
-    private static final String FIELDS = "u.UserID,u.Username,u.Role,u.AccountStatus,u.DisplayName,u.CreatedAt,c.CustomerID,p.FirstName,p.LastName,p.Email,p.Phone,p.Country,p.City,p.Street,c.FirstName C_FirstName,c.LastName C_LastName,c.Email C_Email,c.Phone C_Phone,c.Country C_Country,c.City C_City,c.Street C_Street,sys.fn_varbintohexstr(u.AccountVersion) UV,sys.fn_varbintohexstr(p.ContactVersion) PV";
+    private static final String FIELDS = "u.UserID,u.Username,u.Role,u.AccountStatus,u.DisplayName,u.CreatedAt,c.CustomerID,p.FirstName,p.LastName,p.Email,p.Phone,c.FirstName C_FirstName,c.LastName C_LastName,c.Email C_Email,c.Phone C_Phone,sys.fn_varbintohexstr(u.AccountVersion) UV,sys.fn_varbintohexstr(p.ContactVersion) PV";
 
     public static class Rejected extends Exception {
 
@@ -38,9 +38,6 @@ public class AdminUserDAO extends DBContext {
         a.lastName = contact(r, "LastName");
         a.email = contact(r, "Email");
         a.phone = contact(r, "Phone");
-        a.country = contact(r, "Country");
-        a.city = contact(r, "City");
-        a.street = contact(r, "Street");
         a.version = r.getString("UV") + ":" + nz(r.getString("PV")) + ":" + customerVersion(r);
         a.hasDependencies = r.getBoolean("HasDependencies");
         a.createdAt = r.getTimestamp("CreatedAt").toLocalDateTime();
@@ -56,7 +53,7 @@ public class AdminUserDAO extends DBContext {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             digest.update(ByteBuffer.allocate(4).putInt(r.getInt("CustomerID")).array());
-            for (String field : Arrays.asList("FirstName", "LastName", "Email", "Phone", "Country", "City", "Street")) {
+            for (String field : Arrays.asList("FirstName", "LastName", "Email", "Phone")) {
                 String value = r.getString("C_" + field);
                 digest.update((byte) (value == null ? 0 : 1));
                 if (value != null) {
@@ -253,7 +250,7 @@ public class AdminUserDAO extends DBContext {
                 try (ResultSet r = s.executeQuery()) {
                     if (r.next()) {
                         throw new Rejected(i == 2
-                                ? "Email/định danh đã thuộc hồ sơ khách khác. Tìm hồ sơ có sẵn; khách tại quầy cần xác minh qua liên kết kích hoạt, không tạo tài khoản trùng."
+                                ? "Email hoặc tên đăng nhập đã thuộc hồ sơ khách khác. Hãy kiểm tra hồ sơ có sẵn."
                                 : "Username hoặc Email đã được gán cho tài khoản khác.");
                     }
                 }
@@ -265,8 +262,8 @@ public class AdminUserDAO extends DBContext {
         int changed = execute(c, "UPDATE AccountContact SET FirstName=?,LastName=?,Email=?,Phone=? WHERE UserID=?",
                 a.firstName, a.lastName, a.email, a.phone, id);
         if (changed == 0) {
-            changed = execute(c, "INSERT AccountContact(UserID,FirstName,LastName,Email,Phone,Country,City,Street) VALUES(?,?,?,?,?,?,?,?)",
-                    id, a.firstName, a.lastName, a.email, a.phone, a.country, a.city, a.street);
+            changed = execute(c, "INSERT AccountContact(UserID,FirstName,LastName,Email,Phone) VALUES(?,?,?,?,?)",
+                    id, a.firstName, a.lastName, a.email, a.phone);
         }
         if (changed != 1) throw new SQLException("Contact was not saved");
     }
@@ -296,7 +293,7 @@ public class AdminUserDAO extends DBContext {
     }
 
     private void ensureCustomer(Connection c, int id, AdminAccount a) throws SQLException {
-        execute(c, "IF NOT EXISTS(SELECT 1 FROM Customer WHERE UserID=?) INSERT Customer(UserID,FirstName,LastName,Email,Phone,Country,City,Street) VALUES(?,?,?,?,?,?,?,?)", id, id, a.firstName, a.lastName, a.email, a.phone, a.country, a.city, a.street);
+        execute(c, "IF NOT EXISTS(SELECT 1 FROM Customer WHERE UserID=?) INSERT Customer(UserID,FirstName,LastName,Email,Phone) VALUES(?,?,?,?,?)", id, id, a.firstName, a.lastName, a.email, a.phone);
     }
 
     public void update(int actor, AdminAccount a) throws SQLException, Rejected {

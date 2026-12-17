@@ -224,9 +224,6 @@ public class ReviewDAO extends DBContext {
                 + "c.LastName, "
                 + "c.Email, "
                 + "c.Phone, "
-                + "c.Country, "
-                + "c.City, "
-                + "c.Street, "
                 + "c.Avatar, "
                 + "u.UserID, "
                 + "u.Username, "
@@ -302,9 +299,6 @@ public class ReviewDAO extends DBContext {
                 + "c.LastName, "
                 + "c.Email, "
                 + "c.Phone, "
-                + "c.Country, "
-                + "c.City, "
-                + "c.Street, "
                 + "c.Avatar, "
                 + "u.UserID, "
                 + "u.Username, "
@@ -439,9 +433,6 @@ public class ReviewDAO extends DBContext {
                 + "c.LastName, "
                 + "c.Email, "
                 + "c.Phone, "
-                + "c.Country, "
-                + "c.City, "
-                + "c.Street, "
                 + "c.Avatar, "
                 + "u.UserID, "
                 + "u.Username, "
@@ -658,15 +649,6 @@ public class ReviewDAO extends DBContext {
                         ),
                         rs.getString(
                                 "Phone"
-                        ),
-                        rs.getString(
-                                "Country"
-                        ),
-                        rs.getString(
-                                "City"
-                        ),
-                        rs.getString(
-                                "Street"
                         ),
                         rs.getString(
                                 "Avatar"

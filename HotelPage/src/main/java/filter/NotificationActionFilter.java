@@ -13,7 +13,7 @@ import listener.NotificationEventListener;
 
 /** Requests that may commit customer, booking or payment changes. */
 @WebFilter(urlPatterns = {"/register", "/verify-otp", "/users", "/users/setup", "/customers",
-        "/walkin-account", "/booking", "/checkout", "/booking-confirmation", "/history/cancel-booking",
+        "/booking", "/checkout", "/booking-confirmation", "/history/cancel-booking",
         "/booking-management", "/room-stay", "/counter-payment", "/stay-charges",
         "/departure-follow-up", "/equipment", "/payment", "/wallet/booking-payment"})
 public final class NotificationActionFilter implements Filter {

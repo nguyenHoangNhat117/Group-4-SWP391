@@ -485,19 +485,6 @@
                                     <br>
                                     <c:out value="${empty booking.contact ? booking.customer.phone : booking.contact.phone}" default="-"/>
                                 </div>
-
-                                <div class="col-md-4">
-                                    <strong><span>Địa chỉ:</span></strong>
-                                    <br>
-                                    <c:choose>
-                                        <c:when test="${not empty booking.contact}"><c:out value="${booking.contact.country}"/></c:when>
-                                        <c:otherwise>
-                                            <c:out value="${booking.customer.street}"/>
-                                            <c:out value="${booking.customer.city}"/>
-                                            <c:out value="${booking.customer.country}"/>
-                                        </c:otherwise>
-                                    </c:choose>
-                                </div>
                             </div>
                         </div>
                     </div>

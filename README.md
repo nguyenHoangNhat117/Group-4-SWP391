@@ -11,15 +11,16 @@ Dừng Tomcat, sao lưu database và kiểm tra `DB_URL`. Trong SSMS, chọn đ�
 | 1 | [remove_stay_damage_rate.sql](HotelPage/src/main/resources/db/remove_stay_damage_rate.sql) | Kiểm tra giá đồ dùng và lịch sử phụ phí, gỡ `StayDamageRate` và hai cột liên kết. |
 | 2 | [remove_booking_equipment.sql](HotelPage/src/main/resources/db/remove_booking_equipment.sql) | Gỡ `BookingEquipment` nếu mọi dòng thuê đều thuộc đơn đã hủy. Chi tiết thuê cũ chỉ còn trong backup. |
 | 3 | [remove_unused_columns.sql](HotelPage/src/main/resources/db/remove_unused_columns.sql) | Xóa `BookingDetail.GuestName`, `RoomFloor.RequiredRoomTypeID` và `Equipment.DailyRentalPrice`. Script dừng nếu hai cột đầu có dữ liệu. Giá thuê cũ chỉ còn trong backup. |
-| 4 | [test_hotel_cleanup.sql](scripts/test_hotel_cleanup.sql) | Kiểm tra schema, các tổng dữ liệu và ràng buộc. Bản chuẩn có 38 bảng, 388 cột. Số dòng có thể khác giữa các máy. |
+| 4 | [remove_contact_addresses.sql](HotelPage/src/main/resources/db/remove_contact_addresses.sql) | Xóa vĩnh viễn Country, City, Street của AccountContact và Customer cùng Booking.ContactCountry, kể cả khi có dữ liệu. Kiểm tra bản sao lưu trước khi chạy. |
+| 5 | [test_hotel_cleanup.sql](scripts/test_hotel_cleanup.sql) | Kiểm tra các cột, tổng dữ liệu và ràng buộc. Bản chuẩn có 38 bảng, 381 cột. Số dòng có thể khác giữa các máy. |
 
-Nếu đã hoàn thành bước 1 và 2, chỉ cần chạy bước 3 và 4. Có thể chạy lại cả bốn bước nếu chưa rõ máy đã cập nhật đến đâu. Không nhập lại dump hoặc chạy lại script tạo dữ liệu mẫu trên database đang dùng. Nếu dùng bản sao `HotelDB_Rooms`, cập nhật riêng bản sao đó. Các bảng bổ sung của bản sao có thể làm số bảng khác bản chuẩn.
+Nếu đã chạy bước 1–3 (38 bảng, 388 cột), chỉ chạy bước 4 và 5. Nếu chưa rõ trạng thái, có thể chạy lại cả năm bước trên bản 17.12. Không nhập lại dump hay tạo lại dữ liệu mẫu trên database đang dùng. Nếu dùng bản sao `HotelDB_Rooms`, cập nhật riêng bản sao đó. Bảng bổ sung của bản sao có thể làm tổng số bảng và cột khác bản chuẩn.
 
 **Máy cài mới**
 
-Chỉ khi chưa có database `HotelDB`, chạy [HotelDB_17.12.sql](HotelDB_17.12.sql) đã cập nhật rồi thực hiện bước 4. Ba migration trên không thay thế các bước nâng cấp từ những phiên bản trước 17.12.
+Chỉ khi chưa có database `HotelDB`, chạy [HotelDB_17.12.sql](HotelDB_17.12.sql) đã cập nhật rồi thực hiện bước 5. Bốn migration trên không thay thế các bước nâng cấp từ những phiên bản trước 17.12.
 
-Sau khi kiểm tra SQL, Clean and Build dự án, triển khai WAR mới rồi khởi động lại Tomcat. Kiểm tra danh mục thiết bị, thêm và sửa một thiết bị thử, mở danh sách tầng, chi tiết đơn, bảng kê phụ phí và màn hình bàn giao phòng.
+Sau khi kiểm tra SQL, Clean and Build dự án, gỡ bản triển khai cũ khỏi Tomcat rồi triển khai WAR mới để loại bỏ servlet `/walkin-account`. Kiểm tra đăng ký thông thường, hồ sơ khách, quản lý tài khoản, danh sách đánh giá và đặt phòng chỉ với họ tên, số điện thoại, email. Mở chi tiết đơn cũ và kiểm tra luồng thu tiền, bàn giao phòng tại quầy.
 
 ## Database quản lý phòng 30 phòng
 

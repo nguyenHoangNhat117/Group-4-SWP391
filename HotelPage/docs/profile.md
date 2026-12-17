@@ -11,7 +11,7 @@ Phạm vi gồm hồ sơ của chính người đang đăng nhập, ảnh đại
 | Mở hồ sơ | Menu tài khoản | Bấm tên trên dashboard | Bấm tên trên dashboard |
 | Xem, sửa, hủy, lưu hồ sơ cá nhân | Có | Có | Có |
 | Nguồn tên đăng nhập và tên hiển thị | User | User | User |
-| Nguồn họ tên, email, điện thoại và địa chỉ | Customer | AccountContact | AccountContact |
+| Nguồn họ tên, email và điện thoại | Customer | AccountContact | AccountContact |
 | Đổi ảnh đại diện | Có | Không | Không |
 | Đổi mật khẩu | Menu tài khoản | Thanh bên hồ sơ | Thanh bên hồ sơ |
 | Quay lại dashboard từ hồ sơ | Dùng điều hướng trang khách | `/staff/dashboard` | `/dashboard` |
@@ -45,15 +45,15 @@ GET `/profile` lấy hoặc tạo CSRF token, nạp thông tin vào request attr
 | V03 | Staff hoặc admin có AccountContact | Hiện thông tin liên hệ, ảnh mặc định, tên hiển thị hoặc username nếu tên hiển thị trống. Có liên kết quay lại dashboard. |
 | V04 | Staff hoặc admin chưa có AccountContact | Trả đối tượng trống. Có thể nhập và lưu lần đầu để tạo dòng liên hệ. |
 | V05 | Đọc AccountContact gặp SQLException | Servlet ném ServletException với thông báo Unable to load profile. Thông thường trả HTTP 500. |
-| V06 | Mở trang lần đầu hoặc sau khi lưu | Các ô chỉ đọc, quốc gia và thành phố bị khóa. Hiện Chỉnh sửa hồ sơ, ẩn Lưu và Hủy. Nút Chi tiết tài khoản không có xử lý chuyển trang riêng. |
-| V07 | Chọn Chỉnh sửa hồ sơ | Mở tám trường, bật hai danh sách địa chỉ, hiện Lưu và Hủy, ẩn nút chỉnh sửa. Username luôn chỉ đọc. |
+| V06 | Mở trang lần đầu hoặc sau khi lưu | Các ô chỉ đọc. Hiện Chỉnh sửa hồ sơ, ẩn Lưu và Hủy. Nút Chi tiết tài khoản không có xử lý chuyển trang riêng. |
+| V07 | Chọn Chỉnh sửa hồ sơ | Mở năm trường, hiện Lưu và Hủy, ẩn nút chỉnh sửa. Username luôn chỉ đọc. |
 | V08 | Chọn Hủy | Trình duyệt tải lại URL hiện tại, bỏ dữ liệu đang sửa. Không gửi POST. Thông báo trên URL cũ có thể hiện lại. |
 | V09 | Nhấn Lưu khi chưa thay đổi gì | Không so sánh dữ liệu cũ và mới. Nếu hợp lệ vẫn thực hiện giao dịch như bình thường. |
-| V10 | JavaScript không chạy | Nút chỉnh sửa không mở khóa form, danh sách địa chỉ không tải và chọn ảnh không tự gửi. |
+| V10 | JavaScript không chạy | Nút chỉnh sửa không mở khóa form và chọn ảnh không tự gửi. |
 
 ## 4. Kiểm tra dữ liệu khi lưu
 
-POST `/profile` đọc UTF-8, kiểm tra session và CSRF, chuyển giá trị thiếu thành chuỗi rỗng rồi gọi Java `trim()` cho cả tám trường. Độ dài tính theo `String.length()` của Java. Khoảng trắng giữa các từ được giữ nguyên.
+POST `/profile` đọc UTF-8, kiểm tra session và CSRF, chuyển giá trị thiếu thành chuỗi rỗng rồi gọi Java `trim()` cho cả năm trường. Độ dài tính theo `String.length()` của Java. Khoảng trắng giữa các từ được giữ nguyên.
 
 | Trường | Tham số | Bắt buộc | Tối đa | Quy tắc thực tế |
 |---|---|---|---:|---|
@@ -63,43 +63,20 @@ POST `/profile` đọc UTF-8, kiểm tra session và CSRF, chuyển giá trị t
 | Họ | lastName | Không | 50 | Không giới hạn loại ký tự |
 | Email | email | Không | 100 | HTML type=email. Server yêu cầu phần trước @, tên miền có dấu chấm và phần sau dấu chấm, không chứa khoảng trắng hoặc @ thứ hai |
 | Điện thoại | phone | Không | 20 | Không kiểm tra định dạng, đầu số, chỉ chữ số hay tính duy nhất |
-| Quốc gia | country | Không | 50 | Server chỉ kiểm tra độ dài |
-| Thành phố | city | Giao diện yêu cầu nếu có quốc gia | 50 | Server không kiểm tra quan hệ với quốc gia |
-| Đường | street | Không | 100 | Không bắt buộc khi đã có quốc gia hoặc thành phố |
 
 | Mã | Dữ liệu hoặc thao tác | Kết quả |
 |---|---|---|
 | D01 | Tên hiển thị rỗng hoặc email sai theo kiểm tra HTML | Trình duyệt có thể chặn trước khi gửi. Người dùng vẫn ở form sửa. |
 | D02 | Server nhận tên hiển thị thiếu, chỉ gồm khoảng trắng thông thường hoặc vượt 100 | Chuyển về `/profile?error=invalid-name`. |
 | D03 | Email có giá trị nhưng sai mẫu, ví dụ abc@hotel | Chuyển về `/profile?error=invalid-email`. |
-| D04 | Một trong bảy trường tùy chọn vượt giới hạn, kể cả email đúng mẫu nhưng dài 101 ký tự | Cùng trả invalid-name. Giao diện báo sai tên hiển thị dù lỗi có thể ở trường khác. |
+| D04 | Một trong bốn trường tùy chọn vượt giới hạn, kể cả email đúng mẫu nhưng dài 101 ký tự | Cùng trả invalid-name. Giao diện báo sai tên hiển thị dù lỗi có thể ở trường khác. |
 | D05 | Nhiều lỗi cùng lúc | Server dừng ở lỗi đầu tiên theo thứ tự D02 → D03 → D04. |
-| D06 | Độ dài đúng giới hạn, các điều kiện khác hợp lệ | Qua kiểm tra độ dài. Ví dụ tên 50, điện thoại 20 và đường 100 đều được chấp nhận. |
+| D06 | Độ dài đúng giới hạn, các điều kiện khác hợp lệ | Qua kiểm tra độ dài. Ví dụ tên 50 và điện thoại 20 đều được chấp nhận. |
 | D07 | Bỏ trống hoặc không gửi trường tùy chọn | DAO ghi NULL. Đây là cập nhật toàn bộ, gửi thiếu trường có thể xóa dữ liệu trước đó. |
 | D08 | Điện thoại chứa chữ, họ tên chứa số hoặc ký tự đặc biệt | Qua kiểm tra server nếu đúng độ dài. JSP escape giá trị khi hiển thị. |
 | D09 | Qua được kiểm tra JavaScript lúc submit | Khóa nút Lưu để hạn chế bấm hai lần. Server không có cơ chế loại bỏ yêu cầu trùng riêng cho profile. |
 
-## 5. Quốc gia và thành phố
-
-JSP lưu giá trị cũ vào data-saved-country và data-saved-city. JavaScript khôi phục hai giá trị trước khi gọi CountriesNow. Các yêu cầu này chạy trên trình duyệt.
-
-| Mã | Tình huống | Kết quả |
-|---|---|---|
-| L01 | Mở hồ sơ có quốc gia đã lưu | Tải danh sách quốc gia và tải thành phố của quốc gia đó. Giữ giá trị cũ kể cả khi API không trả về giá trị tương ứng. |
-| L02 | API quốc gia hoạt động | GET `/api/v0.1/countries/positions`, đọc item.name, lọc rỗng, sắp xếp và loại trùng khi tạo option. |
-| L03 | Lỗi mạng, HTTP lỗi, dữ liệu sai hoặc danh sách tên rỗng | Thử GET `/api/v0.1/countries` với cùng cách đọc item.name. Nếu cả hai thất bại, giữ quốc gia cũ và hiển thị cảnh báo. |
-| L04 | Chưa có hoặc bỏ chọn quốc gia | Xóa lựa chọn thành phố khi đổi về trống. Có thể lưu cả hai trường trống. |
-| L05 | Chọn quốc gia mới | Xóa thành phố đang chọn, hiện Loading cities, gửi POST JSON chứa country tới `/api/v0.1/countries/cities`. |
-| L06 | Đang tải thành phố hoặc có quốc gia nhưng chưa chọn thành phố | Chặn Lưu, yêu cầu chọn thành phố. Nếu API trả mảng rỗng và không có giá trị cũ thì cũng không thể lưu với quốc gia đó. |
-| L07 | Đổi quốc gia liên tiếp | Mỗi lần tăng số thứ tự yêu cầu. Bỏ qua kết quả thành công hoặc lỗi đã lỗi thời. |
-| L08 | API thành phố thành công | Khôi phục thành phố cũ chỉ khi tải lần đầu cho quốc gia đã lưu. Nếu đổi đi rồi chọn lại, người dùng phải chọn lại thành phố. |
-| L09 | API thành phố lỗi với quốc gia đã lưu | Giữ thành phố cũ và cảnh báo. Có thể lưu nếu đã có thành phố cũ. |
-| L10 | API thành phố lỗi với quốc gia mới | Để trống thành phố, chặn lưu đến khi chọn lại thành công hoặc bỏ quốc gia. |
-| L11 | Gửi dữ liệu trực tiếp có quốc gia mà thiếu thành phố, hoặc cặp địa chỉ không khớp | Server vẫn chấp nhận nếu đúng độ dài và các điều kiện khác hợp lệ. |
-
-Việc tải quốc gia không có cờ chặn lưu riêng. Hai yêu cầu dùng chung ô cảnh báo nên một kết quả thành công có thể xóa cảnh báo của yêu cầu kia.
-
-## 6. Ghi dữ liệu và phản hồi
+## 5. Ghi dữ liệu và phản hồi
 
 [ProfileServlet](../src/main/java/controller/ProfileServlet.java) gọi [ProfileDAO](../src/main/java/dao/ProfileDAO.java). DAO dùng PreparedStatement, tắt auto-commit và thực hiện các bước trên cùng một kết nối.
 
@@ -107,7 +84,7 @@ Việc tải quốc gia không có cờ chặn lưu riêng. Hai yêu cầu dùng
 |---|---|---|
 | 1 | UPDATE User.DisplayName theo UserID và Role = customer | UPDATE User.DisplayName theo UserID và Role thuộc admin, staff |
 | 2 | Yêu cầu đúng một dòng User | Yêu cầu đúng một dòng User. Kiểm tra AccountContact bằng UPDLOCK, HOLDLOCK rồi thêm dòng theo UserID nếu thiếu |
-| 3 | UPDATE bảy trường liên hệ của Customer theo UserID | UPDATE bảy trường liên hệ của AccountContact theo UserID |
+| 3 | UPDATE bốn trường liên hệ của Customer theo UserID | UPDATE bốn trường liên hệ của AccountContact theo UserID |
 | 4 | Đúng một dòng liên hệ thì commit | Đúng một dòng liên hệ thì commit |
 
 | Mã | Tình huống | Kết quả |
@@ -125,9 +102,9 @@ Việc tải quốc gia không có cờ chặn lưu riêng. Hai yêu cầu dùng
 
 Thông báo lỗi trong JSP dùng tiếng Anh. `invalid-name` hiện “Display name is invalid.”, `invalid-email` hiện “Please enter a valid email.” và `update-failed` hiện “Update failed. No changes were saved.”
 
-## 7. Ảnh đại diện
+## 6. Ảnh đại diện
 
-### 7.1. Tải lên hoặc thay ảnh
+### 6.1. Tải lên hoặc thay ảnh
 
 Customer bấm **Tải ảnh đại diện** → chọn file → JavaScript kiểm tra → tự gửi form multipart riêng, trường `img`, POST `/avatar`. Không cần mở chế độ chỉnh sửa. Giới hạn chính xác là 5 × 1024 × 1024 byte, bằng ngưỡng vẫn được phép.
 
@@ -144,10 +121,10 @@ Customer bấm **Tải ảnh đại diện** → chọn file → JavaScript ki�
 | U09 | Ảnh hợp lệ | Tạo thư mục nếu thiếu. Sinh tên UUID với .jpg hoặc .png theo MIME, ghi file rồi cập nhật Customer.Avatar theo CustomerID. DB chỉ lưu tên file. |
 | U10 | UPDATE avatar không đúng một dòng hoặc có ngoại lệ khi xử lý file, ghi DB | Cố xóa file mới và trả HTTP 500. File và DB không cùng một giao dịch. |
 | U11 | Đổi ảnh thành công | Redirect `/profile`, hiển thị ảnh mới, không có thông báo thành công riêng. Không xóa file cũ. Không có nút xóa ảnh. |
-| U12 | Đang sửa thông tin rồi tải ảnh thành công | Form ảnh không gửi tám trường hồ sơ. Khi tải lại trang, thay đổi chưa lưu bị mất. |
+| U12 | Đang sửa thông tin rồi tải ảnh thành công | Form ảnh không gửi năm trường hồ sơ. Khi tải lại trang, thay đổi chưa lưu bị mất. |
 | U13 | Upload không kèm CSRF token | Form ảnh không gửi token và AvatarServlet không gọi checkCsrf. Filter vẫn kiểm tra phiên và quyền customer. |
 
-### 7.2. Xem ảnh cá nhân và ảnh trong đánh giá
+### 6.2. Xem ảnh cá nhân và ảnh trong đánh giá
 
 | Mã | Tình huống | Kết quả |
 |---|---|---|
@@ -160,7 +137,7 @@ Customer bấm **Tải ảnh đại diện** → chọn file → JavaScript ki�
 | I07 | Thiếu cấu hình, file không tồn tại, ngoài thư mục, là liên kết tượng trưng hoặc MIME không hỗ trợ | Thiếu cấu hình trả 500. Đường dẫn hoặc file không đạt trả 404. MIME ngoài JPEG/PNG trả 415. |
 | I08 | File hợp lệ | Trả nội dung ảnh với Content-Type, Content-Length và Cache-Control no-store. |
 
-## 8. Đổi mật khẩu từ tài khoản
+## 7. Đổi mật khẩu từ tài khoản
 
 Đây là form riêng tại `/change-password`. GET tạo token và hiển thị form. POST kiểm tra theo thứ tự dưới đây. Lỗi nhập liệu được chuyển nội bộ về form kèm thông báo.
 
@@ -178,7 +155,7 @@ Customer bấm **Tải ảnh đại diện** → chọn file → JavaScript ki�
 | P10 | UPDATE đúng một dòng | Hủy phiên, xóa cookie ghi nhớ và cookie phiên. Chuyển đến `/login?success=reset` để đăng nhập lại. Các phiên cũ bị loại khi qua filter lần tiếp theo. |
 | P11 | Servlet bắt IllegalStateException do phiên không còn hợp lệ | Nếu phản hồi chưa gửi, trả HTTP 403 yêu cầu tải lại và đăng nhập. |
 
-## 9. Ảnh hưởng đến các chức năng khác
+## 8. Ảnh hưởng đến các chức năng khác
 
 | Mã | Thay đổi | Hệ quả cần kiểm tra |
 |---|---|---|
@@ -189,12 +166,12 @@ Customer bấm **Tải ảnh đại diện** → chọn file → JavaScript ki�
 | E05 | Customer đồng thời có dòng AccountContact từ lúc tạo tài khoản | Profile chỉ cập nhật Customer và User.DisplayName. Dòng AccountContact có thể giữ email cũ, trong khi đăng ký có kiểm tra cả hai bảng. |
 | E06 | Role lưu khác kiểu viết hoa thường | Filter kiểm tra danh sách quyền không phân biệt hoa thường nhưng ProfileServlet so sánh chính xác chuỗi customer. Dữ liệu vai trò không chuẩn có thể đi sai nhánh. |
 
-## 10. Đối chiếu mã nguồn
+## 9. Đối chiếu mã nguồn
 
 | Phần | Tệp liên quan |
 |---|---|
 | Phiên, quyền, CSRF | [AuthenticationFilter](../src/main/java/filter/AuthenticationFilter.java), [AuthSupport](../src/main/java/util/AuthSupport.java) |
 | Điều hướng | [header.jsp](../src/main/webapp/WEB-INF/include/header.jsp), [public-header.jsp](../src/main/webapp/WEB-INF/include/public-header.jsp), [dashboard-sidebar.jsp](../src/main/webapp/WEB-INF/include/dashboard-sidebar.jsp), [management-profile-header.jsp](../src/main/webapp/WEB-INF/include/management-profile-header.jsp) |
-| Xem, sửa, lưu và địa chỉ | [profile.jsp](../src/main/webapp/WEB-INF/profile/profile.jsp), [ProfileServlet](../src/main/java/controller/ProfileServlet.java), [ProfileDAO](../src/main/java/dao/ProfileDAO.java), [CustomerDAO](../src/main/java/dao/CustomerDAO.java) |
+| Xem, sửa và lưu | [profile.jsp](../src/main/webapp/WEB-INF/profile/profile.jsp), [ProfileServlet](../src/main/java/controller/ProfileServlet.java), [ProfileDAO](../src/main/java/dao/ProfileDAO.java), [CustomerDAO](../src/main/java/dao/CustomerDAO.java) |
 | Ảnh | [AvatarServlet](../src/main/java/controller/AvatarServlet.java), [AvatarImageServlet](../src/main/java/controller/AvatarImageServlet.java), [ReviewDAO](../src/main/java/dao/ReviewDAO.java), [web.xml](../src/main/webapp/WEB-INF/web.xml) |
 | Mật khẩu, đăng nhập và email | [ChangePasswordServlet](../src/main/java/controller/ChangePasswordServlet.java), [ChangePasswordDAO](../src/main/java/dao/ChangePasswordDAO.java), [UserDAO](../src/main/java/dao/UserDAO.java), [ForgotPasswordServlet](../src/main/java/controller/ForgotPasswordServlet.java) |

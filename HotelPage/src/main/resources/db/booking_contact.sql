@@ -12,7 +12,5 @@ IF COL_LENGTH(N'dbo.Booking', N'ContactPhone') IS NULL
     ALTER TABLE dbo.Booking ADD ContactPhone NVARCHAR(32) NULL;
 IF COL_LENGTH(N'dbo.Booking', N'ContactEmail') IS NULL
     ALTER TABLE dbo.Booking ADD ContactEmail NVARCHAR(254) NULL;
-IF COL_LENGTH(N'dbo.Booking', N'ContactCountry') IS NULL
-    ALTER TABLE dbo.Booking ADD ContactCountry NVARCHAR(80) NULL;
 
 COMMIT TRANSACTION;

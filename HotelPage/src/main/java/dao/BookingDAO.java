@@ -55,9 +55,6 @@ public class BookingDAO extends DBContext {
                 + "c.LastName, "
                 + "c.Email, "
                 + "c.Phone, "
-                + "c.Country, "
-                + "c.City, "
-                + "c.Street, "
                 + "c.Avatar, "
                 + "u.UserID, "
                 + "u.Username, "
@@ -92,9 +89,6 @@ public class BookingDAO extends DBContext {
                         rs.getString("LastName"),
                         rs.getString("Email"),
                         rs.getString("Phone"),
-                        rs.getString("Country"),
-                        rs.getString("City"),
-                        rs.getString("Street"),
                         rs.getString("Avatar"),
                         user
                 );
@@ -270,10 +264,10 @@ public class BookingDAO extends DBContext {
                 if (contact != null) {
                     try (PreparedStatement ps = conn.prepareStatement(
                             "UPDATE Booking SET OnlineDepositPolicy=1, HoldExpiresAt=DATEADD(MINUTE,?,SYSUTCDATETIME()), ContactName=?, "
-                            + "ContactPhone=?, ContactEmail=?, ContactCountry=? WHERE BookingID=?")) {
+                            + "ContactPhone=?, ContactEmail=? WHERE BookingID=?")) {
                         ps.setInt(1, OnlineStayPolicy.HOLD_MINUTES);
                         bindContact(ps, 2, contact);
-                        ps.setInt(6, bookingId);
+                        ps.setInt(5, bookingId);
                         ps.executeUpdate();
                     }
                 }
@@ -466,8 +460,8 @@ public class BookingDAO extends DBContext {
             throws SQLException {
         String sql = "SET NOCOUNT ON; DECLARE @ids TABLE(ID INT); "
                 + "INSERT Booking(CustomerID,TotalPrice,Status,OnlineDepositPolicy,HoldExpiresAt,OnlineRequestKey,Adults,Children,OnlinePaymentPercent,"
-                + "ContactName,ContactPhone,ContactEmail,ContactCountry,Infants,BookingConsentAt) OUTPUT INSERTED.BookingID INTO @ids "
-                + "VALUES(?,?,'pending',1,DATEADD(MINUTE,?,SYSUTCDATETIME()),?,?,?,?,?,?,?,?,?,SYSUTCDATETIME()); SELECT ID FROM @ids;";
+                + "ContactName,ContactPhone,ContactEmail,Infants,BookingConsentAt) OUTPUT INSERTED.BookingID INTO @ids "
+                + "VALUES(?,?,'pending',1,DATEADD(MINUTE,?,SYSUTCDATETIME()),?,?,?,?,?,?,?,?,SYSUTCDATETIME()); SELECT ID FROM @ids;";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, customerId);
             ps.setBigDecimal(2, draft.getTotal());
@@ -477,7 +471,7 @@ public class BookingDAO extends DBContext {
             ps.setInt(6, draft.getChildren());
             ps.setInt(7, percent);
             bindContact(ps, 8, draft.getContact());
-            ps.setInt(12, draft.getInfants());
+            ps.setInt(11, draft.getInfants());
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
                     throw new SQLException("Missing BookingID");
@@ -491,7 +485,6 @@ public class BookingDAO extends DBContext {
         ps.setNString(from, contact.getName());
         ps.setNString(from + 1, contact.getPhone());
         ps.setNString(from + 2, contact.getEmail());
-        ps.setNString(from + 3, contact.getCountry());
     }
 
     public int findOnlineBooking(int customerId, String requestKey) throws SQLException {
@@ -721,16 +714,13 @@ public class BookingDAO extends DBContext {
                 + "b.SpecialRequest, "
                 + "b.CancellationDate, "
                 + "b.CancellationReason, "
-                + "b.ContactName, b.ContactPhone, b.ContactEmail, b.ContactCountry, b.OnlineDepositPolicy, "
+                + "b.ContactName, b.ContactPhone, b.ContactEmail, b.OnlineDepositPolicy, "
                 + "b.OnlineRequestKey,b.OnlinePaymentPercent,b.HoldExpiresAt, "
                 + "c.CustomerID, "
                 + "c.FirstName, "
                 + "c.LastName, "
                 + "c.Email, "
                 + "c.Phone, "
-                + "c.Country, "
-                + "c.City, "
-                + "c.Street, "
                 + "c.Avatar, "
                 + "u.UserID, "
                 + "u.Username, "
@@ -773,9 +763,6 @@ public class BookingDAO extends DBContext {
                         rs.getString("LastName"),
                         rs.getString("Email"),
                         rs.getString("Phone"),
-                        rs.getString("Country"),
-                        rs.getString("City"),
-                        rs.getString("Street"),
                         rs.getString("Avatar"),
                         user
                 );
@@ -788,7 +775,7 @@ public class BookingDAO extends DBContext {
                 readOnlinePaymentTerms(rs, booking);
                 if (rs.getString("ContactName") != null) {
                     booking.setContact(new model.BookingContact(rs.getString("ContactName"), rs.getString("ContactPhone"),
-                            rs.getString("ContactEmail"), rs.getString("ContactCountry")));
+                            rs.getString("ContactEmail")));
                 }
 
                 booking.setDetails(
@@ -932,7 +919,7 @@ public class BookingDAO extends DBContext {
                 .append("SpecialRequest, ")
                 .append("CancellationDate, ")
                 .append("CancellationReason, OnlineDepositPolicy, Adults, Children, OnlinePaymentPercent, HoldExpiresAt, ")
-                .append("ContactName, ContactPhone, ContactEmail, ContactCountry ")
+                .append("ContactName, ContactPhone, ContactEmail ")
                 .append("FROM Booking ")
                 .append("WHERE CustomerID = ? ");
 
@@ -974,8 +961,7 @@ public class BookingDAO extends DBContext {
                             booking.setContact(new model.BookingContact(
                                     rs.getString("ContactName"),
                                     rs.getString("ContactPhone"),
-                                    rs.getString("ContactEmail"),
-                                    rs.getString("ContactCountry")
+                                    rs.getString("ContactEmail")
                             ));
                         } catch (IllegalArgumentException incompleteHistoricalContact) {
                             // Older walk-in bookings can lack the contact fields required for online booking.
@@ -1898,9 +1884,6 @@ public class BookingDAO extends DBContext {
                 + "c.LastName, "
                 + "c.Email, "
                 + "c.Phone, "
-                + "c.Country, "
-                + "c.City, "
-                + "c.Street, "
                 + "c.Avatar, "
                 + "u.UserID, "
                 + "u.Username, "
@@ -2035,15 +2018,6 @@ public class BookingDAO extends DBContext {
                                     ),
                                     rs.getString(
                                             "Phone"
-                                    ),
-                                    rs.getString(
-                                            "Country"
-                                    ),
-                                    rs.getString(
-                                            "City"
-                                    ),
-                                    rs.getString(
-                                            "Street"
                                     ),
                                     rs.getString(
                                             "Avatar"
