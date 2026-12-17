@@ -1,7 +1,5 @@
 package model;
 
-import java.math.BigDecimal;
-
 public final class Equipment {
     private final int id;
     private final int categoryId;
@@ -11,18 +9,17 @@ public final class Equipment {
     private final String name;
     private final String description;
     private final int stock;
-    private final BigDecimal dailyPrice;
     private final boolean active;
     private final int photoSlot;
     private final boolean uploadedPhoto;
 
     public Equipment(int id, int categoryId, int brandId, String category, String brand,
-            String name, String description, int stock, BigDecimal dailyPrice, boolean active) {
-        this(id, categoryId, brandId, category, brand, name, description, stock, dailyPrice, active, -1, false);
+            String name, String description, int stock, boolean active) {
+        this(id, categoryId, brandId, category, brand, name, description, stock, active, -1, false);
     }
 
     public Equipment(int id, int categoryId, int brandId, String category, String brand,
-            String name, String description, int stock, BigDecimal dailyPrice, boolean active,
+            String name, String description, int stock, boolean active,
             int photoSlot, boolean uploadedPhoto) {
         this.id = id;
         this.categoryId = categoryId;
@@ -32,7 +29,6 @@ public final class Equipment {
         this.name = name;
         this.description = description;
         this.stock = stock;
-        this.dailyPrice = dailyPrice;
         this.active = active;
         this.photoSlot = photoSlot;
         this.uploadedPhoto = uploadedPhoto;
@@ -46,7 +42,6 @@ public final class Equipment {
     public String getName() { return name; }
     public String getDescription() { return description; }
     public int getStock() { return stock; }
-    public BigDecimal getDailyPrice() { return dailyPrice; }
     public boolean isActive() { return active; }
     public int getPhotoSlot() { return photoSlot; }
     public boolean isUploadedPhoto() { return uploadedPhoto; }

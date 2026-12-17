@@ -243,6 +243,59 @@ details[open] > .confirmation-disclosure::after { transform: translateY(.12rem) 
 .confirmation-equipment-more:not([open]) .equipment-less-label,
 .confirmation-equipment-more[open] .equipment-more-label { display: none; }
 
+.confirmation-included-equipment {
+    margin: .65rem .85rem .15rem;
+    border: 1px solid var(--lx-line);
+    border-radius: .65rem;
+    background: var(--lx-ivory);
+    overflow: hidden;
+}
+
+.confirmation-included-equipment > summary.confirmation-disclosure {
+    padding: .5rem .75rem;
+    border: 0;
+    border-radius: 0;
+    color: var(--lx-espresso);
+    font-size: .83rem;
+    font-weight: 700;
+}
+
+.confirmation-included-equipment > summary.confirmation-disclosure > span {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+}
+
+.confirmation-included-equipment > summary.confirmation-disclosure > span i {
+    color: var(--lx-gold-dark);
+    font-size: .9rem;
+}
+
+.confirmation-included-equipment[open] > summary.confirmation-disclosure {
+    border-bottom: 1px solid var(--lx-line);
+    background: var(--lx-cream);
+}
+
+.confirmation-included-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: .4rem .75rem;
+    padding: .6rem .75rem;
+    font-size: .84rem;
+}
+
+.confirmation-included-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .38rem .6rem;
+    border: 1px solid var(--lx-line);
+    border-radius: .5rem;
+    background: #fff;
+    color: var(--lx-ink);
+}
+
 .confirmation-payment { box-shadow: var(--lx-shadow-sm); }
 
 .confirmation-totals {

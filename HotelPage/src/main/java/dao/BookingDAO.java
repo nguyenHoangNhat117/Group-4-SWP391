@@ -23,7 +23,6 @@ import model.Booking;
 import model.BookingContact;
 import model.BookingDetail;
 import model.Customer;
-import model.EquipmentRental;
 import model.OnlineBookingDraft;
 import model.RoomType;
 import model.User;
@@ -702,10 +701,6 @@ public class BookingDAO extends DBContext {
             }
         }
 
-        if (!details.isEmpty()) {
-            Map<Integer, List<EquipmentRental>> rentals = EquipmentDAO.bookingRentals(conn, bookingId);
-            details.forEach(detail -> detail.setEquipmentRentals(rentals.getOrDefault(detail.getId(), List.of())));
-        }
         return details;
     }
 

@@ -1,4 +1,4 @@
-import {refreshWorkspace} from './admin-room-controls.js?v=15';
+import {refreshWorkspace} from './admin-room-controls.js?v=16';
 
 const dialog = document.getElementById('room-lifecycle');
 if (dialog) {
@@ -76,13 +76,28 @@ if (dialog) {
         const actionButton = form.querySelector('[data-room-confirm]');
         form.dataset.roomForm = action;
         if (locked) {
-            const history = [
+            const reasons = [
                 [room.bookings, 'đơn đặt phòng'],
                 [room.service, 'sự kiện dịch vụ']
-            ].filter(([count]) => Number(count) > 0).map(([count, label]) => count + ' ' + label).join(', ');
+            ].filter(([count]) => Number(count) > 0).map(([count, label]) => count + ' ' + label);
             const retired = room.state === 'out_of_service';
-            text.textContent = 'Phòng #' + room.number + ' có ' + history + '. Hồ sơ cần được giữ để đối soát.'
-                + (retired ? ' Phòng hiện đã ngừng khai thác.' : '');
+            if (reasons.length > 0) {
+                text.textContent = 'Phòng #' + room.number + ' không thể xóa vì đang có:';
+                const list = document.createElement('ul');
+                list.className = 'room-lifecycle-reasons';
+                for (const reason of reasons) {
+                    const item = document.createElement('li');
+                    item.textContent = reason;
+                    list.append(item);
+                }
+                const note = document.createElement('p');
+                note.className = 'room-lifecycle-note';
+                note.textContent = 'Hồ sơ cần được giữ để đối soát.' + (retired ? ' Phòng hiện đã ngừng khai thác.' : '');
+                text.after(list, note);
+            } else {
+                text.textContent = 'Phòng #' + room.number + ' cần được giữ hồ sơ để đối soát.'
+                    + (retired ? ' Phòng hiện đã ngừng khai thác.' : '');
+            }
             form.querySelector('[data-room-close]').textContent = 'Đóng';
             actionButton.hidden = retired;
             actionButton.type = 'button';

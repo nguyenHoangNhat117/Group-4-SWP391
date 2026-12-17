@@ -73,12 +73,6 @@ public class StayChargeDAO extends OfflineOperationsDAO {
                     + " WHERE s.BookingID=? ORDER BY s.ChargeID DESC", id));
             view.put("refunds", rows(c, "SELECT Amount,Method,Reference," + localTime("CreatedAt")
                     + " AS RecordedAt FROM StayChargeRefund WHERE BookingID=? ORDER BY RefundID DESC", id));
-            view.put("rentals", rows(c, "SELECT e.EquipmentID,e.BookingDetailID,d.RoomNumber,e.EquipmentName AS Title,"
-                    + "e.Quantity,e.DailyRentalPrice*e.Quantity*DATEDIFF(DAY,e.RentalStartDate,e.RentalEndDate) AS Amount,1 AS Prebooked "
-                    + "FROM BookingEquipment e JOIN BookingDetail d ON d.BookingDetailID=e.BookingDetailID WHERE d.BookingID=?"
-                    + " UNION ALL SELECT EquipmentID,s.BookingDetailID,d.RoomNumber,s.Title,s.Quantity,s.Amount,0"
-                    + " FROM StayCharge s JOIN BookingDetail d ON d.BookingDetailID=s.BookingDetailID"
-                    + " WHERE s.BookingID=? AND s.Kind='rental' AND s.StockReleased=0", id, id));
             LocalDateTime now = LocalDateTime.now(ReportPeriod.HOTEL_ZONE);
             for (Object entry : (List<?>)view.get("items")) {
                 @SuppressWarnings("unchecked")

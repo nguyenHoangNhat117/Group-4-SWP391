@@ -1,5 +1,26 @@
 # Group 4 SWP391
 
+## Cập nhật database sau khi pull bản 17.12
+
+**Máy đã có database cùng phiên bản 17.12 trước khi dọn bảng và cột**
+
+Dừng Tomcat, sao lưu database và kiểm tra `DB_URL`. Trong SSMS, chọn đúng database ứng dụng rồi chạy từng file theo thứ tự dưới đây. Nếu có lỗi, dừng ở bước đó và đối chiếu dữ liệu trước khi tiếp tục. Mỗi file có giao dịch riêng. Các bước đã thành công vẫn có hiệu lực.
+
+| Thứ tự | File | Thay đổi |
+|---|---|---|
+| 1 | [remove_stay_damage_rate.sql](HotelPage/src/main/resources/db/remove_stay_damage_rate.sql) | Kiểm tra giá đồ dùng và lịch sử phụ phí, gỡ `StayDamageRate` và hai cột liên kết. |
+| 2 | [remove_booking_equipment.sql](HotelPage/src/main/resources/db/remove_booking_equipment.sql) | Gỡ `BookingEquipment` nếu mọi dòng thuê đều thuộc đơn đã hủy. Chi tiết thuê cũ chỉ còn trong backup. |
+| 3 | [remove_unused_columns.sql](HotelPage/src/main/resources/db/remove_unused_columns.sql) | Xóa `BookingDetail.GuestName`, `RoomFloor.RequiredRoomTypeID` và `Equipment.DailyRentalPrice`. Script dừng nếu hai cột đầu có dữ liệu. Giá thuê cũ chỉ còn trong backup. |
+| 4 | [test_hotel_cleanup.sql](scripts/test_hotel_cleanup.sql) | Kiểm tra schema, các tổng dữ liệu và ràng buộc. Bản chuẩn có 38 bảng, 388 cột. Số dòng có thể khác giữa các máy. |
+
+Nếu đã hoàn thành bước 1 và 2, chỉ cần chạy bước 3 và 4. Có thể chạy lại cả bốn bước nếu chưa rõ máy đã cập nhật đến đâu. Không nhập lại dump hoặc chạy lại script tạo dữ liệu mẫu trên database đang dùng. Nếu dùng bản sao `HotelDB_Rooms`, cập nhật riêng bản sao đó. Các bảng bổ sung của bản sao có thể làm số bảng khác bản chuẩn.
+
+**Máy cài mới**
+
+Chỉ khi chưa có database `HotelDB`, chạy [HotelDB_17.12.sql](HotelDB_17.12.sql) đã cập nhật rồi thực hiện bước 4. Ba migration trên không thay thế các bước nâng cấp từ những phiên bản trước 17.12.
+
+Sau khi kiểm tra SQL, Clean and Build dự án, triển khai WAR mới rồi khởi động lại Tomcat. Kiểm tra danh mục thiết bị, thêm và sửa một thiết bị thử, mở danh sách tầng, chi tiết đơn, bảng kê phụ phí và màn hình bàn giao phòng.
+
 ## Database quản lý phòng 30 phòng
 
 Ứng dụng mặc định kết nối tới `HotelDB`. Để dùng bản sao 30 phòng, đặt biến môi trường hoặc thuộc tính JVM `DB_URL=jdbc:sqlserver://127.0.0.1:1433;databaseName=HotelDB_Rooms;encrypt=false` rồi khởi động lại ứng dụng. Nếu tài khoản SQL Server của máy khác cấu hình mặc định, đặt thêm `DB_USER` và `DB_PASSWORD`.
@@ -94,7 +115,9 @@ Chạy tiếp [migration theo dõi bàn giao](HotelPage/src/main/resources/db/de
 
 Chạy [migration UC-28](HotelPage/src/main/resources/db/stay_charges.sql) sau các migration thiết bị và thanh toán tại quầy. Nếu đã cài UC-28 trước khi có phương thức hoàn vào ví, chạy lại script này. Staff mở **Phụ phí lưu trú** từ chi tiết đơn. Admin mở mục cùng tên để xác minh và duyệt bồi thường. Khi phòng đã trả, Staff vẫn có thể ghi nhận khoản bồi thường vừa được duyệt. Mục **Thu / hoàn tại quầy** mặc định hoàn vào ví cho đơn liên kết tài khoản khách hàng đang hoạt động. Tiền mặt và chuyển khoản ghi nhận sau khi đã thực tế thu hoặc chi. Chạy `dao.StayChargeIntegrationCheck` với cùng classpath để kiểm tra UC-28 trên database riêng.
 
-Sau khi cập nhật database theo main, gồm [bảng giá bồi thường cũ](HotelPage/src/main/resources/db/stay_damage_rates.sql) và [cấu hình thiết bị](HotelPage/src/main/resources/db/room_equipment_defaults.sql), dừng ứng dụng rồi chạy [room_supplies_checkout.sql](HotelPage/src/main/resources/db/room_supplies_checkout.sql) trên database mà ứng dụng đang kết nối. Đây là file duy nhất của tính năng, gồm cấu trúc bảng, ảnh danh mục và số lượng mặc định theo giường và sức chứa. Lần đầu chạy, script sao chép bảng giá cũ để giữ liên kết với lịch sử. Các lần sau giữ nguyên cấu hình đã lưu. Đặt `@ResetCapacityDefaults = 1` nếu muốn áp dụng lại số lượng chuẩn.
+Khi cài mới, chạy [cấu hình thiết bị](HotelPage/src/main/resources/db/room_equipment_defaults.sql) rồi chạy [room_supplies_checkout.sql](HotelPage/src/main/resources/db/room_supplies_checkout.sql) trên database của ứng dụng. Script tạo danh mục đồ dùng và số lượng mặc định theo giường và sức chứa. Các lần sau giữ nguyên cấu hình đã lưu. Đặt `@ResetCapacityDefaults = 1` nếu muốn áp dụng lại số lượng chuẩn.
+
+Với database cũ đã có `RoomSupply` và `StayDamageRate`, dừng ứng dụng, sao lưu database rồi chạy [remove_stay_damage_rate.sql](HotelPage/src/main/resources/db/remove_stay_damage_rate.sql). Script kiểm tra giá đồ dùng và thông tin phụ phí trước khi gỡ hai cột liên kết và bảng giá cũ. Nếu kiểm tra thất bại, đối chiếu dữ liệu trước khi chạy lại. Bản `HotelDB_17.12.sql` đã cập nhật không cần bước này.
 
 Để thử trên database phát triển đã cài [luồng bàn giao quá hạn](HotelPage/src/main/resources/db/room_departure.sql), đặt `@SeedStaffDemo = 1` ở cuối cùng file đó. Khối mẫu dùng vị trí trống trên mặt bằng và in số phòng, mã đơn. Staff tìm **Mẫu phụ phí** trong **Đơn đặt phòng** để thử kiểm đếm đồ dùng và báo thiết bị hư hoặc mất. Ca cuối nằm trong **Quá hạn chưa bàn giao**. Chạy lại giữ các đơn và kết quả kiểm đếm đã có.
 
@@ -115,7 +138,7 @@ NewDB.sql
 
 Dữ liệu mẫu liên kết: [`HotelDB.seed.sql`](HotelDB.seed.sql). Xem tài khoản, tình huống và cách chạy tại [`DATABASE_SAMPLE.md`](DATABASE_SAMPLE.md).
 
-Sao lưu HotelDB rồi chạy [migration trang thiết bị](HotelPage/src/main/resources/db/equipment_rental.sql) khi triển khai WAR mới. Có thể chạy lại file nếu máy đã áp dụng bản migration trước. File cập nhật danh mục, ảnh mẫu, thêm cột lưu ảnh thiết bị do Admin tải lên và gỡ ba bảng tiện nghi cũ.
+[Script khởi tạo danh mục thiết bị](HotelPage/src/main/resources/db/equipment_rental.sql) dành cho máy chưa cài tính năng này. Nếu đã có danh mục, làm theo [hướng dẫn cập nhật 17.12](#cập-nhật-database-sau-khi-pull-bản-1712) ở đầu tài liệu để giữ dữ liệu cục bộ.
 
 Trước khi triển khai chức năng quản lý phòng, chạy [migration quản lý phòng](HotelPage/src/main/resources/db/room_management.sql) trên HotelDB. Migration tạo danh mục 5 tầng, cho phép đổi số phòng và giữ liên kết với đặt phòng và lịch sử dịch vụ. Migration giữ tầng đã gán. Admin có thể dùng bộ lọc **Chưa gán tầng** để tìm và gán tầng thực tế.
 

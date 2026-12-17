@@ -125,8 +125,8 @@
         <script src="<c:url value='/assets/js/room-guest-picker.js?v=1'/>" defer></script>
         <c:choose>
             <c:when test="${sessionScope.loggedUser.role == 'admin'}">
-                <script type="module" src="<c:url value='/assets/js/admin-room-controls.js?v=15'/>"></script>
-                <script type="module" src="<c:url value='/assets/js/admin-room-lifecycle.js?v=12'/>"></script>
+                <script type="module" src="<c:url value='/assets/js/admin-room-controls.js?v=16'/>"></script>
+                <script type="module" src="<c:url value='/assets/js/admin-room-lifecycle.js?v=13'/>"></script>
             </c:when>
             <c:otherwise>
                 <script type="module" src="<c:url value='/assets/js/room-selection.js?v=17'/>"></script>
@@ -137,9 +137,9 @@
     <link rel="stylesheet" href="<c:url value='/assets/css/room-search-form.css?v=4'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=13'/>">
     <c:if test="${sessionScope.loggedUser.role == 'admin'}">
-        <link rel="stylesheet" href="<c:url value='/assets/css/room-admin.css?v=9'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/room-admin.css?v=10'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/room-select.css?v=1'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/room-workspace.css?v=15'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/room-workspace.css?v=17'/>">
     </c:if>
     <link rel="stylesheet" href="<c:url value='/assets/css/equipment.css?v=6'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/customer-room-preview.css?v=2'/>">
@@ -361,7 +361,7 @@
             <dialog id="type-delete-blocked" class="management-confirm" aria-labelledby="type-delete-title"
                     aria-describedby="type-delete-reason">
                 <h2 id="type-delete-title">Không thể xóa hạng phòng</h2>
-                <p id="type-delete-reason"></p>
+                <div id="type-delete-reason"></div>
                 <form method="dialog" class="confirm-actions">
                     <button type="submit" class="btn btn-outline-secondary" autofocus>Đóng</button>
                 </form>

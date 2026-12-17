@@ -57,12 +57,11 @@ BEGIN TRY
         CREATE TABLE dbo.RoomFloor (
             FloorNumber tinyint NOT NULL CONSTRAINT PK_RoomFloor PRIMARY KEY,
             MaxRooms int NOT NULL,
-            RequiredRoomTypeID int NULL CONSTRAINT FK_RoomFloor_RoomType REFERENCES dbo.RoomType(RoomTypeID),
             CONSTRAINT CK_RoomFloor_Layout CHECK (
-                FloorNumber BETWEEN 1 AND 9 AND MaxRooms BETWEEN 0 AND 99 AND RequiredRoomTypeID IS NULL)
+                FloorNumber BETWEEN 1 AND 9 AND MaxRooms BETWEEN 0 AND 99)
         );
-        INSERT dbo.RoomFloor (FloorNumber, MaxRooms, RequiredRoomTypeID)
-        VALUES (1,10,NULL), (2,10,NULL), (3,10,NULL), (4,10,NULL), (5,10,NULL);
+        INSERT dbo.RoomFloor (FloorNumber, MaxRooms)
+        VALUES (1,10), (2,10), (3,10), (4,10), (5,10);
 
         IF COL_LENGTH(N'dbo.Room', N'FloorNumber') IS NULL
         BEGIN
