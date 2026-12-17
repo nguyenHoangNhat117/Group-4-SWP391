@@ -43,7 +43,6 @@ public class HotelWalletServlet extends HttpServlet {
         BigDecimal totalPayments = BigDecimal.ZERO;
         BigDecimal totalRefunds = BigDecimal.ZERO;
         BigDecimal activePayments = BigDecimal.ZERO;
-        BigDecimal customerBalances = BigDecimal.ZERO;
 
         List<Map<String, Object>> payments
                 = new ArrayList<>();
@@ -67,10 +66,6 @@ public class HotelWalletServlet extends HttpServlet {
                 + "JOIN Booking b ON p.BookingID = b.BookingID "
                 + "WHERE p.PaymentStatus = 'paid' "
                 + "AND b.Status IN ('pending', 'confirmed')";
-
-        String balanceSql
-                = "SELECT COALESCE(SUM(Balance), 0) AS TotalBalance "
-                + "FROM Wallet";
 
         List<Object> filters = new ArrayList<>();
         StringBuilder where = new StringBuilder(" WHERE 1=1 ");
@@ -138,15 +133,6 @@ public class HotelWalletServlet extends HttpServlet {
                 }
             }
 
-            try (PreparedStatement ps
-                    = conn.prepareStatement(balanceSql); ResultSet rs = ps.executeQuery()) {
-
-                if (rs.next()) {
-                    customerBalances
-                            = rs.getBigDecimal("TotalBalance");
-                }
-            }
-
             try (PreparedStatement ps = conn.prepareStatement(
                     "SELECT COUNT(*) FROM Payment p JOIN Booking b ON b.BookingID=p.BookingID " + where)) {
                 for (int i=0;i<filters.size();i++) ps.setObject(i+1, filters.get(i));
@@ -154,7 +140,7 @@ public class HotelWalletServlet extends HttpServlet {
                     rs.next();
                     int total=rs.getInt(1), pages=total == 0 ? 1 : 1 + (total - 1) / PAGE_SIZE;
                     page=Math.min(page,pages);
-                    request.setAttribute("totalPaymentsCount",total);
+                    request.setAttribute("totalTransactionsCount",total);
                     request.setAttribute("totalPages",pages);
                     request.setAttribute("currentPage",page);
                 }
@@ -227,8 +213,6 @@ public class HotelWalletServlet extends HttpServlet {
         request.setAttribute(
                 "activePayments", activePayments);
 
-        request.setAttribute(
-                "customerBalances", customerBalances);
 
         request.setAttribute("payments", payments);
 

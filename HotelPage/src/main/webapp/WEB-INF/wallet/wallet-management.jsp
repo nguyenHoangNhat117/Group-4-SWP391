@@ -28,7 +28,7 @@
 
         <link rel="stylesheet"
               href="${pageContext.request.contextPath}/assets/css/luxe-ui.css">
-        <link rel="stylesheet" href="<c:url value='/assets/css/management.css?v=wallet-tabs-1'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/management.css?v=wallet-tabs-2'/>">
 
         <style>
             body {
@@ -122,7 +122,6 @@
                                 <th class="text-center">Mã khách hàng</th>
                                 <th>Khách hàng</th>
                                 <th>Email</th>
-                                <th class="text-end">Số dư</th>
                                 <th class="text-center">Thao tác</th>
                             </tr>
                         </thead>
@@ -143,13 +142,6 @@
                                         <c:out value="${w.email}"/>
                                     </td>
 
-                                    <td class="text-end">
-                                        <fmt:formatNumber
-                                            value="${w.balance}"
-                                            type="number"
-                                            maxFractionDigits="0"/>&nbsp;đ
-                                    </td>
-
                                     <td class="text-center">
 
 
@@ -160,7 +152,7 @@
 
                             <c:if test="${empty wallets}">
                                 <tr>
-                                    <td colspan="5"
+                                    <td colspan="4"
                                         class="text-center">
                                         Không tìm thấy khách hàng.
                                     </td>
@@ -240,6 +232,7 @@
                         </table>
                     </div>
 
+                    <%@ include file="wallet-pagination.jspf" %>
                 </section>
 
             </c:if>
