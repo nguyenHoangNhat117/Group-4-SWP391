@@ -11,10 +11,11 @@
 <%@taglib prefix="ui" tagdir="/WEB-INF/tags"%>
 <!DOCTYPE html>
 <html lang="vi" class="uc09-page"><head>
+    <link rel="stylesheet" href="<c:url value='/assets/css/counter-static-qr.css?v=2'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=5'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/room-supplies.css?v=6'/>">
-    <script defer src="<c:url value='/assets/js/room-supplies.js'/>"></script>
-    <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=5'/>"></script>
+    <script defer src="<c:url value='/assets/js/room-supplies.js?v=workflow-1'/>"></script>
+    <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=workflow-1'/>"></script>
         <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
         <c:set var="receptionCheckIn" value="${not summary.offline and (summary.status eq 'confirmed' or not empty operations.checkIn) and empty activeQr}"/>
         <c:set var="pageTitle" value="${receptionCheckIn ? 'Nhận phòng' : (summary.offline ? 'Đặt phòng tại quầy' : 'Thu tiền tại quầy và trả phòng')}"/>
@@ -54,8 +55,9 @@
             <link rel="stylesheet" href="<c:url value='/assets/css/online-check-in.css?v=2'/>">
         </c:if>
     <link rel="stylesheet" href="<c:url value='/assets/css/guest-stay.css?v=10'/>">
-    <script defer src="<c:url value='/assets/js/guest-limits.js?v=7'/>"></script>
-    </head><body class="offline-booking-page management-page counter-payment-page ${receptionCheckIn ? 'oc-reception' : ''}"><div class="body-wrapper">
+    <script defer src="<c:url value='/assets/js/guest-limits.js?v=workflow-1'/>"></script>
+<link rel="stylesheet" href="<c:url value='/assets/css/booking-immediate.css?v=1'/>">
+    </head><body class="booking-immediate disable-animation offline-booking-page management-page counter-payment-page ${receptionCheckIn ? 'oc-reception' : ''}"><div class="body-wrapper">
             <%@include file="/WEB-INF/include/header.jsp"%>
             <main class="ob-page">
                 <div class="management-hero">
@@ -245,6 +247,9 @@
                                     <input type="hidden" name="action" value="pay">
                                     <label><span>Phương thức</span><select class="ob-input" name="method"><option value="cash">Tiền mặt</option><option value="bank_transfer" ${summary.offline and not qrConfigured ? 'disabled' : ''}>${summary.offline ? 'QR payOS' : 'Chuyển khoản tại quầy'}</option></select></label>
                                     <p class="ob-note" data-counter-method-note>Chỉ xác nhận sau khi nhận đủ tiền mặt.</p>
+                                    <c:if test="${not summary.offline}">
+                                        <div data-counter-static-qr hidden><img class="counter-static-qr" src="<c:url value='/assets/img/counter-transfer-qr.jpg'/>" alt="Mã QR chuyển khoản tại quầy của nhóm"></div>
+                                    </c:if>
                                     <c:if test="${summary.offline and not qrConfigured}"><p class="ob-note">QR chưa được cấu hình. Liên hệ người phụ trách thanh toán.</p></c:if>
                                     <label><span>Khoản thu</span><select class="ob-input" name="percent">
                                             <c:if test="${summary.firstPayment and summary.depositPercent lt 100}"><option value="${summary.depositPercent}" data-amount="${summary.depositAmount}"><span>Tiền cọc</span> ${summary.depositPercent}%</option></c:if>
@@ -537,8 +542,9 @@
                                 </tbody></table></div></details>
             </main><%@include file="/WEB-INF/include/footer.jsp"%></div>
         <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/cash-confirm.css?v=1">
-        <script defer src="${pageContext.request.contextPath}/assets/js/offline-counter.js?v=confirm-2"></script>
+        <script defer src="${pageContext.request.contextPath}/assets/js/offline-counter.js?v=static-qr-1"></script>
         <c:if test="${not empty lateCheckout}">
-            <script defer src="<c:url value='/assets/js/late-checkout.js?v=2'/>"></script>
+            <script defer src="<c:url value='/assets/js/late-checkout.js?v=workflow-1'/>"></script>
         </c:if>
-    </body></html>
+    <script defer src="<c:url value='/assets/js/booking-workflow.js?v=1'/>"></script>
+</body></html>

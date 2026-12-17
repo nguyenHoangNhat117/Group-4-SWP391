@@ -21,8 +21,9 @@
     <script defer src="<c:url value='/assets/js/room-supplies.js'/>"></script>
     <script defer src="<c:url value='/assets/js/stay-charges.js?v=8'/>"></script>
     <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=1'/>"></script>
+<link rel="stylesheet" href="<c:url value='/assets/css/booking-immediate.css?v=1'/>">
 </head>
-<body>
+<body class="booking-immediate disable-animation">
 <div class="body-wrapper">
     <%@ include file="/WEB-INF/include/header.jsp" %>
     <main class="container sc-page">

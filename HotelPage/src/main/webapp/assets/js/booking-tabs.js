@@ -1,4 +1,10 @@
 (() => {
+    let lifetime;
+    const initialize = () => {
+        lifetime?.abort();
+        lifetime = new AbortController();
+        const listen = (target, type, handler, options = {}) => target.addEventListener(type, handler, {...options, signal: lifetime.signal});
+(() => {
     'use strict';
     const root = document.getElementById('booking-folio');
     if (!root) return;
@@ -18,9 +24,12 @@
     for (const [view, selector] of Object.entries(groups)) {
         find(selector).forEach(node => { node.dataset.pane = view; });
     }
-    const panes = find('[data-pane]');
+    let panes = find('[data-pane]');
     const has = view => panes.some(node => node.dataset.pane === view);
     buttons.forEach(button => { button.hidden = !has(button.dataset.view); });
+    // Simple booking views read as one page; retain tabs for the active stay workflow.
+    const continuous = buttons.filter(button => !button.hidden)
+        .every(button => ['overview', 'payment'].includes(button.dataset.view));
 
     const totals = root.querySelector('#booking-actions .booking-counter-totals');
     if (totals) root.querySelector('#folio-totals').append(totals);
@@ -42,7 +51,7 @@
 
     function select(view) {
         if (!has(view)) view = 'overview';
-        panes.forEach(node => { node.hidden = node.dataset.pane !== view; });
+        panes.forEach(node => { node.hidden = !continuous && node.dataset.pane !== view; });
         buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
         if (workspace) workspace.hidden = !panes.some(node => workspace.contains(node) && !node.hidden);
     }
@@ -59,7 +68,7 @@
         }
         if (id === 'booking-actions' && pane) {
             select(history.state?.bookingView === 'guests' && has('guests') ? 'guests' : pane.dataset.pane);
-            nav.scrollIntoView({block: 'start', behavior: 'instant'});
+            (continuous ? pane : nav).scrollIntoView({block: 'start', behavior: 'instant'});
             return;
         }
         if (pane) {
@@ -78,7 +87,16 @@
         select(view);
         history.replaceState({...history.state, bookingView: view}, '', '#folio-' + view);
     }));
-    nav.hidden = buttons.filter(button => !button.hidden).length < 2;
+    nav.hidden = continuous || buttons.filter(button => !button.hidden).length < 2;
     followLocation();
-    window.addEventListener('hashchange', followLocation);
+    listen(window, 'hashchange', followLocation);
+    listen(window, 'booking-payment-updated', () => {
+        panes = find('[data-pane]');
+        select(nav.querySelector('[aria-pressed="true"]')?.dataset.view || 'payment');
+    });
+})();
+
+    };
+    (window.bookingViews ||= {})['booking-tabs'] = initialize;
+    initialize();
 })();

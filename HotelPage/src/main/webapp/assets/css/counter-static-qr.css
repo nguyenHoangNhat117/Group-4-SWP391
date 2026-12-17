@@ -1,0 +1,98 @@
+[data-counter-static-qr][hidden] { display: none !important; }
+[data-counter-static-qr] {
+    position: relative;
+    width: 100%;
+    max-width: 360px;
+    aspect-ratio: 862 / 1090;
+    overflow: hidden;
+    margin-top: 12px;
+}
+/* Frame the account card in the original 1178 x 2560 image without changing its QR. */
+.counter-static-qr {
+    position: absolute;
+    display: block;
+    width: 136.659%;
+    max-width: none;
+    height: auto;
+    left: -18.329%;
+    top: -36.697%;
+    margin: 0;
+}
+
+.booking-counter-payment .booking-counter-form {
+    grid-template-columns: minmax(0, 1fr) 240px;
+    grid-template-areas: "method qr" "submit qr";
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 16px 32px;
+    padding: 20px;
+}
+.booking-counter-payment .booking-counter-method {
+    grid-area: method;
+}
+.booking-counter-payment .booking-counter-method .form-select {
+    width: 100%;
+    max-width: 460px;
+}
+.booking-counter-payment [data-counter-static-qr] {
+    grid-area: qr;
+    margin: 0;
+    border-radius: 12px;
+}
+.booking-counter-payment .booking-counter-submit {
+    grid-area: submit;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+}
+.booking-counter-payment .booking-counter-due {
+    gap: 8px;
+}
+.booking-counter-payment .booking-counter-due strong {
+    font-size: 1.5rem;
+    line-height: 1.3;
+}
+.booking-counter-payment .booking-counter-submit .btn {
+    width: auto;
+    max-width: 100%;
+    padding: 10px 16px;
+    font-size: .875rem;
+    white-space: normal;
+}
+.booking-counter-payment .booking-counter-form:not(:has([data-counter-static-qr]:not([hidden]))) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "method submit";
+    grid-template-rows: auto;
+    align-items: center;
+}
+.booking-counter-payment .booking-counter-form:not(:has([data-counter-static-qr]:not([hidden]))) .booking-counter-submit {
+    align-items: flex-end;
+    text-align: right;
+}
+@media (max-width: 767px) {
+    .booking-counter-payment .booking-counter-form {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "method" "submit" "qr";
+        padding: 16px;
+        gap: 20px;
+    }
+    .booking-counter-payment [data-counter-static-qr] {
+        max-width: 240px;
+        justify-self: center;
+    }
+    .booking-counter-payment .booking-counter-submit {
+        padding: 0;
+    }
+    .booking-counter-payment .booking-counter-form:not(:has([data-counter-static-qr]:not([hidden]))) {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "method" "submit";
+    }
+    .booking-counter-payment .booking-counter-form:not(:has([data-counter-static-qr]:not([hidden]))) .booking-counter-submit {
+        align-items: flex-start;
+        text-align: left;
+    }
+}

@@ -68,7 +68,7 @@
 #booking-desk .bd-buttons .bd-submit:hover { background: var(--lx-admin-primary-hover); color: white; }
 #booking-desk #bd-filter { grid-template-columns: minmax(240px, 2fr) 1fr 1fr auto; align-items: end; }
 #bd-filter > *, #bd-extra > * { min-width: 0; }
-#booking-desk #bd-extra { grid-column: 1/-1; padding-top: 16px; border-top: 1px solid var(--bd-line); }
+#booking-desk #bd-extra { grid-column: 1/-1; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 16px; border-top: 1px solid var(--bd-line); }
 #booking-desk #bd-extra[hidden] { display: none; }
 #bd-filter .form-label { font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 6px; }
 #bd-filter :is(.form-control,.form-select,.bd-buttons button) {

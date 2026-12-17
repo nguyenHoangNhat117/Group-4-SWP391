@@ -1,4 +1,10 @@
 (() => {
+    let lifetime;
+    const initialize = () => {
+        lifetime?.abort();
+        lifetime = new AbortController();
+        const listen = (target, type, handler, options = {}) => target.addEventListener(type, handler, {...options, signal: lifetime.signal});
+(() => {
     const panel = document.getElementById("late-checkout");
     if (!panel) return;
 
@@ -26,4 +32,9 @@
         const amount = Math.ceil(Number(panel.dataset.nightlyTotal) * (time.value <= panel.dataset.freeUntil ? 0 : time.value > "18:00" ? 1 : 0.5));
         estimate.textContent = "Phí ước tính " + format.format(amount) + " VND. Kiểm tra lịch để xác nhận giờ có thể duyệt.";
     });
+})();
+
+    };
+    (window.bookingViews ||= {})['late-checkout'] = initialize;
+    initialize();
 })();

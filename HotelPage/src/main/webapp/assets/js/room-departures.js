@@ -1,3 +1,9 @@
+(() => {
+    let lifetime;
+    const initialize = () => {
+        lifetime?.abort();
+        lifetime = new AbortController();
+        const listen = (target, type, handler, options = {}) => target.addEventListener(type, handler, {...options, signal: lifetime.signal});
 document.querySelectorAll('[data-departures]').forEach(root => {
     const rows = [...root.querySelectorAll('article[data-status]')];
     const input = root.querySelector('[type=search]');
@@ -54,3 +60,8 @@ document.querySelectorAll('[data-departures]').forEach(root => {
     });
     render();
 });
+
+    };
+    (window.bookingViews ||= {})['room-departures'] = initialize;
+    initialize();
+})();

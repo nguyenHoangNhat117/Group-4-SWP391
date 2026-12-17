@@ -8,6 +8,10 @@
 #booking-folio :is([data-pane], .booking-counter-workspace, .folio-tabs, .folio-tabs button)[hidden] {
     display: none !important;
 }
+/* Totals and notices move above the content; omit the settled, empty payment card. */
+#booking-folio section#booking-actions:has(.booking-counter-heading .booking-pill--success):not(:has(form, a, details, .alert, .booking-counter-totals, .booking-counter-qr)) {
+    display: none !important;
+}
 #booking-folio .booking-detail-heading {
     gap: 16px;
     padding: clamp(18px, 2.2vw, 28px);

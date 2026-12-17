@@ -1,4 +1,10 @@
 (() => {
+    let lifetime;
+    const initialize = () => {
+        lifetime?.abort();
+        lifetime = new AbortController();
+        const listen = (target, type, handler, options = {}) => target.addEventListener(type, handler, {...options, signal: lifetime.signal});
+(() => {
     document.querySelectorAll('select[name="percent"]').forEach(select => {
         const form = select.form;
         const method = form.elements.method;
@@ -16,6 +22,8 @@
                 return;
             const transfer = method.value === "bank_transfer";
             const qr = transfer && !form.hasAttribute('data-manual-transfer');
+            const staticQr = form.querySelector('[data-counter-static-qr]');
+            if (staticQr) staticQr.hidden = !(transfer && form.hasAttribute('data-manual-transfer'));
             action.value = qr ? "qr" : "pay";
             const note = form.querySelector('[data-counter-method-note]');
             if (qr) {
@@ -27,6 +35,10 @@
             } else {
                 button.textContent = "Xác nhận đã nhận tiền mặt";
                 note.textContent = "Chỉ xác nhận sau khi đã nhận đủ tiền.";
+            }
+            if (form.matches('.booking-counter-form[data-manual-transfer]')) {
+                if (transfer) note.textContent = '';
+                note.hidden = transfer;
             }
         };
         select.addEventListener('change', update);
@@ -218,7 +230,7 @@
             });
         });
     });
-    window.addEventListener('pageshow', () => {
+    listen(window, 'pageshow', () => {
         document.querySelectorAll('.oc-form').forEach(form => {
             delete form.dataset.submitting;
             form.removeAttribute('aria-busy');
@@ -227,4 +239,9 @@
             });
         });
     });
+})();
+
+    };
+    (window.bookingViews ||= {})['offline-counter'] = initialize;
+    initialize();
 })();

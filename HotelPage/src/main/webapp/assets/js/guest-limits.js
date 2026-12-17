@@ -1,4 +1,10 @@
 (() => {
+    let lifetime;
+    const initialize = () => {
+        lifetime?.abort();
+        lifetime = new AbortController();
+        const listen = (target, type, handler, options = {}) => target.addEventListener(type, handler, {...options, signal: lifetime.signal});
+(() => {
     for (const info of document.querySelectorAll('.guest-capacity .capacity-info')) {
         const badge = info.closest('.guest-capacity');
         const reveal = () => badge.classList.remove('tip-dismissed');
@@ -24,7 +30,7 @@
             if (!correcting) reason.value = '';
         }
         mode.addEventListener('change', syncReason);
-        window.addEventListener('pageshow', syncReason);
+        listen(window, 'pageshow', syncReason);
         syncReason();
         for (const box of footer.closest('form').querySelectorAll('.guest-short-stay')) {
             const room = box.closest('.arrival-room');
@@ -104,7 +110,7 @@
             counts.forEach(field => field.addEventListener('input', syncDeparture));
             toggle.addEventListener('change', syncDeparture);
             mode.addEventListener('change', syncDeparture);
-            window.addEventListener('pageshow', syncDeparture);
+            listen(window, 'pageshow', syncDeparture);
             syncDeparture();
         }
     }
@@ -144,4 +150,9 @@
         grid.closest('form')?.addEventListener('change', validate);
         validate();
     }
+})();
+
+    };
+    (window.bookingViews ||= {})['guest-limits'] = initialize;
+    initialize();
 })();

@@ -1,4 +1,10 @@
 (() => {
+    let lifetime;
+    const initialize = () => {
+        lifetime?.abort();
+        lifetime = new AbortController();
+        const listen = (target, type, handler, options = {}) => target.addEventListener(type, handler, {...options, signal: lifetime.signal});
+(() => {
     const money = new Intl.NumberFormat('vi-VN');
     const normalize = text => text.toLocaleLowerCase('vi').normalize('NFC').trim().replace(/\s+/g, ' ');
     const withoutDiacritics = text => text.normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
@@ -412,4 +418,9 @@
             summary.focus();
         });
     });
+})();
+
+    };
+    (window.bookingViews ||= {})['equipment-workflow'] = initialize;
+    initialize();
 })();

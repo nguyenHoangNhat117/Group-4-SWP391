@@ -1,4 +1,10 @@
 (() => {
+    let lifetime;
+    const initialize = () => {
+        lifetime?.abort();
+        lifetime = new AbortController();
+        const listen = (target, type, handler, options = {}) => target.addEventListener(type, handler, {...options, signal: lifetime.signal});
+(() => {
     const dialog = document.getElementById('guest-receipt');
     const save = document.querySelector('#online-arrivals .online-arrivals-save');
     if (!save || !dialog?.showModal || !window.fetch) return;
@@ -104,7 +110,12 @@
     back.addEventListener('click', () => dialog.close());
     dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
     dialog.addEventListener('close', () => { pending = null; consent.checked = false; });
-    window.addEventListener('pageshow', event => {
+    listen(window, 'pageshow', event => {
         if (event.persisted && busy) location.reload();
     });
+})();
+
+    };
+    (window.bookingViews ||= {})['guest-receipt'] = initialize;
+    initialize();
 })();
