@@ -17,6 +17,15 @@ public class Customer {
     private String lastName;    // Customer's last name
     private String email;       // Customer's email address
     private String phone;       // Customer's phone number
+    private String city;
+
+    public String getCity() {
+        return city;
+    }
+
+    public void setCity(String city) {
+        this.city = city;
+    }
     private String avatar;      // URL or path to customer's profile image
     private User user;          // Associated user account details
 

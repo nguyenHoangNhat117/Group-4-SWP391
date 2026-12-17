@@ -30,6 +30,7 @@
             <div><dt>Điện thoại</dt><dd><c:choose><c:when test="${not empty customerDetail.phone}"><c:out value="${customerDetail.phone}"/></c:when><c:otherwise><span class="cm-muted">Chưa cung cấp</span></c:otherwise></c:choose></dd></div>
             <div><dt>Tên đăng nhập</dt><dd><c:choose><c:when test="${customerDetail.user.id gt 0}"><c:out value="${customerDetail.user.username}"/></c:when><c:otherwise><span class="cm-muted">Chưa có tài khoản website</span></c:otherwise></c:choose></dd></div>
             <div><dt>Tên hiển thị</dt><dd><c:choose><c:when test="${not empty customerDetail.user.displayName}"><c:out value="${customerDetail.user.displayName}"/></c:when><c:otherwise><span class="cm-muted">Chưa cung cấp</span></c:otherwise></c:choose></dd></div>
+            <div class="cm-field-wide"><dt>Địa chỉ (Tỉnh/Thành phố)</dt><dd><c:out value="${empty customerDetail.city ? 'Chưa cập nhật' : customerDetail.city}"/></dd></div>
         </dl>
     </section>
     <section id="account-status" class="cm-panel cm-account-status" aria-labelledby="account-status-title">

@@ -42,13 +42,18 @@ public class ProfileDAO extends DBContext {
                     }
                 }
                 try (PreparedStatement ps = conn.prepareStatement("UPDATE " + table
-                        + " SET FirstName=?,LastName=?,Email=?,Phone=? WHERE UserID=?")) {
+                        + " SET FirstName=?,LastName=?,Email=?,Phone=?"
+                        + (customer ? ",City=?" : "") + " WHERE UserID=?")) {
                     String[] values = {contact.getFirstName(), contact.getLastName(), contact.getEmail(),
                         contact.getPhone()};
                     for (int i = 0; i < values.length; i++) {
                         ps.setString(i + 1, emptyToNull(values[i]));
                     }
-                    ps.setInt(values.length + 1, id);
+                    int index = values.length + 1;
+                    if (customer) {
+                        ps.setNString(index++, emptyToNull(contact.getCity()));
+                    }
+                    ps.setInt(index, id);
                     if (ps.executeUpdate() != 1) {
                         conn.rollback();
                         return Result.MISSING;
@@ -76,7 +81,7 @@ public class ProfileDAO extends DBContext {
             throw new IllegalArgumentException("Unsupported profile role");
         }
         String sql = "SELECT FirstName, LastName, Email, Phone"
-                + (customer ? ", Avatar FROM Customer" : " FROM AccountContact")
+                + (customer ? ", Avatar, City FROM Customer" : " FROM AccountContact")
                 + " WHERE UserID = ?";
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, userId);
@@ -91,6 +96,7 @@ public class ProfileDAO extends DBContext {
                 profile.setPhone(rs.getString("Phone"));
                 if (customer) {
                     profile.setAvatar(rs.getString("Avatar"));
+                    profile.setCity(rs.getNString("City"));
                 }
                 if (rs.next()) {
                     throw new SQLException("Ambiguous profile ownership");

@@ -11,7 +11,7 @@
         <!-- Bootstrap & Custom CSS -->
         <link href="<%= request.getContextPath()%>/assets/css/bootstrap.min.css" rel="stylesheet">
         <link href="<%= request.getContextPath()%>/assets/css/general.css" rel="stylesheet">
-        <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/profile.css?v=profile-cover-4">
+        <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/profile.css?v=profile-city-1">
 
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-modern.css" />
         <link rel="stylesheet" href="<%= request.getContextPath()%>/assets/css/luxe-shared-shell.css" />
@@ -108,6 +108,17 @@
                         </div>
                     </div>
 
+                    <c:if test="${customerWorkspace}">
+                        <div class="mb-4">
+                            <label class="form-label" for="city">Tỉnh/Thành phố</label>
+                            <select id="city" name="city" class="form-select input_type" autocomplete="address-level1">
+                                <option value="">Chưa cập nhật</option>
+                                <c:forEach var="province" items="${provinces}">
+                                    <option value="${province}" ${customer.city eq province ? 'selected' : ''}>${province}</option>
+                                </c:forEach>
+                            </select>
+                        </div>
+                    </c:if>
                     <!-- Action Buttons -->
                     <div class="form-actions">
                         <a id="cancelBtn" class="btn btn-cancel-custom d-none" href="<c:url value='/profile'/>"><span>Hủy</span></a>

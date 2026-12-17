@@ -15,7 +15,7 @@
 <div class="body-wrapper">
     <%@ include file="/WEB-INF/include/header.jsp" %>
     <main class="container py-5 min-vh-100">
-        <div class="mx-auto bg-white p-5 rounded shadow" style="max-width: 760px;">
+        <div data-voucher-panel="create" class="mx-auto bg-white p-5 rounded shadow" style="max-width: 760px;">
             <h2 class="mb-4 text-center"><span>Tạo khuyến mãi</span></h2>
 
             <c:if test="${not empty voucherError}">
@@ -143,7 +143,7 @@
                 <input type="hidden" name="action" value="create">
                 <div class="text-end">
                     <button type="submit" class="btn btn-primary" ${empty roomTypes ? 'disabled' : ''}><span>Tạo mới</span></button>
-                    <a href="${pageContext.request.contextPath}/discounts"
+                    <a data-voucher-close href="${pageContext.request.contextPath}/discounts"
                        class="btn btn-secondary"><span>Hủy</span></a>
                 </div>
             </form>
@@ -152,6 +152,6 @@
     <%@ include file="/WEB-INF/include/footer.jsp" %>
 </div>
 <script src="<%= request.getContextPath()%>/assets/js/bootstrap.bundle.min.js"></script>
-<script src="${pageContext.request.contextPath}/assets/js/voucher-create.js?v=3" defer></script>
+<script src="${pageContext.request.contextPath}/assets/js/voucher-create.js?v=4" defer></script>
 </body>
 </html>

@@ -16,7 +16,7 @@
 <%@ include file="/WEB-INF/include/header.jsp" %>
 <main class="container py-5 min-vh-100">
     <a class="btn btn-outline-secondary mb-4" href="<c:url value='/discounts'/>">Quay lại danh sách voucher</a>
-    <section class="card p-4"><h1 class="h3 mb-4">Chi tiết voucher <c:out value="${discount.code}"/></h1>
+    <section data-voucher-panel="detail" class="card p-4"><h1 class="h3 mb-4">Chi tiết voucher <c:out value="${discount.code}"/></h1>
         <dl class="row">
             <dt class="col-sm-4">Số lượt tối đa mỗi tài khoản</dt>
             <dd class="col-sm-8">
@@ -27,7 +27,7 @@
                 </c:choose>
             </dd>
             <dt class="col-sm-4">Số lượt còn lại</dt><dd class="col-sm-8"><c:out value="${discount.quantity}"/></dd>
-            <dt class="col-sm-4">Mức giảm</dt><dd class="col-sm-8"><c:out value="${discount.applicableSaleOff}"/>%</dd>
+                            <dt class="col-sm-4">Mức giảm</dt><dd class="col-sm-8"><c:out value="${discount.applicableSaleOff.stripTrailingZeros().toPlainString()}"/>%</dd>
             <dt class="col-sm-4">Thời gian áp dụng</dt>
             <dd class="col-sm-8 d-flex flex-wrap align-items-center gap-2">
                 <c:if test="${not empty discount.startDate}">
@@ -43,7 +43,7 @@
             <dt class="col-sm-4">Trạng thái</dt><dd class="col-sm-8"><c:out value="${discount.active ? 'Đang hoạt động' : 'Ngừng hoạt động'}"/></dd>
         </dl>
         <p class="text-muted">Voucher áp dụng cho tiền phòng; phí thuê thiết bị được tính riêng. Hiệu lực và các điều kiện được kiểm tra lại khi áp dụng cho đơn.</p>
-        <c:if test="${sessionScope.loggedUser.role eq 'admin'}"><div><a class="btn btn-primary" href="<c:url value='/discounts'/>?view=update&amp;id=${discount.id}">Chỉnh sửa voucher</a></div></c:if>
+        <c:if test="${sessionScope.loggedUser.role eq 'admin'}"><div><a data-voucher-open class="btn btn-primary" href="<c:url value='/discounts'/>?view=update&amp;id=${discount.id}">Chỉnh sửa voucher</a></div></c:if>
     </section>
 </main><%@ include file="/WEB-INF/include/footer.jsp" %>
 </div></body></html>

@@ -16,7 +16,7 @@
         <div class="body-wrapper">
             <%@include file="/WEB-INF/include/header.jsp" %>
             <main class="min-vh-50 d-flex justify-content-center align-items-center px-3 py-5">
-                <section class="bg-white shadow rounded-4 p-4 p-sm-5 w-100" style="max-width: 560px;"
+                <section data-voucher-panel="delete" class="bg-white shadow rounded-4 p-4 p-sm-5 w-100" style="max-width: 560px;"
                          aria-labelledby="voucher-confirmation-title">
                     <div class="mb-4 text-center">
                         <h1 class="h2 mb-2 text-dark" id="voucher-confirmation-title">${confirmationTitle}</h1>
@@ -29,7 +29,7 @@
                         <c:when test="${discount.archived}">
                             <p class="text-center" role="status">Voucher đã được gỡ khỏi danh sách.</p>
                             <div class="d-flex justify-content-center">
-                                <a href="${pageContext.request.contextPath}/discounts" class="btn btn-outline-secondary">Về danh sách</a>
+                                <a data-voucher-close href="${pageContext.request.contextPath}/discounts" class="btn btn-outline-secondary">Về danh sách</a>
                             </div>
                         </c:when>
                         <c:otherwise>
@@ -76,7 +76,7 @@
                                 </div>
 
                                 <div class="d-grid d-sm-flex justify-content-sm-end gap-2 border-top pt-3">
-                                    <a href="${pageContext.request.contextPath}/discounts" class="btn btn-outline-secondary px-4">Hủy</a>
+                                    <a data-voucher-close href="${pageContext.request.contextPath}/discounts" class="btn btn-outline-secondary px-4">Hủy</a>
                                     <button type="submit" class="btn btn-danger px-4">${temporaryDeactivation ? 'Tắt voucher' : 'Ngừng áp dụng'}</button>
                                 </div>
                             </form>

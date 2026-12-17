@@ -171,3 +171,168 @@
         border-radius: 6px;
     }
 }
+
+/* Voucher list: respond to the space left beside the dashboard sidebar. */
+.discount-list { container: discounts / inline-size; }
+body.luxe-admin-discounts .discount-list .table thead.table-dark th,
+body.luxe-admin-discounts .discount-list .table tbody td {
+    padding: 13px clamp(5px, .65cqi, 12px);
+    text-align: center;
+    vertical-align: middle;
+    white-space: normal;
+    font-variant-numeric: tabular-nums;
+}
+.discount-list .table :is(th, td):is(:nth-child(2), :nth-child(3)) {
+    text-align: left !important;
+    overflow-wrap: anywhere;
+}
+.discount-list .table td:is(:nth-child(8), :nth-child(9)) { overflow-wrap: anywhere; }
+.discount-list .row-actions { gap: 4px; }
+.discount-list .row-actions form { display: flex; }
+.discount-list .badge { white-space: normal; line-height: 1.35; }
+
+@container discounts (900px <= width < 1100px) {
+    .discount-list .row-actions:has(form) {
+        display: grid;
+        grid-template-columns: repeat(2, max-content);
+    }
+}
+@container discounts (width < 900px) {
+    .discount-list .table, .discount-list tbody { display: block; }
+    .discount-list thead { display: none; }
+    .discount-list tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        border: 0;
+    }
+    .discount-list tbody tr + tr { border-top: 5px solid #ebdfd0; }
+    body.luxe-admin-discounts .discount-list .table tbody td {
+        padding: 10px 16px;
+        text-align: left;
+        border: 0;
+        border-bottom: 1px solid #f0eced;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .discount-list td::before {
+        display: block;
+        content: attr(data-label);
+        font-size: 13px;
+        font-weight: 600;
+        color: #736354;
+        margin-bottom: 4px;
+    }
+    .discount-list td:nth-child(3) { grid-column: 1 / -1; }
+    .discount-list .row-actions { justify-content: flex-start; flex-wrap: wrap; }
+}
+@container discounts (width < 420px) {
+    .discount-list tbody tr { grid-template-columns: minmax(0, 1fr); }
+}
+
+html:has(#voucher-dialog[open]) { overflow: hidden; }
+#voucher-dialog {
+    --dialog-gap: clamp(18px, 4vw, 30px);
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(520px, 92vw);
+    max-width: none;
+    height: fit-content;
+    max-height: 88dvh;
+    padding: 0 var(--dialog-gap) var(--dialog-gap);
+    border: 1px solid #dfc8a6;
+    border-radius: 18px;
+    background: #fffdf9;
+    color: #382c20;
+    box-shadow: 0 20px 65px #101d1840;
+    overscroll-behavior: contain;
+    overflow: auto;
+    overflow-wrap: anywhere;
+}
+#voucher-dialog:is([data-view="create"], [data-view="update"]) {
+    width: min(740px, 94vw);
+    max-height: 92dvh;
+    --dialog-gap: clamp(16px, 3vw, 24px);
+}
+#voucher-dialog::backdrop { background: rgb(11 28 24 / 55%); }
+#voucher-dialog .voucher-dialog-heading {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(var(--dialog-gap) - 5px) 0 10px;
+    margin-bottom: 16px;
+    background: #fffdf9;
+    border-bottom: 1px dashed #d9c7ac;
+}
+#voucher-dialog-title {
+    margin: 0;
+    color: #17453a;
+    font-size: 20px;
+}
+#voucher-dialog button[data-voucher-close] {
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid #dfc8a6;
+    border-radius: 50%;
+    background: transparent;
+    color: #17453a;
+    line-height: 1;
+}
+#voucher-dialog button[data-voucher-close]:hover { background: #f4ede2; }
+#voucher-dialog [data-voucher-panel] {
+    background: transparent !important;
+    color: inherit;
+    border: 0;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+#voucher-dialog dl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 16px;
+}
+#voucher-dialog dl > * { width: auto; padding: 0; margin: 0; }
+#voucher-dialog dt { color: #695942; font-weight: 400; font-size: 14px; }
+#voucher-dialog dd { text-align: right; justify-content: flex-end; }
+#voucher-dialog .voucher-dialog-content[inert] { opacity: .65; }
+@media (min-width: 768px) {
+    #voucher-dialog[data-view="update"] {
+        width: min(800px, 96vw);
+        --dialog-gap: 18px;
+    }
+    #voucher-dialog[data-view="update"] .voucher-dialog-heading { margin-bottom: 10px; }
+    #voucher-dialog #voucher-update-form .form-text {
+        font-size: 13px;
+        line-height: 1.35;
+        margin-top: 3px;
+    }
+    #voucher-dialog #voucher-update-form .mb-3 { margin-bottom: 8px !important; }
+    #voucher-dialog #voucher-update-form #room-type-picker > div { max-height: 11rem !important; }
+    #voucher-dialog :is(#voucher-form, #voucher-update-form) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 18px;
+        align-items: center;
+    }
+    #voucher-dialog form > :is(.row, .form-text, fieldset, #high-rate-confirmation, #voucher-confirmations) {
+        grid-column: 1 / -1;
+        --bs-gutter-x: 18px;
+    }
+    #voucher-dialog form .mb-3 { margin-bottom: 10px !important; }
+    #voucher-dialog form .form-label { margin-bottom: 4px; }
+    #voucher-dialog form > .form-check { margin-bottom: 0 !important; }
+}
+#voucher-dialog :is(input, select, summary) { scroll-margin-top: 100px; }
+@media (max-width: 430px) {
+    #voucher-dialog dl { grid-template-columns: 1fr; gap: 4px; }
+    #voucher-dialog dd { text-align: left; justify-content: flex-start; margin-bottom: 8px; }
+}
