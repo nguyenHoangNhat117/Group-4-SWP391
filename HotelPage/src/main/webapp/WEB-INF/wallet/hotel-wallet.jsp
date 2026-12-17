@@ -128,7 +128,7 @@
             color: white;
         }
     </style>
-    <link rel="stylesheet" href="<c:url value='/assets/css/management.css?v=wallet-tabs-1'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/management.css?v=wallet-tabs-2'/>">
     <%@ include file="/WEB-INF/include/date-picker.jsp" %>
 </head>
 
@@ -169,18 +169,9 @@
             </div>
         </div>
 
-        <div class="wallet-stat">
-            <h4><span>Số dư ví khách hàng</span></h4>
-            <div class="amount">
-                <fmt:formatNumber
-                    value="${customerBalances}"
-                    maxFractionDigits="0"/>&nbsp;đ
-            </div>
-        </div>
-
     </div>
 
-    <div class="wallet-panel">
+    <div class="wallet-panel" id="transactions">
 
         <h3 class="mb-4"><span>Giao dịch thanh toán</span></h3>
 
@@ -251,8 +242,9 @@
                     </c:if>
 
                 </tbody>
-            </table><nav aria-label="Phân trang"><ul class="pagination"><li class="page-item ${currentPage <= 1 ? 'disabled' : ''}"><button type="button" class="page-link" data-page="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''} aria-label="Trang trước">‹</button></li><c:forEach var="n" begin="${currentPage > 2 ? currentPage - 2 : 1}" end="${currentPage + 2 < totalPages ? currentPage + 2 : totalPages}"><c:url var="pageUrl" value="/hotel-wallet"><c:param name="page" value="${n}"/><c:param name="paymentId" value="${param.paymentId}"/><c:param name="method" value="${param.method}"/><c:param name="paymentStatus" value="${param.paymentStatus}"/><c:param name="bookingStatus" value="${param.bookingStatus}"/><c:param name="date" value="${param.date}"/><c:param name="sort" value="${param.sort}"/></c:url><li class="page-item ${n == currentPage ? 'active' : ''}"><a class="page-link" href="<c:out value='${pageUrl}'/>" ${n == currentPage ? 'aria-current="page"' : ''}>${n}</a></li></c:forEach><li class="page-item ${currentPage >= totalPages ? 'disabled' : ''}"><button type="button" class="page-link" data-page="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''} aria-label="Trang sau">›</button></li></ul><p class="text-center text-muted"><span>Trang</span> ${currentPage} / ${totalPages} · ${totalPaymentsCount} <span>giao dịch</span></p></nav>
+            </table>
         </div>
+        <%@ include file="wallet-pagination.jspf" %>
     </div>
 
 </main>

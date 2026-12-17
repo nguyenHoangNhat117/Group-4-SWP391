@@ -1,0 +1,53 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:if test="${totalTransactionsCount > 0}">
+    <nav class="wallet-pagination" aria-label="Phân trang giao dịch">
+        <c:if test="${totalPages > 1}">
+            <c:set var="firstPage" value="${currentPage > 1 ? currentPage - 1 : 1}"/>
+            <c:if test="${totalPages > 2 and firstPage > totalPages - 2}">
+                <c:set var="firstPage" value="${totalPages - 2}"/>
+            </c:if>
+            <c:set var="lastPage" value="${firstPage + 2 < totalPages ? firstPage + 2 : totalPages}"/>
+            <c:url var="walletPageUrl" value="${walletSection eq 'hotel' ? '/hotel-wallet' : '/wallet-management'}"/>
+            <form method="get" action="<c:out value='${walletPageUrl}'/>#transactions">
+                <c:choose>
+                    <c:when test="${walletSection eq 'hotel'}">
+                        <c:forTokens var="filterName" items="paymentId,method,paymentStatus,bookingStatus,date,sort" delims=",">
+                            <c:if test="${not empty param[filterName]}">
+                                <input type="hidden" name="${filterName}" value="<c:out value='${param[filterName]}'/>">
+                            </c:if>
+                        </c:forTokens>
+                    </c:when>
+                    <c:otherwise>
+                        <input type="hidden" name="customerId" value="<c:out value='${selectedCustomerId}'/>">
+                    </c:otherwise>
+                </c:choose>
+                <ul class="pagination">
+                    <li class="page-item ${currentPage eq 1 ? 'disabled' : ''}">
+                        <button type="submit" class="page-link" name="page" value="${currentPage - 1}"
+                                aria-label="Trang trước" ${currentPage eq 1 ? 'disabled' : ''}>‹</button>
+                    </li>
+                    <c:forEach var="pageNumber" begin="${firstPage}" end="${lastPage}">
+                        <c:choose>
+                            <c:when test="${pageNumber eq currentPage}">
+                                <li class="page-item active">
+                                    <span class="page-link" aria-current="page">${pageNumber}</span>
+                                </li>
+                            </c:when>
+                            <c:otherwise>
+                                <li class="page-item">
+                                    <button type="submit" class="page-link" name="page" value="${pageNumber}"
+                                            aria-label="Trang ${pageNumber}">${pageNumber}</button>
+                                </li>
+                            </c:otherwise>
+                        </c:choose>
+                    </c:forEach>
+                    <li class="page-item ${currentPage eq totalPages ? 'disabled' : ''}">
+                        <button type="submit" class="page-link" name="page" value="${currentPage + 1}"
+                                aria-label="Trang sau" ${currentPage eq totalPages ? 'disabled' : ''}>›</button>
+                    </li>
+                </ul>
+            </form>
+        </c:if>
+        <p class="text-center text-muted mb-0">Trang ${currentPage} / ${totalPages} · ${totalTransactionsCount} giao dịch</p>
+    </nav>
+</c:if>

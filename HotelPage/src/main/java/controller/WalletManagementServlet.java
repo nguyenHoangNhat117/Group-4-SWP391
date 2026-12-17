@@ -8,12 +8,12 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.sql.*;
 import java.util.*;
 
 @WebServlet("/wallet-management")
 public class WalletManagementServlet extends HttpServlet {
+    private static final int PAGE_SIZE = 10;
 
     @Override
     protected void doGet(HttpServletRequest request,
@@ -60,13 +60,19 @@ public class WalletManagementServlet extends HttpServlet {
             }
         }
 
+        int page = 1;
+        try {
+            page = Math.max(1, Integer.parseInt(request.getParameter("page")));
+        } catch (NumberFormatException ignored) {
+            // Missing or invalid page numbers start at the first page.
+        }
+        int totalTransactions = 0;
+        int totalPages = 1;
+
         String walletSql
                 = "SELECT TOP (100) c.CustomerID, "
-                + "c.FirstName, c.LastName, c.Email, "
-                + "COALESCE(w.Balance, 0) AS Balance "
-                + "FROM Customer c "
-                + "LEFT JOIN Wallet w "
-                + "ON c.CustomerID = w.CustomerID ";
+                + "c.FirstName, c.LastName, c.Email "
+                + "FROM Customer c ";
 
         if (selectedCustomerId != null) {
             walletSql += "WHERE c.CustomerID = ? ";
@@ -74,16 +80,16 @@ public class WalletManagementServlet extends HttpServlet {
 
         walletSql += "ORDER BY c.CustomerID DESC";
 
-        String transactionSql
-                = "SELECT TOP (100) t.WalletTransactionID, "
-                + "t.BookingID, t.Amount, "
-                + "t.TransactionType, t.Description, "
-                + "t.CreatedAt "
-                + "FROM WalletTransaction t "
+        String customerTransactions = " FROM WalletTransaction t "
                 + "JOIN Wallet w ON t.WalletID = w.WalletID "
-                + "WHERE w.CustomerID = ? "
-                + "ORDER BY t.CreatedAt DESC, "
-                + "t.WalletTransactionID DESC";
+                + "WHERE w.CustomerID = ? ";
+        String transactionSql
+                = "SELECT t.WalletTransactionID, "
+                + "t.BookingID, t.Amount, "
+                + "t.TransactionType, t.CreatedAt"
+                + customerTransactions
+                + "ORDER BY t.CreatedAt DESC, t.WalletTransactionID DESC "
+                + "OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
 
         try (Connection conn = new DBContext().getConnection()) {
 
@@ -115,22 +121,30 @@ public class WalletManagementServlet extends HttpServlet {
                                 rs.getString("Email")
                         );
 
-                        wallet.put(
-                                "balance",
-                                rs.getBigDecimal("Balance")
-                        );
-
                         wallets.add(wallet);
                     }
                 }
             }
 
-            if (selectedCustomerId != null) {
+            if (selectedCustomerId != null && !wallets.isEmpty()) {
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "SELECT COUNT(*)" + customerTransactions)) {
+                    ps.setInt(1, selectedCustomerId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        rs.next();
+                        totalTransactions = rs.getInt(1);
+                    }
+                }
+
+                totalPages = totalTransactions == 0 ? 1 : 1 + (totalTransactions - 1) / PAGE_SIZE;
+                page = Math.min(page, totalPages);
 
                 try (PreparedStatement ps
                         = conn.prepareStatement(transactionSql)) {
 
                     ps.setInt(1, selectedCustomerId);
+                    ps.setInt(2, (page - 1) * PAGE_SIZE);
+                    ps.setInt(3, PAGE_SIZE);
 
                     try (ResultSet rs = ps.executeQuery()) {
 
@@ -150,8 +164,6 @@ public class WalletManagementServlet extends HttpServlet {
                             tx.put("type",
                                     rs.getString("TransactionType"));
 
-                            tx.put("description",
-                                    rs.getString("Description"));
 
                             tx.put("createdAt",
                                     rs.getTimestamp("CreatedAt"));
@@ -173,6 +185,9 @@ public class WalletManagementServlet extends HttpServlet {
 
         request.setAttribute("wallets", wallets);
         request.setAttribute("transactions", transactions);
+        request.setAttribute("currentPage", page);
+        request.setAttribute("totalPages", totalPages);
+        request.setAttribute("totalTransactionsCount", totalTransactions);
         request.setAttribute("selectedCustomerId",
                 selectedCustomerId);
 
