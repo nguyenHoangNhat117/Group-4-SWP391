@@ -12,10 +12,11 @@
 <!DOCTYPE html>
 <html lang="vi" class="uc09-page"><head>
     <link rel="stylesheet" href="<c:url value='/assets/css/counter-static-qr.css?v=2'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=5'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=21'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/room-supplies.css?v=6'/>">
-    <script defer src="<c:url value='/assets/js/room-supplies.js?v=workflow-1'/>"></script>
-    <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=workflow-1'/>"></script>
+    <script defer src="<c:url value='/assets/js/quantity-input.js?v=1'/>"></script>
+    <script defer src="<c:url value='/assets/js/room-supplies.js?v=4'/>"></script>
+    <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=14'/>"></script>
         <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
         <c:set var="receptionCheckIn" value="${not summary.offline and (summary.status eq 'confirmed' or not empty operations.checkIn) and empty activeQr}"/>
         <c:set var="pageTitle" value="${receptionCheckIn ? 'Nhận phòng' : (summary.offline ? 'Đặt phòng tại quầy' : 'Thu tiền tại quầy và trả phòng')}"/>
@@ -241,6 +242,7 @@
                     </section>
                 </c:if>
                 <c:if test="${empty activeQr}"><div class="oc-grid">
+                        <c:if test="${summary.status eq 'checked_in'}"><section class="ob-panel"><%@include file="checkout-breakdown.jspf"%></section></c:if>
                         <c:if test="${summary.canPay}"><section class="ob-panel" id="counter-balance"><h2><span>Ghi nhận thu tiền</span></h2><form method="post" action="${pageContext.request.contextPath}/counter-payment" class="oc-form" ${summary.offline ? '' : 'data-manual-transfer'}>
                                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                                     <input type="hidden" name="paymentKey" value="${paymentKey}">
@@ -507,7 +509,7 @@
                                             <input type="hidden" name="action" value="refund">
                                             <label><span>Phương thức</span><select class="ob-input" name="method"><option value="cash"><span>Tiền mặt</span></option><option value="bank_transfer"><span>Chuyển khoản đã đối chiếu</span></option></select></label>
                                             <label><span>Mã giao dịch ngân hàng</span><input class="ob-input" name="reference" maxlength="100" autocomplete="off"></label><p class="ob-note"><span>Bắt buộc với chuyển khoản. Đối chiếu tiền thực nhận; ảnh chuyển khoản chưa phải xác nhận.</span></p><label class="oc-check"><input type="checkbox" required> <span>Khách đã thực sự nhận tiền hoàn.</span></label><button type="submit" class="ob-button ob-primary"><span>Xác nhận đã chi tiền hoàn</span></button></form></c:if></c:forEach></section></c:if>
-                        <%@ include file="equipment-inspections.jspf" %>
+                        <%@ include file="room-operation-links.jspf" %>
                         <c:if test="${not summary.legacyOnline and summary.status eq 'checked_in'
                                                   and (summary.offline or summary.remaining le 0)}"><section class="ob-panel"><h2><span>Trả phòng</span></h2><p class="ob-note"><span>Thu đủ công nợ trước khi trả phòng. Trả sớm không tự giảm tiền phòng; xác nhận phụ thu ở trễ trước khi trả.</span></p><form method="post" action="${pageContext.request.contextPath}/counter-payment" class="oc-form">
                                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">

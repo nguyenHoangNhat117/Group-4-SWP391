@@ -2,3 +2,4 @@
 <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
 <input type="hidden" name="bookingId" value="${bookingId}">
 <input type="hidden" name="requestKey" value="${requestKey}">
+<c:if test="${exceptionDetail}"><input type="hidden" name="tab" value="exceptions"></c:if>

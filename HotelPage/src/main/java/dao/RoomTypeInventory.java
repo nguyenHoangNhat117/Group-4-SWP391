@@ -35,13 +35,17 @@ final class RoomTypeInventory {
     private static RoomTypeInventory load(Connection conn, int typeId, LocalDate from, Integer removedRoom,
             Set<Integer> blockedRooms) throws SQLException {
         RoomTypeInventory inventory = new RoomTypeInventory();
-        String sql = "SELECT RoomNumber FROM Room WHERE RoomTypeID=? AND Status='available' ORDER BY RoomNumber";
+        String usable=RoomOperationsDAO.availableWithoutIssues(conn,"r");
+        Set<Integer> unavailableRooms=new HashSet<>();
+        String sql = "SELECT r.RoomNumber,CASE WHEN r.NeedsCleaning=0"+usable+" THEN 1 ELSE 0 END AS Ready "
+                +"FROM Room r WHERE r.RoomTypeID=? AND r.Status='available' ORDER BY r.RoomNumber";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, typeId);
             try (ResultSet rows = ps.executeQuery()) {
                 while (rows.next()) {
                     int room = rows.getInt(1);
-                    if (!Integer.valueOf(room).equals(removedRoom)) {
+                    if (!rows.getBoolean("Ready")) unavailableRooms.add(room);
+                    else if (!Integer.valueOf(room).equals(removedRoom)) {
                         inventory.rooms.put(room, new ArrayList<>());
                     }
                 }
@@ -57,7 +61,8 @@ final class RoomTypeInventory {
         String end = RoomOccupancySql.endDate("b", "d");
         sql = "SELECT d.BookingDetailID,d.RoomNumber,d.CheckInDate," + end + " AS EndDate,"
                 + "CASE WHEN d.IsProvisionalRoom=1 AND b.Status IN ('pending','confirmed') THEN 1 ELSE 0 END,"
-                + "b.BookingID FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
+                + "b.BookingID,CASE WHEN b.Status IN ('pending','confirmed') OR (b.Status='checked_in' AND d.StayStartedAt IS NULL AND d.MissedAt IS NULL) "
+                + "THEN 1 ELSE 0 END AS FutureArrival FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
                 + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber WHERE COALESCE(d.RoomTypeID,r.RoomTypeID)=? "
                 + "AND " + RoomOccupancySql.active("b") + " AND " + end + ">? "
                 + "AND " + end + ">d.CheckInDate ORDER BY d.CheckInDate,d.BookingDetailID";
@@ -79,7 +84,7 @@ final class RoomTypeInventory {
                     boolean flexibleArrival = room != null && rows.getBoolean(5)
                             && ((blockedRooms.contains(room) && !stay.from.isAfter(from) && stay.to.isAfter(from))
                             || !isFree(lateBlocks.getOrDefault(room, List.of()), stay));
-                    if (room == null || moving || flexibleArrival) {
+                    if (room == null || moving || flexibleArrival || (rows.getBoolean("FutureArrival") && unavailableRooms.contains(room))) {
                         inventory.unassigned.add(stay);
                     } else if (inventory.rooms.containsKey(room)) {
                         inventory.rooms.get(room).add(stay);

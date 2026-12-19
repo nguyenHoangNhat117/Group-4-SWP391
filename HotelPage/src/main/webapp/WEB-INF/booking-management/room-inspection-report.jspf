@@ -12,21 +12,21 @@
                         <c:forEach var="device" items="${inspection.items}">
                             <li>
                                 <div><strong><c:out value="${device.EquipmentName}"/> × ${device.Quantity}</strong>
-                                    <c:if test="${device.AffectedQuantity gt 0}"><small>Đề xuất <ui:money amount="${device.ProposedUnitPrice}"/>/chiếc</small></c:if>
+                                    <c:if test="${device.AffectedQuantity gt 0}"><small>Mức ghi trong báo cáo <ui:money amount="${device.ProposedUnitPrice}"/>/chiếc</small></c:if>
                                     <c:if test="${not empty device.Note}"><small><c:out value="${device.Note}"/></small></c:if>
                                 </div>
                                 <span class="eq-pill ${device.AffectedQuantity gt 0 ? 'eq-pill--attention' : 'eq-pill--neutral'}"><c:choose>
-                                    <c:when test="${device.Condition eq 'wear'}">Hao mòn thông thường</c:when>
-                                    <c:when test="${device.Condition eq 'partial'}">Hư một phần · ${device.AffectedQuantity} chiếc</c:when>
-                                    <c:when test="${device.Condition eq 'lost'}">Mất hoặc hư hoàn toàn · ${device.AffectedQuantity} chiếc</c:when>
+                                    <c:when test="${device.Condition eq 'wear'}">Bình thường</c:when>
+                                    <c:when test="${device.Condition eq 'partial'}">Bị hư hại · ${device.AffectedQuantity} chiếc</c:when>
+                                    <c:when test="${device.Condition eq 'lost'}">Hư hại hoàn toàn hoặc bị mất · ${device.AffectedQuantity} chiếc</c:when>
                                     <c:otherwise>Bình thường</c:otherwise>
                                 </c:choose></span>
                                 <c:choose>
-                                    <c:when test="${reviewer and device.ChargeStatus eq 'pending'}">
+                                    <c:when test="${exceptionDetail and device.ChargeStatus eq 'pending'}">
                                         <a class="eq-button eq-button--secondary" href="#stay-review" data-review-case="${device.ChargeID}">Duyệt bồi thường</a>
                                     </c:when>
                                     <c:when test="${device.ChargeStatus eq 'pending'}"><span class="eq-pill eq-pill--attention">Chờ duyệt</span></c:when>
-                                    <c:when test="${device.ChargeStatus eq 'posted'}"><span class="eq-pill eq-pill--success">Đã duyệt</span></c:when>
+                                    <c:when test="${device.ChargeStatus eq 'posted'}"><span class="eq-pill eq-pill--success">Đã ghi nhận bồi thường</span></c:when>
                                     <c:when test="${device.ChargeStatus eq 'rejected'}"><span class="eq-pill eq-pill--neutral">Không thu</span></c:when>
                                 </c:choose>
                             </li>

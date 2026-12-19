@@ -12,15 +12,15 @@
     <link rel="stylesheet" href="<c:url value='/assets/css/general.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/stay-charges.css?v=13'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/stay-charges.css?v=14'/>">
     <c:if test="${reviewer and empty bookingId and review}">
         <link rel="stylesheet" href="<c:url value='/assets/css/departure-follow-up.css?v=1'/>">
     </c:if>
-    <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=1'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=21'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/room-supplies.css?v=5'/>">
     <script defer src="<c:url value='/assets/js/room-supplies.js'/>"></script>
     <script defer src="<c:url value='/assets/js/stay-charges.js?v=8'/>"></script>
-    <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=1'/>"></script>
+    <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=14'/>"></script>
 <link rel="stylesheet" href="<c:url value='/assets/css/booking-immediate.css?v=1'/>">
 </head>
 <body class="booking-immediate disable-animation">
@@ -28,13 +28,16 @@
     <%@ include file="/WEB-INF/include/header.jsp" %>
     <main class="container sc-page">
         <c:url var="chargeUrl" value="/stay-charges"/>
-        <c:set var="chargeHeading">${reviewer and empty bookingId ? 'Quản lý phụ phí lưu trú' : 'Phụ phí lưu trú'}<c:if test="${not empty bookingId}"> #${bookingId}</c:if></c:set>
+        <c:set var="chargeHeading">${reviewer and empty bookingId ? 'Quản lý phụ phí lưu trú' : exceptionDetail ? 'Ngoại lệ lưu trú' : 'Phụ phí lưu trú'}<c:if test="${not empty bookingId}"> #${bookingId}</c:if></c:set>
         <ui:workspaceBanner section="Lưu trú" title="${chargeHeading}"/>
         <c:if test="${not empty bookingId}">
             <c:choose>
                 <c:when test="${reviewer}">
                     <c:url var="backUrl" value="/stay-charges">
-                        <c:if test="${reportStatus ne 'all'}"><c:param name="reportStatus" value="${reportStatus}"/></c:if>
+                        <c:choose>
+                            <c:when test="${exceptionDetail}"><c:param name="tab" value="exceptions"/></c:when>
+                            <c:when test="${reportStatus ne 'all'}"><c:param name="reportStatus" value="${reportStatus}"/></c:when>
+                        </c:choose>
                     </c:url>
                 </c:when>
                 <c:when test="${not empty stay.Offline}">
@@ -53,14 +56,10 @@
         <c:if test="${reviewer and empty bookingId}">
             <nav class="sc-review-tabs" aria-label="Nhóm phụ phí lưu trú">
                 <a href="${chargeUrl}" aria-current="${review ? 'false' : 'page'}">Sự cố &amp; Bồi thường
-                    <c:if test="${not empty damageQueue and not damageQueue.unavailable}">
-                        <span title="Khoản bồi thường chờ duyệt">${damageQueue.pendingCount}</span>
-                    </c:if>
                 </a>
                 <a href="${chargeUrl}?tab=exceptions" aria-current="${review ? 'page' : 'false'}">Ngoại lệ lưu trú
-                    <c:if test="${cancelCount gt 0 or (not empty exceptionQueue and not exceptionQueue.unavailable)}">
-                        <span title="Yêu cầu chờ duyệt">${fn:length(exceptionQueue.cases) + fn:length(exceptionQueue.rooms) + cancelCount}</span>
-                    </c:if>
+                    <c:set var="exceptionCount" value="${fn:length(exceptionQueue.cases) + fn:length(exceptionQueue.rooms) + cancelCount + financeCount}"/>
+                    <c:if test="${exceptionCount gt 0}"><span title="Hồ sơ và yêu cầu cần xử lý">${exceptionCount}</span></c:if>
                 </a>
             </nav>
         </c:if>
@@ -70,6 +69,7 @@
         </c:if>
         <c:choose>
             <c:when test="${reviewer and empty bookingId and review}">
+                <%@ include file="stay-finance-exceptions.jspf" %>
                 <%@ include file="extension-requests.jspf" %>
                 <section class="sc-panel" aria-labelledby="exception-title">
                     <h2 id="exception-title">Miễn phụ phí trả phòng muộn</h2>
@@ -91,9 +91,21 @@
                 <c:if test="${stay.awaitingRefund gt 0}">
                     <p class="alert alert-warning">Tiền dư chưa được duyệt hoàn · <ui:money amount="${stay.awaitingRefund}"/></p>
                 </c:if>
-                <c:if test="${not empty roomReports}">
+                <c:if test="${roomOperationsEnabled}">
+                    <p><a class="btn btn-outline-secondary" href="<c:url value='/room-operations'/>?bookingId=${bookingId}&amp;view=history">Lịch sử dọn phòng và kiểm tra bàn giao</a></p>
+                </c:if>
+                <c:if test="${not exceptionDetail and (not empty roomReports or not empty newRoomReports)}">
                     <section class="sc-panel" id="rs-reports" aria-labelledby="sc-detail-report-title">
                         <h2 id="sc-detail-report-title">Báo cáo bàn giao phòng</h2>
+                        <c:forEach var="handover" items="${newRoomReports}">
+                            <div class="eq-checklist-card sc-handover-summary" id="report-${handover.BookingDetailID}">
+                                <div class="sc-handover-copy"><strong>Phòng #${handover.RoomNumber}</strong>
+                                    <small><c:out value="${handover.DisplayName}" default="Nhân viên"/> · <c:out value="${handover.CheckedTime}"/> · ${handover.SupplyCount} loại đồ dùng đã kiểm đếm</small></div>
+                                <c:set var="compensation" value="${handover.ReportStatus eq 'with_compensation'}"/>
+                                <span class="eq-pill ${compensation ? 'eq-pill--attention' : 'eq-pill--neutral'}">${compensation ? 'Có phát sinh bồi thường' : 'Không phát sinh bồi thường'}</span>
+                                <a class="eq-button eq-button--secondary" href="<c:url value='/room-operations'/>?task=${handover.CheckoutTaskID}">Xem kiểm tra bàn giao →</a>
+                            </div>
+                        </c:forEach>
                         <c:forEach var="inspection" items="${roomReports}">
                             <details class="eq-checklist-card" id="report-${inspection.id}" ${openReport eq inspection.id ? 'open' : ''}>
                                 <summary>
@@ -105,11 +117,8 @@
                                             </c:choose>
                                         </small>
                                     </span>
-                                    <c:if test="${not inspection.pendingDamage}">
-                                        <span class="eq-pill ${inspection.approvedDamage ? 'eq-pill--success' : 'eq-pill--neutral'}">
-                                            ${inspection.approvedDamage ? 'Đã duyệt' : 'Đã xử lý'}
-                                        </span>
-                                    </c:if>
+                                    <c:set var="compensation" value="${roomReportStatus[inspection.id].ReportStatus eq 'with_compensation'}"/>
+                                    <span class="eq-pill ${compensation ? 'eq-pill--attention' : 'eq-pill--neutral'}">${compensation ? 'Có phát sinh bồi thường' : 'Không phát sinh bồi thường'}</span>
                                 </summary>
                                 <%@ include file="room-inspection-report.jspf" %>
                             </details>
@@ -139,8 +148,8 @@
                                     </thead>
                                     <tbody>
                                         <c:forEach var="line" items="${stay.items}">
-                                            <c:if test="${reviewer and line.Status eq 'pending'}"><c:set var="hasReviewable" value="${true}"/></c:if>
-                                            <c:if test="${reviewer and stay.Status ne 'completed' and line.Status eq 'posted' and line.Kind ne 'adjustment' and line.Kind ne 'extension'
+                                            <c:if test="${exceptionDetail and line.Status eq 'pending'}"><c:set var="hasReviewable" value="${true}"/></c:if>
+                                            <c:if test="${exceptionDetail and stay.Status ne 'completed' and line.Status eq 'posted' and line.Kind ne 'adjustment' and line.Kind ne 'extension'
                                                 and (line.Balance gt 0 or (line.Kind eq 'rental' and not line.StockReleased))}">
                                                 <c:set var="hasAdjustable" value="${true}"/>
                                                 <c:if test="${line.Kind eq 'rental' and not line.StockReleased}"><c:set var="hasReleasable" value="${true}"/></c:if>
@@ -152,10 +161,10 @@
                                                         <c:choose>
                                                             <c:when test="${line.Kind eq 'extra_guest'}">Phụ thu khách</c:when>
                                                             <c:when test="${line.Kind eq 'extension'}">Gia hạn</c:when>
-                                                            <c:when test="${line.Kind eq 'supply'}">Đồ dùng phòng</c:when>
+                                                            <c:when test="${line.Kind eq 'supply'}">Bồi thường đồ dùng</c:when>
                                                             <c:when test="${line.Kind eq 'service'}">Dịch vụ</c:when>
                                                             <c:when test="${line.Kind eq 'rental'}">Thuê thiết bị</c:when>
-                                                            <c:when test="${line.Kind eq 'damage'}">Hư hỏng / mất</c:when>
+                                                            <c:when test="${line.Kind eq 'damage'}">Bồi thường trang thiết bị</c:when>
                                                             <c:otherwise>Điều chỉnh giảm</c:otherwise>
                                                         </c:choose>
                                                     </span>
@@ -313,7 +322,7 @@
                     <c:if test="${hasReviewable}">
                         <div id="stay-review" class="sc-ledger-action eq-review">
                             <div class="eq-section-heading">
-                                <div><h3>Duyệt bồi thường</h3></div>
+                                <div><h3>Xử lý bồi thường tồn từ phiên bản cũ</h3></div>
                             </div>
                             <c:if test="${not empty reviewForm and not empty message}">
                                 <div class="eq-notice eq-notice--error" role="alert"><c:out value="${message}"/></div>
@@ -362,7 +371,7 @@
                         </div>
                     </c:if>
                 </section>
-                <c:if test="${reviewer and not empty stay.waiting and (stay.Status eq 'confirmed' or stay.Status eq 'checked_in')}">
+                <c:if test="${exceptionDetail and not empty stay.waiting and (stay.Status eq 'confirmed' or stay.Status eq 'checked_in')}">
                     <details class="sc-panel"><summary>Duyệt khách đến muộn</summary>
                         <form method="post" class="sc-form" action="${chargeUrl}">
                             <%@ include file="stay-charge-token.jspf" %>
@@ -379,7 +388,7 @@
                 <c:if test="${not empty stay.FolioReason}">
                     <p role="status">Tài chính còn mở · Phụ trách #${stay.FolioOwner} · Hạn ${stay.FolioDue} · <c:out value="${stay.FolioReason}"/></p>
                 </c:if>
-                <c:if test="${reviewer and (stay.Status eq 'completed' or stay.Status eq 'checked_out' or stay.Status eq 'checked_in')}">
+                <c:if test="${exceptionDetail and (stay.Status eq 'completed' or stay.Status eq 'checked_out' or stay.Status eq 'checked_in')}">
                     <details class="sc-panel sc-folio"><summary>Nhận theo dõi quyết toán</summary>
                         <p>Ghi lý do và hạn xử lý để bạn phụ trách hồ sơ này.<c:if test="${stay.Status eq 'completed'}">
                             Khi xác nhận, đơn sẽ chuyển từ Hoàn tất về Đã trả phòng để tiếp tục quyết toán.</c:if></p>
@@ -394,7 +403,7 @@
                 </c:if>
                 <c:if test="${stay.ExtensionReview}">
                     <section class="sc-panel"><strong>Khoản gia hạn đã quá hạn giữ · Chưa ghi thu</strong>
-                        <c:if test="${reviewer}">
+                        <c:if test="${exceptionDetail}">
                             <form class="sc-form" method="post" action="${chargeUrl}">
                                 <%@ include file="stay-charge-token.jspf" %>
                                 <input type="hidden" name="action" value="extension_resolved">
@@ -410,7 +419,7 @@
                         <p>Giá phòng trước điều chỉnh <ui:money amount="${miss.Gross}"/></p>
                         <c:choose>
                             <c:when test="${miss.MissedReduction ne null}">Đã giảm <ui:money amount="${miss.MissedReduction}"/></c:when>
-                            <c:when test="${reviewer}">
+                            <c:when test="${exceptionDetail}">
                                 <form method="post" class="sc-form" action="${chargeUrl}">
                                     <%@ include file="stay-charge-token.jspf" %>
                                     <input type="hidden" name="action" value="missed_review">

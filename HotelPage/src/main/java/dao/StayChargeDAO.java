@@ -28,9 +28,46 @@ public class StayChargeDAO extends OfflineOperationsDAO {
     // Keep service accounting compatible with existing databases and distinguish supply lines by FK.
     private static String displayKind(Connection c) throws SQLException {
         return RoomSupplyDAO.installed(c)
-                ? "CASE WHEN EXISTS(SELECT 1 FROM dbo.RoomSupplyInspectionItem si WHERE si.ChargeID=s.ChargeID) "
+                ? "CASE WHEN (EXISTS(SELECT 1 FROM dbo.RoomSupplyInspectionItem si WHERE si.ChargeID=s.ChargeID) "
+                  + (RoomOperationsDAO.installed(c) ? " OR EXISTS(SELECT 1 FROM dbo.RoomOperationSupplyLine si WHERE si.ChargeID=s.ChargeID)" : "") + ") "
                   + "THEN 'supply' ELSE s.Kind END AS Kind"
                 : "s.Kind";
+    }
+
+    public Map<String,Object> checkoutBreakdown(int id,BigDecimal total,BigDecimal received) throws SQLException {
+        try(Connection c=getConnection()) {
+            var groups=new LinkedHashMap<String,BigDecimal>();
+            groups.put("guest",ZERO); groups.put("extension",ZERO); groups.put("late",ZERO);
+            groups.put("supply",ZERO); groups.put("damage",ZERO); groups.put("adjustment",ZERO); groups.put("other",ZERO);
+            List<Map<String,Object>> lines=new java.util.ArrayList<>();
+            if(installed(c)) lines.addAll(rows(c,"SELECT s.Title,"+displayKind(c)+",s.Amount,s.Quantity,s.UnitPrice,d.RoomNumber,"
+                    +localTime("s.CreatedAt")+" AS RecordedAt,"
+                    +(RoomOperationsDAO.installed(c)?"COALESCE((SELECT TOP 1 TaskID FROM dbo.RoomOperationSupplyLine WHERE ChargeID=s.ChargeID),"
+                    +"(SELECT TOP 1 TaskID FROM dbo.RoomOperationEquipmentLine WHERE ChargeID=s.ChargeID))":"CAST(NULL AS int)")+" AS ReportTaskID "
+                    +"FROM dbo.StayCharge s LEFT JOIN dbo.BookingDetail d ON d.BookingDetailID=s.BookingDetailID "
+                    +"WHERE s.BookingID=? AND s.Status='posted' ORDER BY s.CreatedAt,s.ChargeID",id));
+            lines.addAll(rows(c,"SELECT o.Description AS Title,'service' AS Kind,o.Amount,1 AS Quantity,o.Amount AS UnitPrice,"
+                    +localTime("o.CreatedAt")+" AS RecordedAt FROM dbo.OfflineCharge o WHERE o.BookingID=? "
+                    +"AND NOT EXISTS(SELECT 1 FROM dbo.StayCharge s WHERE s.RequestKey=o.RequestKey)",id));
+            lines.addAll(rows(c,"SELECT o.Note AS Title,'extension' AS Kind,o.Amount,1 AS Quantity,o.Amount AS UnitPrice,"
+                    +localTime("o.CreatedAt")+" AS RecordedAt FROM dbo.OfflineBookingEvent o WHERE o.BookingID=? AND o.Action='stay_extension' "
+                    +"AND NOT EXISTS(SELECT 1 FROM dbo.StayCharge s WHERE s.RequestKey=o.RequestKey OR s.ExtensionGroupID=o.RequestKey)",id));
+            BigDecimal extra=ZERO;
+            for(var line:lines) {
+                String kind=(String)line.get("Kind"), title=java.util.Objects.toString(line.get("Title"),"");
+                String group="other";
+                if("extra_guest".equals(kind)) group="guest";
+                else if(groups.containsKey(kind)) group=kind;
+                else if("service".equals(kind)&&(title.startsWith("Trả muộn")||title.startsWith("Phụ phí trả phòng muộn"))) group="late";
+                BigDecimal amount=(BigDecimal)line.get("Amount");
+                groups.put(group,groups.get(group).add(amount));
+                line.put("Group",group);
+                extra=extra.add(amount);
+            }
+            BigDecimal discount=money(c,"SELECT COALESCE(SUM(DiscountAmount),0) FROM dbo.Payment WHERE BookingID=? AND PaymentStatus='paid'",id);
+            return Map.of("base",total.subtract(extra).add(discount),"discount",discount,"groups",groups,"lines",lines,
+                    "total",total,"received",received,"balance",total.subtract(received));
+        }
     }
 
     public Map<String, Object> view(int id) throws SQLException {
@@ -135,47 +172,56 @@ public class StayChargeDAO extends OfflineOperationsDAO {
         return List.copyOf(items.values());
     }
 
-    public Map<String, Object> reviewQueue(String status) throws SQLException {
+    /** Completed handover reports, classified by recorded compensation across the room's stay. */
+    public Map<String, Object> reportQueue(String status) throws SQLException {
         try (Connection c = getConnection()) {
             if (!installed(c)) return Map.of("unavailable", true);
-            boolean inspections = RoomEquipmentDAO.installed(c);
-            String pending = "s.Kind='damage' AND s.Status='pending'";
-            String inReport = inspections
-                    ? " AND NOT EXISTS (SELECT 1 FROM dbo.RoomEquipmentInspectionItem e "
-                      + "JOIN dbo.RoomEquipmentInspection i ON i.BookingDetailID=e.BookingDetailID "
-                      + "WHERE e.ChargeID=s.ChargeID AND i.CheckedAt IS NOT NULL)"
-                    : "";
-            String reports = !inspections ? "" :
-                    " UNION ALL SELECT d.BookingID,i.BookingDetailID,CONVERT(nvarchar(50),d.RoomNumber),u.DisplayName,i.CheckedAt,"
-                    + "a.PendingCount,CAST(NULL AS nvarchar(300)),CAST(NULL AS date),"
-                    + (RoomSupplyDAO.installed(c)
-                        ? "(SELECT COUNT(*) FROM dbo.RoomSupplyInspectionItem si WHERE si.BookingDetailID=i.BookingDetailID)"
-                        : "0")
-                    + ",CASE WHEN a.PendingCount>0 THEN 'pending' WHEN a.ApprovedCount>0 THEN 'approved' ELSE 'resolved' END "
-                    + "FROM dbo.RoomEquipmentInspection i JOIN dbo.BookingDetail d ON d.BookingDetailID=i.BookingDetailID "
-                    + "LEFT JOIN dbo.[User] u ON u.UserID=i.CheckedBy "
-                    + "CROSS APPLY (SELECT COUNT(CASE WHEN s.Status='posted' THEN 1 END) AS ApprovedCount,"
-                    + "COUNT(CASE WHEN s.Status='pending' THEN 1 END) AS PendingCount "
-                    + "FROM dbo.RoomEquipmentInspectionItem e JOIN dbo.StayCharge s ON s.ChargeID=e.ChargeID "
-                    + "WHERE e.BookingDetailID=i.BookingDetailID) a WHERE i.CheckedAt IS NOT NULL";
-            String query = "WITH entries AS (SELECT b.BookingID,CAST(NULL AS int) AS BookingDetailID,CAST(NULL AS nvarchar(50)) AS RoomNumber,"
-                    + "CAST(NULL AS nvarchar(250)) AS DisplayName,CAST(NULL AS datetime2) AS CheckedAt,"
-                    + "p.PendingCount,b.FolioReason,b.FolioDue,0 AS SupplyCount,'pending' AS ReportStatus "
-                    + "FROM dbo.Booking b CROSS APPLY (SELECT COUNT(*) AS PendingCount FROM dbo.StayCharge s "
-                    + "WHERE s.BookingID=b.BookingID AND " + pending + inReport + ") p "
-                    + "WHERE p.PendingCount>0 OR b.FolioReason IS NOT NULL OR (b.Status='checked_out' "
-                    + "AND NOT EXISTS (SELECT 1 FROM dbo.StayCharge s WHERE s.BookingID=b.BookingID AND " + pending + "))"
-                    + reports + "), filtered AS (SELECT *,ROW_NUMBER() OVER (PARTITION BY "
-                    + "CASE WHEN ReportStatus='pending' THEN 0 ELSE 1 END "
-                    + "ORDER BY CheckedAt DESC,BookingID DESC,BookingDetailID DESC) AS RecentRank "
-                    + "FROM entries WHERE ?='all' OR ReportStatus=?) SELECT *,"
-                    + localTime("CheckedAt") + " AS CheckedTime FROM filtered "
-                    + "WHERE ReportStatus='pending' OR RecentRank<=50 "
-                    + "ORDER BY CASE WHEN ReportStatus='pending' THEN 0 ELSE 1 END,CheckedAt DESC,BookingID DESC,BookingDetailID DESC";
-            return Map.of(
-                    "pendingCount", rows(c,"SELECT COUNT(*) AS PendingCount FROM dbo.StayCharge s WHERE " + pending)
-                            .get(0).get("PendingCount"),
-                    "entries", rows(c,query,status,status));
+            return Map.of("entries", handoverReports(c, null, status));
+        }
+    }
+
+    public List<Map<String,Object>> handoverReports(int booking) throws SQLException {
+        try (Connection c = getConnection()) {
+            if (!installed(c)) return List.of();
+            return handoverReports(c, booking, "all");
+        }
+    }
+
+    private static List<Map<String,Object>> handoverReports(Connection c, Integer booking, String status) throws SQLException {
+        if (!RoomEquipmentDAO.installed(c)) return List.of();
+        boolean supplies=RoomSupplyDAO.installed(c);
+        boolean operations=RoomOperationsDAO.installed(c);
+        String supplyCharge=supplies ? " OR EXISTS (SELECT 1 FROM dbo.RoomSupplyInspectionItem si WHERE si.ChargeID=s.ChargeID)" : "";
+        if(operations) supplyCharge += " OR EXISTS (SELECT 1 FROM dbo.RoomOperationSupplyLine si WHERE si.ChargeID=s.ChargeID)";
+        String oldCount=supplies ? "(SELECT COUNT(*) FROM dbo.RoomSupplyInspectionItem si WHERE si.BookingDetailID=i.BookingDetailID)" : "0";
+        String count=operations ? "CASE WHEN t.TaskID IS NOT NULL THEN (SELECT COUNT(*) FROM dbo.RoomOperationSupplyLine l WHERE l.TaskID=t.TaskID) ELSE "+oldCount+" END" : oldCount;
+        String task=operations ? "t.TaskID" : "CAST(NULL AS int)";
+        String taskJoin=operations ? " OUTER APPLY (SELECT TOP 1 TaskID FROM dbo.RoomOperationTask t WHERE t.BookingDetailID=d.BookingDetailID "
+                +"AND t.Kind='checkout' AND t.CheckedAt IS NOT NULL ORDER BY t.TaskID DESC) t" : "";
+        String query="WITH reports AS (SELECT d.BookingID,i.BookingDetailID,d.RoomNumber,u.DisplayName,i.CheckedAt,"
+                +task+" AS CheckoutTaskID,"+count+" AS SupplyCount,"
+                +"CASE WHEN EXISTS (SELECT 1 FROM dbo.StayCharge s WHERE s.BookingDetailID=d.BookingDetailID "
+                +"AND s.BookingID=d.BookingID AND s.Status='posted' AND s.Amount>0 AND (s.Kind='damage'"+supplyCharge+")) "
+                +"THEN 'with_compensation' ELSE 'without_compensation' END AS ReportStatus "
+                +"FROM dbo.RoomEquipmentInspection i JOIN dbo.BookingDetail d ON d.BookingDetailID=i.BookingDetailID "
+                +"LEFT JOIN dbo.[User] u ON u.UserID=i.CheckedBy"+taskJoin
+                +" WHERE i.CheckedAt IS NOT NULL"+(booking==null?"":" AND d.BookingID=?")+") "
+                +"SELECT "+(booking==null?"TOP 50 ":"")+"*,"+localTime("CheckedAt")+" AS CheckedTime FROM reports "
+                +"WHERE ?='all' OR ReportStatus=? ORDER BY CheckedAt DESC,BookingID DESC,BookingDetailID DESC";
+        return booking==null ? rows(c,query,status,status) : rows(c,query,booking,status,status);
+    }
+
+    /** Existing financial exceptions, including legacy pending compensation, are handled separately. */
+    public List<Map<String,Object>> financeQueue() throws SQLException {
+        try (Connection c = getConnection()) {
+            if (!installed(c)) return List.of();
+            return rows(c,"SELECT b.BookingID,b.Status,b.FolioReason,b.FolioDue,u.DisplayName AS OwnerName,"
+                    +"p.PendingCount FROM dbo.Booking b LEFT JOIN dbo.[User] u ON u.UserID=b.FolioOwner "
+                    +"CROSS APPLY (SELECT COUNT(*) AS PendingCount FROM dbo.StayCharge s WHERE s.BookingID=b.BookingID "
+                    +"AND s.Kind='damage' AND s.Status='pending') p "
+                    +"WHERE (b.OnlineDepositPolicy=1 OR b.CreatedByUserID IS NOT NULL) "
+                    +"AND (p.PendingCount>0 OR b.FolioReason IS NOT NULL OR b.Status='checked_out') "
+                    +"ORDER BY CASE WHEN p.PendingCount>0 THEN 0 ELSE 1 END, b.FolioDue,b.BookingID DESC");
         }
     }
 
@@ -197,10 +243,33 @@ public class StayChargeDAO extends OfflineOperationsDAO {
         String token = UUID.randomUUID().toString();
         BigDecimal amount = price.multiply(BigDecimal.valueOf(quantity));
         post(c, booking, stay, amount, () -> add(c,booking,detail,null,null,"service","posted",
-                name,"Đồ dùng phòng khi bàn giao",quantity,price,amount,null,null,staff,token,ZERO,
+                name,"Bồi thường đồ dùng phòng",quantity,price,amount,null,null,staff,token,ZERO,
                 offset(c,booking,stay,amount)));
         // Subsequent lines in this same checkout must see the updated total and available credit.
         stay.total = stay.total.add(amount);
+        return money(c,"SELECT ChargeID FROM dbo.StayCharge WHERE RequestKey=?",token).intValueExact();
+    }
+
+    static void recoverSupply(Connection c,BookingRow stay,int booking,int detail,int original,int staff,
+                              BigDecimal reduction,String note,String token) throws SQLException {
+        requireSettledPayments(c,booking);
+        BigDecimal balance=money(c,"SELECT s.Amount+COALESCE((SELECT SUM(a.Amount) FROM dbo.StayCharge a WHERE a.OriginalChargeID=s.ChargeID),0) "
+                +"FROM dbo.StayCharge s WHERE s.BookingID=? AND s.ChargeID=? AND s.Status='posted'",booking,original);
+        require(reduction.signum()>0&&reduction.compareTo(balance)<=0,"Khoản bồi thường đã được điều chỉnh.");
+        BigDecimal received=paid(c,booking),next=stay.total.subtract(reduction);
+        BigDecimal credit=received.subtract(next).max(ZERO).subtract(received.subtract(stay.total).max(ZERO));
+        add(c,booking,detail,null,original,"adjustment","posted","Tìm lại đồ dùng",note,1,reduction,reduction.negate(),null,null,staff,token,credit,ZERO);
+        execute(c,"UPDATE dbo.Booking SET TotalPrice=? WHERE BookingID=?",next,booking);
+        stay.total=next;
+    }
+
+    static int postEquipment(Connection c,int booking,BookingRow stay,int detail,int equipment,int staff,
+                             String name,String note,int quantity,BigDecimal price) throws SQLException {
+        String token=UUID.randomUUID().toString();
+        BigDecimal amount=price.multiply(BigDecimal.valueOf(quantity));
+        post(c,booking,stay,amount,()->add(c,booking,detail,equipment,null,"damage","posted",
+                name,note,quantity,price,amount,null,null,staff,token,ZERO,offset(c,booking,stay,amount)));
+        stay.total=stay.total.add(amount);
         return money(c,"SELECT ChargeID FROM dbo.StayCharge WHERE RequestKey=?",token).intValueExact();
     }
 

@@ -1,0 +1,44 @@
+<%@ page pageEncoding="UTF-8" %>
+<div class="eq-section-heading rs-age-heading">
+    <h2>Định mức đồ dùng theo độ tuổi</h2>
+    <a class="eq-button eq-button--secondary" href="${supplyUrl}?view=setup">Cấu hình hạng phòng →</a>
+</div>
+<form method="post" action="${supplyUrl}" data-age-setup>
+    <input type="hidden" name="action" value="age">
+    <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+    <div class="rs-age-table">
+        <table>
+            <thead><tr><th>Đồ dùng</th><th>Cách cấp</th><th>Mỗi người lớn</th><th>Mỗi trẻ em</th><th>Mỗi bé dưới 2 tuổi</th></tr></thead>
+            <tbody>
+            <c:set var="hasActiveSupplies" value="${false}"/>
+            <c:forEach var="item" items="${supplies.items}">
+                <c:if test="${item.Active}">
+                    <c:set var="hasActiveSupplies" value="${true}"/>
+                    <c:set var="byAge" value="${item.AllocationBasis eq 'age'}"/>
+                    <tr data-age-row>
+                        <td data-label="Đồ dùng"><strong><c:out value="${item.ItemName}"/></strong><small><c:choose><c:when test="${item.UnitPrice eq 0}">Miễn phí</c:when><c:otherwise><ui:money amount="${item.UnitPrice}"/> / cái</c:otherwise></c:choose></small></td>
+                        <td data-label="Cách cấp"><input type="hidden" name="original-${item.SupplyID}" value="${item.VersionKey}">
+                            <label class="visually-hidden" for="basis-${item.SupplyID}">Cách cấp <c:out value="${item.ItemName}"/></label>
+                            <select class="eq-room-select" id="basis-${item.SupplyID}" name="basis-${item.SupplyID}" data-eq-room-select>
+                                <option value="age" ${byAge ? 'selected' : ''}>Theo độ tuổi</option>
+                                <option value="room_type" ${byAge ? '' : 'selected'}>Theo hạng phòng</option>
+                            </select>
+                        </td>
+                        <c:forEach var="group" items="${['adult','child','infant']}">
+                            <c:set var="label" value="${group eq 'adult' ? 'Mỗi người lớn' : group eq 'child' ? 'Mỗi trẻ em' : 'Mỗi bé dưới 2 tuổi'}"/>
+                            <td data-label="${label}"><input name="${group}-${item.SupplyID}" aria-label="${label}: ${item.ItemName}"
+                                type="number" min="0" max="1000" step="1" inputmode="numeric" data-bounded-quantity
+                                value="${group eq 'adult' ? item.AdultQty : group eq 'child' ? item.ChildQty : item.InfantQty}"
+                                ${byAge ? '' : 'disabled'} required></td>
+                        </c:forEach>
+                    </tr>
+                </c:if>
+            </c:forEach>
+            <c:if test="${not hasActiveSupplies}"><tr><td colspan="5">Chưa có đồ dùng đang sử dụng.</td></tr></c:if>
+            </tbody>
+        </table>
+    </div>
+    <div class="eq-footer-actions">
+        <button type="submit" class="eq-button eq-button--primary">Lưu cấu hình</button>
+    </div>
+</form>

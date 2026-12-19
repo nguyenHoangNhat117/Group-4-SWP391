@@ -307,6 +307,7 @@ public class OfflineOperationsDAO extends DBContext {
             require(execute(c, "UPDATE Booking SET Status='checked_in',ActualCheckInAt=COALESCE(ActualCheckInAt,SYSUTCDATETIME()),"
                     + "IdentityVerifiedBy=?,ActualGuestCount=? WHERE BookingID=? AND Status IN ('confirmed','checked_in')",
                     staff, guests, id) == 1, "Trạng thái đơn vừa thay đổi. Vui lòng mở lại đơn.");
+            RoomOperationsDAO.capture(c,id,rows(c,"SELECT BookingDetailID FROM dbo.BookingDetail WHERE BookingID=? AND StayStartedAt IS NOT NULL AND StayEndedAt IS NULL",id).stream().map(row -> (Integer)row.get("BookingDetailID")).collect(java.util.stream.Collectors.toList()),staff);
             String note = "Đã đối chiếu " + documentType + "; số khách: " + guests;
             if (offline) {
                 note += "; đã đối chiếu và xác nhận mỗi phòng có người từ đủ 18 tuổi.";
@@ -353,6 +354,7 @@ public class OfflineOperationsDAO extends DBContext {
                 if (!changes.counts.isEmpty()) {
                     BigDecimal fees = GuestFees.post(c,id,staff,changes,form,false);
                     changes.save(c, id);
+                    RoomOperationsDAO.guestsChanged(c,id,changes.counts.keySet(),staff);
                     recordArrivalUpdate(c, id, staff, token, arrivals.totalAfter(changes.counts),
                             changes.counts, arrivals.roomNumbers(), changes.parties, changes.audit, fees);
                 }
@@ -398,6 +400,7 @@ public class OfflineOperationsDAO extends DBContext {
             Map<Integer, Object> roomNumbers = new LinkedHashMap<>();
             rooms.forEach((detailId, room) -> roomNumbers.put(detailId, room.get("roomNumber")));
             OfflineChildStayDAO.saveArrivalGuests(c, id, changes);
+            RoomOperationsDAO.guestsChanged(c,id,changes.keySet(),staff);
             recordArrivalUpdate(c, id, staff, token, total, changes, roomNumbers, Map.of(), "", BigDecimal.ZERO);
             return null;
         });
@@ -1396,6 +1399,7 @@ public class OfflineOperationsDAO extends DBContext {
     public void clean(int id, int staff, String key, int roomNumber) throws SQLException {
         final String token = requestKey(key);
         transaction(c -> {
+            require(!RoomOperationsDAO.installed(c), "Mở báo cáo dọn phòng sau checkout để xác nhận đầy đủ.");
             actor(c, staff);
             BookingRow b = booking(c, id, true);
             if (already(c, id, staff, token, "clean")) {
@@ -1422,6 +1426,7 @@ public class OfflineOperationsDAO extends DBContext {
 
     private static List<Map<String, Object>> departureRooms(Connection c, int id, Integer roomNumber) throws SQLException {
         String sql = "SELECT r.RoomNumber,r.Status,r.NeedsCleaning,"
+                + RoomOperationsDAO.repairFlag(c,"r") + " AS NeedsRepair,"
                 + " CAST(CASE WHEN nextStay.CheckoutAt IS NULL THEN 0 ELSE 1 END AS bit) AS NewerStay,"
                 + " CAST(CASE WHEN EXISTS(SELECT 1 FROM BookingDetail od JOIN Booking ob ON ob.BookingID=od.BookingID"
                 + " WHERE od.RoomNumber=r.RoomNumber AND od.IsProvisionalRoom=0 AND od.StayEndedAt IS NULL AND ob.Status='checked_in')"

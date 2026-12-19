@@ -266,7 +266,7 @@ public final class OnlineCheckInDAO {
         int childCapacity = 0;
         try (PreparedStatement ps = c.prepareStatement("SELECT t.Capacity,t.MaxChildren,t.MaxInfants,t.MaxTotalGuests FROM Room r "
                 + "JOIN RoomType t WITH(HOLDLOCK) ON t.RoomTypeID=r.RoomTypeID "
-                + "WHERE r.RoomNumber=? AND " + ELIGIBLE_ROOM)) {
+                + "WHERE r.RoomNumber=? AND " + ELIGIBLE_ROOM + RoomOperationsDAO.availableWithoutIssues(c,"r"))) {
             for (Slot slot : slots) {
                 ps.setInt(1, assignments.get(slot.id));
                 bindEligibility(ps, 2, slot.typeId, bookingId, slot.checkIn, slot.checkOut);
@@ -411,7 +411,7 @@ public final class OnlineCheckInDAO {
         Set<Integer> retainedRooms = new HashSet<>();
         List<Slot> availableSlots = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement("SELECT r.RoomNumber FROM Room r WHERE "
-                + ELIGIBLE_ROOM + " ORDER BY r.RoomNumber")) {
+                + ELIGIBLE_ROOM + RoomOperationsDAO.availableWithoutIssues(c,"r") + " ORDER BY r.RoomNumber")) {
             for (Slot slot : slots) {
                 List<?> stay = List.of(slot.typeId, slot.checkIn, slot.checkOut);
                 List<Integer> options = availableByStay.get(stay);

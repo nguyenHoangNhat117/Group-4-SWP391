@@ -42,6 +42,13 @@ public class OfflineHoldExpiryListener
         );
         executor.scheduleWithFixedDelay(() -> {
             try {
+                new dao.RoomOperationsDAO().refresh();
+            } catch (Exception e) {
+                event.getServletContext().log("Room operation schedule reconciliation failed", e);
+            }
+        }, 0, 60, TimeUnit.SECONDS);
+        executor.scheduleWithFixedDelay(() -> {
+            try {
                 dao.BookingDAO bookings = new dao.BookingDAO();
                 bookings.expirePendingBookings();
                 bookings.expireOnlineNoShows();

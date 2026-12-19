@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/room-admin.css'/>">
     <link rel="stylesheet" href="<c:url value='/assets/css/equipment.css?v=5'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=19'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=20'/>">
 </head>
 <body class="management-page equipment-admin-shell">
 <div class="body-wrapper">
@@ -236,6 +236,7 @@
     <%@ include file="../include/footer.jsp" %>
 </div>
 <script src="<c:url value='/assets/js/bootstrap.bundle.min.js'/>"></script>
-<script defer src="<c:url value='/assets/js/equipment-workflow.js?v=13'/>"></script>
+<script defer src="<c:url value='/assets/js/quantity-input.js?v=1'/>"></script>
+<script defer src="<c:url value='/assets/js/equipment-workflow.js?v=14'/>"></script>
 </body>
 </html>

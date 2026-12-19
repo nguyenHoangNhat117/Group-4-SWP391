@@ -14,8 +14,8 @@
                     <label class="visually-hidden" for="sc-report-status">Trạng thái báo cáo</label>
                     <select id="sc-report-status" name="reportStatus" class="eq-room-select" data-eq-room-select>
                         <option value="all" ${reportStatus eq 'all' ? 'selected' : ''}>Tất cả báo cáo</option>
-                        <option value="resolved" ${reportStatus eq 'resolved' ? 'selected' : ''}>Đã xử lý</option>
-                        <option value="approved" ${reportStatus eq 'approved' ? 'selected' : ''}>Đã duyệt</option>
+                        <option value="without_compensation" ${reportStatus eq 'without_compensation' ? 'selected' : ''}>Không phát sinh bồi thường</option>
+                        <option value="with_compensation" ${reportStatus eq 'with_compensation' ? 'selected' : ''}>Có phát sinh bồi thường</option>
                     </select>
                 </div>
                 <noscript><button type="submit" class="eq-button eq-button--secondary">Lọc</button></noscript>
@@ -23,47 +23,27 @@
         </div>
     </div>
     <c:if test="${empty queue.entries}">
-        <p class="sc-empty">${reportStatus eq 'all' ? 'Chưa có báo cáo bàn giao hoặc hồ sơ cần xử lý.' : 'Không có báo cáo ở trạng thái này.'}</p>
+        <p class="sc-empty">${reportStatus eq 'all' ? 'Chưa có báo cáo bàn giao phòng.' : 'Không có báo cáo ở trạng thái này.'}</p>
     </c:if>
     <ul class="sc-report-entries">
         <c:forEach var="entry" items="${queue.entries}">
-            <c:set var="hasRoomReport" value="${not empty entry.BookingDetailID}"/>
             <c:url var="entryUrl" value="/stay-charges">
                 <c:param name="bookingId" value="${entry.BookingID}"/>
-                <c:if test="${hasRoomReport}"><c:param name="report" value="${entry.BookingDetailID}"/></c:if>
+                <c:param name="report" value="${entry.BookingDetailID}"/>
                 <c:if test="${reportStatus ne 'all'}"><c:param name="reportStatus" value="${reportStatus}"/></c:if>
             </c:url>
             <li class="sc-report-entry">
                 <div class="sc-report-identity">
-                    <strong>Đơn #${entry.BookingID}<c:if test="${hasRoomReport}"> · Phòng #<c:out value="${entry.RoomNumber}"/></c:if></strong>
-                    <small>
-                        <c:choose>
-                            <c:when test="${hasRoomReport}"><c:out value="${entry.DisplayName}" default="Nhân viên"/> · <c:out value="${entry.CheckedTime}"/></c:when>
-                            <c:when test="${entry.PendingCount gt 0}">Bồi thường chờ duyệt</c:when>
-                            <c:otherwise>Theo dõi quyết toán<c:if test="${not empty entry.FolioDue}"> · Hạn <c:out value="${entry.FolioDue}"/></c:if></c:otherwise>
-                        </c:choose>
-                    </small>
-                    <c:if test="${hasRoomReport}">
-                        <small>${entry.SupplyCount gt 0 ? entry.SupplyCount : ''}${entry.SupplyCount gt 0 ? ' loại đồ dùng đã kiểm đếm' : 'Chưa có dữ liệu đồ dùng'}</small>
-                    </c:if>
+                    <strong>Đơn #${entry.BookingID} · Phòng #<c:out value="${entry.RoomNumber}"/></strong>
+                    <small><c:out value="${entry.DisplayName}" default="Nhân viên"/> · <c:out value="${entry.CheckedTime}"/></small>
+                    <small>${entry.SupplyCount gt 0 ? entry.SupplyCount : ''}${entry.SupplyCount gt 0 ? ' loại đồ dùng đã kiểm đếm' : 'Chưa có dữ liệu đồ dùng'}</small>
                 </div>
                 <div class="sc-report-state">
-                    <c:choose>
-                        <c:when test="${entry.ReportStatus eq 'approved'}"><span class="eq-pill eq-pill--success">Đã duyệt</span></c:when>
-                        <c:when test="${entry.ReportStatus eq 'resolved'}"><span class="eq-pill eq-pill--neutral">Đã xử lý</span></c:when>
-                        <c:when test="${entry.PendingCount gt 0}"><span class="eq-pill eq-pill--attention">${entry.PendingCount} khoản chờ duyệt</span></c:when>
-                    </c:choose>
+                    <c:set var="compensation" value="${entry.ReportStatus eq 'with_compensation'}"/>
+                    <span class="eq-pill ${compensation ? 'eq-pill--attention' : 'eq-pill--neutral'}">${compensation ? 'Có phát sinh bồi thường' : 'Không phát sinh bồi thường'}</span>
                 </div>
                 <div class="sc-report-links">
-                    <c:set var="entryAnchor">${hasRoomReport ? '#report-' : (entry.PendingCount gt 0 ? '#stay-review' : '#sc-ledger-title')}<c:if test="${hasRoomReport}">${entry.BookingDetailID}</c:if></c:set>
-                    <a class="eq-button eq-button--secondary"
-                       href="<c:out value='${entryUrl}'/>${entryAnchor}">
-                        ${hasRoomReport ? 'Xem báo cáo' : (entry.PendingCount gt 0 ? 'Duyệt bồi thường' : 'Mở bảng kê')}
-                        <span aria-hidden="true">→</span>
-                    </a>
-                    <c:if test="${hasRoomReport and entry.PendingCount gt 0}">
-                        <a class="eq-button eq-button--primary" href="<c:out value='${entryUrl}'/>#stay-review">Duyệt bồi thường</a>
-                    </c:if>
+                    <a class="eq-button eq-button--secondary" href="<c:out value='${entryUrl}'/>#report-${entry.BookingDetailID}">Xem báo cáo <span aria-hidden="true">→</span></a>
                 </div>
             </li>
         </c:forEach>

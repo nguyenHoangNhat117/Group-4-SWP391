@@ -20,7 +20,8 @@
                     ${awaitingCompletion ? 'Chờ hoàn tất' : 'Đã hoàn tất'}
                 </span>
             </header>
-            <dl class="departure-amounts">
+            <c:if test="${not empty checkoutBreakdown}"><%@include file="checkout-breakdown.jspf"%></c:if>
+            <c:if test="${empty checkoutBreakdown}"><dl class="departure-amounts">
                 <div><dt>Tổng tiền</dt><dd><ui:money amount="${settlement.Total}"/></dd></div>
                 <div><dt>Đã thu</dt><dd><ui:money amount="${settlement.Collected}"/></dd></div>
                 <div><dt>Đã hoàn</dt><dd><ui:money amount="${settlement.Refunded}"/></dd></div>
@@ -28,7 +29,7 @@
                     <dt>${settlement.Balance lt 0 ? 'Cần hoàn' : 'Còn phải thu'}</dt>
                     <dd><ui:money amount="${settlement.Balance lt 0 ? -settlement.Balance : settlement.Balance}"/></dd>
                 </div>
-            </dl>
+            </dl></c:if>
             <c:if test="${paymentPending or settlement.PendingDamage}">
                 <ul class="departure-alerts">
                     <c:if test="${paymentPending}"><li>Có giao dịch chờ đối soát.</li></c:if>
@@ -75,15 +76,17 @@
                                         <span class="departure-tag">Chưa thể bàn giao</span>
                                     </c:if>
                                     <c:choose>
-                                        <c:when test="${departureRoom.NeedsCleaning}">
-                                            <span class="departure-tag departure-tag--waiting">Chờ dọn</span>
-                                            <form method="post" action="${departureAction}">
+                                        <c:when test="${departureRoom.NeedsCleaning or departureRoom.NeedsRepair}">
+                                            <span class="departure-tag departure-tag--waiting">${departureRoom.NeedsRepair ? (departureRoom.NeedsCleaning ? 'Chờ dọn và sửa thiết bị' : 'Chờ sửa thiết bị') : 'Chờ dọn'}</span>
+                                            <c:choose><c:when test="${roomOperationsEnabled}">
+                                                <a class="btn btn-outline-primary" href="<c:url value='/room-operations'/>?bookingId=${summary.bookingId}">Báo cáo dọn sau checkout</a>
+                                            </c:when><c:otherwise><form method="post" action="${departureAction}">
                                                 <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                                                 <input type="hidden" name="paymentKey" value="${paymentKey}">
                                                 <input type="hidden" name="action" value="clean">
                                                 <input type="hidden" name="roomNumber" value="${departureRoom.RoomNumber}">
                                                 <button class="btn btn-outline-secondary" type="submit" aria-label="Xác nhận đã dọn và kiểm tra phòng ${departureRoom.RoomNumber}">Xác nhận đã dọn</button>
-                                            </form>
+                                            </form></c:otherwise></c:choose>
                                         </c:when>
                                         <c:otherwise>
                                             <span class="departure-tag departure-tag--ready">${departureRoom.Status eq 'available' ? 'Sẵn sàng bàn giao' : 'Đã dọn'}</span>

@@ -27,7 +27,7 @@ import util.ReportPeriod;
 public class StayChargeServlet extends HttpServlet {
     private static final String URL = "/stay-charges";
     private static final String MESSAGE = "stayChargeMessage";
-    private static final Set<String> REPORT_STATUSES = Set.of("all", "resolved", "approved");
+    private static final Set<String> REPORT_STATUSES = Set.of("all", "with_compensation", "without_compensation");
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -40,9 +40,13 @@ public class StayChargeServlet extends HttpServlet {
             StayChargeDAO dao = new StayChargeDAO();
             request.setAttribute("reviewer", admin);
             String reportStatus = text(request, "reportStatus");
+            if ("approved".equals(reportStatus)) reportStatus="with_compensation";
+            if ("resolved".equals(reportStatus)) reportStatus="without_compensation";
             if (!REPORT_STATUSES.contains(reportStatus)) reportStatus = "all";
             request.setAttribute("reportStatus", reportStatus);
+            boolean exceptionDetail=admin && !rawId.isEmpty() && "exceptions".equals(request.getParameter("tab"));
             boolean exceptions = admin && rawId.isEmpty() && "exceptions".equals(request.getParameter("tab"));
+            request.setAttribute("exceptionDetail",exceptionDetail);
             if (admin && rawId.isEmpty()) {
                 request.setAttribute("review", exceptions);
                 try {
@@ -58,12 +62,10 @@ public class StayChargeServlet extends HttpServlet {
                     log("Unable to load extension finance requests",ex);
                     request.setAttribute("cancelLoadError",true);
                 }
-                try {
-                    request.setAttribute("damageQueue", dao.reviewQueue(reportStatus));
-                } catch (SQLException ex) {
-                    if (!exceptions) throw ex;
-                    log("Unable to load damage count", ex);
-                }
+                var financeQueue=dao.financeQueue();
+                request.setAttribute("financeCount",financeQueue.size());
+                if(exceptions) request.setAttribute("financeQueue",financeQueue);
+                else request.setAttribute("damageQueue",dao.reportQueue(reportStatus));
                 try {
                     request.setAttribute("exceptionQueue", new OfflineOperationsDAO().departureFollowUpQueue(true));
                 } catch (SQLException ex) {
@@ -81,8 +83,17 @@ public class StayChargeServlet extends HttpServlet {
                 request.setAttribute("stay", booking);
                 request.setAttribute("openReport", optionalInt(request, "report"));
                 request.setAttribute("today", ReportPeriod.today());
-                request.setAttribute("roomReports", new RoomEquipmentDAO().inspections(id).stream()
-                        .filter(room -> Boolean.TRUE.equals(room.get("checked"))).collect(java.util.stream.Collectors.toList()));
+                request.setAttribute("roomOperationsEnabled",new dao.RoomOperationsDAO().enabled());
+                var legacyReports=new RoomEquipmentDAO().inspections(id).stream()
+                        .filter(room -> Boolean.TRUE.equals(room.get("checked"))).collect(java.util.stream.Collectors.toList());
+                var handovers=dao.handoverReports(id);
+                var byRoom=new java.util.HashMap<Integer,Map<String,Object>>();
+                for(var row:handovers) byRoom.put((Integer)row.get("BookingDetailID"),row);
+                request.setAttribute("roomReports",legacyReports);
+                request.setAttribute("roomReportStatus",byRoom);
+                var legacyIds=legacyReports.stream().map(room->room.get("id")).collect(java.util.stream.Collectors.toSet());
+                request.setAttribute("newRoomReports",handovers.stream().filter(row->row.get("CheckoutTaskID")!=null
+                        && !legacyIds.contains(row.get("BookingDetailID"))).collect(java.util.stream.Collectors.toList()));
             }
             request.setAttribute("requestKey", UUID.randomUUID().toString());
             synchronized (session) {
@@ -122,6 +133,13 @@ public class StayChargeServlet extends HttpServlet {
         if ("rental".equals(action) || "damage".equals(action) || "damage_tariff".equals(action)
                 || "damage_rate".equals(action)) {
             response.sendError(400, "Thao tác cũ đã ngừng. Kiểm tra đồ dùng và thiết bị tại bước trả phòng.");
+            return;
+        }
+        boolean financialException=Set.of("adjust","folio_open","review","arrival_hold","missed_review","extension_resolved").contains(action);
+        boolean exceptionDetail="admin".equals(user(session).getRole()) && "exceptions".equals(request.getParameter("tab"));
+        if(financialException && !exceptionDetail) {
+            response.sendError("admin".equals(user(session).getRole()) ? 400 : 403,
+                    "Mở hồ sơ tại Ngoại lệ lưu trú để thực hiện thao tác tài chính.");
             return;
         }
         boolean cancelDecision="extension_approve_wallet".equals(action) || "extension_reject".equals(action);
@@ -251,6 +269,7 @@ public class StayChargeServlet extends HttpServlet {
         }
         response.setStatus(HttpServletResponse.SC_SEE_OTHER);
         response.setHeader("Location", request.getContextPath() + URL + "?bookingId=" + id
+                + (exceptionDetail ? "&tab=exceptions" : "")
                 + (retryReview ? "#stay-review" : ""));
     }
 

@@ -35,7 +35,8 @@
             <p class="alert alert-warning"><span>Chưa tải được thông tin thu tại quầy. Hãy tải lại trang.</span></p>
         </c:if>
 
-        <c:if test="${not empty summary}">
+        <c:if test="${not empty checkoutBreakdown}"><%@include file="checkout-breakdown.jspf"%></c:if>
+        <c:if test="${not empty summary and empty checkoutBreakdown}">
             <dl class="booking-counter-totals">
                 <div class="booking-counter-total">
                     <dt>Tổng sau giảm giá và phát sinh</dt>
@@ -128,7 +129,15 @@
 <c:if test="${empty activeQr}">
     <%@include file="online-arrivals.jspf"%>
 
-    <%@ include file="equipment-inspections.jspf" %>
+    <%@ include file="room-operation-links.jspf" %>
+    <c:if test="${roomOperationsEnabled and summary.status eq 'checked_in' and not empty checkoutBreakdown}">
+        <section class="eq-surface checkout-decision" data-pane="departure" id="checkout-settlement-preview">
+            <p class="checkout-live-hint">Khoản tiền được cập nhật sau mỗi báo cáo. Hoàn tất kiểm tra bàn giao để chốt số phải thanh toán.</p>
+            <%@include file="checkout-breakdown.jspf"%>
+            <c:if test="${checkoutBreakdown.balance gt 0}"><a class="eq-button eq-button--primary" href="#booking-actions">Thanh toán phần còn lại</a></c:if>
+            <c:if test="${checkoutBreakdown.balance lt 0}"><a class="eq-button eq-button--secondary" href="${stayChargeUrl}">Xử lý khoản cần hoàn</a></c:if>
+        </section>
+    </c:if>
     <c:if test="${summary.status eq 'checked_in' and not empty operations.rooms}">
         <%@ include file="room-returns.jspf" %>
     </c:if>

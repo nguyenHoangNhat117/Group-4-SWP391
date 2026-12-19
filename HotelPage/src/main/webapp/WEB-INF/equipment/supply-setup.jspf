@@ -2,7 +2,10 @@
 <c:url var="supplySetupUrl" value="/room-supplies"><c:param name="view" value="setup"/></c:url>
 <c:choose>
     <c:when test="${empty supplies.selected}">
-        <div class="eq-section-heading"><h2>Chọn hạng phòng</h2></div>
+        <div class="eq-section-heading">
+            <h2>Chọn hạng phòng</h2>
+            <a class="eq-button eq-button--secondary" href="${supplyUrl}?view=age">Cấu hình độ tuổi →</a>
+        </div>
         <div class="eq-room-types" role="group" aria-label="Hạng phòng">
             <c:forEach var="room" items="${supplies.rooms}">
                 <c:url var="typeUrl" value="/room-supplies">
@@ -31,7 +34,10 @@
                 </select>
                 <button type="submit" class="eq-button eq-button--primary">Mở cấu hình</button>
             </form>
-            <a class="eq-button eq-button--secondary" href="${supplySetupUrl}"><span aria-hidden="true">←</span> Quay lại</a>
+            <div class="eq-actions">
+                <a class="eq-button eq-button--secondary" href="${supplySetupUrl}"><span aria-hidden="true">←</span> Quay lại</a>
+                <a class="eq-button eq-button--secondary" href="${supplyUrl}?view=age">Cấu hình độ tuổi →</a>
+            </div>
         </div>
         <form action="${supplyUrl}" method="post" class="eq-setup-form" data-eq-setup data-eq-item-label="đồ dùng" data-eq-validate>
             <input type="hidden" name="action" value="setup">
@@ -41,7 +47,7 @@
             <div class="eq-setup-heading">
                 <div>
                     <h2><c:out value="${supplies.selected.Name}"/> · ${supplies.selected.Beds} giường</h2>
-                    <p>Số lượng tính trên mỗi phòng. Đặt về 0 để bỏ món khỏi cấu hình.</p>
+                    <p>Nhập tổng số lượng cho một phòng thuộc hạng này. Đồ dùng cấp theo độ tuổi được cấu hình riêng.</p>
                 </div>
                 <div class="eq-setup-filters">
                     <label class="eq-field eq-setup-search">Tìm trong danh mục
@@ -73,7 +79,7 @@
                         <input type="hidden" name="original-${item.SupplyID}" value="${item.VersionKey}-${item.Quantity}">
                         <div class="eq-stepper">
                             <button type="button" data-eq-step="-1" aria-label="Giảm số lượng <c:out value='${item.ItemName}'/>">−</button>
-                            <input name="qty-${item.SupplyID}" type="number" min="0" max="1000" step="1" data-eq-quantity
+                            <input name="qty-${item.SupplyID}" type="number" min="0" max="1000" step="1" data-eq-quantity data-bounded-quantity inputmode="numeric"
                                    value="${item.Quantity}" required aria-label="Số lượng mỗi phòng của <c:out value='${item.ItemName}'/>">
                             <button type="button" data-eq-step="1" aria-label="Tăng số lượng <c:out value='${item.ItemName}'/>">+</button>
                         </div>

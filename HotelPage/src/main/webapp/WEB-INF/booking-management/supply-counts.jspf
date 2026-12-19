@@ -11,7 +11,7 @@
                         <c:if test="${supply.UnitPrice gt 0}"> · <ui:money amount="${supply.UnitPrice}"/>/cái</c:if>
                     </small>
                 </div>
-                <input type="number" name="${remainingKey}" min="0" max="${supply.Quantity}" required step="1"
+                <input type="number" data-bounded-quantity name="${remainingKey}" min="0" max="${supply.Quantity}" required step="1"
                     aria-label="Số còn lại của <c:out value='${supply.ItemName}'/>"
                     value="<c:out value='${inspectionDraft.detailId eq inspection.id.toString() ? inspectionDraft[remainingKey] : supply.Quantity}'/>">
                 <span data-cost><c:choose>

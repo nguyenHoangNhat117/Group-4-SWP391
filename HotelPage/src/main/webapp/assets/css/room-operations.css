@@ -1,0 +1,247 @@
+/* Room operations uses the existing management workspace palette and sidebar. */
+main.ro-workspace {
+    width: 100%;
+    max-width: 1520px;
+    min-width: 0;
+    margin: 0 auto;
+    color: #153831;
+    font-family: var(--lx-sans, inherit);
+    font-variant-numeric: tabular-nums;
+    --ro-line: #dfe6e2;
+    --ro-muted: #536861;
+    --ro-accent: #185744;
+}
+.ro-workspace .ro-heading {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0}
+.ro-heading h2,.ro-card h2 {font-size:1.17rem;font-weight:700;line-height:1.35;margin:0 0 14px;color:#153831}
+.ro-card h3 {font-size:1.04rem;font-weight:700;margin:1rem 0 .6rem;color:#153831}
+.ro-heading p,.ro-card p {color:var(--ro-muted);margin:0 0 .65rem;font-size:.94rem}
+.ro-card {
+    box-sizing:border-box;
+    min-width:0;max-width:100%;
+    background:var(--room-surface,#fff);
+    border:1px solid var(--ro-line);
+    border-radius:16px;
+    box-shadow:var(--ops-shadow,0 4px 14px #16352e06);
+    margin:18px 0;padding:clamp(14px,2vw,24px);
+}
+.ro-nav,.ro-filter,.ro-schedule-fields {display:flex;align-items:end;flex-wrap:wrap;gap:12px;min-width:0}
+.ro-nav {justify-content:space-between;align-items:center;margin-bottom:16px}
+.ro-tabs {display:flex;gap:4px;padding:5px;background:#f1ede5;border-radius:11px;max-width:100%}
+.ro-tabs a {color:#20493e;text-decoration:none;font-weight:650;padding:9px 18px;border-radius:8px;white-space:nowrap}
+.ro-tabs a[aria-current=true] {background:#183e35;color:#fff}
+.ro-tabs a:hover:not([aria-current=true]) {background:#e0ebe4}
+.ro-filter label,.ro-schedule-fields label {display:grid;gap:5px;min-width:0;max-width:100%;color:var(--ro-muted);font-size:.85rem;font-weight:600}
+.ro-filter input[name=bookingId] {width:112px}
+.ro-filter input[type=date],.ro-schedule-fields input[type=date] {width:145px}
+.ro-schedule-fields input[name=roomNumber] {width:140px}
+.ro-schedule-fields input[type=time] {width:120px}
+.ro-workspace :is(input:not([type=checkbox]):not([type=hidden]),select,textarea) {
+    box-sizing:border-box;
+    border:1px solid #b9cbc3;
+    border-radius:8px;
+    background:#fff;
+    color:#163e33;
+    padding:8px 10px;
+    min-height:40px;
+    min-width:0;max-width:100%;
+    font:inherit;
+}
+.ro-workspace input[type=checkbox] {accent-color:var(--ro-accent);margin:0}
+.ro-workspace :is(input,select,textarea,a,button,summary):focus-visible {outline:2px solid #b58a45;outline-offset:2px}
+.ro-workspace .ro-button {
+    display:inline-flex;align-items:center;justify-content:center;
+    min-height:40px;padding:8px 15px;
+    border:1px solid #abc3b8;border-radius:9px;
+    font:650 .87rem/1.3 var(--lx-sans,inherit);text-align:center;
+    text-decoration:none;color:#173e33;background:#fff;cursor:pointer;max-width:100%;
+}
+.ro-workspace .ro-button--primary {background:#185744;border-color:#185744;color:white}
+.ro-workspace .ro-button--primary:hover {background:#103f32}
+.ro-workspace .ro-button--secondary:hover {background:#edf5ef}
+.ro-workspace .ro-button:disabled {opacity:.55;cursor:not-allowed}
+.ro-schedule {display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.ro-schedule>div {flex:1 1 175px;background:#edf4ef;border:1px solid #dce9df;border-radius:10px;padding:14px}
+.ro-schedule small {display:block;color:var(--ro-muted);font-weight:600;margin-bottom:4px}
+.ro-schedule strong {font-size:1.2rem}
+.ro-details {border-top:1px solid var(--ro-line);padding:12px 0}
+.ro-details:last-child {padding-bottom:0}
+.ro-details summary {font-size:.94rem;font-weight:700;color:var(--ro-accent);cursor:pointer}
+.ro-details[open] summary {margin-bottom:12px}
+.ro-schedule-form {display:grid;gap:12px;min-width:0}
+.ro-schedule-form fieldset {display:flex;flex-wrap:wrap;gap:8px 14px;min-width:0;margin:0}
+.ro-schedule-form legend {float:none;font-size:.89rem;color:var(--ro-muted);margin:0 0 8px}
+.ro-schedule-form fieldset label {display:inline-flex;align-items:center;gap:7px;min-height:29px}
+.ro-schedule-form>button {justify-self:start}
+.ro-report-meta {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-size:.92rem;color:var(--ro-muted)}
+.ro-report-meta>span:not(.ro-state) {background:#f2f5f3;padding:5px 9px;border-radius:6px}
+.ro-report-by,.ro-date {display:block;margin-top:3px;color:var(--ro-muted);font-size:.84rem}
+.ro-state {display:inline-flex;align-items:center;gap:6px;border-radius:99px;background:#f0f3f0;color:#435a51;font-size:.8rem;font-weight:650;line-height:1.2;padding:6px 10px;max-width:100%;white-space:normal}
+.ro-state::before {content:'';width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.ro-state[data-state=done] {background:#dff2e4;color:#176149}
+.ro-state[data-state=active] {background:#e1ebfa;color:#264e85}
+.ro-state[data-state=late] {background:#fff0d7;color:#a05f12}
+.ro-state[data-state=cancelled] {background:#f0ede7;color:#705f49}
+.ro-table-wrap {width:100%;max-width:100%;overflow-x:auto}
+.ro-workspace .ro-table {width:100%;font-size:.91rem;color:#173e33;margin:0}
+.ro-workspace .ro-table th {background:#eef4ef;color:#355b4c;font-size:.8rem;font-weight:650;white-space:normal;text-transform:none}
+.ro-workspace .ro-table :is(td,th) {padding:11px 10px;vertical-align:middle}
+.ro-workspace .ro-table td {overflow-wrap:anywhere;border-color:#edf1ef}
+.ro-workspace .ro-table td small {display:block;color:var(--ro-muted);font-size:.78rem}
+.ro-workspace .ro-table .ro-group-row th {background:#e3eee8;color:#174a3b;font-size:.87rem;padding:11px}
+.ro-table input[type=number] {width:76px;min-height:38px;max-width:100%;text-align:center;padding:6px}
+.ro-item-name {min-width:155px}
+.ro-device-table {min-width:940px;table-layout:fixed}
+.ro-device-info-col {width:31%}
+.ro-device-condition-col {width:37%}
+.ro-device-affected-col {width:15%}
+.ro-device-price-col {width:17%}
+.ro-device-table select,.ro-device-note input {width:100%;max-width:100%;min-width:0}
+main.ro-workspace select.ro-select[name] {
+    appearance:none;
+    background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23415f54' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;
+    padding-right:35px;
+    cursor:pointer;
+}
+.ro-device-main > td {border-bottom:0!important}
+.ro-device-table .ro-device-note-row > td {padding:1px 10px 14px;border-bottom:1px solid #edf1ef;color:var(--ro-muted);font-size:.875rem}
+.ro-device-note {display:grid;gap:8px;min-width:0}
+.ro-device-note label {display:block;min-width:0;color:var(--ro-muted);font-size:.85rem;font-weight:600}
+.ro-device-note label :is(input,select) {display:block;margin-top:5px;font-weight:400}
+.ro-single-note,.ro-severity-note {display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.ro-single-note > label,.ro-severity-note > label {flex:1 1 270px}
+.ro-single-note > label[data-device-cause] {flex:0 1 280px}
+.ro-severity-note > strong {flex:1 0 100%}
+.ro-device-note [hidden],.ro-required[hidden] {display:none!important}
+.ro-required {color:#bd3333;font-weight:700}
+.ro-fixed-quantity {display:inline-block;min-width:44px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.ro-device-price {white-space:pre-line;overflow-wrap:normal!important;font-variant-numeric:tabular-nums}
+.ro-device-counts {display:grid;gap:7px}
+.ro-device-counts label {display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:.8rem}
+.ro-device-counts input[type=number] {width:48px;flex:none}
+.ro-actual-charge {margin-top:4px;color:var(--ro-muted)}
+.ro-note {display:block;margin:15px 0;color:var(--ro-muted);font-weight:600}
+.ro-note textarea {display:block;width:100%;margin-top:6px;font-weight:400}
+.ro-issue {background:#fff6e6;border:1px solid #f0dec0;color:#644b25;padding:12px;margin:8px 0;border-radius:9px;overflow-wrap:anywhere}
+.ro-issue form {margin-top:8px;display:flex;flex-wrap:wrap;gap:8px}
+.ro-issue form input {flex:1;min-width:0}
+.ro-preview {background:#eaf4eb;color:#185744;padding:14px;border-radius:8px;display:flex;gap:12px;justify-content:space-between;font-weight:600}
+.ro-resolved {color:#176149!important}
+.ro-ready {display:flex;align-items:flex-start;gap:9px;line-height:1.5}
+.ro-ready input {margin-top:5px}
+.ro-preview strong {white-space:nowrap}
+@media(max-width:900px) {
+    body:has([data-management-role]) main.ro-workspace:has(> .workspace-banner) {padding:14px 12px!important;overflow:hidden}
+    .ro-workspace .workspace-banner {min-height:104px;padding:19px 16px;margin-bottom:12px}
+    .ro-workspace .workspace-banner h1 {font-size:1.5rem}
+    .ro-nav {align-items:stretch}
+    .ro-filter {width:100%;align-items:end;flex-wrap:wrap}
+    .ro-filter label {flex:1 1 114px}
+    .ro-filter input[type=date],.ro-filter input[name=bookingId] {width:100%}
+    .ro-filter button {flex:0 0 auto}
+    .ro-card {padding:13px;margin:12px 0;border-radius:12px}
+    .ro-workspace .ro-tabs a {padding:8px 12px}
+}
+@media(max-width:700px) {
+    .ro-workspace .ro-table,.ro-workspace .ro-table tbody {display:block;min-width:0}
+    .ro-workspace .ro-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+    .ro-workspace .ro-table tr:not(.ro-group-row) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:12px 0;border-bottom:1px solid #dce7e1;min-width:0}
+    .ro-workspace .ro-table td {display:block;padding:0!important;border:0;min-width:0;white-space:normal}
+    .ro-workspace .ro-table td[data-label]::before {content:attr(data-label);display:block;font-size:.72rem;font-weight:600;color:#587068;margin-bottom:3px}
+    .ro-workspace .ro-table .ro-action-cell,.ro-workspace .ro-table .ro-item-name,.ro-workspace .ro-table .ro-empty td {grid-column:1/-1}
+    .ro-workspace .ro-table .ro-action-cell .ro-button {width:100%}
+    .ro-workspace .ro-table .ro-item-name {font-size:.97rem}
+    .ro-workspace .ro-table .ro-group-row {display:block;margin:6px 0}
+    .ro-workspace .ro-table .ro-group-row th {display:block;border-radius:7px}
+    .ro-workspace .ro-device-table colgroup {display:none}
+    .ro-workspace .ro-device-table td[data-label="Tình trạng"] {grid-column:1/-1}
+    .ro-workspace .ro-device-table tr.ro-device-main {border-bottom:0;padding-bottom:6px}
+    .ro-workspace .ro-device-table tr.ro-device-note-row {padding-top:0}
+    .ro-workspace .ro-device-table .ro-device-note-row > td {grid-column:1/-1;padding:0 0 6px!important;border:0}
+    .ro-device-note {min-width:0}
+    .ro-device-note label {flex-basis:100%}
+    .ro-device-price {white-space:pre-line}
+    .ro-schedule-fields label {flex:1 1 110px}
+    .ro-schedule-fields input,.ro-schedule-fields select {width:100%!important}
+    .ro-schedule-fields>button {width:100%}
+    .ro-schedule-form fieldset {gap:8px 10px}
+}
+
+/* These long operational forms should scroll directly to the selected field. */
+html.room-operations-page, .room-operations-page body, .room-operations-page .body-wrapper {scroll-behavior:auto}
+.ro-equipment-section {scroll-margin-top:75px;margin-top:20px}
+.ro-report-actions {background:#fff;padding-top:10px;border-top:1px solid var(--ro-line);margin-top:16px}
+@media(max-width:900px) {
+    body:has([data-management-role]) main.ro-workspace:has(> .workspace-banner) {overflow:visible}
+    .ro-report-actions {position:sticky;bottom:0;z-index:4;margin:12px -6px -6px;padding:10px 6px 6px;box-shadow:0 -8px 16px #16352e0c;border-radius:8px}
+    .ro-report-actions .ro-preview {margin:0 0 8px;padding:10px;font-size:.9rem}
+    .ro-report-actions .ro-button {width:100%}
+}
+
+/* Management forms must not inherit mandatory snapping used by the public landing page. */
+html.room-operations-page {scroll-snap-type:none!important;scroll-padding-top:0}
+.room-operations-page section {scroll-snap-align:none;scroll-margin-top:0}
+@media(max-width:900px){html.room-operations-page{scroll-padding-top:66px}}
+
+/* Report controls share the management dropdown and form palette. */
+.ro-workspace .ro-device-table { min-width:0; }
+.ro-workspace .ro-device-table thead th:first-child { border-top-left-radius:12px; }
+.ro-workspace .ro-device-table thead th:last-child { border-top-right-radius:12px; }
+.ro-workspace .ro-device-table col.ro-device-info-col { width:30%; }
+.ro-workspace .ro-device-table col.ro-device-condition-col { width:39%; }
+.ro-workspace .ro-device-table col.ro-device-affected-col { width:14%; }
+.ro-workspace .ro-device-table col.ro-device-price-col { width:17%; }
+.ro-workspace .ro-device-table :is(tr,td,button,span)[hidden] { display:none!important; }
+.ro-workspace .ro-device-table :is(td,th) { vertical-align:top; }
+.ro-workspace .ro-device-main td { padding-top:14px; }
+.ro-workspace .ro-device-table tbody { border-top:1px solid var(--ro-line); }
+.ro-workspace .ro-device-table tbody tr { animation:none; transform:none; }
+.ro-workspace .ro-device-table tr:has(.booking-dropdown-trigger[aria-expanded=true]) { position:relative; z-index:25; }
+.ro-workspace .ro-device-table .ro-device-note-row td { padding-bottom:20px; }
+.ro-workspace .ro-device-table .ro-device-main td:first-child { vertical-align:middle; }
+.ro-workspace .ro-device-wrap { overflow:visible; }
+.ro-workspace h2.ro-equipment-section { margin:40px 0 18px; }
+.ro-workspace .ro-device-note { display:block; font-weight:600; }
+.ro-device-note textarea { display:block;width:100%;margin-top:5px;resize:vertical;font-weight:400; }
+.ro-workspace textarea[data-note-counter].ro-invalid-note {border-color:#bd3333;box-shadow:0 0 0 1px #bd3333}
+.ro-workspace textarea[data-note-counter].ro-invalid-note:focus-visible {outline-color:#bd3333}
+.ro-note-counter {display:block;text-align:right;color:var(--ro-muted);font-weight:500;font-size:.78rem;margin-top:4px}
+.ro-note-counter.is-limit {color:#bd3333;font-weight:700}
+.ro-workspace .ro-reschedule-form {margin-top:18px;padding:16px 0 0;border-top:1px solid var(--ro-line);display:grid;gap:12px}
+.ro-reschedule-fields {display:grid;grid-template-columns:150px 150px minmax(0,1fr);gap:12px;align-items:end}
+.ro-reschedule-fields label {display:grid;gap:6px;color:var(--ro-muted);font-weight:600;font-size:.88rem;min-width:0}
+.ro-reschedule-fields input {width:100%}
+.ro-reschedule-actions {display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.ro-workspace input[type=number][readonly] {background:#f4f6f4;color:#64756b;cursor:default}
+.ro-workspace .ro-supply-table :is(th,td):not(:first-child) { text-align:center; }
+.ro-workspace .ro-supply-table .ro-group-row th { text-align:left; }
+.ro-workspace .ro-supply-charge { white-space:nowrap; }
+.ro-workspace .booking-dropdown {position:relative;min-width:0;width:100%}
+.ro-workspace .booking-dropdown-trigger {position:relative;display:block;width:100%;min-height:40px;border:1px solid #b9cbc3;border-radius:8px;background:#fff;color:#163e33;text-align:left;padding:8px 29px 8px 10px;font:inherit;cursor:pointer}
+.ro-workspace .booking-dropdown-trigger > span {display:block;white-space:normal;overflow-wrap:normal}
+.ro-workspace .booking-dropdown-trigger::after {content:"";position:absolute;right:13px;top:50%;width:7px;height:7px;border:solid #185744;border-width:0 1.5px 1.5px 0;transform:translateY(-70%) rotate(45deg)}
+.ro-workspace .booking-dropdown-trigger[aria-expanded=true]::after {transform:translateY(-25%) rotate(225deg)}
+.ro-workspace .booking-dropdown-choices {position:absolute;z-index:20;inset:calc(100% + 4px) 0 auto;background:white;border:1px solid #c6d7ce;border-radius:10px;padding:5px;box-shadow:0 10px 28px #17362a23;max-height:250px;overflow:auto}
+.ro-workspace .booking-dropdown-choices[hidden] {display:none}
+.ro-workspace .booking-dropdown-option {display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;border-radius:7px;width:100%;text-align:left;background:transparent;color:#163e33;font:inherit;padding:9px 10px;cursor:pointer}
+.ro-workspace .booking-dropdown-option:is(:hover,:focus-visible),.ro-workspace .booking-dropdown-option[aria-pressed=true] {background:#e0ede5;color:#174a3b}
+.ro-workspace .booking-dropdown-option:disabled {opacity:.45;cursor:default}
+.ro-workspace .booking-dropdown-check {visibility:hidden}
+.ro-workspace .booking-dropdown-option[aria-pressed=true] .booking-dropdown-check {visibility:visible}
+.ro-workspace .ro-resolve-form,.ro-workspace .ro-escalate-form {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin:12px 0}
+.ro-workspace .ro-escalate-form .ro-schedule-fields {display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:start}
+.ro-resolve-form label,.ro-escalate-form label {display:block;color:#644b25;font-size:.88rem;font-weight:600}
+.ro-resolve-form textarea,.ro-escalate-form textarea {display:block;width:100%;margin-top:5px}
+.ro-escalate-form input[type=number] {display:block;width:96px;margin-top:5px}
+.ro-resolve-form .ro-button,.ro-escalate-form .ro-button {min-height:42px;align-self:end;margin-bottom:23px}
+.ro-issue > span {display:block;margin-top:5px}
+@media(max-width:700px){
+    .ro-reschedule-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .ro-reschedule-reason {grid-column:1/-1}
+    .ro-reschedule-actions .ro-button {flex:1 1 140px}
+    .ro-workspace h2.ro-equipment-section {margin:30px 0 14px}
+    .ro-workspace .ro-device-table tr[hidden] {display:none!important}
+    .ro-workspace .ro-supply-table :is(th,td):not(:first-child) {text-align:left}
+    .ro-workspace .ro-device-table tbody {padding:4px 0}
+    .ro-workspace .ro-resolve-form,.ro-workspace .ro-escalate-form,.ro-workspace .ro-escalate-form .ro-schedule-fields {grid-template-columns:minmax(0,1fr)}
+    .ro-workspace .ro-resolve-form .ro-button,.ro-workspace .ro-escalate-form .ro-button {width:100%;margin-bottom:0}
+}

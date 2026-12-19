@@ -158,10 +158,12 @@ public class EquipmentServlet extends HttpServlet {
                 }
             }
             Equipment item;
-            BigDecimal cap;
+            BigDecimal cap, partial;
             try {
                 item = form(request, id);
-                cap = compensation(request);
+                cap = compensation(request, "compensation");
+                partial = compensation(request, "partialCompensation");
+                if (partial.compareTo(cap)>0) throw new IllegalArgumentException("Giá hư hại không được vượt giá tối đa.");
             } catch (IllegalArgumentException ex) {
                 submittedEditor(request, response, dao, id, existing, ex.getMessage());
                 return;
@@ -179,7 +181,7 @@ public class EquipmentServlet extends HttpServlet {
                 submittedEditor(request, response, dao, id, existing, "Vui lòng chọn ảnh thiết bị.");
                 return;
             }
-            EquipmentDAO.Result result = dao.save(item, photo, cap);
+            EquipmentDAO.Result result = dao.save(item, photo, cap, partial);
             if (result == EquipmentDAO.Result.SAVED) {
                 int setupType = integer(request.getParameter("setupType"));
                 if (setupType > 0) {
@@ -275,8 +277,8 @@ public class EquipmentServlet extends HttpServlet {
         return new Equipment(id, category, brand, "", "", name.strip(), description.strip(), 0, false);
     }
 
-    private static BigDecimal compensation(HttpServletRequest request) {
-        String value = AuthSupport.text(request.getParameter("compensation"));
+    private static BigDecimal compensation(HttpServletRequest request,String field) {
+        String value = AuthSupport.text(request.getParameter(field));
         if (!value.matches("[0-9]{1,10}|[0-9]{1,3}(?:\\.[0-9]{3}){1,3}")) {
             throw new IllegalArgumentException("Nhập mức bồi thường tối đa là số nguyên không âm, ví dụ 1.000 ₫.");
         }
@@ -325,7 +327,10 @@ public class EquipmentServlet extends HttpServlet {
         request.setAttribute("equipmentDescriptionLimit", DESCRIPTION_LIMIT);
         request.setAttribute("equipmentCompensationLimit", MAX_COMPENSATION);
         request.setAttribute("equipmentItem", item);
-        if (item != null && item.getId() > 0) request.setAttribute("equipmentCompensation", new RoomEquipmentDAO().compensation(item.getId()));
+        if (item != null && item.getId() > 0) {
+            request.setAttribute("equipmentCompensation", new RoomEquipmentDAO().compensation(item.getId()));
+            request.setAttribute("partialCompensation",new RoomEquipmentDAO().partialCompensation(item.getId()));
+        }
         render(request, response, "editor");
     }
 

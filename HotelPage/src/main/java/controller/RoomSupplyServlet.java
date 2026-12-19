@@ -59,8 +59,12 @@ public class RoomSupplyServlet extends HttpServlet {
                 }
                 request.setAttribute("supplyDraft",session.getAttribute("supplyDraft"));
             } else {
-                int type = request.getParameter("type") == null ? 0 : number(request,"type");
+                boolean setup="setup".equals(view);
+                int type=setup && request.getParameter("type")!=null ? number(request,"type") : 0;
                 request.setAttribute("supplies",dao.page(type));
+                request.setAttribute("roomSetup",setup);
+                request.setAttribute("supplyConfig","config".equals(view));
+                request.setAttribute("ageSetup","age".equals(view));
             }
             request.setAttribute("notice",session.getAttribute("supplyNotice"));
             session.removeAttribute("supplyNotice");
@@ -93,14 +97,14 @@ public class RoomSupplyServlet extends HttpServlet {
                 int id = number(request,"id");
                 target += id > 0 ? "?view=edit&id=" + id : "?view=create";
                 if (!returnGroup.isEmpty()) target += "&group=" + returnGroup;
-                draft = Map.of(
+                draft = new HashMap<>(Map.of(
                         "id",Integer.toString(id),
                         "revision",AuthSupport.text(request.getParameter("revision")),
                         "name",AuthSupport.text(request.getParameter("name")),
                         "fee",group(request.getParameter("fee")),
                         "price",AuthSupport.text(request.getParameter("price")),
                         "defaultQty",AuthSupport.text(request.getParameter("defaultQty")),
-                        "active",Boolean.toString("yes".equals(request.getParameter("active"))));
+                        "active",Boolean.toString("yes".equals(request.getParameter("active")))));
                 int price = price(request);
                 byte[] photo;
                 try {
@@ -113,21 +117,32 @@ public class RoomSupplyServlet extends HttpServlet {
                         "yes".equals(request.getParameter("active")), photo);
                 target = request.getContextPath() + "/room-supplies?group=" + (price == 0 ? "free" : "paid");
                 message = "Đã lưu đồ dùng.";
+            } else if ("age".equals(request.getParameter("action"))) {
+                target += "?view=age";
+                Map<Integer,RoomSupplyDAO.Allocation> allocations=new HashMap<>();
+                for(String key:request.getParameterMap().keySet()) {
+                    if(!key.startsWith("basis-")) continue;
+                    int id=Integer.parseInt(key.substring(6));
+                    String basis=request.getParameter(key);
+                    boolean age="age".equals(basis);
+                    allocations.put(id,new RoomSupplyDAO.Allocation(basis,age?number(request,"adult-"+id):0,
+                            age?number(request,"child-"+id):0,age?number(request,"infant-"+id):0,request.getParameter("original-"+id)));
+                }
+                dao.saveAgeSetup(actor,allocations);
+                message="Đã lưu cấu hình đồ dùng theo độ tuổi.";
             } else if ("setup".equals(request.getParameter("action"))) {
-                int type = number(request,"type");
-                if (type == 0) throw new NumberFormatException();
-                target += "?type=" + type;
-                Map<Integer,Integer> quantities = new HashMap<>();
-                Map<Integer,String> original = new HashMap<>();
-                request.getParameterMap().forEach((key,values) -> {
-                    if (key.startsWith("qty-")) {
-                        int id = Integer.parseInt(key.substring(4));
-                        quantities.put(id,number(request,key));
-                        original.put(id,request.getParameter("original-"+id));
-                    }
-                });
+                int type=number(request,"type");
+                target += "?view=setup&type="+type;
+                Map<Integer,Integer> quantities=new HashMap<>();
+                Map<Integer,String> original=new HashMap<>();
+                for(String key:request.getParameterMap().keySet()) {
+                    if(!key.startsWith("qty-")) continue;
+                    int id=Integer.parseInt(key.substring(4));
+                    quantities.put(id,number(request,key));
+                    original.put(id,request.getParameter("original-"+id));
+                }
                 dao.saveSetup(actor,type,number(request,"beds"),quantities,original);
-                message = "Đã lưu số lượng cho các lượt nhận phòng tiếp theo.";
+                message="Đã lưu cấu hình đồ dùng của hạng phòng.";
             } else {
                 response.sendError(400);
                 return;

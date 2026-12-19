@@ -1,5 +1,21 @@
 # Group 4 SWP391
 
+## Cập nhật quản lý lưu trú, dọn phòng và checkout (phat/checkout-room-operations)
+
+1. Dừng ứng dụng và sao lưu database đang dùng. Chọn đúng database ứng dụng trong SSMS (HotelDB hoặc bản sao của nhóm).
+2. Chạy [room_operations_v2.sql](HotelPage/src/main/resources/db/room_operations_v2.sql) trên schema 17.12 hiện hành. File có giao dịch và có thể chạy lại; không nhập lại dump dữ liệu.
+3. Chạy [room_supply_allocation_v3.sql](HotelPage/src/main/resources/db/room_supply_allocation_v3.sql) để tách định mức theo độ tuổi và hạng phòng. File có thể chạy lại.
+4. Với bộ dữ liệu demo 17.12, chạy [cleanup_legacy_demo_damage.sql](HotelPage/src/main/resources/db/cleanup_legacy_demo_damage.sql) để đóng hồ sơ demo cũ còn chờ duyệt.
+5. Clean and Build WAR mới, triển khai lại trên Tomcat.
+
+Admin vào Đồ dùng phòng, cấu hình riêng theo độ tuổi (người lớn, trẻ em, bé dưới 2 tuổi) hoặc tổng số lượng theo từng hạng phòng. Mỗi món chọn một cách cấp; cấu hình mới áp dụng cho lượt nhận phòng tiếp theo. Admin kiểm tra hai mức bồi thường thiết bị trong danh mục. Migration cung cấp định mức khởi tạo cho các món hiện có; mức hư hại ban đầu bằng 50% mức tối đa đã cấu hình để Admin đối chiếu và sửa theo bảng giá thực tế của khách sạn.
+
+Staff vào **Dọn phòng** để chỉnh lịch mặc định (tầng 1–3: 11:00–11:30, tầng 4–6: 11:30–12:00), tạo lượt dọn bổ sung và ghi báo cáo. Từ chi tiết đơn, mở **Đồ dùng, trang thiết bị và bàn giao** để xác nhận cấp ban đầu, cấp thêm/thu hồi và kiểm tra checkout. Mỗi lượt kiểm tra đề xuất bổ sung đồ dùng miễn phí đến định mức hiện tại của phòng, kể cả lượt dọn bổ sung trong ngày; bồi thường đồ dùng hoặc thiết bị được ghi phí khi chốt báo cáo, không phát sinh hồ sơ chờ duyệt mới. Admin xem báo cáo bàn giao với bộ lọc có hoặc không phát sinh bồi thường. Các thao tác điều chỉnh giảm, theo dõi quyết toán và hồ sơ cũ còn chờ duyệt nằm tại Ngoại lệ lưu trú.
+
+Các phòng đang lưu trú từ trước migration giữ số lượng, giá đã chốt và có thể xác nhận lại số đang được cấp qua công việc ban đầu. Báo cáo dọn phòng và bàn giao đã lưu là dữ liệu lịch sử. Các báo cáo sử dụng phiên bản số lượng từng món để ngăn ghi đúp khi nhiều tab hoặc nhân viên mở đồng thời.
+
+Thiết bị cùng loại có nhiều chiếc có thể ghi thêm dòng tình trạng nếu các chiếc bị hư hại ở mức khác nhau. Sự cố do khách gây ra trong thời gian lưu trú hoặc khi kiểm tra bàn giao được tính theo mức bồi thường đã chốt. Sự cố lúc cấp ban đầu và khi dọn sau checkout thuộc xử lý của khách sạn. Chuyển từ bị hư hại sang hư hại hoàn toàn hoặc mất chỉ ghi phần chênh lệch đến mức tối đa. Sự cố chưa sửa xuất hiện trong danh sách công việc của Staff ngay sau khi báo cáo được xác nhận. Phòng còn sự cố hoặc chưa dọn xong được loại khỏi số phòng khả dụng và danh sách chọn phòng nhận khách. Đợt chỉnh giao diện và công việc sửa chữa sử dụng các bảng hiện hành, không cần migration bổ sung.
+
 ## Cập nhật database sau khi pull bản 17.12
 
 **Máy đã có database cùng phiên bản 17.12 trước khi dọn bảng và cột**

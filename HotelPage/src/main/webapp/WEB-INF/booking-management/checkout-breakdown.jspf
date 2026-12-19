@@ -1,0 +1,33 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:if test="${not empty checkoutBreakdown}">
+    <div class="checkout-costs" aria-label="Bảng quyết toán">
+        <h3>Bảng quyết toán</h3>
+        <table class="table">
+            <tbody>
+                <tr><th scope="row">Tiền phòng</th><td><ui:money amount="${checkoutBreakdown.base}"/></td></tr>
+                <tr><th scope="row">Giảm giá voucher</th><td><ui:money amount="${-checkoutBreakdown.discount}"/></td></tr>
+                <tr><th scope="row">Phụ thu khách đến thêm</th><td><ui:money amount="${checkoutBreakdown.groups.guest}"/></td></tr>
+                <tr><th scope="row">Phí gia hạn</th><td><ui:money amount="${checkoutBreakdown.groups.extension}"/></td></tr>
+                <tr><th scope="row">Phí trả phòng muộn</th><td><ui:money amount="${checkoutBreakdown.groups.late}"/></td></tr>
+                <tr><th scope="row">Bồi thường đồ dùng</th><td><ui:money amount="${checkoutBreakdown.groups.supply}"/></td></tr>
+                <tr><th scope="row">Bồi thường trang thiết bị</th><td><ui:money amount="${checkoutBreakdown.groups.damage}"/></td></tr>
+                <c:if test="${checkoutBreakdown.groups.adjustment gt 0 or checkoutBreakdown.groups.adjustment lt 0}"><tr><th scope="row">Điều chỉnh phụ phí</th><td><ui:money amount="${checkoutBreakdown.groups.adjustment}"/></td></tr></c:if>
+                <c:if test="${checkoutBreakdown.groups.other gt 0 or checkoutBreakdown.groups.other lt 0}"><tr><th scope="row">Phát sinh khác</th><td><ui:money amount="${checkoutBreakdown.groups.other}"/></td></tr></c:if>
+                <tr class="table-light"><th scope="row">Tổng phải thanh toán</th><td><strong><ui:money amount="${checkoutBreakdown.total}"/></strong></td></tr>
+                <tr><th scope="row">Đã thanh toán sau hoàn tiền</th><td><ui:money amount="${checkoutBreakdown.received}"/></td></tr>
+                <tr class="table-primary"><th scope="row">${checkoutBreakdown.balance lt 0 ? 'Còn phải hoàn' : 'Còn phải thanh toán'}</th><td><strong><ui:money amount="${checkoutBreakdown.balance lt 0 ? -checkoutBreakdown.balance : checkoutBreakdown.balance}"/></strong></td></tr>
+            </tbody>
+        </table>
+        <c:if test="${not empty checkoutBreakdown.lines}">
+            <details><summary>Chi tiết các khoản phát sinh</summary>
+                <table class="table table-sm checkout-charge-lines"><thead><tr><th>Khoản mục</th><th>Thời điểm</th><th>Phòng</th><th>Số tiền</th><th>Xem báo cáo</th></tr></thead><tbody>
+                    <c:forEach var="chargeLine" items="${checkoutBreakdown.lines}">
+                        <tr><td><c:out value="${chargeLine.Title}"/> <c:if test="${chargeLine.Quantity gt 1}">× ${chargeLine.Quantity}</c:if></td>
+                            <td><c:out value="${chargeLine.RecordedAt}"/></td><td><c:out value="${chargeLine.RoomNumber}" default="—"/></td>
+                            <td><ui:money amount="${chargeLine.Amount}"/></td><td><c:choose><c:when test="${not empty chargeLine.ReportTaskID}"><a class="checkout-report-eye" href="<c:url value='/room-operations'/>?task=${chargeLine.ReportTaskID}" title="Xem báo cáo" aria-label="Xem báo cáo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/></svg></a></c:when><c:otherwise>—</c:otherwise></c:choose></td></tr>
+                    </c:forEach>
+                </tbody></table>
+            </details>
+        </c:if>
+    </div>
+</c:if>

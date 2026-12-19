@@ -83,6 +83,12 @@ public class CounterPaymentServlet extends HttpServlet {
         OfflineOperationsDAO operations = new OfflineOperationsDAO();
         r.setAttribute("operations", operations.operations(id));
         r.setAttribute("equipmentInspections", new RoomEquipmentDAO().inspections(id));
+        dao.RoomOperationsDAO roomOps = new dao.RoomOperationsDAO();
+        boolean roomOperationsEnabled = roomOps.enabled() && !Boolean.TRUE.equals(summary.get("legacyOnline"));
+        r.setAttribute("roomOperationsEnabled",roomOperationsEnabled);
+        if (roomOperationsEnabled) r.setAttribute("roomReadiness",roomOps.readiness(id));
+        if (!"pending".equals(summary.get("status")) && !"cancelled".equals(summary.get("status")))
+            r.setAttribute("checkoutBreakdown",new dao.StayChargeDAO().checkoutBreakdown(id,(BigDecimal)summary.get("payable"),(BigDecimal)summary.get("paid")));
         if ("checked_in".equals(summary.get("status")) && !Boolean.TRUE.equals(summary.get("legacyOnline"))) {
             try {
                 r.setAttribute("lateCheckout", operations.lateCheckoutView(id));
@@ -185,7 +191,7 @@ public class CounterPaymentServlet extends HttpServlet {
                         ops.checkIn(id, actor.getId(), key, "yes".equals(r.getParameter("identityVerified")),
                                 r.getParameterMap());
                         checkedIn = true;
-                        message = "Đã nhận phòng thành công.";
+                        message = "Đã nhận phòng thành công. Mở công việc của đơn để xác nhận cấp đồ dùng ban đầu.";
                     } catch (dao.GuestFees.Preview preview) { throw preview;
                     } catch (IllegalArgumentException ex) {
                         message = ex.getMessage();
@@ -204,6 +210,7 @@ public class CounterPaymentServlet extends HttpServlet {
                 case "update_arrived_guests":
                     ops.updateArrivedGuests(id, actor.getId(), key,
                             "yes".equals(r.getParameter("identityVerified")), r.getParameterMap());
+                    successMessage = "Đã cập nhật khách. Kiểm tra yêu cầu cấp thêm hoặc thu hồi đồ dùng trong công việc của đơn.";
                     break;
                 case "late_checkout_preview":
                     r.getSession(false).removeAttribute(previewKey);

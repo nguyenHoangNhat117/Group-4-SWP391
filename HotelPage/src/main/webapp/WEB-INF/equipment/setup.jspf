@@ -84,7 +84,7 @@
                                     <div class="eq-stepper">
                                         <button type="button" data-eq-step="-1" aria-label="Giảm số lượng <c:out value='${device.Name}'/>">−</button>
                                         <input name="quantity-${device.EquipmentID}" type="number" min="0" max="1000" step="1"
-                                               data-eq-quantity value="${device.Quantity}" required
+                                               data-eq-quantity data-bounded-quantity value="${device.Quantity}" required
                                                aria-label="Số lượng mỗi phòng của <c:out value='${device.Name}'/>">
                                         <button type="button" data-eq-step="1" aria-label="Tăng số lượng <c:out value='${device.Name}'/>">+</button>
                                     </div>

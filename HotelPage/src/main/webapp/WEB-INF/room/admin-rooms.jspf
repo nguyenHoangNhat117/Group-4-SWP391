@@ -91,7 +91,7 @@
         <c:choose>
             <c:when test="${r.status == 'out_of_service'}"><c:set var="flOff" value="${flOff + 1}"/></c:when>
             <c:when test="${r.occupied}"><c:set var="flBusy" value="${flBusy + 1}"/></c:when>
-            <c:when test="${r.needsCleaning}"><c:set var="flDirty" value="${flDirty + 1}"/></c:when>
+            <c:when test="${r.needsCleaning or r.needsRepair}"><c:set var="flDirty" value="${flDirty + 1}"/></c:when>
             <c:otherwise><c:set var="flReady" value="${flReady + 1}"/></c:otherwise>
         </c:choose>
     </c:forEach>
@@ -107,7 +107,7 @@
             <div class="rm-floor-summary" aria-label="Tóm tắt tầng">
                 <c:if test="${flReady > 0}"><span class="rm-floor-dot ready"><b>${flReady}</b> sẵn sàng</span></c:if>
                 <c:if test="${flBusy > 0}"><span class="rm-floor-dot busy"><b>${flBusy}</b> có khách</span></c:if>
-                <c:if test="${flDirty > 0}"><span class="rm-floor-dot dirty"><b>${flDirty}</b> cần dọn</span></c:if>
+                <c:if test="${flDirty > 0}"><span class="rm-floor-dot dirty"><b>${flDirty}</b> cần xử lý</span></c:if>
                 <c:if test="${flOff > 0}"><span class="rm-floor-dot off"><b>${flOff}</b> ngừng</span></c:if>
             </div>
             <div class="rm-floor-action">
@@ -134,14 +134,14 @@
             <c:forEach var="room" items="${entry.value}">
                 <c:set var="type" value="${typesById[room.typeId]}"/>
                 <c:set var="off" value="${room.status == 'out_of_service'}"/>
-                <c:set var="tone" value="${off ? 'off' : room.occupied ? 'busy' : room.needsCleaning ? 'dirty' : 'ready'}"/>
+                <c:set var="tone" value="${off ? 'off' : room.occupied ? 'busy' : (room.needsCleaning or room.needsRepair) ? 'dirty' : 'ready'}"/>
                 <button type="button" class="rm-unit ${tone}" data-open="unit-${room.roomNumber}" aria-haspopup="dialog"
                         data-number="${room.roomNumber}" data-type="${room.typeId}" data-state="${room.status}"
                         data-stay="${room.occupied ? 'occupied' : 'empty'}" data-cleaning="${room.needsCleaning ? 'dirty' : 'clean'}" data-arrival="${room.arriving}">
                     <span class="rm-unit-top">
                         <span class="rm-unit-num"><strong>${room.roomNumber}</strong></span>
                         <span class="rm-unit-icon" aria-hidden="true">
-                            <i class="bi ${off ? 'bi-slash-circle' : room.occupied ? 'bi-person-fill' : room.needsCleaning ? 'bi-stars' : 'bi-check2'}"></i>
+                            <i class="bi ${off ? 'bi-slash-circle' : room.occupied ? 'bi-person-fill' : room.needsRepair ? 'bi-tools' : room.needsCleaning ? 'bi-stars' : 'bi-check2'}"></i>
                         </span>
                     </span>
                     <span class="rm-unit-type">
@@ -149,11 +149,11 @@
                         <c:if test="${not type.active}"><span class="rm-unit-paused">Ngừng bán</span></c:if>
                     </span>
                     <span class="rm-unit-foot">
-                        <span class="rm-unit-state">${off ? 'Ngừng khai thác' : room.occupied ? 'Có khách' : room.needsCleaning ? 'Cần dọn' : 'Sẵn sàng'}</span>
+                        <span class="rm-unit-state">${off ? 'Ngừng khai thác' : room.occupied ? 'Có khách' : room.needsRepair ? 'Chờ sửa thiết bị' : room.needsCleaning ? 'Cần dọn' : 'Sẵn sàng'}</span>
                         <c:choose>
-                            <c:when test="${room.arriving}"><span class="rm-unit-flag busy"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Nhận hôm nay</span></c:when>
+                            <c:when test="${room.needsRepair and room.occupied}"><span class="rm-unit-flag dirty">Chờ sửa thiết bị</span></c:when><c:when test="${room.arriving}"><span class="rm-unit-flag busy"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Nhận hôm nay</span></c:when>
                             <c:when test="${room.occupied and room.needsCleaning}"><span class="rm-unit-flag dirty"><i class="bi bi-stars" aria-hidden="true"></i> Cần dọn</span></c:when>
-                            <c:when test="${not off and not room.needsCleaning}"><span class="rm-unit-clean"><i class="bi bi-check-lg" aria-hidden="true"></i> Sạch</span></c:when>
+                            <c:when test="${not off and not room.needsCleaning and not room.needsRepair}"><span class="rm-unit-clean"><i class="bi bi-check-lg" aria-hidden="true"></i> Sạch</span></c:when>
                         </c:choose>
                     </span>
                 </button>
@@ -216,6 +216,10 @@
                                             <c:otherwise><span class="rm-sheet-tag ${room.needsCleaning ? 'dirty' : 'ready'}">${room.needsCleaning ? 'Cần dọn' : 'Đã dọn'}</span></c:otherwise>
                                         </c:choose>
                                     </dd>
+                                </div>
+                                <div class="rm-status-row">
+                                    <dt><i class="bi bi-tools" aria-hidden="true"></i> Trang thiết bị</dt>
+                                    <dd><span class="rm-sheet-tag ${room.needsRepair ? 'dirty' : 'ready'}">${room.needsRepair ? 'Chờ sửa chữa / thay thế' : 'Bình thường'}</span></dd>
                                 </div>
                             </dl>
                         </section>

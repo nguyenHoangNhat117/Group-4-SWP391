@@ -6,6 +6,17 @@
         const listen = (target, type, handler, options = {}) => target.addEventListener(type, handler, {...options, signal: lifetime.signal});
 (() => {
     'use strict';
+    window.quantityInputs?.initialize();
+    const ageSetup=document.querySelector('[data-age-setup]');
+    if(ageSetup){
+        ageSetup.querySelectorAll('[data-age-row]').forEach(row=>{
+            const basis=row.querySelector('select');
+            const fields=row.querySelectorAll('[data-bounded-quantity]');
+            const update=()=>fields.forEach(input=>{input.disabled=basis.value==='room_type';});
+            basis.addEventListener('change',update);
+            update();
+        });
+    }
     const editor = document.querySelector('[data-rs-editor]');
     if (editor) {
         const form = editor;
