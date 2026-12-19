@@ -158,6 +158,17 @@ public class RoomServlet extends HttpServlet {
                 redirect(request, response, "/room");
                 return;
             case "preview": {
+                if (request.getParameter("roomTypeId") != null) {
+                    Integer typeId = positiveInt(request.getParameter("roomTypeId"));
+                    RoomType type = typeId == null ? null : new RoomTypeDAO().getRoomTypeById(typeId);
+                    if (type == null) {
+                        response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                        return;
+                    }
+                    request.setAttribute("adminPreviewType", type);
+                    request.getRequestDispatcher("/details?action=preview").forward(request, response);
+                    return;
+                }
                 Integer roomNumber = positiveInt(request.getParameter("roomNumber"));
                 Room room = roomNumber == null ? null : roomDAO.getRoomByNumber(roomNumber);
                 if (room == null) {
@@ -445,29 +456,17 @@ public class RoomServlet extends HttpServlet {
             OnlineBookingDraft previous) throws IOException {
         Integer typeId = positiveInt(request.getParameter("roomTypeId"));
         Integer room = positiveInt(request.getParameter("room"));
-        List<OnlineBookingDraft.RoomLine> lines = new ArrayList<>();
-        boolean removed = false;
-        if (previous != null && typeId != null && room != null) {
-            for (OnlineBookingDraft.RoomLine line : previous.getRooms()) {
-                if (line.getTypeId() == typeId && room <= line.getQuantity()) {
-                    removed = true;
-                    if (line.getQuantity() > 1) {
-                        lines.add(line.withoutRoom(room - 1));
-                    }
-                } else {
-                    lines.add(line);
-                }
-            }
-        }
-        if (!removed) {
+        OnlineBookingDraft draft;
+        try {
+            if (previous == null || typeId == null || room == null) throw new IllegalArgumentException();
+            draft = previous.withoutRoom(typeId, room);
+        } catch (IllegalArgumentException invalidRoom) {
             redirect(request, response, "/room?cartError=changed");
             return;
         }
-        if (lines.isEmpty()) {
+        if (draft == null) {
             session.removeAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE);
         } else {
-            OnlineBookingDraft draft = new OnlineBookingDraft(previous.getCheckIn(), previous.getCheckOut(), lines);
-            draft.copyContactFrom(previous);
             session.setAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE, draft);
         }
         redirect(request, response, "/room");
@@ -486,7 +485,7 @@ public class RoomServlet extends HttpServlet {
             for (RoomType type : new RoomTypeDAO().getAdminRoomTypes("")) types.put(type.getId(), type);
             plans.keySet().forEach(id -> floors.put(id, new ArrayList<>()));
             List<RoomDAO.AdminRoom> rooms = roomDAO.findAdminRooms(null, null, null, null);
-            int occupied = 0, cleaning = 0, retired = 0, ready = 0, arriving = 0;
+            int occupied = 0, cleaning = 0, retired = 0, ready = 0;
             for (RoomDAO.AdminRoom room : rooms) {
                 int level = room.getFloorNumber() == null ? 0 : room.getFloorNumber();
                 floors.computeIfAbsent(level, id -> new ArrayList<>()).add(room);
@@ -495,7 +494,6 @@ public class RoomServlet extends HttpServlet {
                     if (room.isOccupied()) occupied++;
                     if (room.isNeedsCleaning()) cleaning++;
                     if (!room.isOccupied() && !room.isNeedsCleaning()) ready++;
-                    if (room.isArriving()) arriving++;
                 } else retired++;
             }
             int operatingTotal = rooms.size() - retired;
@@ -512,7 +510,6 @@ public class RoomServlet extends HttpServlet {
             request.setAttribute("occupiedRooms", occupied);
             request.setAttribute("dirtyRooms", cleaning);
             request.setAttribute("retiredRooms", retired);
-            request.setAttribute("arrivingRooms", arriving);
             request.setAttribute("occupancyRate", occupancyRate);
             request.setAttribute("readyRate", readyRate);
             request.setAttribute("openTypes", types.values().stream().filter(RoomType::isActive).count());
@@ -573,6 +570,23 @@ public class RoomServlet extends HttpServlet {
             case "retire-room":
             case "reopen-room":
                 handleRoomOperation(request, response, roomDAO, action);
+                return;
+            case "confirm-clean":
+                Integer number = positiveInt(request.getParameter("roomNumber"));
+                if (number == null) {
+                    roomActionResult(response, 400, "Số phòng không hợp lệ.");
+                    return;
+                }
+                try {
+                    User admin = (User) session.getAttribute("loggedUser");
+                    if (roomDAO.confirmRoomClean(number, admin.getId())) {
+                        roomActionResult(response, 200, "Đã xác nhận dọn phòng #" + number + ".");
+                    } else {
+                        roomActionResult(response, 409, "Trạng thái phòng đã thay đổi. Vui lòng tải lại danh sách.");
+                    }
+                } catch (SQLException ex) {
+                    roomFailure(response, ex);
+                }
                 return;
             case "delete":
                 deleteRoom(request, response, roomDAO);
@@ -670,7 +684,7 @@ public class RoomServlet extends HttpServlet {
         Integer number = positiveInt(request.getParameter("roomNumber"));
         Integer type = positiveInt(request.getParameter("room-type-id"));
         if (request.getParameterMap().keySet().stream().anyMatch(name ->
-                !Set.of("action", "csrfToken", "roomNumber", "room-type-id").contains(name))
+                !Set.of("action", "csrfToken", "roomNumber", "room-type-id", "equipped-for-type").contains(name))
                 || request.getParameterValues("roomNumber") != null
                 && request.getParameterValues("roomNumber").length != 1) {
             roomActionResult(response, 400, "Tầng và số phòng cố định theo vị trí vật lý.");
@@ -681,6 +695,13 @@ public class RoomServlet extends HttpServlet {
             return;
         }
         try {
+            String[] confirmations = request.getParameterValues("equipped-for-type");
+            if (request.getParameterValues("room-type-id").length != 1
+                    || confirmations == null || confirmations.length != 1
+                    || !type.toString().equals(confirmations[0])) {
+                roomActionResult(response, 400, "Vui lòng xác nhận đã trang bị đủ thiết bị và đồ dùng cho hạng phòng mới.");
+                return;
+            }
             boolean changed = roomDAO.updateType(number, type) > 0;
             roomActionResult(response, changed ? 200 : 404, changed ? "Đã cập nhật hạng phòng." : roomErrorMessage("update-failed"));
         } catch (RoomDAO.InventoryConflict conflict) {
@@ -837,23 +858,26 @@ public class RoomServlet extends HttpServlet {
                 roomActionResult(response, 404, "Không tìm thấy phòng.");
                 return;
             }
-            String message;
-            switch (action) {
-                default:
-                    boolean reopen = "reopen-room".equals(action);
-                    RoomDAO.RoomChange result = roomDAO.changeOperating(roomNumber, reopen);
-                    if (result.count <= 0) {
-                        roomActionResult(response, 409, roomErrorMessage("operation-failed"));
-                        return;
-                    }
-                    if (reopen) {
-                        roomJson(response, 200, Map.of("message", "Đã mở lại khai thác và đặt trạng thái vệ sinh thành “Đã dọn”.",
-                                "roomTypeInactive", result.roomTypeInactive));
-                        return;
-                    }
-                    message = "Đã ngừng khai thác.";
+            boolean reopen = "reopen-room".equals(action);
+            String cleaning = request.getParameter("cleaning");
+            if (reopen && !"dirty".equals(cleaning) && !"clean".equals(cleaning)) {
+                roomActionResult(response, 400, "Vui lòng chọn tình trạng vệ sinh trước khi mở lại phòng.");
+                return;
             }
-            roomActionResult(response, 200, message);
+            boolean needsCleaning = "dirty".equals(cleaning);
+            RoomDAO.RoomChange result = reopen ? roomDAO.reopenRoom(roomNumber, needsCleaning)
+                    : roomDAO.changeOperating(roomNumber, false);
+            if (result.count <= 0) {
+                roomActionResult(response, 409, roomErrorMessage("operation-failed"));
+                return;
+            }
+            if (reopen) {
+                String state = needsCleaning ? "Cần dọn" : "Đã dọn";
+                roomJson(response, 200, Map.of("message", "Đã mở lại khai thác phòng #" + roomNumber + " · " + state + ".",
+                        "roomTypeInactive", result.roomTypeInactive));
+            } else {
+                roomActionResult(response, 200, "Đã ngừng khai thác.");
+            }
         } catch (RoomDAO.InventoryConflict conflict) {
             inventoryError(response, conflict);
         } catch (RoomDAO.RoomManagementConflict conflict) {

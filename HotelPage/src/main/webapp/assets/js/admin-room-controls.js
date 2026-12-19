@@ -58,7 +58,7 @@ function filterRooms(values) {
                 (values['room-type-id'] && room.type !== values['room-type-id']) ||
                 (values.status && room.state !== values.status) ||
                 ((values.stay || values.cleaning) && room.state !== 'available') ||
-                (values.stay === 'arrival' ? room.arrival !== 'true' : values.stay && room.stay !== values.stay) ||
+                (values.stay && room.stay !== values.stay) ||
                 (values.cleaning && room.cleaning !== values.cleaning);
             if (!card.hidden) matches++;
         }
@@ -157,7 +157,10 @@ function bindWorkspace() {
     for (const details of workspace.querySelectorAll('[data-history]')) bindHistory(details);
     for (const details of workspace.querySelectorAll('[data-service-history]')) bindServiceHistory(details);
     for (const field of filters.elements) {
-        if (field.type !== 'hidden' && params.has(field.name)) field.value = params.get(field.name);
+        if (field.type === 'hidden' || !params.has(field.name)) continue;
+        const value = params.get(field.name);
+        if (field.options && !Array.from(field.options).some(option => option.value === value)) continue;
+        field.value = value;
     }
     filters.addEventListener('input', refresh);
     filters.addEventListener('submit', event => { event.preventDefault(); refresh(); });
@@ -284,6 +287,7 @@ workspace.addEventListener('click', event => {
     } else if (button.matches('[data-delete-blocked]')) {
         showDeletionReason(button);
     } else if (button.matches('[data-sale-unavailable]')) {
+        document.getElementById('sale-unavailable-message').textContent = button.dataset.saleUnavailable;
         document.getElementById('sale-unavailable').showModal();
     } else if (button.matches('.rm-more')) {
         button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
@@ -327,6 +331,10 @@ function bindLazyHistory(details, query, urlPrefix, dataKey, emptyText, errorTex
         }
     });
 }
+function formatBookingDate(value) {
+    return value?.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1') || '—';
+}
+
 function bindHistory(details) {
     bindLazyHistory(
         details,
@@ -336,7 +344,7 @@ function bindHistory(details) {
         'Chưa có đơn đặt phòng.',
         'Không tải được đơn. Đóng và mở lại để thử lại.',
         booking => '#' + booking.id + ' · ' + (bookingStates[booking.status] || booking.status)
-            + ' · ' + booking.arrival + ' → ' + booking.departure
+            + ' · ' + formatBookingDate(booking.arrival) + ' → ' + formatBookingDate(booking.departure)
     );
 }
 function bindServiceHistory(details) {
@@ -351,20 +359,15 @@ function bindServiceHistory(details) {
     );
 }
 
-const toast = document.getElementById('rm-toast');
-const retry = toast.querySelector('[data-retry]');
-let toastTimer;
+const errorNotice = document.getElementById('rm-error');
+const retry = errorNotice.querySelector('[data-retry]');
 
-function notify(message, failed = false) {
-    clearTimeout(toastTimer);
-    toast.classList.toggle('is-error', failed);
-    toast.hidden = false;
-    retry.hidden = !failed;
-    toast.querySelector('[role="status"]').textContent = message;
-    if (!failed) toastTimer = setTimeout(() => { toast.hidden = true; }, 4500);
+function showError(message) {
+    errorNotice.querySelector('span').textContent = message;
+    errorNotice.hidden = false;
+    errorNotice.scrollIntoView({block: 'nearest'});
 }
 
-toast.querySelector('[data-close]').addEventListener('click', () => { toast.hidden = true; });
 retry.addEventListener('click', () => refreshWorkspace());
 
 // After a committed change, only retry the read. Never repeat the mutation.
@@ -393,9 +396,9 @@ export async function refreshWorkspace(message = '', focusSelector = '') {
         if (expanded) filters.querySelector('.rm-more').setAttribute('aria-expanded', expanded);
         if (focusSelector) next.querySelector(focusSelector)?.focus({preventScroll: true});
         window.scrollTo({left: x, top: y, behavior: 'instant'});
-        notify(message || 'Đã cập nhật danh sách.');
+        errorNotice.hidden = true;
     } catch {
-        notify((message ? message + ' ' : '') + 'Chưa cập nhật được danh sách. Hãy thử lại.', true);
+        showError((message ? message + ' ' : '') + 'Chưa cập nhật được danh sách. Hãy thử lại.');
     } finally {
         panel.inert = false;
         panel.removeAttribute('aria-busy');
@@ -419,13 +422,13 @@ workspace.addEventListener('submit', async event => {
         if (!response.headers.get('content-type')?.includes('application/json')) throw new Error();
         const data = await response.json();
         if (!response.ok) {
-            notify(data.message || 'Không thể thực hiện thao tác.', true);
+            showError(data.message || 'Không thể thực hiện thao tác.');
             return;
         }
         workspace.inert = false;
         await refreshWorkspace(data.message, '[data-open="type-' + id + '"]');
     } catch {
-        notify('Chưa xác nhận được kết quả. Hãy cập nhật danh sách trước khi thử lại.', true);
+        showError('Chưa xác nhận được kết quả. Hãy cập nhật danh sách trước khi thử lại.');
     } finally {
         workspace.inert = false;
     }

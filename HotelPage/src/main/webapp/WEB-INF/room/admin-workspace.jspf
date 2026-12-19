@@ -16,5 +16,9 @@
         <a href="<c:url value='/room'/>" aria-current="${adminTab == 'rooms' ? 'page' : 'false'}"><i class="bi bi-door-open"></i> Phòng</a>
         <a href="<c:url value='/room?tab=types'/>" aria-current="${adminTab == 'types' ? 'page' : 'false'}"><i class="bi bi-collection"></i> Hạng phòng</a>
     </nav>
+    <div id="rm-error" class="alert alert-danger" role="alert" hidden>
+        <span></span>
+        <button type="button" class="btn btn-outline-danger" data-retry>Cập nhật danh sách</button>
+    </div>
     <%@include file="admin-panel.jspf" %>
 </main>

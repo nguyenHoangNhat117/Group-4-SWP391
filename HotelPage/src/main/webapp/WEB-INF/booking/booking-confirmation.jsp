@@ -14,7 +14,7 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-shared-shell.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/luxe-ui.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/online-booking-select.css?v=4'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/booking-confirmation.css?v=12'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/booking-confirmation.css?v=13'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-journey.css?v=2'/>">
     </head>
     <body class="body-wrapper">
@@ -36,6 +36,20 @@
                         Đơn #${pendingBookingId} đang chờ thanh toán. Vui lòng thanh toán hoặc hủy đơn này trước khi đặt thêm.
                         <a class="alert-link ms-2" href="<c:out value='${pendingPaymentUrl}'/>">Quay lại thanh toán</a>
                         <a class="alert-link ms-2" href="<c:out value='${pendingCancellationUrl}'/>">Hủy đơn đang chờ</a>
+                    </div>
+                </c:if>
+                <c:if test="${reviewQuote}">
+                    <div class="alert alert-warning" role="alert">
+                        <strong>Vui lòng kiểm tra lại giá trước khi thanh toán.</strong>
+                        <c:choose>
+                            <c:when test="${not empty previousTotal}">
+                                <div>Tổng tiền trước đó <ui:money amount="${previousTotal}"/> · Tổng mới <ui:money amount="${payableTotal}"/></div>
+                                <div>Trả ngay trước đó <ui:money amount="${previousDue}"/> · Trả ngay theo giá mới <ui:money amount="${paymentDue}"/></div>
+                            </c:when>
+                            <c:otherwise>Thông tin trên trang trước đã cũ hoặc chưa khớp với lựa chọn của bạn.</c:otherwise>
+                        </c:choose>
+                        <c:if test="${voucherError}"><div>Mã giảm giá không còn áp dụng được. Tổng mới chưa trừ voucher.</div></c:if>
+                        <div>Chưa trừ tiền ví. Hãy kiểm tra lựa chọn bên dưới và xác nhận lại.</div>
                     </div>
                 </c:if>
                 <c:if test="${not empty selectionConflict}">
@@ -92,7 +106,11 @@
 
                 <form class="confirmation-layout" id="booking-confirmation-form" method="post" action="<c:url value='/booking-confirmation'/>"
                       data-total="${confirmationDraft.total}" data-conflict="${not empty selectionConflict}">
+                    <%-- Enter in contact fields must never trigger the first removal. --%>
+                    <button type="submit" hidden disabled></button>
                     <input type="hidden" name="draft" value="${confirmationDraft.token}">
+                    <input type="hidden" name="quoteId" value="${quoteId}">
+                    <input type="hidden" name="quotedDue" value="${quotedDue}">
                     <input type="hidden" name="csrfToken" value="${confirmationCsrfToken}">
                     <input type="hidden" name="action" value="confirm">
                     <div class="confirmation-main">
@@ -151,6 +169,9 @@
                                                     </div>
                                                     <span class="confirmation-nightly">
                                                         <strong><ui:money amount="${line.nightly(party)}"/></strong> / <span>đêm</span>
+                                                        <button type="submit" class="confirmation-remove" name="remove-room"
+                                                                value="${line.typeId}:${roomIndex.count}" formnovalidate
+                                                                aria-label="Bỏ phòng ${roomIndex.count} – <c:out value='${line.name}'/>">Bỏ phòng</button>
                                                     </span>
                                                 </li>
                                             </c:forEach>
@@ -280,6 +301,6 @@
         </main>
         <%@ include file="../include/footer.jsp" %>
         <script src="<c:url value='/assets/js/bootstrap.bundle.min.js'/>"></script>
-        <script type="module" src="<c:url value='/assets/js/booking-confirmation.js?v=13'/>"></script>
+        <script type="module" src="<c:url value='/assets/js/booking-confirmation.js?v=15'/>"></script>
     </body>
 </html>

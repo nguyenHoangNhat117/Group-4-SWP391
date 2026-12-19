@@ -1,4 +1,4 @@
-import {refreshWorkspace} from './admin-room-controls.js?v=16';
+import {refreshWorkspace} from './admin-room-controls.js?v=21';
 
 const dialog = document.getElementById('room-lifecycle');
 if (dialog) {
@@ -55,7 +55,6 @@ if (dialog) {
             const notes = [];
             if (data.remaining != null) {
                 notes.push('Số phòng khai thác của hạng hiện tại: ' + (data.remaining + 1) + ' → ' + data.remaining + '.');
-                if (data.moves) notes.push('Cần phân bổ lại ' + data.moves + ' lượt giữ phòng.');
                 if (!data.remaining && room.active === 'true') notes.push('Hạng phòng này sẽ tự động ngừng bán.');
             }
             if (target?.selectedOptions[0]?.dataset.active === 'false') notes.push('Hạng mới đang ngừng bán.');
@@ -67,7 +66,8 @@ if (dialog) {
     }
 
     function confirmAction(action) {
-        const label = action === 'delete' ? 'Xóa hẳn' : action === 'retire-room' ? 'Ngừng khai thác' : 'Mở lại khai thác';
+        const label = action === 'confirm-clean' ? 'Xác nhận đã dọn'
+            : action === 'delete' ? 'Xóa hẳn' : action === 'retire-room' ? 'Ngừng khai thác' : 'Mở lại khai thác';
         const locked = action === 'delete' && room.canDelete === 'false';
         title.textContent = (locked ? 'Không thể xóa' : label) + ' phòng #' + room.number;
         useTemplate('room-confirm-template');
@@ -75,6 +75,17 @@ if (dialog) {
         const form = content.querySelector('form');
         const actionButton = form.querySelector('[data-room-confirm]');
         form.dataset.roomForm = action;
+        if (action === 'confirm-clean') {
+            text.textContent = 'Chỉ xác nhận khi phòng đã được dọn và kiểm tra. Hệ thống sẽ lưu người xác nhận và thời gian thực hiện.';
+            actionButton.textContent = 'Xác nhận';
+            actionButton.classList.add('room-lifecycle-primary');
+            return;
+        }
+        if (action === 'reopen-room') {
+            const cleaning = form.querySelector('[data-reopen-cleaning]');
+            cleaning.hidden = false;
+            cleaning.disabled = false;
+        }
         if (locked) {
             const reasons = [
                 [room.bookings, 'đơn đặt phòng'],
@@ -109,7 +120,7 @@ if (dialog) {
                 ? 'Xóa vĩnh viễn hồ sơ phòng này và giải phóng số phòng.'
                 : action === 'retire-room'
                     ? 'Phòng sẽ ngừng nhận đặt mới. Lịch sử và số phòng được giữ lại. Bạn có thể mở lại khai thác bất cứ lúc nào.'
-                    : 'Khi mở lại khai thác, phòng sẽ được đánh dấu “Đã dọn”.' +
+                    : 'Phòng sẽ được đưa trở lại khai thác.' +
                         (room.active === 'false' ? ' Hạng phòng vẫn ngừng bán cho đến khi bạn mở bán lại.' : '');
             actionButton.classList.add(action === 'reopen-room' ? 'room-lifecycle-primary' : 'btn-danger');
             actionButton.textContent = label;
@@ -135,7 +146,17 @@ if (dialog) {
             location.append(state);
             const select = content.querySelector('select');
             select.value = room.type;
-            select.addEventListener('change', previewImpact);
+            const equipment = content.querySelector('[data-equipment-check]');
+            const confirmation = equipment.querySelector('input');
+            select.addEventListener('change', () => {
+                const changed = select.value !== room.type && select.value !== '';
+                equipment.hidden = !changed;
+                confirmation.disabled = !changed;
+                confirmation.checked = false;
+                confirmation.value = select.value;
+                equipment.querySelector('[data-equipment-type]').textContent = select.selectedOptions[0]?.textContent || '';
+                previewImpact();
+            });
             previewImpact();
         } else {
             confirmAction(action);

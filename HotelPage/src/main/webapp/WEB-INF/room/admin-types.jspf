@@ -159,13 +159,13 @@
                                 <span class="rm-sheet-counter-icon" aria-hidden="true"><i class="bi bi-calendar2-check"></i></span>
                                 <div>
                                     <b>${group.activeBookingCount}</b>
-                                    <span>Đơn hiệu lực (${group.bookingCount})</span>
+                                    <span>đơn hiệu lực / ${group.bookingCount} đơn</span>
                                 </div>
                             </div>
                         </div>
                         <details class="rm-history-box" data-history="typeId=${group.id}">
                             <summary>
-                                <span><i class="bi bi-clock-history" aria-hidden="true"></i> Xem lịch sử đơn (${group.bookingCount} đơn · ${group.activeBookingCount} hiệu lực)</span>
+                                <span><i class="bi bi-clock-history" aria-hidden="true"></i> Xem lịch sử đặt hạng phòng (${group.bookingCount})</span>
                                 <i class="bi bi-chevron-down rm-history-chevron" aria-hidden="true"></i>
                             </summary>
                             <div class="rm-history-list"></div>
@@ -173,14 +173,19 @@
                         <c:if test="${not empty group.linkedDiscounts}">
                             <p class="rm-note-box"><i class="bi bi-tag" aria-hidden="true"></i><span>Khuyến mãi liên kết: <strong><c:out value="${group.linkedDiscounts}"/></strong></span></p>
                         </c:if>
-                        <c:if test="${operatingCount == 0}">
-                            <p class="rm-note-box is-warn"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>Cần ít nhất một phòng đang khai thác để mở bán.</span></p>
+                        <c:if test="${not group.active and not empty saleBlockReason}">
+                            <p class="rm-note-box is-warn"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>${saleBlockReason}</span></p>
                         </c:if>
                     </section>
                 </div>
                 <div class="rm-sheet-footer">
-                    <div class="rm-sheet-actions rm-sheet-actions--3" role="group" aria-label="Thao tác hạng phòng ${group.name}">
-                        <a class="rm-sheet-btn is-primary" href="<c:out value='${editUrl}'/>">
+                    <div class="rm-sheet-actions" role="group" aria-label="Thao tác hạng phòng ${group.name}">
+                        <button type="button" class="rm-sheet-btn is-primary" data-admin-room-preview aria-haspopup="dialog"
+                                data-preview-url="<c:url value='/room?view=preview&amp;roomTypeId=${group.id}'/>"
+                                data-preview-name="<c:out value='${group.name}'/>">
+                            <i class="bi bi-eye" aria-hidden="true"></i><span>Xem chi tiết</span>
+                        </button>
+                        <a class="rm-sheet-btn" href="<c:out value='${editUrl}'/>">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i><span>Sửa hạng phòng</span>
                         </a>
                         <button type="button" class="rm-sheet-btn ${group.active ? 'is-warn' : 'is-reopen'}" data-forward="sale">

@@ -23,7 +23,7 @@ public class RoomTypeDAO extends DBContext {
             + "WHERE r.RoomTypeID=rt.RoomTypeID AND r.Status='available')";
     static final String OPEN_FOR_SALE = "rt.IsActive=1 AND " + HAS_OPERATING_ROOM;
 
-    private static final String ACTIVE_STAY = "(b.Status='checked_in' OR (b.Status IN ('pending','confirmed') AND "
+    private static final String ACTIVE_STAY = "d.StayEndedAt IS NULL AND d.MissedAt IS NULL AND (b.Status='checked_in' OR (b.Status IN ('pending','confirmed') AND "
             + RoomOccupancySql.active("b") + " AND d.CheckOutDate>?))";
 
     private static final String ADMIN_TYPES = "SELECT rt.*, "
@@ -32,6 +32,7 @@ public class RoomTypeDAO extends DBContext {
             + "WITHIN GROUP (ORDER BY p.DiscountID) FROM DiscountRoomType dr "
             + "JOIN Discount p ON p.DiscountID=dr.DiscountID WHERE dr.RoomTypeID=rt.RoomTypeID) AS LinkedDiscounts, "
             + "(SELECT COUNT(*) FROM Room WHERE RoomTypeID=rt.RoomTypeID) AS RoomCount, "
+            + "CASE WHEN EXISTS (SELECT 1 FROM RoomTypeEquipment e WHERE e.RoomTypeID=rt.RoomTypeID) THEN 1 ELSE 0 END AS HasEquipment, "
             + "usage.BookingCount,usage.ActiveBookingCount FROM RoomType rt OUTER APPLY ("
             + "SELECT COUNT(DISTINCT b.BookingID) AS BookingCount,"
             + "COUNT(DISTINCT CASE WHEN " + ACTIVE_STAY + " THEN b.BookingID END) AS ActiveBookingCount "
@@ -115,10 +116,12 @@ public class RoomTypeDAO extends DBContext {
         }
     }
 
-    public enum SaleResult { UPDATED, NO_ROOMS, NOT_FOUND }
+    public enum SaleResult { UPDATED, NO_ROOMS, NO_EQUIPMENT, MISSING_BOTH, NOT_FOUND }
 
     public SaleResult setActive(int id, boolean active) throws SQLException {
-        String inspect = "SELECT CASE WHEN " + HAS_OPERATING_ROOM + " THEN 1 ELSE 0 END "
+        String inspect = "SELECT CASE WHEN " + HAS_OPERATING_ROOM + " THEN 1 ELSE 0 END, "
+                + "CASE WHEN EXISTS (SELECT 1 FROM RoomTypeEquipment e WITH (HOLDLOCK) "
+                + "WHERE e.RoomTypeID=rt.RoomTypeID) THEN 1 ELSE 0 END "
                 + "FROM RoomType rt WITH (UPDLOCK,HOLDLOCK) WHERE rt.RoomTypeID=?";
         try (Connection conn = getConnection()) {
             conn.setAutoCommit(false);
@@ -132,9 +135,14 @@ public class RoomTypeDAO extends DBContext {
                         conn.rollback();
                         return SaleResult.NOT_FOUND;
                     }
-                    if (active && !rows.getBoolean(1)) {
-                        conn.rollback();
-                        return SaleResult.NO_ROOMS;
+                    if (active) {
+                        boolean hasRoom = rows.getBoolean(1);
+                        boolean hasEquipment = rows.getBoolean(2);
+                        if (!hasRoom || !hasEquipment) {
+                            conn.rollback();
+                            if (!hasRoom && !hasEquipment) return SaleResult.MISSING_BOTH;
+                            return hasRoom ? SaleResult.NO_EQUIPMENT : SaleResult.NO_ROOMS;
+                        }
                     }
                 }
                 update.setBoolean(1, active);
@@ -412,6 +420,7 @@ public class RoomTypeDAO extends DBContext {
         RoomType type = mapRoomType(row);
         type.setUsage(row.getInt("RoomCount"), row.getInt("BookingCount"), row.getInt("ActiveBookingCount"));
         type.setLinkedDiscounts(row.getString("LinkedDiscounts"));
+        type.setEquipmentConfigured(row.getBoolean("HasEquipment"));
         return type;
     }
 }

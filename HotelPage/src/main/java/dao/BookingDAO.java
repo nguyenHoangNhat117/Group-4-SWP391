@@ -119,167 +119,6 @@ public class BookingDAO extends DBContext {
         return bookings;
     }
 
-    private static void validateStay(
-            LocalDate from,
-            LocalDate to,
-            int guests,
-            LocalDate today
-    ) {
-        if (from == null
-                || to == null
-                || from.isBefore(today)
-                || !to.isAfter(from)
-                || to.isAfter(today.plusDays(730))
-                || java.time.temporal.ChronoUnit.DAYS.between(from, to) > 365
-                || guests <= 0
-                || guests > 1000) {
-            throw new IllegalArgumentException(
-                    "Ngày nhận từ hôm nay và trong 730 ngày tới; lưu trú 1–365 đêm; số khách từ 1 đến 1000."
-            );
-        }
-    }
-
-    private static BigDecimal lockAvailableRoomType(Connection conn, int typeId, LocalDate from,
-            LocalDate to, int quantity, int guests) throws SQLException {
-        validateStay(from, to, guests, util.ReportPeriod.today());
-        if (quantity < 1 || quantity > guests) {
-            throw new IllegalArgumentException("Số lượng phòng không hợp lệ.");
-        }
-
-        int guestsPerRoom = (guests + quantity - 1) / quantity;
-        BigDecimal nightly;
-        try (PreparedStatement ps = conn.prepareStatement(
-                "SELECT PricePerNight FROM RoomType WITH (UPDLOCK,HOLDLOCK) "
-                + "WHERE RoomTypeID=? AND IsActive=1 AND Capacity>=?")) {
-            ps.setInt(1, typeId);
-            ps.setInt(2, guestsPerRoom);
-            try (ResultSet rows = ps.executeQuery()) {
-                if (!rows.next()) {
-                    throw new IllegalArgumentException("Hạng phòng không khả dụng hoặc vượt sức chứa.");
-                }
-                nightly = rows.getBigDecimal(1);
-            }
-        }
-
-        if (RoomDAO.countAvailableRoomsByType(conn, from, to, typeId, guestsPerRoom) < quantity) {
-            throw new IllegalArgumentException("Không đủ phòng loại đã chọn trong kỳ lưu trú.");
-        }
-        return nightly;
-    }
-
-    // Caller phải khóa và kiểm tra kho của hạng phòng trên cùng connection trước khi ghi.
-    private int insertRoomTypeBooking(Connection conn, int customerId, int typeId, LocalDate from,
-            LocalDate to, int quantity, int guests, BigDecimal nightly, String specialRequest) throws SQLException {
-        long nights = java.time.temporal.ChronoUnit.DAYS.between(from, to);
-        BigDecimal total = nightly.multiply(BigDecimal.valueOf(nights * quantity));
-        List<Integer> rooms = RoomTypeInventory.load(conn, typeId, from, null).reserve(from, to, quantity);
-        if (rooms.size() != quantity) {
-            throw new IllegalArgumentException("Không đủ phòng loại đã chọn trong kỳ lưu trú.");
-        }
-        int bookingId = insertBooking(conn, customerId, total, specialRequest);
-        insertBookingDetails(conn, bookingId, typeId, from, to, nightly, rooms, guests, specialRequest);
-        return bookingId;
-    }
-
-    private int insertBooking(Connection conn, int customerId, BigDecimal total, String specialRequest) throws SQLException {
-        String sql = "SET NOCOUNT ON; "
-                    + "DECLARE @ids TABLE(ID INT); "
-                    + "INSERT Booking("
-                    + "CustomerID,TotalPrice,Status,SpecialRequest"
-                    + ") OUTPUT INSERTED.BookingID INTO @ids "
-                    + "VALUES(?,?,'pending',?); "
-                    + "SELECT ID FROM @ids;";
-
-        int id;
-
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, customerId);
-            ps.setBigDecimal(2, total);
-            ps.setNString(3, specialRequest);
-
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) {
-                    throw new SQLException("Missing BookingID");
-                }
-
-                id = rs.getInt(1);
-            }
-        }
-
-        return id;
-    }
-
-    private void insertBookingDetails(Connection conn, int id, int typeId, LocalDate checkIn,
-            LocalDate checkOut, BigDecimal nightly, List<Integer> rooms, int guests, String specialRequest) throws SQLException {
-        String sql = "INSERT BookingDetail(BookingID,RoomTypeID,RoomNumber,CheckInDate,CheckOutDate,"
-                + "PricePerNight,GuestCount,SpecialRequest,IsProvisionalRoom,BookedRoomTypeName) "
-                + "VALUES(?,?,?,?,?,?,?,?,?,(SELECT Name FROM RoomType WHERE RoomTypeID=?))";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, id);
-            ps.setInt(2, typeId);
-            ps.setObject(4, checkIn);
-            ps.setObject(5, checkOut);
-            ps.setBigDecimal(6, nightly);
-            ps.setNString(8, specialRequest);
-            int quantity = rooms.size();
-            for (int i = 0; i < quantity; i++) {
-                ps.setObject(3, rooms.get(i), java.sql.Types.INTEGER);
-                ps.setInt(7, guests / quantity + (i < guests % quantity ? 1 : 0));
-                ps.setBoolean(9, rooms.get(i) != null);
-                ps.setInt(10, typeId);
-                ps.addBatch();
-            }
-            ps.executeBatch();
-        }
-    }
-
-    public int createBooking(int customerId, int typeId, LocalDate checkIn, LocalDate checkOut,
-            int quantity, int guests, BigDecimal nightly, String specialRequest) throws SQLException {
-        return createOnlineRoomTypeBooking(customerId, typeId, checkIn, checkOut, quantity, guests,
-                nightly, specialRequest, null);
-    }
-
-    public int createRoomTypeBooking(int customerId, int typeId, LocalDate checkIn, LocalDate checkOut,
-            int quantity, int guests, BigDecimal nightly, model.BookingContact contact) throws SQLException {
-        return createOnlineRoomTypeBooking(customerId, typeId, checkIn, checkOut, quantity, guests,
-                nightly, null, java.util.Objects.requireNonNull(contact));
-    }
-
-    private int createOnlineRoomTypeBooking(int customerId, int typeId, LocalDate checkIn, LocalDate checkOut,
-            int quantity, int guests, BigDecimal nightly, String specialRequest, model.BookingContact contact)
-            throws SQLException {
-        try (Connection conn = getConnection()) {
-            conn.setAutoCommit(false);
-            try {
-                lockOnlineCustomer(conn, customerId);
-                requireNoPendingOnlineBooking(conn, customerId);
-                BigDecimal currentPrice = lockAvailableRoomType(conn, typeId, checkIn, checkOut, quantity, guests);
-                if (currentPrice.compareTo(nightly) != 0) {
-                    throw new IllegalArgumentException("Giá phòng đã thay đổi. Vui lòng xem lại tóm tắt.");
-                }
-
-                int bookingId = insertRoomTypeBooking(conn, customerId, typeId, checkIn, checkOut,
-                        quantity, guests, nightly, specialRequest);
-                if (contact != null) {
-                    try (PreparedStatement ps = conn.prepareStatement(
-                            "UPDATE Booking SET OnlineDepositPolicy=1, HoldExpiresAt=DATEADD(MINUTE,?,SYSUTCDATETIME()), ContactName=?, "
-                            + "ContactPhone=?, ContactEmail=? WHERE BookingID=?")) {
-                        ps.setInt(1, OnlineStayPolicy.HOLD_MINUTES);
-                        bindContact(ps, 2, contact);
-                        ps.setInt(5, bookingId);
-                        ps.executeUpdate();
-                    }
-                }
-                conn.commit();
-                return bookingId;
-            } catch (SQLException | RuntimeException ex) {
-                conn.rollback();
-                throw ex;
-            }
-        }
-    }
-
     public static final class SelectionConflict extends Exception {
 
         private final String reason;
@@ -363,22 +202,21 @@ public class BookingDAO extends DBContext {
                 for (OnlineBookingDraft.RoomLine line : lines) {
                     lockRoomType(conn, line.getTypeId());
                 }
-                Map<Integer, List<Integer>> rooms = validateOnlineSelection(conn, draft, lines, percent, payable);
+                validateOnlineSelection(conn, draft, lines, percent, payable);
                 int bookingId = insertOnlineSelection(conn, customerId, draft, percent);
                 String sql = "INSERT BookingDetail(BookingID,RoomTypeID,RoomNumber,CheckInDate,CheckOutDate,"
                         + "PricePerNight,GuestCount,BookedAdults,BookedChildren,BookedInfants,ChargedChildren,"
                         + "ChildSurchargePerNight,BookedIncludedAdults,AdultFee,IsProvisionalRoom,BookedRoomTypeName) "
-                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,(SELECT Name FROM RoomType WHERE RoomTypeID=?))";
+                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,(SELECT Name FROM RoomType WHERE RoomTypeID=?))";
                 try (PreparedStatement ps = conn.prepareStatement(sql)) {
                     for (OnlineBookingDraft.RoomLine line : lines) {
                         ps.setInt(1, bookingId);
                         ps.setInt(2, line.getTypeId());
                         ps.setObject(4, draft.getCheckIn());
                         ps.setObject(5, draft.getCheckOut());
-                        List<Integer> assigned = rooms.get(line.getTypeId());
+                        ps.setNull(3, java.sql.Types.INTEGER); // Only check-in assigns a physical room.
                         for (int room = 0; room < line.getQuantity(); room++) {
                             OnlineBookingDraft.RoomParty party = line.getParties().get(room);
-                            ps.setInt(3, assigned.get(room));
                             ps.setBigDecimal(6, line.nightly(party));
                             ps.setInt(7, party.getGuestCount());
                             ps.setInt(8, party.getAdults());
@@ -411,7 +249,7 @@ public class BookingDAO extends DBContext {
         }
     }
 
-    private Map<Integer, List<Integer>> validateOnlineSelection(Connection conn, OnlineBookingDraft draft,
+    private void validateOnlineSelection(Connection conn, OnlineBookingDraft draft,
             List<OnlineBookingDraft.RoomLine> lines, int percent, BigDecimal payable) throws SQLException, SelectionConflict {
         if (!util.OnlineStayDates.isValid(draft.getCheckIn(), draft.getCheckOut(), util.ReportPeriod.today())
                 || draft.getAdults() < 1 || draft.getChildren() < 0 || lines.isEmpty() || draft.getContact() == null
@@ -420,11 +258,11 @@ public class BookingDAO extends DBContext {
                 && (percent != OnlineStayPolicy.DEPOSIT_PERCENT || !OnlineStayPolicy.canDeposit(payable)))) {
             throw new SelectionConflict("criteria", null, 0);
         }
-        Map<Integer, List<Integer>> rooms = new java.util.HashMap<>();
+        java.util.Set<Integer> types = new java.util.HashSet<>();
         try (PreparedStatement ps = conn.prepareStatement(
                 "SELECT rt.* FROM RoomType rt WHERE rt.RoomTypeID=? AND " + RoomTypeDAO.OPEN_FOR_SALE)) {
             for (OnlineBookingDraft.RoomLine line : lines) {
-                if (line.getQuantity() < 1 || rooms.containsKey(line.getTypeId())) {
+                if (line.getQuantity() < 1 || !types.add(line.getTypeId())) {
                     throw new SelectionConflict("criteria", null, 0);
                 }
                 ps.setInt(1, line.getTypeId());
@@ -445,15 +283,12 @@ public class BookingDAO extends DBContext {
                     }
                 }
                 RoomTypeInventory inventory = RoomTypeInventory.load(conn, line.getTypeId(), draft.getCheckIn(), null);
-                List<Integer> assigned = inventory.reserve(draft.getCheckIn(), draft.getCheckOut(), line.getQuantity());
-                if (assigned.size() < line.getQuantity()) {
+                if (!inventory.canReserve(draft.getCheckIn(), draft.getCheckOut(), line.getQuantity())) {
                     int available = inventory.available(draft.getCheckIn(), draft.getCheckOut());
                     throw new SelectionConflict("stock", line.getName(), available);
                 }
-                rooms.put(line.getTypeId(), assigned);
             }
         }
-        return rooms;
     }
 
     private int insertOnlineSelection(Connection conn, int customerId, OnlineBookingDraft draft, int percent)
@@ -1590,48 +1425,7 @@ public class BookingDAO extends DBContext {
         }
     }
 
-    /*
-     * =========================================================
-     * 11. CONFIRM BOOKING AFTER SUCCESSFUL PAYMENT
-     * UC10
-     * =========================================================
-     */
-    public boolean confirmBooking(
-            int bookingId) {
-
-        String sql
-                = "UPDATE Booking "
-                + "SET Status = 'confirmed' "
-                + "WHERE BookingID = ? "
-                + "AND Status = 'pending' AND CreatedByUserID IS NULL";
-
-        try (Connection conn = getConnection(); PreparedStatement ps
-                = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, bookingId);
-
-            return ps.executeUpdate() > 0;
-
-        } catch (SQLException ex) {
-
-            Logger.getLogger(
-                    BookingDAO.class.getName()
-            ).log(Level.SEVERE, "Operation failed", ex);
-
-            return false;
-        }
-    }
-
-    /*
-     * =========================================================
-     * 12. EXPIRE UNPAID PENDING BOOKINGS
-     *
-     * DO NOT DELETE THEM.
-     *
-     * Current example timeout = 30 minutes.
-     * RDS/SDS should use the same value.
-     * =========================================================
-     */
+    // Cart holds use HoldExpiresAt. Only older rows use the 30-minute fallback.
     public int expirePendingBookings() {
 
         String sql

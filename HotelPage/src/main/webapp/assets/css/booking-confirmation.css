@@ -156,6 +156,16 @@
 
 .confirmation-party + .confirmation-party { border-top: 1px solid var(--lx-line); }
 .confirmation-party p { margin: .15rem 0 0; overflow-wrap: anywhere; }
+.confirmation-remove {
+    display: block;
+    margin-inline-start: auto;
+    padding: .4rem 0;
+    background: transparent;
+    color: #a33025;
+    border: 0;
+    font-weight: 600;
+}
+.confirmation-remove:hover { text-decoration: underline; }
 .confirmation-nightly { text-align: end; font-size: .83rem; font-variant-numeric: tabular-nums; }
 
 .confirmation-room-equipment {
@@ -445,6 +455,7 @@ details[open] > .confirmation-disclosure::after { transform: translateY(.12rem) 
 @media (max-width: 420px) {
     .confirmation-contact .col-6 { width: 100%; }
     .confirmation-party { grid-template-columns: minmax(0, 1fr); }
+    .confirmation-remove { margin-inline-start: 0; }
     .confirmation-nightly { text-align: start; }
     .confirmation-equipment-list li { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: .4rem; }
     .confirmation-equipment-name { grid-column: 1 / -1; }

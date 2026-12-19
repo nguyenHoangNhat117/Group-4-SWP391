@@ -25,9 +25,29 @@ public final class OnlineBookingDraft {
     private int blockingBookingId;
     private Integer paymentPercent;
     private String voucherCode;
+    private String quoteId;
+    private Map<String, BigDecimal> quotedTotals = Map.of();
+
+    // A draft has immutable room prices. Only its voucher options can change between renders.
+    public synchronized String quote(Map<String, BigDecimal> totals) {
+        if (quoteId == null || !quotedTotals.equals(totals)) {
+            quotedTotals = Map.copyOf(totals);
+            quoteId = UUID.randomUUID().toString();
+        }
+        return quoteId;
+    }
+
+    public synchronized BigDecimal quotedTotal(String id, String code) {
+        if (quoteId == null || !quoteId.equals(id)) return null;
+        return code == null ? getTotal() : quotedTotals.get(code);
+    }
 
     public void rememberConflict(int bookingId, Integer percent, String voucher) {
         blockingBookingId = bookingId;
+        savePaymentChoice(percent, voucher);
+    }
+
+    public void savePaymentChoice(Integer percent, String voucher) {
         paymentPercent = percent;
         voucherCode = voucher;
     }
@@ -69,6 +89,26 @@ public final class OnlineBookingDraft {
     public void copyContactFrom(OnlineBookingDraft previous) {
         customerId = previous.customerId;
         saveContact(previous.contactFields, previous.contact);
+    }
+
+    /** Room numbers start at one within each type. Null means an empty cart. */
+    public OnlineBookingDraft withoutRoom(int typeId, int roomNumber) {
+        var remaining = new java.util.ArrayList<>(rooms);
+        for (int i = 0; i < rooms.size(); i++) {
+            RoomLine line = rooms.get(i);
+            if (line.typeId != typeId) continue;
+            if (roomNumber < 1 || roomNumber > line.getQuantity()) break;
+            if (line.getQuantity() == 1) {
+                remaining.remove(i);
+            } else {
+                remaining.set(i, line.withoutRoom(roomNumber - 1));
+            }
+            if (remaining.isEmpty()) return null;
+            OnlineBookingDraft updated = new OnlineBookingDraft(checkIn, checkOut, remaining);
+            updated.copyContactFrom(this);
+            return updated;
+        }
+        throw new IllegalArgumentException("Invalid cart room");
     }
 
     public OnlineBookingDraft withCurrentPrices(Map<Integer, RoomType> currentTypes) {

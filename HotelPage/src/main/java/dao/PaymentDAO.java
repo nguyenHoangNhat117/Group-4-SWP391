@@ -114,8 +114,8 @@ public class PaymentDAO extends DBContext {
 
             String bookingSql
                     = "SELECT BookingID, CustomerID, TotalPrice, Status "
-                    + "FROM Booking WITH (UPDLOCK, HOLDLOCK) "
-                    + "WHERE BookingID = ? AND CustomerID = ? AND CreatedByUserID IS NULL";
+                    + "FROM Booking b WITH (UPDLOCK, HOLDLOCK) "
+                    + "WHERE BookingID = ? AND CustomerID = ? AND CreatedByUserID IS NULL AND " + util.RoomOccupancySql.active("b");
 
             BigDecimal bookingTotal;
             String bookingStatus;
