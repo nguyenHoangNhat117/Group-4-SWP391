@@ -431,3 +431,55 @@
     .eq-workspace .booking-dropdown-trigger, .eq-workspace .booking-dropdown-trigger::after { transition: none; }
     .eq-category:is(:hover, :focus-visible), .eq-category:is(:hover, :focus-visible) :is(.equipment-photo, .eq-category-arrow) { transform: none; }
 }
+
+.checkout-costs { margin: 1rem 0; padding: 1rem; background: #fff; border: 1px solid #dce3dc; border-radius: 10px; }
+.checkout-costs h3 { margin: 0 0 .8rem; font-size: 1.1rem; font-weight: 700; }
+.checkout-costs .table { margin: 0; }
+.checkout-costs th { font-weight: 500; text-align: left; vertical-align: middle; }
+.checkout-costs td { text-align: right; font-variant-numeric: tabular-nums; vertical-align: middle; }
+.checkout-costs .table-light th, .checkout-costs .table-primary th { font-weight: 700; }
+.checkout-costs .table-primary { --bs-table-bg: #e8f1ea; --bs-table-color: #244d34; font-size: 1.05rem; }
+.checkout-costs details { margin-top: .8rem; }
+.checkout-costs details summary { font-weight: 600; cursor: pointer; color: #345748; }
+.checkout-costs details :is(th,td) { text-align: left; }
+.checkout-costs details td:last-child { text-align: right; white-space: nowrap; }
+.checkout-costs details .checkout-charge-lines { width:100%; min-width:540px; }
+.checkout-costs details .checkout-charge-lines :is(th,td) { text-align:center; padding:12px 10px; }
+.checkout-costs details .checkout-charge-lines :is(th,td):first-child { text-align:left; width:36%; }
+.checkout-costs details .checkout-charge-lines :is(th,td):nth-child(2) { width:25%; }
+.checkout-costs details .checkout-charge-lines :is(th,td):nth-child(3) { width:10%; }
+.checkout-costs details .checkout-charge-lines :is(th,td):nth-child(4) { width:18%; white-space:nowrap; }
+.checkout-report-eye { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border:1px solid #bacdc3; border-radius:8px; color:#174a3b; background:#fff; text-decoration:none; }
+.checkout-report-eye:hover { background:#e0ede5; color:#174a3b; }
+@media(max-width: 576px) {
+    .checkout-costs { padding: .65rem; }
+    .checkout-costs .table { font-size: .86rem; }
+    .checkout-costs details { overflow-x: auto; }
+}
+
+.eq-editor-fields:has(.eq-editor-name-row) {grid-template-rows:auto auto auto minmax(0,1fr)}
+.eq-editor-name-row {grid-template-columns:minmax(0,1fr)}
+@media(max-width:700px) {.eq-editor-prices {grid-template-columns:minmax(0,1fr)}}
+
+.checkout-room-status {display:grid;gap:10px;margin:1rem 0}
+.checkout-room-status>div {display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;background:#f5f9f6;border:1px solid #e0e9e2;border-radius:9px}
+.checkout-room-status>div strong {margin-inline-end:auto;color:#20493b}
+.checkout-decision .checkout-costs {margin:0 0 1rem;border:0;padding:0}
+.eq-room-choice:has(input:disabled) {background:#f7f7f4;color:#60716a;cursor:default;opacity:.8}
+@media(max-width:600px){
+    .checkout-room-status>div {gap:7px}
+    .checkout-room-status>div .eq-button {width:100%}
+}
+
+/* Match the spacing of the existing room-return workspace. */
+.booking-counter-workspace #equipment-inspection:has(.checkout-room-status),
+.booking-counter-workspace .checkout-decision {padding:clamp(16px,2vw,26px)}
+.checkout-live-hint {font-size:.86rem;color:#587068;margin:0 0 .75rem}
+.checkout-costs .table :is(th,td) {padding:11px 10px}
+.checkout-costs .table-primary td strong {font-size:1.13rem;color:#174a37}
+.checkout-costs details summary {padding:.4rem 0}
+@media(max-width:600px) {
+    .booking-counter-workspace #equipment-inspection:has(.checkout-room-status),.booking-counter-workspace .checkout-decision {padding:14px}
+    .checkout-costs .table :is(th,td) {padding:8px 6px}
+    .checkout-costs .table-primary td strong {font-size:1rem}
+}

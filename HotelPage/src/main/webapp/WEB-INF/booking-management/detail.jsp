@@ -33,10 +33,11 @@
         <link rel="stylesheet" href="<c:url value='/assets/css/management.css'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/staff-desk.css?v=1'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/reservations.css?v=2'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=5'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/equipment-workflow.css?v=21'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/room-supplies.css?v=6'/>">
-        <script defer src="<c:url value='/assets/js/room-supplies.js?v=workflow-1'/>"></script>
-        <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=workflow-1'/>"></script>
+        <script defer src="<c:url value='/assets/js/quantity-input.js?v=1'/>"></script>
+        <script defer src="<c:url value='/assets/js/room-supplies.js?v=4'/>"></script>
+        <script defer src="<c:url value='/assets/js/equipment-workflow.js?v=14'/>"></script>
     <link rel="stylesheet" href="<c:url value='/assets/css/guest-stay.css?v=10'/>">
     <script defer src="<c:url value='/assets/js/guest-limits.js?v=workflow-1'/>"></script>
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-tabs.css?v=3'/>">

@@ -1,0 +1,10 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:choose>
+    <c:when test="${t.Kind eq 'arrival'}">Cấp đồ dùng ban đầu</c:when>
+    <c:when test="${t.Kind eq 'adjust'}">Cấp thêm / thu hồi</c:when>
+    <c:when test="${t.Kind eq 'daily'}">Dọn hằng ngày</c:when>
+    <c:when test="${t.Kind eq 'extra'}">Dọn bổ sung</c:when>
+    <c:when test="${t.Kind eq 'checkout'}">Kiểm tra bàn giao</c:when>
+    <c:when test="${t.Kind eq 'maintenance'}">Cập nhật sự cố thiết bị</c:when>
+    <c:otherwise>Dọn sau checkout</c:otherwise>
+</c:choose>

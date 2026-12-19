@@ -249,35 +249,38 @@ public class RoomDAO extends DBContext {
     }
 
     public List<AdminRoom> findAdminRooms(Integer typeId, Integer roomNumber, String status, Integer floor) throws SQLException {
-        String sql = "SELECT r.RoomNumber,r.RoomTypeID,r.Status,r.NeedsCleaning,r.FloorNumber,"
-                + "CASE WHEN EXISTS (SELECT 1 FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
-                + "WHERE d.RoomNumber=r.RoomNumber AND b.Status='checked_in' AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL AND d.MissedAt IS NULL) THEN 1 ELSE 0 END AS Occupied,"
-                + "CASE WHEN EXISTS (SELECT 1 FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
-                + "WHERE d.RoomNumber=r.RoomNumber AND d.IsProvisionalRoom=0 AND d.CheckInDate=? "
-                + "AND b.Status IN ('pending','confirmed') AND " + RoomOccupancySql.active("b") + ") THEN 1 ELSE 0 END AS Arriving,"
-                + "(SELECT COUNT(DISTINCT d.BookingID) FROM BookingDetail d WHERE d.RoomNumber=r.RoomNumber OR d.AssignedRoomNumber=r.RoomNumber) AS BookingCount,"
-                + "(SELECT COUNT(*) FROM RoomServiceEvent e WHERE e.RoomNumber=r.RoomNumber) AS ServiceCount FROM Room r"
-                + ADMIN_ROOM_FILTER + " AND (? IS NULL OR r.Status=?)"
-                + " AND (? IS NULL OR COALESCE(r.FloorNumber,0)=?)"
-                + " ORDER BY CASE WHEN r.FloorNumber IS NULL THEN 1 ELSE 0 END, r.FloorNumber, r.RoomNumber";
-        List<AdminRoom> rooms = new ArrayList<>();
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setObject(1, ReportPeriod.today());
-            ps.setObject(2, typeId, Types.INTEGER);
-            ps.setObject(3, typeId, Types.INTEGER);
-            ps.setObject(4, roomNumber, Types.INTEGER);
-            ps.setObject(5, roomNumber, Types.INTEGER);
-            ps.setString(6, status);
-            ps.setString(7, status);
-            ps.setObject(8, floor, Types.INTEGER);
-            ps.setObject(9, floor, Types.INTEGER);
-            try (ResultSet rows = ps.executeQuery()) {
-                while (rows.next()) {
-                    rooms.add(new AdminRoom(rows));
+        try (Connection conn = getConnection()) {
+            String sql = "SELECT r.RoomNumber,r.RoomTypeID,r.Status,r.NeedsCleaning,r.FloorNumber,"
+                    + RoomOperationsDAO.repairFlag(conn,"r") + " AS NeedsRepair,"
+                    + "CASE WHEN EXISTS (SELECT 1 FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
+                    + "WHERE d.RoomNumber=r.RoomNumber AND b.Status='checked_in' AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL AND d.MissedAt IS NULL) THEN 1 ELSE 0 END AS Occupied,"
+                    + "CASE WHEN EXISTS (SELECT 1 FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
+                    + "WHERE d.RoomNumber=r.RoomNumber AND d.IsProvisionalRoom=0 AND d.CheckInDate=? "
+                    + "AND b.Status IN ('pending','confirmed') AND " + RoomOccupancySql.active("b") + ") THEN 1 ELSE 0 END AS Arriving,"
+                    + "(SELECT COUNT(DISTINCT d.BookingID) FROM BookingDetail d WHERE d.RoomNumber=r.RoomNumber OR d.AssignedRoomNumber=r.RoomNumber) AS BookingCount,"
+                    + "(SELECT COUNT(*) FROM RoomServiceEvent e WHERE e.RoomNumber=r.RoomNumber) AS ServiceCount FROM Room r"
+                    + ADMIN_ROOM_FILTER + " AND (? IS NULL OR r.Status=?)"
+                    + " AND (? IS NULL OR COALESCE(r.FloorNumber,0)=?)"
+                    + " ORDER BY CASE WHEN r.FloorNumber IS NULL THEN 1 ELSE 0 END, r.FloorNumber, r.RoomNumber";
+            List<AdminRoom> rooms = new ArrayList<>();
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setObject(1, ReportPeriod.today());
+                ps.setObject(2, typeId, Types.INTEGER);
+                ps.setObject(3, typeId, Types.INTEGER);
+                ps.setObject(4, roomNumber, Types.INTEGER);
+                ps.setObject(5, roomNumber, Types.INTEGER);
+                ps.setString(6, status);
+                ps.setString(7, status);
+                ps.setObject(8, floor, Types.INTEGER);
+                ps.setObject(9, floor, Types.INTEGER);
+                try (ResultSet rows = ps.executeQuery()) {
+                    while (rows.next()) {
+                        rooms.add(new AdminRoom(rows));
+                    }
                 }
             }
+            return rooms;
         }
-        return rooms;
     }
 
     public static final class AdminRoom {
@@ -285,6 +288,7 @@ public class RoomDAO extends DBContext {
         private final int typeId;
         private final String status;
         private final boolean needsCleaning;
+        private final boolean needsRepair;
         private final boolean occupied;
         private final boolean arriving;
         private final int bookingCount;
@@ -296,6 +300,7 @@ public class RoomDAO extends DBContext {
             typeId = row.getInt("RoomTypeID");
             status = row.getString("Status");
             needsCleaning = row.getBoolean("NeedsCleaning");
+            needsRepair = row.getBoolean("NeedsRepair");
             occupied = row.getBoolean("Occupied");
             arriving = row.getBoolean("Arriving");
             bookingCount = row.getInt("BookingCount");
@@ -307,6 +312,7 @@ public class RoomDAO extends DBContext {
         public int getTypeId() { return typeId; }
         public String getStatus() { return status; }
         public boolean isNeedsCleaning() { return needsCleaning; }
+        public boolean isNeedsRepair() { return needsRepair; }
         public boolean isArriving() { return arriving; }
         public boolean isOccupied() { return occupied; }
         public boolean isHasHistory() { return !isCanDelete(); }
@@ -478,7 +484,7 @@ public class RoomDAO extends DBContext {
                 + ") "
                 + "ORDER BY r.RoomNumber";
 
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql.replace("r.NeedsCleaning=0", "r.NeedsCleaning=0"+RoomOperationsDAO.availableWithoutIssues(conn,"r")))) {
             /*
              * Existing CheckIn < requested CheckOut
              * Existing CheckOut > requested CheckIn
@@ -541,7 +547,7 @@ public class RoomDAO extends DBContext {
                 + "OFFSET ? ROWS "
                 + "FETCH NEXT ? ROWS ONLY";
 
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql.replace("r.NeedsCleaning=0", "r.NeedsCleaning=0"+RoomOperationsDAO.availableWithoutIssues(conn,"r")))) {
             ps.setObject(1, checkOutDate);
             ps.setObject(2, checkInDate);
             ps.setInt(3, (index - 1) * PAGE_SIZE);
@@ -586,7 +592,7 @@ public class RoomDAO extends DBContext {
                 + "    AND " + RoomOccupancySql.overlaps("b", "bd") + " "
                 + ")";
 
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql.replace("r.NeedsCleaning=0", "r.NeedsCleaning=0"+RoomOperationsDAO.availableWithoutIssues(conn,"r")))) {
             ps.setObject(1, checkOutDate);
             ps.setObject(2, checkInDate);
 
@@ -719,7 +725,7 @@ public class RoomDAO extends DBContext {
 
         sql.append("OFFSET ? ROWS FETCH NEXT ? ROWS ONLY");
 
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql.toString().replace("r.NeedsCleaning=0", "r.NeedsCleaning=0"+RoomOperationsDAO.availableWithoutIssues(conn,"r")))) {
 
             int paramIdx = 1;
             ps.setInt(paramIdx++, guestCount);
@@ -795,7 +801,7 @@ public class RoomDAO extends DBContext {
             sql.append("AND rt.PricePerNight <= ? ");
         }
 
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql.toString().replace("r.NeedsCleaning=0", "r.NeedsCleaning=0"+RoomOperationsDAO.availableWithoutIssues(conn,"r")))) {
 
             int paramIdx = 1;
             ps.setInt(paramIdx++, guestCount);
@@ -1145,7 +1151,7 @@ public class RoomDAO extends DBContext {
                 }
 
                 try (PreparedStatement ps = conn.prepareStatement(
-                        "UPDATE Room SET RoomTypeID=?, Status=?" + (reopening ? ", NeedsCleaning=0" : "") + " WHERE RoomNumber=?")) {
+                        "UPDATE Room SET RoomTypeID=?, Status=?" + (reopening && !RoomOperationsDAO.installed(conn) ? ", NeedsCleaning=0" : "") + " WHERE RoomNumber=?")) {
                     ps.setInt(1, newType);
                     ps.setString(2, newStatus);
                     ps.setInt(3, roomNumber);

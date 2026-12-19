@@ -23,7 +23,7 @@
     <c:set var="editorDescription" value="${descriptionOverLimit ? '' : previousDescription}"/>
     <div class="eq-editor-grid">
         <div class="eq-editor-fields">
-            <div class="eq-editor-pair eq-editor-top">
+            <div class="eq-editor-pair eq-editor-top eq-editor-name-row">
                 <div class="eq-field" data-eq-text-field>
                     <label for="equipment-name">Tên thiết bị <span class="eq-required" aria-hidden="true">*</span></label>
                     <input id="equipment-name" name="name" type="text" maxlength="${equipmentNameLimit}"
@@ -39,6 +39,8 @@
                         </details>
                     </c:if>
                 </div>
+            </div>
+            <div class="eq-editor-pair eq-editor-prices">
                 <div class="eq-field">
                     <label for="equipment-compensation">Bồi thường tối đa mỗi chiếc (₫) <span class="eq-required" aria-hidden="true">*</span></label>
                     <input id="equipment-compensation" name="compensation" type="text" inputmode="numeric"
@@ -46,6 +48,13 @@
                            data-eq-compensation-max="${equipmentCompensationLimit}"
                            value="<c:out value='${equipmentSubmitted ? param.compensation : equipmentCompensation}'/>">
                     <small id="equipment-compensation-help" class="eq-editor-help" role="status">Từ 0 đến <ui:money amount="${equipmentCompensationLimit}"/></small>
+                </div>
+                <div class="eq-field">
+                    <label for="equipment-partial">Bồi thường khi bị hư hại mỗi chiếc (₫) <span class="eq-required" aria-hidden="true">*</span></label>
+                    <input id="equipment-partial" name="partialCompensation" type="text" inputmode="numeric" required
+                           value="<c:out value='${equipmentSubmitted ? param.partialCompensation : (empty partialCompensation ? "" : partialCompensation.stripTrailingZeros().toPlainString())}'/>"
+                           pattern="(?:[0-9]{1,10}|[0-9]{1,3}(?:\.[0-9]{3}){1,3})" aria-describedby="equipment-partial-help" data-eq-compensation-max="${equipmentCompensationLimit}">
+                    <small id="equipment-partial-help" class="eq-editor-help" role="status">Không vượt mức bồi thường tối đa.</small>
                 </div>
             </div>
             <div class="eq-editor-pair">

@@ -253,6 +253,7 @@
         const max = Number(field.dataset.eqCompensationMax);
         const min = Number(field.dataset.eqCompensationMin || 0);
         const help = document.getElementById(field.getAttribute('aria-describedby'));
+        if (!help) return;
         const defaultHelp = help.textContent;
         const formatError = 'Nhập số nguyên đồng, ví dụ 1.000 ₫.';
         const limitError = 'Không được vượt quá ' + money.format(max) + ' ₫.';
@@ -308,6 +309,20 @@
         field.addEventListener('input', update);
         update();
     });
+
+    const maximumCompensation = document.getElementById('equipment-compensation');
+    const partialCompensation = document.getElementById('equipment-partial');
+    if (maximumCompensation && partialCompensation) {
+        const checkCompensation = () => {
+            const valid = value => /^(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+)$/.test(value);
+            if (!valid(maximumCompensation.value) || !valid(partialCompensation.value)) return;
+            const exceeds = Number(partialCompensation.value.replaceAll('.', '')) > Number(maximumCompensation.value.replaceAll('.', ''));
+            partialCompensation.setCustomValidity(exceeds ? 'Giá bị hư hại không được vượt giá tối đa.' : '');
+        };
+        maximumCompensation.addEventListener('input', checkCompensation);
+        partialCompensation.addEventListener('input', checkCompensation);
+        checkCompensation();
+    }
 
     document.querySelectorAll('[data-eq-validate]').forEach(form => {
         const summary = form.querySelector('[data-eq-errors]');

@@ -1,0 +1,34 @@
+<%@ page pageEncoding="UTF-8" %>
+<section class="sc-panel" aria-labelledby="finance-exception-title">
+    <div class="eq-section-heading sc-report-heading">
+        <h2 id="finance-exception-title">Điều chỉnh và theo dõi quyết toán</h2>
+        <form method="get" action="${chargeUrl}" class="sc-finance-lookup">
+            <input type="hidden" name="tab" value="exceptions">
+            <label class="visually-hidden" for="finance-exception-booking">Mã đơn</label>
+            <input id="finance-exception-booking" class="form-control" name="bookingId" type="number" min="1" placeholder="Mã đơn" required>
+            <button type="submit" class="eq-button eq-button--primary">Mở hồ sơ quyết toán</button>
+        </form>
+    </div>
+    <c:choose>
+        <c:when test="${empty financeQueue}"><p class="sc-empty">Không có hồ sơ quyết toán đang chờ theo dõi.</p></c:when>
+        <c:otherwise>
+            <ul class="sc-report-entries">
+                <c:forEach var="item" items="${financeQueue}">
+                    <li class="sc-report-entry">
+                        <div class="sc-report-identity"><strong>Đơn #${item.BookingID}</strong>
+                            <c:if test="${not empty item.FolioReason}"><small><c:out value="${item.FolioReason}"/></small></c:if>
+                            <c:if test="${not empty item.OwnerName}"><small><c:out value="${item.OwnerName}"/> · Hạn <c:out value="${item.FolioDue}"/></small></c:if>
+                        </div>
+                        <div class="sc-report-state">
+                            <c:choose>
+                                <c:when test="${item.PendingCount gt 0}"><span class="eq-pill eq-pill--attention">Hồ sơ bồi thường cũ cần xác minh (${item.PendingCount})</span></c:when>
+                                <c:otherwise><span class="eq-pill eq-pill--neutral">Đang theo dõi quyết toán</span></c:otherwise>
+                            </c:choose>
+                        </div>
+                        <div class="sc-report-links"><a class="eq-button eq-button--secondary" href="${chargeUrl}?tab=exceptions&amp;bookingId=${item.BookingID}">Mở hồ sơ →</a></div>
+                    </li>
+                </c:forEach>
+            </ul>
+        </c:otherwise>
+    </c:choose>
+</section>

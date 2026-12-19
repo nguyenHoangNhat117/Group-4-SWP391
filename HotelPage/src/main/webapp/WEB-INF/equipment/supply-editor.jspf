@@ -28,12 +28,10 @@
             <label class="eq-field"><span>Tên đồ dùng <span class="eq-required" aria-hidden="true">*</span></span>
                 <input name="name" value="<c:out value='${hasDraft ? supplyDraft.name : supplyItem.ItemName}'/>" required maxlength="250">
             </label>
-            <label class="eq-field"><span>Số lượng <span class="eq-required" aria-hidden="true">*</span></span>
-                <input type="number" name="defaultQty" value="<c:out value='${hasDraft ? supplyDraft.defaultQty : (empty supplyItem ? 1 : supplyItem.DefaultQty)}'/>" min="1" max="1000" required>
-            </label>
+            <input type="hidden" name="defaultQty" value="1">
             <fieldset class="rs-fee-options"><legend>Nhóm đồ dùng</legend>
                 <label><input type="radio" name="fee" value="free" ${paid ? '' : 'checked'} required> Miễn phí</label>
-                <label><input type="radio" name="fee" value="paid" ${paid ? 'checked' : ''}> Tính phí khi thiếu</label>
+                <label><input type="radio" name="fee" value="paid" ${paid ? 'checked' : ''}> Tính phí khi thiếu/hư hại</label>
             </fieldset>
             <p class="rs-free-price" data-rs-free ${paid ? 'hidden' : ''}>Giá tiền/cái <strong>Miễn phí</strong></p>
             <label class="eq-field" data-rs-paid ${paid ? '' : 'hidden'}><span>Giá tiền/cái (₫) <span class="eq-required" aria-hidden="true">*</span></span>

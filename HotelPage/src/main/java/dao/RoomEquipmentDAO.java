@@ -70,6 +70,13 @@ public class RoomEquipmentDAO extends OfflineOperationsDAO {
         }
     }
 
+    public BigDecimal partialCompensation(int equipment) throws SQLException {
+        try (Connection c = getConnection()) {
+            var list=rows(c,"SELECT PartialCompensation FROM dbo.Equipment WHERE EquipmentID=?",equipment);
+            return list.isEmpty()?null:(BigDecimal)list.get(0).get("PartialCompensation");
+        }
+    }
+
     public Map<Integer, BigDecimal> compensations() throws SQLException {
         try (Connection c = getConnection()) {
             if (!installed(c)) return Map.of();
@@ -107,6 +114,12 @@ public class RoomEquipmentDAO extends OfflineOperationsDAO {
 
     static void capture(Connection c, int booking, Collection<Integer> details) throws SQLException {
         if (!installed(c)) return;
+        if (RoomOperationsDAO.installed(c)) {
+            for (int detail : details)
+                execute(c,"INSERT dbo.RoomEquipmentInspection(BookingDetailID) SELECT ? WHERE NOT EXISTS "
+                        +"(SELECT 1 FROM dbo.RoomEquipmentInspection WHERE BookingDetailID=?)",detail,detail);
+            return;
+        }
         boolean supplies = RoomSupplyDAO.installed(c);
         for (int detail : details) {
             int inserted = execute(c, "INSERT dbo.RoomEquipmentInspection(BookingDetailID) "
@@ -145,7 +158,8 @@ public class RoomEquipmentDAO extends OfflineOperationsDAO {
                     + "LEFT JOIN dbo.[User] u ON u.UserID=i.CheckedBy "
                     + "LEFT JOIN dbo.RoomEquipmentInspectionItem s ON s.BookingDetailID=i.BookingDetailID "
                     + "LEFT JOIN dbo.Equipment e ON e.EquipmentID=s.EquipmentID LEFT JOIN dbo.StayCharge sc ON sc.ChargeID=s.ChargeID "
-                    + "WHERE d.BookingID=? ORDER BY d.RoomNumber,s.EquipmentName,s.EquipmentID", booking)) {
+                    + "WHERE d.BookingID=? " + (RoomOperationsDAO.installed(c) ? "AND NOT EXISTS(SELECT 1 FROM dbo.RoomOperationTask t WHERE t.BookingDetailID=d.BookingDetailID AND t.Kind='arrival') " : "")
+                    + "ORDER BY d.RoomNumber,s.EquipmentName,s.EquipmentID", booking)) {
                 int detail = (Integer) row.get("BookingDetailID");
                 if (!rooms.containsKey(detail)) {
                     items.put(detail, new ArrayList<>());
@@ -197,6 +211,7 @@ public class RoomEquipmentDAO extends OfflineOperationsDAO {
                         Map<Integer,Integer> remaining) throws SQLException {
         transaction(c -> {
             require(installed(c), INSTALL);
+            require(!RoomOperationsDAO.installed(c), "Mở báo cáo kiểm tra bàn giao mới.");
             require(money(c, "SELECT COUNT(*) FROM dbo.[User] WITH(HOLDLOCK) WHERE UserID=? "
                     + "AND Role='staff' AND AccountStatus='active'", staff).signum() == 1, "Chỉ lễ tân được kiểm tra thiết bị.");
             BookingRow stay = booking(c, booking, true);

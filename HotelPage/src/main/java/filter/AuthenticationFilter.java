@@ -39,6 +39,7 @@ import java.util.Objects;
             "/room-type",
             "/equipment",
             "/room-supplies",
+            "/room-operations",
             "/discounts",
             "/reports",
             "/dashboard",
@@ -182,7 +183,7 @@ public class AuthenticationFilter implements Filter {
             chain.doFilter(request, response);
             return;
         }
-        if ("/departure-follow-up".equals(servletPath) || "/stay-charges".equals(servletPath)) {
+        if ("/departure-follow-up".equals(servletPath) || "/stay-charges".equals(servletPath) || "/room-operations".equals(servletPath)) {
             if (!isAnyRole(role, "staff", "admin")) {
                 deny(res);
                 return;

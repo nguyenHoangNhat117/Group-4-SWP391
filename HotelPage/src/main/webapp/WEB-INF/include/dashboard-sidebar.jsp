@@ -29,6 +29,7 @@
                     <ui:dashboardLink path="/equipment" label="Trang thiết bị"/>
                     <ui:dashboardLink path="/room-supplies" label="Đồ dùng phòng"/>
                     <ui:dashboardLink path="/stay-charges" label="Phụ phí lưu trú"/>
+                    <ui:dashboardLink path="/room-operations" label="Lịch sử dọn phòng"/>
                     <ui:dashboardLink path="/hotel-wallet" label="Quản lý ví"/>
                     <ui:dashboardLink path="/discounts" label="Khuyến mãi"/>
                     <ui:dashboardLink path="/users" label="Tài khoản"/>
@@ -36,6 +37,7 @@
                 <c:when test="${user.role == 'staff'}">
                     <ui:dashboardLink path="/booking-management" label="Đơn đặt phòng"/>
                     <ui:dashboardLink path="/departure-follow-up" label="Quá hạn chưa bàn giao"/>
+                    <ui:dashboardLink path="/room-operations" label="Dọn phòng"/>
                     <ui:dashboardLink path="/customers" label="Khách hàng"/>
                     <ui:dashboardLink path="/equipment" label="Trang thiết bị"/>
                     <ui:dashboardLink path="/discounts" label="Tra cứu voucher"/>

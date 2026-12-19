@@ -17,7 +17,13 @@
 .rs-category-label {display:grid;grid-template-columns:2rem minmax(0,1fr) 2rem;align-items:center;gap:.65rem;padding:.9rem;text-align:center;font-size:clamp(1.06rem,2.1cqi,1.45rem);line-height:1.25;text-wrap:balance}
 .rs-category-label strong {grid-column:2}
 .rs-arrow {display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:#ebf2ed;transition:background .18s,color .18s}
-.rs-category-card:is(:hover,:focus-visible) .rs-arrow {background:#20493e;color:#fff}
+.rs-category-card:is(:hover,:focus-visible) .rs-arrow,.rs-config-card:is(:hover,:focus-visible) .rs-arrow {background:#20493e;color:#fff}
+.rs-config-card {display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:1rem;padding:1.35rem 1.5rem;min-height:7rem;text-align:left;background:white;border:1px solid #d9e5df}
+.rs-config-card > span:first-child {min-width:0}
+.rs-config-card strong,.rs-config-card small {display:block}
+.rs-config-card strong {font-size:1.15rem;color:#193a32}
+.rs-config-card small {margin-top:.4rem;color:#577268;line-height:1.45}
+.rs-config-card .rs-arrow {flex:0 0 2rem}
 .rs-product-card {display:flex;flex-direction:column;padding:0;text-align:left}
 .rs-product-image {display:grid;place-items:center;aspect-ratio:4/3;width:100%;overflow:hidden;background:#f5eee5;color:#587068}
 .rs-product-image img {display:block;width:100%;height:100%;object-fit:cover;transition:transform .2s}
@@ -101,4 +107,29 @@
     :is(.rs-counts,.rs-report-supply-group) .rs-line > :nth-last-child(2)::before {content:'Còn lại · '}
     .rs-line.rs-label {display:none}
     .rs-line input[type=number] {max-width:6rem;text-align:center}
+}
+
+.rs-catalog-guide {margin:0 0 1rem;color:#587068;font-size:.92rem}
+.rs-age-table {border:1px solid #d9e5df;border-radius:1rem}
+.rs-age-table th:first-child {border-top-left-radius:1rem}
+.rs-age-table th:last-child {border-top-right-radius:1rem}
+.rs-age-table .booking-dropdown-trigger {min-height:2.85rem}
+.rs-age-table .booking-dropdown-choices {min-width:100%}
+.rs-age-table table {width:100%;border-collapse:collapse;table-layout:fixed}
+.rs-age-table th,.rs-age-table td {padding:.82rem .9rem;text-align:left;border-bottom:1px solid #e3ebe7;vertical-align:middle}
+.rs-age-table th {background:#f2eee6;font-size:.82rem;color:#31483f;font-weight:700}
+.rs-age-table th:first-child {width:29%}
+.rs-age-table th:nth-child(2) {width:23%}
+.rs-age-table tr:last-child td {border-bottom:0}
+.rs-age-table td small {display:block;color:#617a70;margin-top:.2rem}
+.rs-age-table input,.rs-age-table select {width:100%;min-width:0;border:1px solid #b6cbbf;border-radius:.6rem;padding:.56rem .65rem;color:#20483e;background:white;font:inherit}
+.rs-age-table input:disabled {background:#f1f3ef;color:#778a81;border-color:#e0e8e2}
+@media(max-width:760px){
+    .rs-age-table table,.rs-age-table tbody,.rs-age-table tr,.rs-age-table td {display:block;width:100%}
+    .rs-age-table thead {display:none}
+    .rs-age-table tr {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;padding:.9rem;border-bottom:1px solid #d9e5df}
+    .rs-age-table tr:last-child {border:0}
+    .rs-age-table td {padding:0;border:0;min-width:0}
+    .rs-age-table td:nth-child(-n+2) {grid-column:1/-1}
+    .rs-age-table td:not(:first-child)::before {content:attr(data-label);display:block;font-size:.76rem;font-weight:650;margin-bottom:.25rem;min-height:1.2em}
 }

@@ -2,7 +2,7 @@
 <section id="room-returns" class="eq-surface eq-return" tabindex="-1">
     <div class="eq-section-heading">
         <h2>Trả phòng · Bàn giao phòng</h2>
-        <c:if test="${not empty equipmentInspections}">
+        <c:if test="${roomOperationsEnabled or not empty equipmentInspections}">
             <a class="eq-button eq-button--secondary" href="#equipment-inspection">Kiểm đếm đồ dùng và thiết bị</a>
         </c:if>
     </div>
@@ -15,6 +15,7 @@
             <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
             <input type="hidden" name="paymentKey" value="${paymentKey}">
             <input type="hidden" name="action" value="return_rooms">
+            <c:set var="returnReady" value="${false}"/>
             <div class="col-12 d-flex gap-3 flex-wrap">
                 <c:forEach var="r" items="${operations.rooms}">
                     <c:choose>
@@ -22,8 +23,11 @@
                         <c:when test="${empty r.StayStartedAt}"><span>Chờ nhận · <c:out value="${r.RoomTypeName}"/></span></c:when>
                         <c:when test="${not empty r.StayEndedAt}"><span>#${r.RoomNumber} · Đã trả</span></c:when>
                         <c:otherwise>
-                            <label class="eq-room-choice"><input type="checkbox" name="returnRoom" value="${r.BookingDetailID}">
+                            <c:set var="pendingRoomInspection" value="${roomOperationsEnabled and empty roomReadiness[r.BookingDetailID].CheckedAt}"/>
+                            <c:if test="${not pendingRoomInspection}"><c:set var="returnReady" value="${true}"/></c:if>
+                            <label class="eq-room-choice"><input type="checkbox" name="returnRoom" value="${r.BookingDetailID}" ${pendingRoomInspection ? 'disabled' : ''}>
                                 <strong>#${r.RoomNumber}</strong> · ${empty r.HandedBackAt ? 'Đang ở' : 'Đã bàn giao'}
+                                <c:if test="${pendingRoomInspection}"><small class="guest-hint">Chờ kiểm tra bàn giao</small></c:if>
                                 <c:if test="${r.ActualAdults gt 0 or r.ActualChildren gt 0 or r.ActualInfants gt 0}">
                                     <small class="guest-hint">
                                         <c:if test="${r.ActualAdults gt 0}"><span>${r.ActualAdults} người lớn</span></c:if>
@@ -51,17 +55,19 @@
             <c:if test="${operations.hasRentalReturns}">
                 <label><input type="checkbox" name="equipmentReturned" value="yes"> Đã nhận lại thiết bị thuê của các phòng được chọn</label>
             </c:if>
-            <div><button class="eq-button eq-button--primary">Xác nhận trả phòng đã chọn</button></div>
+            <c:if test="${roomOperationsEnabled and not returnReady}"><p class="mb-0">Cần hoàn tất báo cáo kiểm tra bàn giao của phòng trước khi trả.</p></c:if>
+            <div><button class="eq-button eq-button--primary" ${roomOperationsEnabled and not returnReady ? 'disabled' : ''}>Xác nhận trả phòng đã chọn</button></div>
         </form>
         <c:forEach var="r" items="${operations.rooms}">
             <c:if test="${not empty r.StayEndedAt and r.NeedsCleaning}">
+                <c:choose><c:when test="${roomOperationsEnabled}"><a class="eq-button eq-button--secondary" href="<c:url value='/room-operations'/>?bookingId=${summary.bookingId}">Báo cáo dọn phòng #${r.RoomNumber}</a></c:when><c:otherwise>
                 <form class="mt-3" method="post" action="<c:url value='/counter-payment'/>">
                     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                     <input type="hidden" name="paymentKey" value="${paymentKey}">
                     <input type="hidden" name="action" value="clean">
                     <input type="hidden" name="roomNumber" value="${r.RoomNumber}">
                     <button class="eq-button eq-button--secondary">Xác nhận đã dọn #${r.RoomNumber}</button>
-                </form>
+                </form></c:otherwise></c:choose>
             </c:if>
         </c:forEach>
     </div>

@@ -140,13 +140,13 @@ public class EquipmentDAO extends DBContext {
 
     public enum Result { SAVED, DEACTIVATED, MISSING, DUPLICATE, INVALID_REFERENCE, CONFIGURED }
 
-    public Result save(Equipment equipment, byte[] photo, BigDecimal compensation) throws SQLException {
+    public Result save(Equipment equipment, byte[] photo, BigDecimal compensation, BigDecimal partial) throws SQLException {
         boolean creating = equipment.getId() == 0;
         String sql = creating
-                ? "INSERT dbo.Equipment(EquipmentCategoryID,EquipmentBrandID,Name,Description,PhotoData,MaxCompensation,"
-                        + "StockQuantity,IsActive) VALUES(?,?,?,?,?,?,0,0)"
+                ? "INSERT dbo.Equipment(EquipmentCategoryID,EquipmentBrandID,Name,Description,PhotoData,MaxCompensation,PartialCompensation,"
+                        + "StockQuantity,IsActive) VALUES(?,?,?,?,?,?,?,0,0)"
                 : "UPDATE dbo.Equipment SET EquipmentCategoryID=?,EquipmentBrandID=?,Name=?,Description=?,"
-                        + "PhotoData=COALESCE(?,PhotoData),MaxCompensation=? WHERE EquipmentID=?";
+                        + "PhotoData=COALESCE(?,PhotoData),MaxCompensation=?,PartialCompensation=? WHERE EquipmentID=?";
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, equipment.getCategoryId());
             ps.setInt(2, equipment.getBrandId());
@@ -154,7 +154,8 @@ public class EquipmentDAO extends DBContext {
             ps.setNString(4, equipment.getDescription());
             ps.setBytes(5, photo);
             ps.setBigDecimal(6, compensation);
-            if (!creating) ps.setInt(7, equipment.getId());
+            ps.setBigDecimal(7, partial);
+            if (!creating) ps.setInt(8, equipment.getId());
             return ps.executeUpdate() == 1 ? Result.SAVED : Result.MISSING;
         } catch (SQLException ex) {
             if (ex.getErrorCode() == 2627 || ex.getErrorCode() == 2601) return Result.DUPLICATE;

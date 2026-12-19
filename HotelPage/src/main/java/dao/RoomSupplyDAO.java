@@ -27,14 +27,19 @@ public class RoomSupplyDAO extends OfflineOperationsDAO {
                 + "AND AccountStatus='active'", actor).signum() > 0, "Chỉ quản trị viên được cấu hình đồ dùng.");
     }
 
+    static void requireAllocation(Connection c) throws SQLException {
+        require(money(c, "SELECT CASE WHEN COL_LENGTH('dbo.RoomSupply','AllocationBasis') IS NULL THEN 0 ELSE 1 END")
+                .signum()>0,"Cần chạy room_supply_allocation_v3.sql.");
+    }
+
     private static final String CATALOG_FIELDS = "s.SupplyID,s.ItemName,s.DefaultQty,s.UnitPrice,s.Active,"
-                + "s.CatalogImageKey,CAST(CASE WHEN s.CatalogPhoto IS NULL THEN 0 ELSE 1 END AS bit) AS HasPhoto,"
+                + "s.AdultQty,s.ChildQty,s.InfantQty,s.AllocationBasis,s.CatalogImageKey,CAST(CASE WHEN s.CatalogPhoto IS NULL THEN 0 ELSE 1 END AS bit) AS HasPhoto,"
                 + "CONVERT(varchar(16),CONVERT(binary(8),s.Revision),2) AS VersionKey";
 
     private static List<Map<String,Object>> catalog(Connection c, int type) throws SQLException {
         return rows(c, "SELECT " + CATALOG_FIELDS + ",COALESCE(t.Quantity,0) AS Quantity "
                 + "FROM dbo.RoomSupply s WITH(HOLDLOCK) LEFT JOIN dbo.RoomTypeSupply t ON s.SupplyID=t.SupplyID AND t.RoomTypeID=? "
-                + "WHERE ?=0 OR s.Active=1 ORDER BY s.Active DESC,CASE WHEN s.UnitPrice=0 THEN 0 ELSE 1 END,s.ItemName,s.SupplyID",
+                + "WHERE ?=0 OR (s.Active=1 AND s.AllocationBasis='room_type') ORDER BY s.Active DESC,CASE WHEN s.UnitPrice=0 THEN 0 ELSE 1 END,s.ItemName,s.SupplyID",
                 type,type);
     }
 
@@ -42,6 +47,7 @@ public class RoomSupplyDAO extends OfflineOperationsDAO {
         try (Connection c = getConnection()) {
             require(installed(c), "Cần chạy room_supplies_checkout.sql trước.");
             requireCatalogPhotos(c);
+            requireAllocation(c);
             var types = rows(c, "SELECT RoomTypeID,Name,Beds,IsActive,Picture FROM dbo.RoomType ORDER BY IsActive DESC,Name");
             types.forEach(room -> room.put("DisplayPicture",
                     RoomType.displayPicture((String) room.get("Name"), (String) room.get("Picture"))));
@@ -64,6 +70,7 @@ public class RoomSupplyDAO extends OfflineOperationsDAO {
     public Map<String,Object> catalogItem(int id) throws SQLException {
         try (Connection c = getConnection()) {
             requireCatalogPhotos(c);
+            requireAllocation(c);
             var items = rows(c, "SELECT " + CATALOG_FIELDS + " FROM dbo.RoomSupply s WHERE s.SupplyID=?", id);
             return items.isEmpty() ? null : items.get(0);
         }
@@ -77,6 +84,7 @@ public class RoomSupplyDAO extends OfflineOperationsDAO {
         transaction(c -> {
             verifyAdmin(c,actor);
             requireCatalogPhotos(c);
+            requireAllocation(c);
             if (photo == null) {
                 require(id > 0 && money(c, "SELECT COUNT(*) FROM dbo.RoomSupply WITH(UPDLOCK,HOLDLOCK) "
                         + "WHERE SupplyID=? AND (CatalogPhoto IS NOT NULL OR CatalogImageKey IS NOT NULL)", id)
@@ -101,10 +109,51 @@ public class RoomSupplyDAO extends OfflineOperationsDAO {
         });
     }
 
+    public static final class Allocation {
+        private final String basis;
+        private final int adults, children, infants;
+        private final String revision;
+
+        public Allocation(String basis, int adults, int children, int infants, String revision) {
+            this.basis=basis;
+            this.adults=adults;
+            this.children=children;
+            this.infants=infants;
+            this.revision=revision;
+        }
+    }
+
+    public void saveAgeSetup(int actor, Map<Integer,Allocation> allocations) throws SQLException {
+        transaction(c -> {
+            verifyAdmin(c,actor);
+            requireAllocation(c);
+            var current=rows(c,"SELECT SupplyID,AllocationBasis,AdultQty,ChildQty,InfantQty,"
+                    +"CONVERT(varchar(16),CONVERT(binary(8),Revision),2) AS VersionKey "
+                    +"FROM dbo.RoomSupply WITH(UPDLOCK,HOLDLOCK) WHERE Active=1 ORDER BY SupplyID");
+            String stale="Danh mục vừa thay đổi. Tải lại trước khi lưu.";
+            require(current.size()==allocations.size(),stale);
+            for(var row:current){
+                int id=(int)row.get("SupplyID");
+                Allocation next=allocations.get(id);
+                require(next!=null && row.get("VersionKey").equals(next.revision),stale);
+                require(List.of("age","room_type").contains(next.basis),"Chọn cách cấp đồ dùng.");
+                boolean age="age".equals(next.basis);
+                int adults=age?next.adults:0, children=age?next.children:0, infants=age?next.infants:0;
+                for(int qty:new int[]{adults,children,infants}) require(qty>=0&&qty<=1000,"Định mức từ 0 đến 1.000.");
+                boolean changed=!next.basis.equals(row.get("AllocationBasis"));
+                if(changed) execute(c,"DELETE FROM dbo.RoomTypeSupply WHERE SupplyID=?",id);
+                if(changed || !row.get("AdultQty").equals(adults) || !row.get("ChildQty").equals(children) || !row.get("InfantQty").equals(infants))
+                    execute(c,"UPDATE dbo.RoomSupply SET AllocationBasis=?,AdultQty=?,ChildQty=?,InfantQty=? WHERE SupplyID=?",next.basis,adults,children,infants,id);
+            }
+            return null;
+        });
+    }
+
     public void saveSetup(int actor, int type, int beds, Map<Integer,Integer> quantities,
                           Map<Integer,String> original) throws SQLException {
         transaction(c -> {
             verifyAdmin(c,actor);
+            requireAllocation(c);
             BookingDAO.lockRoomType(c,type);
             String stale = "Danh mục hoặc hạng phòng vừa thay đổi. Tải lại trước khi lưu.";
             require(money(c,"SELECT COUNT(*) FROM dbo.RoomType WITH(HOLDLOCK) WHERE RoomTypeID=? AND Beds=?",type,beds)
