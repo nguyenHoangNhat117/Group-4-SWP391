@@ -37,9 +37,12 @@ public class DetailsServlet extends HttpServlet {
             throws ServletException, IOException {
         response.setHeader("Cache-Control", "no-store");
         Room room = (Room) request.getAttribute("adminPreviewRoom");
+        RoomType adminType = (RoomType) request.getAttribute("adminPreviewType");
         RoomType type;
         RoomTypeDAO types = new RoomTypeDAO();
-        if (room != null) {
+        if (adminType != null) {
+            type = adminType;
+        } else if (room != null) {
             type = types.getRoomTypeById(room.getRoomType().getId());
         } else {
             int id = number(request.getParameter("roomTypeId"), 0);
@@ -50,11 +53,11 @@ public class DetailsServlet extends HttpServlet {
             return;
         }
         setRoomDetails(request, type);
-        boolean fromSearch = room == null && "search".equals(request.getParameter("source"));
+        boolean fromSearch = adminType == null && room == null && "search".equals(request.getParameter("source"));
         request.setAttribute("previewFromSearch", fromSearch);
         if (room != null) {
             request.setAttribute("previewRoomNumber", room.getRoomNumber());
-        } else if (!fromSearch) {
+        } else if (adminType == null && !fromSearch) {
             LocalDate today = ReportPeriod.today();
             try {
                 int available = new RoomDAO().countAvailableRoomsByType(today, today.plusDays(1), type.getId());

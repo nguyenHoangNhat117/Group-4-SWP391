@@ -19,10 +19,10 @@
             </c:if>
         </span>
     </button>
-    <button type="button" class="rm-metric ready" data-kpi-filter="ready" aria-pressed="false">
+    <button type="button" class="rm-metric ready" title="Phòng đang trống và đã dọn. Số phòng còn bán phụ thuộc vào ngày đặt." data-kpi-filter="ready" aria-pressed="false">
         <span class="rm-metric-head">
             <span class="rm-metric-icon" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
-            <span class="rm-metric-label">Sẵn sàng</span>
+            <span class="rm-metric-label">Trống sạch</span>
         </span>
         <span class="rm-metric-value"><b>${readyRooms}</b></span>
         <span class="rm-metric-sub">${operatingRooms > 0 ? readyRate : 0}% phòng khai thác</span>
@@ -33,7 +33,7 @@
             <span class="rm-metric-label">Đang có khách</span>
         </span>
         <span class="rm-metric-value"><b>${occupiedRooms}</b></span>
-        <span class="rm-metric-sub"><c:choose><c:when test="${arrivingRooms > 0}">${arrivingRooms} phòng nhận hôm nay</c:when><c:otherwise>${occupancyRate}% công suất phòng</c:otherwise></c:choose></span>
+        <span class="rm-metric-sub">${occupancyRate}% công suất phòng</span>
     </button>
     <button type="button" class="rm-metric dirty" data-kpi-filter="dirty" aria-pressed="false">
         <span class="rm-metric-head">
@@ -68,7 +68,7 @@
         <option value="">Tất cả</option><option value="available">Hoạt động</option><option value="out_of_service">Đã ngừng</option>
     </select></label>
     <label>Lưu trú<select class="form-select" name="stay">
-        <option value="">Tất cả</option><option value="occupied">Có khách</option><option value="empty">Trống</option><option value="arrival">Nhận hôm nay</option>
+        <option value="">Tất cả</option><option value="occupied">Có khách</option><option value="empty">Trống</option>
     </select></label>
     <label>Vệ sinh<select class="form-select" name="cleaning">
         <option value="">Tất cả</option><option value="dirty">Cần dọn</option><option value="clean">Đã dọn</option>
@@ -105,7 +105,7 @@
                 </div>
             </div>
             <div class="rm-floor-summary" aria-label="Tóm tắt tầng">
-                <c:if test="${flReady > 0}"><span class="rm-floor-dot ready"><b>${flReady}</b> sẵn sàng</span></c:if>
+                <c:if test="${flReady > 0}"><span class="rm-floor-dot ready"><b>${flReady}</b> trống sạch</span></c:if>
                 <c:if test="${flBusy > 0}"><span class="rm-floor-dot busy"><b>${flBusy}</b> có khách</span></c:if>
                 <c:if test="${flDirty > 0}"><span class="rm-floor-dot dirty"><b>${flDirty}</b> cần xử lý</span></c:if>
                 <c:if test="${flOff > 0}"><span class="rm-floor-dot off"><b>${flOff}</b> ngừng</span></c:if>
@@ -122,14 +122,6 @@
                 </c:choose>
             </div>
         </header>
-        <c:if test="${not empty entry.value}">
-            <div class="rm-floor-bar" aria-hidden="true">
-                <c:if test="${flReady > 0}"><i class="seg-ready" style="flex-grow:${flReady}"></i></c:if>
-                <c:if test="${flBusy > 0}"><i class="seg-busy" style="flex-grow:${flBusy}"></i></c:if>
-                <c:if test="${flDirty > 0}"><i class="seg-dirty" style="flex-grow:${flDirty}"></i></c:if>
-                <c:if test="${flOff > 0}"><i class="seg-off" style="flex-grow:${flOff}"></i></c:if>
-            </div>
-        </c:if>
         <div class="rm-grid">
             <c:forEach var="room" items="${entry.value}">
                 <c:set var="type" value="${typesById[room.typeId]}"/>
@@ -137,7 +129,7 @@
                 <c:set var="tone" value="${off ? 'off' : room.occupied ? 'busy' : (room.needsCleaning or room.needsRepair) ? 'dirty' : 'ready'}"/>
                 <button type="button" class="rm-unit ${tone}" data-open="unit-${room.roomNumber}" aria-haspopup="dialog"
                         data-number="${room.roomNumber}" data-type="${room.typeId}" data-state="${room.status}"
-                        data-stay="${room.occupied ? 'occupied' : 'empty'}" data-cleaning="${room.needsCleaning ? 'dirty' : 'clean'}" data-arrival="${room.arriving}">
+                        data-stay="${room.occupied ? 'occupied' : 'empty'}" data-cleaning="${room.needsCleaning ? 'dirty' : 'clean'}">
                     <span class="rm-unit-top">
                         <span class="rm-unit-num"><strong>${room.roomNumber}</strong></span>
                         <span class="rm-unit-icon" aria-hidden="true">
@@ -168,7 +160,7 @@
                             <span class="rm-sheet-eyebrow">${empty room.floorNumber ? 'Chưa gán tầng' : 'Tầng '}${room.floorNumber} · Hồ sơ phòng</span>
                             <div class="rm-sheet-title-row">
                                 <h2 id="title-${room.roomNumber}">Phòng ${room.roomNumber}</h2>
-                                <span class="rm-pill ${tone}">${off ? 'Ngừng khai thác' : room.occupied ? 'Có khách' : room.needsCleaning ? 'Cần dọn' : 'Trống, đã dọn'}</span>
+                                <span class="rm-pill ${tone}">${off ? 'Ngừng khai thác' : room.occupied ? 'Có khách' : room.needsCleaning ? 'Trống cần dọn' : 'Trống sạch'}</span>
                             </div>
                         </div>
                         <button type="button" class="rm-sheet-close" data-dismiss aria-label="Đóng"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
@@ -203,7 +195,6 @@
                                             <c:when test="${off}"><span class="rm-sheet-dash">—</span></c:when>
                                             <c:otherwise>
                                                 <span class="rm-sheet-tag ${room.occupied ? 'busy' : 'ready'}">${room.occupied ? 'Đang có khách' : 'Trống'}</span>
-                                                <c:if test="${room.arriving}"><span class="rm-sheet-tag busy">Nhận hôm nay</span></c:if>
                                             </c:otherwise>
                                         </c:choose>
                                     </dd>
@@ -231,7 +222,7 @@
                                     <span class="rm-sheet-counter-icon" aria-hidden="true"><i class="bi bi-calendar2-check"></i></span>
                                     <div>
                                         <b>${room.bookingCount}</b>
-                                        <span>Đơn liên quan</span>
+                                        <span>Đơn đã xếp phòng</span>
                                     </div>
                                 </div>
                                 <div class="rm-sheet-counter">
@@ -245,7 +236,7 @@
                             <c:if test="${room.bookingCount > 0}">
                                 <details class="rm-history-box" data-history="roomNumber=${room.roomNumber}">
                                     <summary>
-                                        <span><i class="bi bi-clock-history" aria-hidden="true"></i> Xem lịch sử đơn liên quan (${room.bookingCount})</span>
+                                        <span><i class="bi bi-clock-history" aria-hidden="true"></i> Xem lịch sử xếp phòng (${room.bookingCount})</span>
                                         <i class="bi bi-chevron-down rm-history-chevron" aria-hidden="true"></i>
                                     </summary>
                                     <div class="rm-history-list"></div>
@@ -267,10 +258,15 @@
                     </div>
                     <div class="rm-sheet-footer">
                         <div class="rm-sheet-actions" role="group" aria-label="Thao tác phòng ${room.roomNumber}">
+                            <c:if test="${room.canConfirmClean}">
+                                <button type="button" class="rm-sheet-btn is-primary" data-room-action="confirm-clean" aria-haspopup="dialog">
+                                    <i class="bi bi-check2-circle" aria-hidden="true"></i><span>Xác nhận đã dọn</span>
+                                </button>
+                            </c:if>
                             <button type="button" class="rm-sheet-btn is-primary" data-admin-room-preview data-stock="${off ? 'Ngừng khai thác' : 'Đang khai thác'}"
                                     data-preview-url="<c:url value='/room?view=preview&amp;roomNumber=${room.roomNumber}'/>"
                                     data-preview-name="#${room.roomNumber} · <c:out value='${type.name}'/>">
-                                <ui:actionIcon name="eye"/><span>Xem tiện nghi</span>
+                                <ui:actionIcon name="eye"/><span>Xem chi tiết</span>
                             </button>
                             <button type="button" class="rm-sheet-btn" data-room-action="update">
                                 <ui:actionIcon name="edit"/><span>Đổi hạng phòng</span>
@@ -344,6 +340,13 @@
                 <option value="${type.id}" data-active="${type.active}"><c:out value="${type.name}"/></option>
             </c:forEach>
         </select>
+        <div class="form-check mt-3" data-equipment-check hidden>
+            <input class="form-check-input" type="checkbox" id="room-equipment-confirm"
+                   name="equipped-for-type" required disabled>
+            <label class="form-check-label" for="room-equipment-confirm">
+                Tôi xác nhận phòng đã được trang bị đủ thiết bị và đồ dùng theo tiêu chuẩn hạng <strong data-equipment-type></strong>.
+            </label>
+        </div>
         <div class="room-lifecycle-actions">
             <button type="button" class="btn btn-outline-secondary" data-room-close>Hủy</button>
             <button type="submit" class="btn room-lifecycle-primary">Lưu thay đổi</button>

@@ -125,11 +125,11 @@
         <script src="<c:url value='/assets/js/room-guest-picker.js?v=1'/>" defer></script>
         <c:choose>
             <c:when test="${sessionScope.loggedUser.role == 'admin'}">
-                <script type="module" src="<c:url value='/assets/js/admin-room-controls.js?v=16'/>"></script>
-                <script type="module" src="<c:url value='/assets/js/admin-room-lifecycle.js?v=13'/>"></script>
+                <script type="module" src="<c:url value='/assets/js/admin-room-controls.js?v=21'/>"></script>
+                <script type="module" src="<c:url value='/assets/js/admin-room-lifecycle.js?v=17'/>"></script>
             </c:when>
             <c:otherwise>
-                <script type="module" src="<c:url value='/assets/js/room-selection.js?v=17'/>"></script>
+                <script type="module" src="<c:url value='/assets/js/room-selection.js?v=18'/>"></script>
             </c:otherwise>
         </c:choose>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/management.css">
@@ -139,10 +139,10 @@
     <c:if test="${sessionScope.loggedUser.role == 'admin'}">
         <link rel="stylesheet" href="<c:url value='/assets/css/room-admin.css?v=10'/>">
         <link rel="stylesheet" href="<c:url value='/assets/css/room-select.css?v=1'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/room-workspace.css?v=17'/>">
+        <link rel="stylesheet" href="<c:url value='/assets/css/room-workspace.css?v=21'/>">
     </c:if>
     <link rel="stylesheet" href="<c:url value='/assets/css/equipment.css?v=6'/>">
-    <link rel="stylesheet" href="<c:url value='/assets/css/customer-room-preview.css?v=2'/>">
+    <link rel="stylesheet" href="<c:url value='/assets/css/customer-room-preview.css?v=3'/>">
 </head>
 
     <body class="management-page ${sessionScope.loggedUser.role == 'admin' ? 'bg-light' : 'disable-animation booking-journey'}">
@@ -353,11 +353,6 @@
 
         <c:if test="${sessionScope.loggedUser.role == 'admin'}">
             <%@include file="room-lifecycle.jspf" %>
-            <div id="rm-toast" hidden>
-                <span role="status" aria-live="polite"></span>
-                <button type="button" data-retry hidden>Cập nhật danh sách</button>
-                <button type="button" data-close aria-label="Đóng thông báo">×</button>
-            </div>
             <dialog id="type-delete-blocked" class="management-confirm" aria-labelledby="type-delete-title"
                     aria-describedby="type-delete-reason">
                 <h2 id="type-delete-title">Không thể xóa hạng phòng</h2>
@@ -369,13 +364,13 @@
             <dialog id="sale-unavailable" class="management-confirm" aria-labelledby="sale-unavailable-title"
                     aria-describedby="sale-unavailable-message">
                 <h2 id="sale-unavailable-title">Không thể mở bán</h2>
-                <p id="sale-unavailable-message">Hạng phòng phải có ít nhất một phòng đang hoạt động để mở bán.</p>
+                <p id="sale-unavailable-message">${param.error == 'missing-sale-requirements' ? 'Cần ít nhất một phòng đang khai thác và cấu hình ít nhất một loại thiết bị để mở bán.' : param.error == 'no-equipment' ? 'Cần cấu hình ít nhất một loại thiết bị để mở bán.' : 'Cần ít nhất một phòng đang khai thác để mở bán.'}</p>
                 <form method="dialog" class="confirm-actions">
                     <button type="submit" class="btn btn-outline-secondary" autofocus>Đóng</button>
                 </form>
             </dialog>
             <script>
-                if (${param.error == 'no-operating-room'}) {
+                if (${param.error == 'no-operating-room' or param.error == 'no-equipment' or param.error == 'missing-sale-requirements'}) {
                     document.getElementById('sale-unavailable').showModal();
                     const currentUrl = new URL(window.location.href);
                     currentUrl.searchParams.delete('error');

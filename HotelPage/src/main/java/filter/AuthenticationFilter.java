@@ -77,26 +77,21 @@ public class AuthenticationFilter implements Filter {
         String fullPath = servletPath
                 + (pathInfo == null ? "" : pathInfo);
 
-        boolean checkoutPayment = false;
         if ("/payment".equals(fullPath)) {
             if (req.getCharacterEncoding() == null) {
                 req.setCharacterEncoding("UTF-8");
             }
             boolean checkoutReview = "POST".equalsIgnoreCase(req.getMethod())
                     && "review".equals(req.getParameter("action"));
-            checkoutPayment = req.getParameter("draft") != null || checkoutReview;
-            if (checkoutReview || (checkoutPayment && "GET".equalsIgnoreCase(req.getMethod()))) {
-                req.getRequestDispatcher("/checkout").forward(req, res);
+            if (checkoutReview || req.getParameter("draft") != null) {
+                res.setStatus(HttpServletResponse.SC_SEE_OTHER);
+                res.setHeader("Location", req.getContextPath() + "/booking");
                 return;
             }
         }
 
-        // Preserve public browsing and room search.
-        if (isPublicBookingSearch(req, servletPath)
-                || isPublicRoomRequest(req, servletPath)
-                || ("/checkout".equals(servletPath) && ("GET".equalsIgnoreCase(req.getMethod())
-                || "review".equals(req.getParameter("action"))))) {
-
+        if ("/booking".equals(servletPath) || "/checkout".equals(servletPath)
+                || isPublicRoomRequest(req, servletPath)) {
             chain.doFilter(request, response);
             return;
         }
@@ -203,11 +198,7 @@ public class AuthenticationFilter implements Filter {
                 return;
             }
 
-            if (checkoutPayment) {
-                req.getRequestDispatcher("/checkout").forward(req, res);
-            } else {
-                chain.doFilter(request, response);
-            }
+            chain.doFilter(request, response);
             return;
         }
 
@@ -342,34 +333,7 @@ public class AuthenticationFilter implements Filter {
             if (token != null && token.matches("[0-9a-f-]{36}")) {
                 req.getSession().setAttribute("pendingBookingUrl", servletPath + "?draft=" + token);
             }
-            return;
         }
-        if (!"/booking".equals(servletPath)) {
-            return;
-        }
-
-        String room = req.getParameter("roomNumber");
-
-        if (room != null && room.matches("[0-9]+")) {
-            req.getSession().setAttribute(
-                    "pendingBookingUrl",
-                    "/booking?roomNumber=" + room
-            );
-        }
-    }
-
-    private boolean isPublicBookingSearch(
-            HttpServletRequest req,
-            String servletPath
-    ) {
-        if (!"/booking".equals(servletPath)
-                || !"GET".equalsIgnoreCase(req.getMethod())) {
-            return false;
-        }
-
-        String roomNumber = req.getParameter("roomNumber");
-
-        return roomNumber == null || roomNumber.trim().isEmpty();
     }
 
     private boolean isPublicRoomRequest(
@@ -392,9 +356,7 @@ public class AuthenticationFilter implements Filter {
     }
 
     private boolean isCustomerPath(String path) {
-        return "/booking".equals(path)
-                || "/booking-confirmation".equals(path)
-                || "/checkout".equals(path)
+        return "/booking-confirmation".equals(path)
                 || "/payment".equals(path)
                 || "/wallet/booking-payment".equals(path)
                 || "/review".equals(path)
@@ -409,6 +371,7 @@ public class AuthenticationFilter implements Filter {
                 || "update".equalsIgnoreCase(action)
                 || "delete".equalsIgnoreCase(action)
                 || "retire-room".equalsIgnoreCase(action)
+                || "confirm-clean".equalsIgnoreCase(action)
                 || "reopen-room".equalsIgnoreCase(action);
     }
 

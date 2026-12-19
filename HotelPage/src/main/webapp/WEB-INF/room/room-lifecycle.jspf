@@ -14,6 +14,18 @@
 <template id="room-confirm-template">
     <p data-room-confirm-text></p>
     <form>
+        <fieldset data-reopen-cleaning hidden disabled>
+            <legend class="fs-6 fw-semibold mb-2">Tình trạng vệ sinh</legend>
+            <label class="d-flex align-items-center gap-2 py-2">
+                <input class="form-check-input mt-0" type="radio" name="cleaning" value="dirty" checked required>
+                Cần dọn
+            </label>
+            <label class="d-flex align-items-center gap-2 py-2">
+                <input class="form-check-input mt-0" type="radio" name="cleaning" value="clean">
+                Đã dọn
+            </label>
+            <p class="room-lifecycle-note small">Phòng cần dọn chưa thể giao cho khách.</p>
+        </fieldset>
         <div class="room-lifecycle-actions">
             <button type="button" class="btn btn-outline-secondary" data-room-close autofocus>Hủy</button>
             <button type="submit" class="btn" data-room-confirm></button>

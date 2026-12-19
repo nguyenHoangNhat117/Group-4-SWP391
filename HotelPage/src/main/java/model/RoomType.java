@@ -21,6 +21,7 @@ public class RoomType {
     private int roomCount;
     private int bookingCount;
     private int activeBookingCount;
+    private boolean equipmentConfigured;
     private String linkedDiscounts;
     private String picture;         // URL or path to room type image (optional)
     /**
@@ -137,6 +138,8 @@ public class RoomType {
     public void setActive(boolean active) { this.active = active; }
     public int getRoomCount() { return roomCount; }
     public int getBookingCount() { return bookingCount; }
+    public boolean isEquipmentConfigured() { return equipmentConfigured; }
+    public void setEquipmentConfigured(boolean configured) { this.equipmentConfigured = configured; }
     public int getActiveBookingCount() { return activeBookingCount; }
     public String getLinkedDiscounts() { return linkedDiscounts; }
     public void setLinkedDiscounts(String linkedDiscounts) { this.linkedDiscounts = linkedDiscounts; }

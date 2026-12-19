@@ -3,6 +3,7 @@ package controller;
 import dao.BookingDAO;
 import dao.DiscountDAO;
 import dao.RoomEquipmentDAO;
+import dao.RoomTypeDAO;
 import dao.WalletBookingPaymentDAO;
 import dao.WalletDAO;
 import db.DBContext;
@@ -21,6 +22,7 @@ import java.util.Map;
 import model.BookingContact;
 import model.Customer;
 import model.OnlineBookingDraft;
+import model.RoomType;
 import util.AuthSupport;
 import util.HotelStayHours;
 import util.OnlineStayPolicy;
@@ -77,11 +79,8 @@ public class BookingConfirmationServlet extends HttpServlet {
         try {
             int bookingId = bookings.findOnlineBooking(customerId, key);
             if (bookingId > 0) {
-                if (confirm && !back) {
-                    forwardToPayment(request, response, bookingId);
-                } else {
-                    response.sendRedirect(request.getContextPath() + "/payment?bookingId=" + bookingId);
-                }
+                // A replay from another tab must not initiate another wallet debit.
+                response.sendRedirect(request.getContextPath() + "/payment?bookingId=" + bookingId);
                 return;
             }
             if (draft == null) {
@@ -90,6 +89,36 @@ public class BookingConfirmationServlet extends HttpServlet {
             }
             if (!confirm) {
                 show(request, response, draft, percent, customerId);
+                return;
+            }
+            String removal = request.getParameter("remove-room");
+            if (removal != null) {
+                String destination = "/room";
+                synchronized (session) {
+                    if (session.getAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE) != draft) {
+                        response.sendRedirect(request.getContextPath() + "/room?cartError=changed");
+                        return;
+                    }
+                    OnlineBookingDraft updated;
+                    try {
+                        String[] parts = removal.split(":", -1);
+                        if (parts.length != 2) throw new IllegalArgumentException();
+                        updated = draft.withoutRoom(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
+                    } catch (IllegalArgumentException invalidRoom) {
+                        response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+                        return;
+                    }
+                    if (updated == null) {
+                        session.removeAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE);
+                    } else {
+                        updated.saveContact(submittedFields, null);
+                        updated.savePaymentChoice(percent, voucherCode(request));
+                        session.setAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE, updated);
+                        destination = updated.getPath();
+                    }
+                }
+                response.setStatus(HttpServletResponse.SC_SEE_OTHER);
+                response.setHeader("Location", request.getContextPath() + destination);
                 return;
             }
             if (back) {
@@ -105,6 +134,9 @@ public class BookingConfirmationServlet extends HttpServlet {
             synchronized (session) {
                 if (session.getAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE) != draft) {
                     bookingId = bookings.findOnlineBooking(customerId, key);
+                    response.sendRedirect(request.getContextPath() + (bookingId > 0
+                            ? "/payment?bookingId=" + bookingId : "/room"));
+                    return;
                 } else {
                     draft.saveContact(submittedFields, null);
                     BookingContact contact = null;
@@ -115,15 +147,24 @@ public class BookingConfirmationServlet extends HttpServlet {
                     }
                     boolean consent = "yes".equals(request.getParameter("booking-consent"));
                     String voucherCode = voucherCode(request);
-                    BigDecimal payable = voucherCode == null ? draft.getTotal()
-                            : new DiscountDAO().getOnlineVoucherTotals(draft, customerId).get(voucherCode);
+                    // Pass the amount displayed on this form to the transactional price check.
+                    BigDecimal payable = draft.quotedTotal(request.getParameter("quoteId"), voucherCode);
                     boolean validPayment = percent != null && (percent != OnlineStayPolicy.DEPOSIT_PERCENT
                             || payable == null || OnlineStayPolicy.canDeposit(payable));
-                    request.setAttribute("voucherError", payable == null);
                     request.setAttribute("consentError", !consent);
                     request.setAttribute("paymentChoiceError", !validPayment);
                     draft.saveContact(submittedFields, contact);
-                    if (contact != null && consent && validPayment && payable != null) {
+                    BigDecimal quotedDue = validPayment && payable != null
+                            ? OnlineStayPolicy.paymentAmount(payable, percent) : null;
+                    if (quotedDue == null || !quotedDue.toBigIntegerExact().toString().equals(request.getParameter("quotedDue"))) {
+                        response.setStatus(HttpServletResponse.SC_CONFLICT);
+                        request.setAttribute("reviewQuote", true);
+                        show(request, response, draft, percent, customerId);
+                        return;
+                    }
+                    request.setAttribute("previousTotal", payable);
+                    request.setAttribute("previousDue", quotedDue);
+                    if (contact != null && consent) {
                         bookingId = bookings.confirmOnlineSelection(customerId, draft, percent, voucherCode, payable);
                         session.removeAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE);
                     } else {
@@ -146,9 +187,25 @@ public class BookingConfirmationServlet extends HttpServlet {
             show(request, response, draft, percent, customerId);
         } catch (BookingDAO.SelectionConflict ex) {
             response.setStatus(HttpServletResponse.SC_CONFLICT);
-            if ("voucher".equals(ex.getReason())) {
-                request.setAttribute("voucherError", true);
-
+            if ("price".equals(ex.getReason())) {
+                Map<Integer, RoomType> current = new RoomTypeDAO().getAllActive().stream()
+                        .collect(java.util.stream.Collectors.toMap(RoomType::getId, type -> type));
+                synchronized (session) {
+                    if (session.getAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE) != draft) {
+                        response.sendRedirect(request.getContextPath() + "/room");
+                        return;
+                    }
+                    OnlineBookingDraft refreshed = draft.withCurrentPrices(current);
+                    if (refreshed == draft) {
+                        request.setAttribute("selectionConflict", ex);
+                    } else {
+                        draft = refreshed;
+                        session.setAttribute(OnlineBookingDraft.SESSION_ATTRIBUTE, draft);
+                        request.setAttribute("reviewQuote", true);
+                    }
+                }
+            } else if ("voucher".equals(ex.getReason())) {
+                request.setAttribute("reviewQuote", true);
             } else {
                 request.setAttribute("selectionConflict", ex);
             }
@@ -168,6 +225,7 @@ public class BookingConfirmationServlet extends HttpServlet {
     private void show(HttpServletRequest request, HttpServletResponse response, OnlineBookingDraft draft,
             Integer percent, int customerId) throws ServletException, IOException {
         Map<String, BigDecimal> vouchers = new DiscountDAO().getOnlineVoucherTotals(draft, customerId);
+        request.setAttribute("quoteId", draft.quote(vouchers));
         boolean returning = "GET".equals(request.getMethod()) && draft.getPaymentPercent() != null;
         String selectedVoucher = returning ? draft.getVoucherCode() : voucherCode(request);
         if (returning) {
@@ -175,6 +233,7 @@ public class BookingConfirmationServlet extends HttpServlet {
         }
         if (selectedVoucher != null && !vouchers.containsKey(selectedVoucher)) {
             request.setAttribute("voucherError", true);
+            selectedVoucher = null;
         }
         BigDecimal payable = selectedVoucher == null ? draft.getTotal()
                 : vouchers.getOrDefault(selectedVoucher, draft.getTotal());
@@ -198,6 +257,11 @@ public class BookingConfirmationServlet extends HttpServlet {
         request.setAttribute("payableTotal", payable);
         request.setAttribute("selectedPlan", depositSelected ? "deposit" : "transfer");
         BigDecimal due = depositSelected ? OnlineStayPolicy.deposit(payable) : payable;
+        BigDecimal previous = (BigDecimal) request.getAttribute("previousTotal");
+        if (previous != null && previous.compareTo(payable) != 0) {
+            request.setAttribute("reviewQuote", true);
+        }
+        request.setAttribute("quotedDue", due.toBigIntegerExact());
         request.setAttribute("paymentDue", due);
         AuthSupport.noStore(response);
         try (Connection connection = new DBContext().getConnection()) {

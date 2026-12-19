@@ -405,7 +405,7 @@
                                                                                     data-assigned-room data-auto-room="${operations.checkIn.suggested[slot.id]}">
                                                                                 <option value="">Chọn phòng</option>
                                                                                 <c:forEach items="${slot.options}" var="roomNumber">
-                                                                                    <option value="${roomNumber}" ${slot.provisional and operations.checkIn.suggested[slot.id] == roomNumber ? 'selected' : ''}>Phòng #${roomNumber}</option>
+                                                                                    <option value="${roomNumber}">Phòng #${roomNumber}</option>
                                                                                 </c:forEach>
                                                                             </select>
                                                                         </label>

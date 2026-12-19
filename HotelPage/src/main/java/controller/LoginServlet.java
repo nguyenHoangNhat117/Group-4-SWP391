@@ -243,24 +243,12 @@ public class LoginServlet extends HttpServlet {
                     if (pending instanceof String) {
                         String pendingUrl = ((String) pending).trim();
 
-                        if (pendingUrl.matches(
-                                "/booking\\?roomNumber=[0-9]+")) {
-                            target = pendingUrl.replaceFirst(
-                                    "^/booking",
-                                    "/details");
-
-                        } else if (pendingUrl.matches("/booking\\?roomTypeId=[0-9]+")) {
+                        if (pendingUrl.matches("/booking-confirmation\\?draft=[0-9a-f-]{36}")
+                                || pendingUrl.matches("/details\\?roomNumber=[0-9]+")) {
                             target = pendingUrl;
-
-                        } else if (pendingUrl.matches("/booking-confirmation\\?draft=[0-9a-f-]{36}")) {
-                            target = pendingUrl;
-                        } else if (pendingUrl.matches(
-                                "/details\\?roomNumber=[0-9]+")
-                                || pendingUrl.matches(
-                                        "/(?:payment|checkout)\\?draft=[0-9a-f-]{36}")) {
-                            target = pendingUrl.replaceFirst(
-                                    "^/checkout",
-                                    "/payment");
+                        } else if (pendingUrl.matches("/booking\\?(?:roomNumber|roomTypeId)=[0-9]+")
+                                || pendingUrl.matches("/(?:payment|checkout)\\?draft=[0-9a-f-]{36}")) {
+                            target = "/booking";
                         }
                     }
                 }

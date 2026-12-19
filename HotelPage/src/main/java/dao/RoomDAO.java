@@ -8,9 +8,10 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -159,7 +160,7 @@ public class RoomDAO extends DBContext {
                 while (low < high) {
                     long day = low + (high - low + 1) / 2;
                     LocalDate end = LocalDate.ofEpochDay(day);
-                    if (inventory.reserve(start, end, quantity).size() == quantity) {
+                    if (inventory.canReserve(start, end, quantity)) {
                         low = day;
                     } else {
                         high = day - 1;
@@ -191,7 +192,7 @@ public class RoomDAO extends DBContext {
     }
 
     private static final int PAGE_SIZE = 6;
-    private static final String ROOM_HAS_HISTORY = "EXISTS (SELECT 1 FROM BookingDetail d WHERE d.RoomNumber=r.RoomNumber OR d.AssignedRoomNumber=r.RoomNumber)"
+    private static final String ROOM_HAS_HISTORY = "EXISTS (SELECT 1 FROM BookingDetail d WHERE (d.IsProvisionalRoom=0 AND d.RoomNumber=r.RoomNumber) OR d.AssignedRoomNumber=r.RoomNumber)"
             + " OR EXISTS (SELECT 1 FROM RoomServiceEvent e WHERE e.RoomNumber=r.RoomNumber)";
 
     public List<Map<String, Object>> relatedBookings(Integer room, Integer type) throws SQLException {
@@ -199,7 +200,7 @@ public class RoomDAO extends DBContext {
         String sql = "SELECT DISTINCT b.BookingID, b.Status, d.CheckInDate, d.CheckOutDate "
                 + "FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
                 + "LEFT JOIN Room r ON r.RoomNumber=d.RoomNumber WHERE "
-                + (physical ? "(d.RoomNumber=? OR d.AssignedRoomNumber=?)" : RoomOccupancySql.historicalType("d", "r") + "=?")
+                + (physical ? "((d.IsProvisionalRoom=0 AND d.RoomNumber=?) OR d.AssignedRoomNumber=?)" : RoomOccupancySql.historicalType("d", "r") + "=?")
                 + " ORDER BY d.CheckInDate DESC, b.BookingID DESC";
         List<Map<String, Object>> result = new ArrayList<>();
         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -234,8 +235,9 @@ public class RoomDAO extends DBContext {
             ps.setInt(1, roomNumber);
             try (ResultSet rows = ps.executeQuery()) {
                 while (rows.next()) {
-                    Timestamp created = rows.getTimestamp(2);
-                    String time = created == null ? "—" : created.toLocalDateTime().format(fmt);
+                    LocalDateTime created = rows.getObject(2, LocalDateTime.class);
+                    String time = created == null ? "—" : created.atZone(ZoneOffset.UTC)
+                            .withZoneSameInstant(ReportPeriod.HOTEL_ZONE).format(fmt);
                     String actor = rows.getString(3);
                     result.add(Map.of(
                             "id", rows.getLong(1),
@@ -248,16 +250,44 @@ public class RoomDAO extends DBContext {
         return result;
     }
 
+    private static final String OCCUPIED = "EXISTS (SELECT 1 FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
+            + "WHERE d.RoomNumber=r.RoomNumber AND b.Status='checked_in' AND d.StayStartedAt IS NOT NULL "
+            + "AND d.StayEndedAt IS NULL AND d.MissedAt IS NULL)";
+
+    public boolean confirmRoomClean(int roomNumber, int actorId) throws SQLException {
+        String sql = "UPDATE r SET NeedsCleaning=0 FROM Room r WITH (UPDLOCK,HOLDLOCK) "
+                + "WHERE r.RoomNumber=? AND r.Status='available' AND r.NeedsCleaning=1 AND NOT " + OCCUPIED;
+        try (Connection conn = getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement update = conn.prepareStatement(sql);
+                    PreparedStatement event = conn.prepareStatement(
+                            "INSERT RoomServiceEvent(RoomNumber,ActorUserID) VALUES(?,?)")) {
+                update.setInt(1, roomNumber);
+                if (update.executeUpdate() != 1) {
+                    conn.rollback();
+                    return false;
+                }
+                event.setInt(1, roomNumber);
+                event.setInt(2, actorId);
+                if (event.executeUpdate() != 1) throw new SQLException("Missing cleaning event");
+                conn.commit();
+                return true;
+            } catch (SQLException | RuntimeException ex) {
+                conn.rollback();
+                throw ex;
+            }
+        }
+    }
+
     public List<AdminRoom> findAdminRooms(Integer typeId, Integer roomNumber, String status, Integer floor) throws SQLException {
         try (Connection conn = getConnection()) {
             String sql = "SELECT r.RoomNumber,r.RoomTypeID,r.Status,r.NeedsCleaning,r.FloorNumber,"
                     + RoomOperationsDAO.repairFlag(conn,"r") + " AS NeedsRepair,"
-                    + "CASE WHEN EXISTS (SELECT 1 FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
-                    + "WHERE d.RoomNumber=r.RoomNumber AND b.Status='checked_in' AND d.StayStartedAt IS NOT NULL AND d.StayEndedAt IS NULL AND d.MissedAt IS NULL) THEN 1 ELSE 0 END AS Occupied,"
+                    + "CASE WHEN " + OCCUPIED + " THEN 1 ELSE 0 END AS Occupied,"
                     + "CASE WHEN EXISTS (SELECT 1 FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
                     + "WHERE d.RoomNumber=r.RoomNumber AND d.IsProvisionalRoom=0 AND d.CheckInDate=? "
                     + "AND b.Status IN ('pending','confirmed') AND " + RoomOccupancySql.active("b") + ") THEN 1 ELSE 0 END AS Arriving,"
-                    + "(SELECT COUNT(DISTINCT d.BookingID) FROM BookingDetail d WHERE d.RoomNumber=r.RoomNumber OR d.AssignedRoomNumber=r.RoomNumber) AS BookingCount,"
+                    + "(SELECT COUNT(DISTINCT d.BookingID) FROM BookingDetail d WHERE (d.IsProvisionalRoom=0 AND d.RoomNumber=r.RoomNumber) OR d.AssignedRoomNumber=r.RoomNumber) AS BookingCount,"
                     + "(SELECT COUNT(*) FROM RoomServiceEvent e WHERE e.RoomNumber=r.RoomNumber) AS ServiceCount FROM Room r"
                     + ADMIN_ROOM_FILTER + " AND (? IS NULL OR r.Status=?)"
                     + " AND (? IS NULL OR COALESCE(r.FloorNumber,0)=?)"
@@ -289,8 +319,8 @@ public class RoomDAO extends DBContext {
         private final String status;
         private final boolean needsCleaning;
         private final boolean needsRepair;
-        private final boolean occupied;
         private final boolean arriving;
+        private final boolean occupied;
         private final int bookingCount;
         private final int serviceCount;
         private final Integer floorNumber;
@@ -301,8 +331,8 @@ public class RoomDAO extends DBContext {
             status = row.getString("Status");
             needsCleaning = row.getBoolean("NeedsCleaning");
             needsRepair = row.getBoolean("NeedsRepair");
-            occupied = row.getBoolean("Occupied");
             arriving = row.getBoolean("Arriving");
+            occupied = row.getBoolean("Occupied");
             bookingCount = row.getInt("BookingCount");
             serviceCount = row.getInt("ServiceCount");
             floorNumber = row.getObject("FloorNumber", Integer.class);
@@ -314,6 +344,7 @@ public class RoomDAO extends DBContext {
         public boolean isNeedsCleaning() { return needsCleaning; }
         public boolean isNeedsRepair() { return needsRepair; }
         public boolean isArriving() { return arriving; }
+        public boolean isCanConfirmClean() { return "available".equals(status) && needsCleaning && !occupied; }
         public boolean isOccupied() { return occupied; }
         public boolean isHasHistory() { return !isCanDelete(); }
         public boolean isCanDelete() { return bookingCount == 0 && serviceCount == 0; }
@@ -442,174 +473,6 @@ public class RoomDAO extends DBContext {
 
     /*
      * =========================================================
-     * 4. GET ALL AVAILABLE ROOMS FOR DATE RANGE
-     *
-     * Availability rule:
-     *
-     * room status = available
-     * room type is active
-     * no non-cancelled BookingDetail overlaps
-     * requested date range
-     * =========================================================
-     */
-    public List<Room> getAvailableRooms(LocalDate checkInDate, LocalDate checkOutDate) {
-        List<Room> rooms = new ArrayList<>();
-
-        if (!isValidDateRange(checkInDate, checkOutDate)) {
-            return rooms;
-        }
-
-        String sql = "SELECT "
-                + "r.RoomNumber, "
-                + "r.Status, "
-                + "rt.RoomTypeID, "
-                + "rt.Name, "
-                + "rt.Description, "
-                + "rt.PricePerNight, "
-                + "rt.Beds, "
-                + "rt.Capacity, "
-                + "rt.Picture "
-                + "FROM Room r "
-                + "JOIN RoomType rt "
-                + "ON rt.RoomTypeID = r.RoomTypeID "
-                + "WHERE r.Status = 'available' AND r.NeedsCleaning=0 "
-                + "AND rt.IsActive = 1 "
-                + "AND NOT EXISTS ( "
-                + "    SELECT 1 "
-                + "    FROM BookingDetail bd "
-                + "    JOIN Booking b "
-                + "    ON b.BookingID = bd.BookingID "
-                + "    WHERE bd.RoomNumber = r.RoomNumber "
-                + "    AND " + RoomOccupancySql.overlaps("b", "bd") + " "
-                + ") "
-                + "ORDER BY r.RoomNumber";
-
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql.replace("r.NeedsCleaning=0", "r.NeedsCleaning=0"+RoomOperationsDAO.availableWithoutIssues(conn,"r")))) {
-            /*
-             * Existing CheckIn < requested CheckOut
-             * Existing CheckOut > requested CheckIn
-             */
-            ps.setObject(1, checkOutDate);
-            ps.setObject(2, checkInDate);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    rooms.add(mapRoom(rs));
-                }
-            }
-        } catch (SQLException ex) {
-            Logger.getLogger(RoomDAO.class.getName()).log(Level.SEVERE, null, ex);
-        }
-
-        return rooms;
-    }
-
-    /*
-     * =========================================================
-     * 5. AVAILABLE ROOM PAGINATION
-     * =========================================================
-     */
-    public List<Room> getAvailableRoomPage(int index, LocalDate checkInDate, LocalDate checkOutDate) {
-        List<Room> rooms = new ArrayList<>();
-
-        if (index < 1) {
-            index = 1;
-        }
-
-        if (!isValidDateRange(checkInDate, checkOutDate)) {
-            return rooms;
-        }
-
-        String sql = "SELECT "
-                + "r.RoomNumber, "
-                + "r.Status, "
-                + "rt.RoomTypeID, "
-                + "rt.Name, "
-                + "rt.Description, "
-                + "rt.PricePerNight, "
-                + "rt.Beds, "
-                + "rt.Capacity, "
-                + "rt.Picture "
-                + "FROM Room r "
-                + "JOIN RoomType rt "
-                + "ON rt.RoomTypeID = r.RoomTypeID "
-                + "WHERE r.Status = 'available' AND r.NeedsCleaning=0 "
-                + "AND rt.IsActive = 1 "
-                + "AND NOT EXISTS ( "
-                + "    SELECT 1 "
-                + "    FROM BookingDetail bd "
-                + "    JOIN Booking b "
-                + "    ON b.BookingID = bd.BookingID "
-                + "    WHERE bd.RoomNumber = r.RoomNumber "
-                + "    AND " + RoomOccupancySql.overlaps("b", "bd") + " "
-                + ") "
-                + "ORDER BY r.RoomNumber "
-                + "OFFSET ? ROWS "
-                + "FETCH NEXT ? ROWS ONLY";
-
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql.replace("r.NeedsCleaning=0", "r.NeedsCleaning=0"+RoomOperationsDAO.availableWithoutIssues(conn,"r")))) {
-            ps.setObject(1, checkOutDate);
-            ps.setObject(2, checkInDate);
-            ps.setInt(3, (index - 1) * PAGE_SIZE);
-            ps.setInt(4, PAGE_SIZE);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    rooms.add(mapRoom(rs));
-                }
-            }
-        } catch (SQLException ex) {
-            Logger.getLogger(RoomDAO.class.getName()).log(Level.SEVERE, null, ex);
-        }
-
-        return rooms;
-    }
-
-    /*
-     * =========================================================
-     * 6. COUNT AVAILABLE ROOMS
-     *
-     * Useful for correct pagination after search.
-     * =========================================================
-     */
-    public int countAvailableRooms(LocalDate checkInDate, LocalDate checkOutDate) {
-        if (!isValidDateRange(checkInDate, checkOutDate)) {
-            return 0;
-        }
-
-        String sql = "SELECT COUNT(*) AS Total "
-                + "FROM Room r "
-                + "JOIN RoomType rt "
-                + "ON rt.RoomTypeID = r.RoomTypeID "
-                + "WHERE r.Status = 'available' AND r.NeedsCleaning=0 "
-                + "AND rt.IsActive = 1 "
-                + "AND NOT EXISTS ( "
-                + "    SELECT 1 "
-                + "    FROM BookingDetail bd "
-                + "    JOIN Booking b "
-                + "    ON b.BookingID = bd.BookingID "
-                + "    WHERE bd.RoomNumber = r.RoomNumber "
-                + "    AND " + RoomOccupancySql.overlaps("b", "bd") + " "
-                + ")";
-
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql.replace("r.NeedsCleaning=0", "r.NeedsCleaning=0"+RoomOperationsDAO.availableWithoutIssues(conn,"r")))) {
-            ps.setObject(1, checkOutDate);
-            ps.setObject(2, checkInDate);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getInt("Total");
-                }
-            }
-        } catch (SQLException ex) {
-            Logger.getLogger(RoomDAO.class.getName()).log(Level.SEVERE, null, ex);
-        }
-
-        return 0;
-    }
-
-    /*
-     * =========================================================
      * 7. GET ROOM BY ROOM NUMBER
      * =========================================================
      */
@@ -645,190 +508,6 @@ public class RoomDAO extends DBContext {
         }
 
         return null;
-    }
-
-    /*
-     * =========================================================
-     * 5B. AVAILABLE ROOM PAGINATION WITH FULL UC06 FILTERS
-     *
-     * BR-14: CheckInDate >= Today AND CheckOutDate > CheckInDate
-     * BR-15: Room.Status = 'available', RoomType.IsActive = 1,
-     *        RoomType.Capacity >= guestCount, no overlapping non-cancelled BookingDetail
-     * BR-16: Optional filter by RoomTypeID and PricePerNight range
-     * BR-17: Paginated results
-     * =========================================================
-     */
-    public List<Room> getAvailableRoomPage(
-            int index,
-            LocalDate checkInDate,
-            LocalDate checkOutDate,
-            int guestCount,
-            Integer roomTypeId,
-            java.math.BigDecimal minPrice,
-            java.math.BigDecimal maxPrice,
-            String sortBy) {
-
-        List<Room> rooms = new ArrayList<>();
-
-        if (index < 1) {
-            index = 1;
-        }
-
-        if (!isValidDateRange(checkInDate, checkOutDate) || guestCount <= 0) {
-            return rooms;
-        }
-
-        StringBuilder sql = new StringBuilder(
-                "SELECT "
-                + "r.RoomNumber, "
-                + "r.Status, "
-                + "rt.RoomTypeID, "
-                + "rt.Name, "
-                + "rt.Description, "
-                + "rt.PricePerNight, "
-                + "rt.Beds, "
-                + "rt.Capacity, "
-                + "rt.Picture "
-                + "FROM Room r "
-                + "JOIN RoomType rt ON rt.RoomTypeID = r.RoomTypeID "
-                + "WHERE r.Status = 'available' AND r.NeedsCleaning=0 "
-                + "AND rt.IsActive = 1 "
-                + "AND rt.Capacity >= ? "
-                + "AND NOT EXISTS ( "
-                + "    SELECT 1 "
-                + "    FROM BookingDetail bd "
-                + "    JOIN Booking b ON b.BookingID = bd.BookingID "
-                + "    WHERE bd.RoomNumber = r.RoomNumber "
-                + "    AND " + RoomOccupancySql.overlaps("b", "bd") + " "
-                + ") "
-        );
-
-        if (roomTypeId != null && roomTypeId > 0) {
-            sql.append("AND rt.RoomTypeID = ? ");
-        }
-        if (minPrice != null) {
-            sql.append("AND rt.PricePerNight >= ? ");
-        }
-        if (maxPrice != null) {
-            sql.append("AND rt.PricePerNight <= ? ");
-        }
-
-        if ("price_asc".equalsIgnoreCase(sortBy)) {
-            sql.append("ORDER BY rt.PricePerNight ASC, r.RoomNumber ASC ");
-        } else if ("price_desc".equalsIgnoreCase(sortBy)) {
-            sql.append("ORDER BY rt.PricePerNight DESC, r.RoomNumber ASC ");
-        } else if ("capacity_desc".equalsIgnoreCase(sortBy)) {
-            sql.append("ORDER BY rt.Capacity DESC, rt.PricePerNight ASC, r.RoomNumber ASC ");
-        } else {
-            sql.append("ORDER BY r.RoomNumber ASC ");
-        }
-
-        sql.append("OFFSET ? ROWS FETCH NEXT ? ROWS ONLY");
-
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql.toString().replace("r.NeedsCleaning=0", "r.NeedsCleaning=0"+RoomOperationsDAO.availableWithoutIssues(conn,"r")))) {
-
-            int paramIdx = 1;
-            ps.setInt(paramIdx++, guestCount);
-            ps.setObject(paramIdx++, checkOutDate);
-            ps.setObject(paramIdx++, checkInDate);
-
-            if (roomTypeId != null && roomTypeId > 0) {
-                ps.setInt(paramIdx++, roomTypeId);
-            }
-            if (minPrice != null) {
-                ps.setBigDecimal(paramIdx++, minPrice);
-            }
-            if (maxPrice != null) {
-                ps.setBigDecimal(paramIdx++, maxPrice);
-            }
-
-            ps.setInt(paramIdx++, (index - 1) * PAGE_SIZE);
-            ps.setInt(paramIdx, PAGE_SIZE);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    rooms.add(mapRoom(rs));
-                }
-            }
-
-        } catch (SQLException ex) {
-            Logger.getLogger(RoomDAO.class.getName()).log(Level.SEVERE, null, ex);
-        }
-
-        return rooms;
-    }
-
-    /*
-     * =========================================================
-     * 6B. COUNT AVAILABLE ROOMS WITH FULL UC06 FILTERS
-     * =========================================================
-     */
-    public int countAvailableRooms(
-            LocalDate checkInDate,
-            LocalDate checkOutDate,
-            int guestCount,
-            Integer roomTypeId,
-            java.math.BigDecimal minPrice,
-            java.math.BigDecimal maxPrice) {
-
-        if (!isValidDateRange(checkInDate, checkOutDate) || guestCount <= 0) {
-            return 0;
-        }
-
-        StringBuilder sql = new StringBuilder(
-                "SELECT COUNT(*) AS Total "
-                + "FROM Room r "
-                + "JOIN RoomType rt ON rt.RoomTypeID = r.RoomTypeID "
-                + "WHERE r.Status = 'available' AND r.NeedsCleaning=0 "
-                + "AND rt.IsActive = 1 "
-                + "AND rt.Capacity >= ? "
-                + "AND NOT EXISTS ( "
-                + "    SELECT 1 "
-                + "    FROM BookingDetail bd "
-                + "    JOIN Booking b ON b.BookingID = bd.BookingID "
-                + "    WHERE bd.RoomNumber = r.RoomNumber "
-                + "    AND " + RoomOccupancySql.overlaps("b", "bd") + " "
-                + ") "
-        );
-
-        if (roomTypeId != null && roomTypeId > 0) {
-            sql.append("AND rt.RoomTypeID = ? ");
-        }
-        if (minPrice != null) {
-            sql.append("AND rt.PricePerNight >= ? ");
-        }
-        if (maxPrice != null) {
-            sql.append("AND rt.PricePerNight <= ? ");
-        }
-
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(sql.toString().replace("r.NeedsCleaning=0", "r.NeedsCleaning=0"+RoomOperationsDAO.availableWithoutIssues(conn,"r")))) {
-
-            int paramIdx = 1;
-            ps.setInt(paramIdx++, guestCount);
-            ps.setObject(paramIdx++, checkOutDate);
-            ps.setObject(paramIdx++, checkInDate);
-
-            if (roomTypeId != null && roomTypeId > 0) {
-                ps.setInt(paramIdx++, roomTypeId);
-            }
-            if (minPrice != null) {
-                ps.setBigDecimal(paramIdx++, minPrice);
-            }
-            if (maxPrice != null) {
-                ps.setBigDecimal(paramIdx++, maxPrice);
-            }
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getInt("Total");
-                }
-            }
-
-        } catch (SQLException ex) {
-            Logger.getLogger(RoomDAO.class.getName()).log(Level.SEVERE, null, ex);
-        }
-
-        return 0;
     }
 
     /*
@@ -1049,7 +728,11 @@ public class RoomDAO extends DBContext {
     }
 
     public RoomChange changeOperating(int roomNumber, boolean operating) throws SQLException {
-        return changeRoom(roomNumber, operating ? "available" : "out_of_service", null);
+        return operating ? reopenRoom(roomNumber, true) : changeRoom(roomNumber, "out_of_service", null);
+    }
+
+    public RoomChange reopenRoom(int roomNumber, boolean needsCleaning) throws SQLException {
+        return changeRoom(roomNumber, "available", null, needsCleaning);
     }
 
     public static final class RoomHistoryConflict extends IllegalStateException {
@@ -1085,6 +768,10 @@ public class RoomDAO extends DBContext {
     }
 
     private RoomChange changeRoom(int roomNumber, String status, Integer requestedType) throws SQLException {
+        return changeRoom(roomNumber, status, requestedType, true);
+    }
+
+    private RoomChange changeRoom(int roomNumber, String status, Integer requestedType, boolean needsCleaning) throws SQLException {
         try (Connection conn = getConnection()) {
             conn.setAutoCommit(false);
             try {
@@ -1151,10 +838,11 @@ public class RoomDAO extends DBContext {
                 }
 
                 try (PreparedStatement ps = conn.prepareStatement(
-                        "UPDATE Room SET RoomTypeID=?, Status=?" + (reopening && !RoomOperationsDAO.installed(conn) ? ", NeedsCleaning=0" : "") + " WHERE RoomNumber=?")) {
+                        "UPDATE Room SET RoomTypeID=?, Status=?" + (reopening ? ", NeedsCleaning=?" : "") + " WHERE RoomNumber=?")) {
                     ps.setInt(1, newType);
                     ps.setString(2, newStatus);
-                    ps.setInt(3, roomNumber);
+                    if (reopening) ps.setBoolean(3, needsCleaning);
+                    ps.setInt(reopening ? 4 : 3, roomNumber);
                     int changed = ps.executeUpdate();
                     if (reducing) {
                         RoomTypeDAO.hideIfNoOperatingRoom(conn, oldType);
@@ -1185,7 +873,7 @@ public class RoomDAO extends DBContext {
             checkFixedBookings(conn, number, today);
             if (!operating) return Map.of();
             RoomTypeInventory inventory = RoomTypeInventory.load(conn, type, today, number);
-            RoomTypeInventory.Stay conflict = inventory.planHolds(new LinkedHashMap<>());
+            RoomTypeInventory.Stay conflict = inventory.firstConflict();
             if (conflict != null) {
                 throw new InventoryConflict(conflict.from, conflict.to, inventory.affectedBookings(conflict), false);
             }
@@ -1196,7 +884,7 @@ public class RoomDAO extends DBContext {
     private static void checkRemainingInventory(Connection conn, int typeId, int roomNumber, LocalDate today)
             throws SQLException {
         RoomTypeInventory inventory = RoomTypeInventory.load(conn, typeId, today, roomNumber);
-        RoomTypeInventory.Stay conflict = inventory.moveHolds(conn);
+        RoomTypeInventory.Stay conflict = inventory.firstConflict();
         if (conflict != null) {
             throw new InventoryConflict(conflict.from, conflict.to, inventory.affectedBookings(conflict), false);
         }
@@ -1248,19 +936,6 @@ public class RoomDAO extends DBContext {
         }
     }
 
-
-    /*
-     * =========================================================
-     * 15. DATE VALIDATION
-     * =========================================================
-     */
-    private boolean isValidDateRange(LocalDate checkInDate, LocalDate checkOutDate) {
-        if (checkInDate == null || checkOutDate == null) {
-            return false;
-        }
-
-        return checkOutDate.isAfter(checkInDate);
-    }
 
     /*
      * =========================================================

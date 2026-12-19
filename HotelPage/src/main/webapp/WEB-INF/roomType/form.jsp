@@ -113,8 +113,8 @@
                             </div>
                             <c:if test="${not editing}">
                                 <div class="room-type-initial-status">
-                                    <span class="catalog-status">Tạm ẩn</span>
-                                    <p class="room-types-help">Sau khi tạo, thêm ít nhất một phòng vào hạng này rồi mở bán tại trang Quản lý phòng.</p>
+                                    <span class="catalog-status">Ngừng bán</span>
+                                    <p class="room-types-help">Hạng phòng mới mặc định ngừng bán. Sau khi có ít nhất một phòng đang khai thác và đã cấu hình ít nhất một loại thiết bị, bạn cần chủ động mở bán tại trang Quản lý hạng phòng.</p>
                                 </div>
                             </c:if>
                         </aside>
