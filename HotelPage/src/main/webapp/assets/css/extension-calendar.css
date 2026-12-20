@@ -76,6 +76,11 @@
 #stay-extension .ext-party input:disabled { background:transparent; border-color:transparent; opacity:1; color:#4b5563; appearance:textfield }
 #stay-extension .ext-party input:disabled::-webkit-inner-spin-button { appearance:none }
 #stay-extension .ext-party input:focus-visible { outline:2px solid #255944; outline-offset:2px }
+#stay-extension .ext-party small { margin-top:4px; color:#6b7280; font-size:12px; font-weight:400; line-height:1.5 }
+#stay-extension .ext-party input[aria-invalid="true"] { border-color:#b42318; background:#fff7f6 }
+#stay-extension .ext-party-total, #stay-extension .ext-party-error { grid-column:1 / -1; margin:0; font-size:14px; font-weight:400; line-height:1.5 }
+#stay-extension .ext-party-total { color:#6b7280 }
+#stay-extension .ext-party-error { color:#b42318 }
 #stay-extension .ext-selection + .ext-controls { margin:0; align-items:flex-start; gap:16px }
 #stay-extension .ext-selection + .ext-controls label { display:block; margin-bottom:6px; font-size:16px; line-height:24px }
 #stay-extension .ext-selection + .ext-controls .btn { margin-top:30px; min-height:46px }

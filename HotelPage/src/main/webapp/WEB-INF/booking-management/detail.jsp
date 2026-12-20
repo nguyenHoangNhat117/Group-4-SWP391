@@ -13,8 +13,8 @@
 
         <title>Chi tiết đặt phòng</title>
         <link rel="stylesheet" href="<c:url value='/assets/css/counter-static-qr.css?v=5'/>">
-        <link rel="stylesheet" href="<c:url value='/assets/css/extension-calendar.css?v=7'/>">
-        <script defer src="<c:url value='/assets/js/extension-calendar.js?v=workflow-1'/>"></script>
+        <link rel="stylesheet" href="<c:url value='/assets/css/extension-calendar.css?v=8'/>">
+        <script defer src="<c:url value='/assets/js/extension-calendar.js?v=workflow-2'/>"></script>
 
         <link rel="stylesheet"
               href="${pageContext.request.contextPath}/assets/css/bootstrap.min.css">
@@ -41,7 +41,7 @@
     <link rel="stylesheet" href="<c:url value='/assets/css/guest-stay.css?v=10'/>">
     <script defer src="<c:url value='/assets/js/guest-limits.js?v=workflow-1'/>"></script>
         <link rel="stylesheet" href="<c:url value='/assets/css/booking-tabs.css?v=3'/>">
-        <script defer src="<c:url value='/assets/js/booking-tabs.js?v=continuous-1'/>"></script>
+        <script defer src="<c:url value='/assets/js/booking-tabs.js?v=continuous-3'/>"></script>
     <link rel="stylesheet" href="<c:url value='/assets/css/booking-immediate.css?v=1'/>">
 </head>
 
@@ -530,11 +530,11 @@
         <c:if test="${booking.onlineDepositPolicy}">
             <link rel="stylesheet" href="<c:url value='/assets/css/cash-confirm.css?v=1'/>">
             <script defer src="<c:url value='/assets/js/offline-counter.js?v=static-qr-2'/>"></script>
-            <script defer src="<c:url value='/assets/js/booking-payment-feedback.js?v=workflow-1'/>"></script>
+            <script defer src="<c:url value='/assets/js/booking-payment-feedback.js?v=2'/>"></script>
         </c:if>
         <c:if test="${not empty lateCheckout}">
             <script defer src="<c:url value='/assets/js/late-checkout.js?v=workflow-1'/>"></script>
         </c:if>
-    <script defer src="<c:url value='/assets/js/booking-workflow.js?v=1'/>"></script>
+    <script defer src="<c:url value='/assets/js/booking-workflow.js?v=2'/>"></script>
 </body>
 </html>

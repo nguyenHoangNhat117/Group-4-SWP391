@@ -1,4 +1,19 @@
 (() => {
+    function partyErrors(values, caps) {
+        const errors = {};
+        for (const [group, label, minimum] of [['adults','Người lớn',1],['children','Trẻ em',0],['infants','Bé dưới 2 tuổi',0]]) {
+            if (!Number.isInteger(caps[group]) || caps[group] < minimum) {
+                errors[group] = 'Không tải được giới hạn sức chứa. Vui lòng tải lại trang.';
+            } else if (values[group] === '' || !Number.isInteger(Number(values[group])) || Number(values[group]) < minimum || Number(values[group]) > caps[group]) {
+                errors[group] = `${label} phải là số nguyên từ ${minimum} đến ${caps[group]}.`;
+            }
+        }
+        if (!Number.isInteger(caps.total) || caps.total < 1) errors.total = 'Không tải được giới hạn tổng số khách.';
+        else if (!errors.adults && !errors.children && Number(values.adults) + Number(values.children) > caps.total) {
+            errors.total = `Tổng người lớn và trẻ em không được vượt ${caps.total} khách; bé dưới 2 tuổi có giới hạn riêng.`;
+        }
+        return errors;
+    }
     let lifetime;
     const initialize = () => {
         lifetime?.abort();
@@ -10,6 +25,46 @@
     const form = field.form;
     const rooms = [...form.querySelectorAll('[name="extensionRoom"]')];
     const submit = form.querySelector('button[type="submit"]');
+    function validateParties() {
+        let valid = true;
+        for (const room of rooms) {
+            const row = room.closest('.ext-room');
+            const inputs = {
+                adults: row.querySelector('[name^="extendAdults"]'),
+                children: row.querySelector('[name^="extendChildren"]'),
+                infants: row.querySelector('[name^="extendInfants"]')
+            };
+            const caps = Object.fromEntries(['adults','children','infants','total'].map(group => {
+                const raw = row.dataset['max' + group[0].toUpperCase() + group.slice(1)];
+                return [group, raw === '' || raw == null ? NaN : Number(raw)];
+            }));
+            const values = Object.fromEntries(Object.entries(inputs).map(([group,input]) => [group,input.value]));
+            const errors = room.checked ? partyErrors(values,caps) : {};
+            for (const [group,input] of Object.entries(inputs)) {
+                const message = errors[group] || (group !== 'infants' ? errors.total : '') || '';
+                input.setCustomValidity(message);
+                input.setAttribute('aria-invalid', String(Boolean(message)));
+            }
+            const error = row.querySelector('[data-party-error]');
+            error.textContent = [...new Set(Object.values(errors))].join(' ');
+            error.hidden = !error.textContent;
+            const summary = row.querySelector('[data-party-total]');
+            const total = Number(values.adults) + Number(values.children);
+            summary.textContent = `Người lớn + trẻ em: ${Number.isInteger(total) ? total : '—'}/${caps.total} · Bé dưới 2 tuổi: ${values.infants || '—'}/${caps.infants} (tính riêng)`;
+            if (Object.keys(errors).length) valid = false;
+        }
+        return valid;
+    }
+    function updateSubmit() {
+        const valid = validateParties();
+        submit.disabled = !value.value || !valid;
+    }
+    listen(form,'input', event => {
+        if (event.target.matches('.ext-party input')) updateSubmit();
+    });
+    listen(form,'submit', event => {
+        if (!validateParties()) { event.preventDefault(); event.stopImmediatePropagation(); form.reportValidity(); }
+    }, {capture:true});
     const panel = document.getElementById('extension-calendar');
     const hint = document.getElementById('extension-hint');
     const [prev, next] = panel.querySelectorAll('button');
@@ -48,6 +103,7 @@
                 input.disabled = !room.checked;
             });
         }
+        updateSubmit();
         if (!selected.length || new Set(selected.map(r => r.dataset.checkout)).size !== 1) return;
         hint.textContent = 'Đang kiểm tra lịch phòng…';
         const data = new URLSearchParams(new FormData(form));
@@ -83,7 +139,7 @@
             : 'Tối đa ' + display(max) + ' · Trả phòng ' + field.dataset.time;
         const selected = Date.parse(value.value);
         if (field.disabled || !(selected >= min && selected <= max)) value.value = '';
-        submit.disabled = !value.value;
+        updateSubmit();
         field.value = value.value ? display(selected) : 'Chọn ngày trả mới';
         month = new Date(value.value ? selected : min);
         month.setUTCDate(1);
@@ -163,7 +219,7 @@
                 loading = false;
                 form.inert = false;
                 submit.textContent = label;
-                submit.disabled = !value.value;
+                updateSubmit();
             }
         });
         receipt.addEventListener('close', () => {

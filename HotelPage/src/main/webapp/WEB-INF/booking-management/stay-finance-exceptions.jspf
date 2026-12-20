@@ -22,6 +22,7 @@
                         <div class="sc-report-state">
                             <c:choose>
                                 <c:when test="${item.PendingCount gt 0}"><span class="eq-pill eq-pill--attention">Hồ sơ bồi thường cũ cần xác minh (${item.PendingCount})</span></c:when>
+                                <c:when test="${item.Status eq 'checked_in' and empty item.FolioReason}"><span class="eq-pill eq-pill--attention">Đã chốt bàn giao, còn công nợ</span></c:when>
                                 <c:otherwise><span class="eq-pill eq-pill--neutral">Đang theo dõi quyết toán</span></c:otherwise>
                             </c:choose>
                         </div>

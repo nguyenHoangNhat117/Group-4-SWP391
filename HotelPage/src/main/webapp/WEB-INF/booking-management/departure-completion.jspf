@@ -14,12 +14,15 @@
     </c:if>
     <div class="departure-workspace">
         <section class="departure-card" aria-labelledby="departure-record-title">
-            <header class="departure-heading">
+            <div class="departure-heading" style="background: transparent; box-shadow: none; border: 0; padding: 0; margin-bottom: 20px;">
                 <h2 id="departure-record-title">Hồ sơ lưu trú</h2>
                 <span class="departure-tag ${awaitingCompletion ? 'departure-tag--waiting' : 'departure-tag--ready'}">
                     ${awaitingCompletion ? 'Chờ hoàn tất' : 'Đã hoàn tất'}
                 </span>
-            </header>
+            </div>
+            <c:if test="${not empty roomReturnNotice}">
+                <div class="eq-notice ${roomReturnNotice.error ? 'eq-notice--error' : 'eq-notice--success'}" role="${roomReturnNotice.error ? 'alert' : 'status'}"><c:out value="${roomReturnNotice.message}"/></div>
+            </c:if>
             <c:if test="${not empty checkoutBreakdown}"><%@include file="checkout-breakdown.jspf"%></c:if>
             <c:if test="${empty checkoutBreakdown}"><dl class="departure-amounts">
                 <div><dt>Tổng tiền</dt><dd><ui:money amount="${settlement.Total}"/></dd></div>
@@ -55,7 +58,7 @@
             </div>
         </section>
         <section class="departure-card" aria-labelledby="departure-rooms-title">
-            <header class="departure-heading"><h2 id="departure-rooms-title">Dọn và bàn giao phòng</h2></header>
+            <div class="departure-heading" style="background: transparent; box-shadow: none; border: 0; padding: 0; margin-bottom: 20px;"><h2 id="departure-rooms-title">Dọn và bàn giao phòng</h2></div>
             <c:if test="${empty operations.departureRooms}"><p class="departure-meta mb-0">Không có phòng đã xếp trong hồ sơ này.</p></c:if>
             <ul class="departure-rooms">
                 <c:forEach var="departureRoom" items="${operations.departureRooms}">

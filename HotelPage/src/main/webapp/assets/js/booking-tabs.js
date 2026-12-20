@@ -37,6 +37,10 @@
     const notices = root.querySelector('#folio-notices');
     find('#booking-actions > .alert, #booking-actions > .card-body > .alert')
         .forEach(alert => notices.append(alert));
+    find('[data-auto-dismiss="2000"]').forEach(notice => {
+        const timer = window.setTimeout(() => notice.remove(), 2000);
+        lifetime.signal.addEventListener('abort', () => window.clearTimeout(timer), {once: true});
+    });
 
     const extension = nav.querySelector('[data-view="extension"]');
     if (!root.querySelector('#late-checkout')) extension.textContent = 'Gia hạn';

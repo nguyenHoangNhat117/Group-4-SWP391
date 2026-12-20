@@ -47,7 +47,7 @@
             const parsed = new DOMParser().parseFromString(html, 'text/html');
             const next = parsed.getElementById('booking-folio');
             const pane = next?.querySelector('section#booking-actions');
-            const totals = pane?.querySelector('.booking-counter-totals');
+            const totals = pane?.querySelector('.booking-counter-totals, .checkout-costs');
             const header = next?.querySelector('.booking-status-grid');
             const oldStatus = root.querySelector('#current-booking-status')?.textContent.trim();
             const newStatus = next?.querySelector('#current-booking-status')?.textContent.trim();
@@ -59,16 +59,23 @@
                 !root.querySelector('.booking-status-grid') || !root.querySelector('#folio-totals'))
                 throw new Error();
             const selected = root.querySelector('.folio-tabs [data-view="payment"]')?.getAttribute('aria-pressed') === 'true';
+            const legacyTotals = totals.matches('.booking-counter-totals');
             const newTotals = document.importNode(totals, true);
-            totals.remove();
+            if (legacyTotals) totals.remove();
             pane.dataset.pane = 'payment';
             pane.hidden = !selected;
             const messages = Array.from(pane.querySelectorAll('.alert'));
             const renderedMessages = messages.map(node => document.importNode(node, true));
             messages.forEach(node => node.remove());
-            root.querySelector('#folio-totals').replaceChildren(newTotals);
+            root.querySelector('#folio-totals').replaceChildren(...(legacyTotals ? [newTotals] : []));
             root.querySelector('.booking-status-grid').replaceWith(document.importNode(header, true));
             root.querySelector('section#booking-actions').replaceWith(document.importNode(pane, true));
+            const oldPreview = root.querySelector('#checkout-settlement-preview');
+            const nextPreview = next.querySelector('#checkout-settlement-preview');
+            if (oldPreview && nextPreview) {
+                nextPreview.hidden = oldPreview.hidden;
+                oldPreview.replaceWith(document.importNode(nextPreview, true));
+            }
             const history = next.querySelector('[aria-labelledby="payment-heading"]');
             const oldHistory = root.querySelector('[aria-labelledby="payment-heading"]');
             if (history && oldHistory) {

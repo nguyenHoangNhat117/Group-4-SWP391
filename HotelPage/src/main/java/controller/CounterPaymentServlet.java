@@ -298,8 +298,7 @@ public class CounterPaymentServlet extends HttpServlet {
             destination = destination.replace("#booking-actions", "") + "#late-checkout";
         } else if (inspection) {
             destination = destination.replace("#booking-actions", "") + "#equipment-inspection";
-        } else if (roomReturn && r.getSession(false).getAttribute("roomReturnNotice:" + id) instanceof Map
-                && Boolean.TRUE.equals(((Map<?, ?>) r.getSession(false).getAttribute("roomReturnNotice:" + id)).get("error"))) {
+        } else if (roomReturn) {
             destination = destination.replace("#booking-actions", "") + "#room-returns";
         }
         if (guestDialog) {

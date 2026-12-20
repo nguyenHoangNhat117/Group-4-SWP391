@@ -114,12 +114,22 @@ public final class RoomOperationsDAO extends OfflineOperationsDAO {
     }
 
     public void prepare(int booking,int actor) throws SQLException {
+        prepare(booking,actor,null);
+    }
+
+    public void prepare(int booking,int actor,Integer departureDetail) throws SQLException {
         transaction(c->{
             require(installed(c),INSTALL);
             booking(c,booking,true);
+            if(departureDetail!=null) {
+                staff(c,actor);
+                require(money(c,"SELECT COUNT(*) FROM dbo.BookingDetail WHERE BookingID=? AND BookingDetailID=? AND StayStartedAt IS NOT NULL AND StayEndedAt IS NULL",booking,departureDetail).signum()==1,
+                        "Phòng không thuộc lượt bàn giao đang xử lý.");
+            }
             var records=rows(c,"SELECT d.BookingDetailID FROM dbo.BookingDetail d JOIN dbo.Booking b ON b.BookingID=d.BookingID "
                     +"LEFT JOIN dbo.RoomEquipmentInspection i ON i.BookingDetailID=d.BookingDetailID WHERE d.BookingID=? AND "
-                    +ACTIVE+" AND i.CheckedAt IS NULL",booking);
+                    +ACTIVE+" AND i.CheckedAt IS NULL"+(departureDetail==null?"":" AND d.BookingDetailID=?"),
+                    departureDetail==null?new Object[]{booking}:new Object[]{booking,departureDetail});
             for(var record:records) {
                 int detail=(int)record.get("BookingDetailID");
                 initialize(c,booking,detail,actor);
@@ -324,8 +334,8 @@ public final class RoomOperationsDAO extends OfflineOperationsDAO {
         });
     }
 
-    public void save(int actor,int id,String version,Map<String,String[]> form) throws SQLException {
-        transaction(c->{
+    public Map<String,Object> save(int actor,int id,String version,Map<String,String[]> form) throws SQLException {
+        return transaction(c->{
             staff(c,actor);
             var t=task(c,id);
             int booking=(int)t.get("BookingID"),detail=(int)t.get("BookingDetailID");
@@ -365,7 +375,7 @@ public final class RoomOperationsDAO extends OfflineOperationsDAO {
                     +"FROM dbo.RoomOperationTask t JOIN dbo.BookingDetail d ON d.BookingDetailID=t.BookingDetailID WHERE t.TaskID=? AND t.CheckedAt IS NULL",actor,note,id)==1,
                     "Công việc đã được xác nhận.");
             event(c,booking,actor,UUID.randomUUID().toString(),"room_operation","Báo cáo phòng #"+t.get("RoomNumber")+" · "+kind,BigDecimal.ZERO);
-            return null;
+            return Map.of("booking",booking,"detail",detail,"kind",kind);
         });
     }
 

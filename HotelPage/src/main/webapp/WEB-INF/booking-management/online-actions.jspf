@@ -25,7 +25,7 @@
                 </div>
             </c:when>
             <c:when test="${not empty operationMessage and empty roomReturnNotice}">
-                <div class="alert alert-info" role="status"><c:out value="${operationMessage}"/></div>
+                <div class="alert alert-info" role="status" data-auto-dismiss="${operationMessage eq 'Đã nhận phòng thành công. Mở công việc của đơn để xác nhận cấp đồ dùng ban đầu.' ? '2000' : ''}"><c:out value="${operationMessage}"/></div>
             </c:when>
         </c:choose>
         <c:if test="${canShowReturns}">

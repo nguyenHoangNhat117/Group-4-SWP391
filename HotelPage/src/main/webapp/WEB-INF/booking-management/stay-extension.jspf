@@ -27,7 +27,7 @@
                         </div>
                         <c:forEach var="r" items="${operations.rooms}">
                             <c:if test="${not empty r.StayStartedAt and empty r.StayEndedAt and empty r.HandedBackAt}">
-                                <div class="ext-row ext-room">
+                                <div class="ext-row ext-room" data-max-adults="${r.ExtensionMaxAdults}" data-max-children="${r.ExtensionMaxChildren}" data-max-infants="${r.ExtensionMaxInfants}" data-max-total="${r.ExtensionMaxTotal}">
                                     <label class="ext-choice">
                                         <input type="checkbox" name="extensionRoom" value="${r.RoomNumber}" data-checkout="${r.CheckOutDate}"
                                             ${not empty extensionSelection and extensionSelection.contains(r.RoomNumber) ? 'checked' : ''}>
@@ -35,17 +35,22 @@
                                     </label>
                                     <span class="ext-due"><span>Trả </span><fmt:formatDate value="${r.CheckOutDate}" pattern="dd/MM/yyyy"/></span>
                                     <label class="ext-party"><span>Người lớn</span>
-                                        <input type="number" aria-label="Người lớn phòng #${r.RoomNumber}" name="extendAdults${r.RoomNumber}" min="1"
+                                        <input type="number" aria-label="Người lớn phòng #${r.RoomNumber}" aria-describedby="ext-party-error-${r.BookingDetailID}" name="extendAdults${r.RoomNumber}" min="1" max="${r.ExtensionMaxAdults}" step="1" required
                                                value="${empty r.ActualAdults ? r.BookedAdults : r.ActualAdults}">
+                                        <small>Tối đa ${r.ExtensionMaxAdults}</small>
                                     </label>
                                     <label class="ext-party"><span>Trẻ em</span>
-                                        <input type="number" aria-label="Trẻ em phòng #${r.RoomNumber}" name="extendChildren${r.RoomNumber}" min="0"
+                                        <input type="number" aria-label="Trẻ em phòng #${r.RoomNumber}" aria-describedby="ext-party-error-${r.BookingDetailID}" name="extendChildren${r.RoomNumber}" min="0" max="${r.ExtensionMaxChildren}" step="1" required
                                                value="${empty r.ActualChildren ? r.BookedChildren : r.ActualChildren}">
+                                        <small>Tối đa ${r.ExtensionMaxChildren}</small>
                                     </label>
                                     <label class="ext-party"><span>Bé dưới 2 tuổi</span>
-                                        <input type="number" aria-label="Bé dưới 2 tuổi phòng #${r.RoomNumber}" name="extendInfants${r.RoomNumber}" min="0"
+                                        <input type="number" aria-label="Bé dưới 2 tuổi phòng #${r.RoomNumber}" aria-describedby="ext-party-error-${r.BookingDetailID}" name="extendInfants${r.RoomNumber}" min="0" max="${r.ExtensionMaxInfants}" step="1" required
                                                value="${empty r.ActualInfants ? 0 : r.ActualInfants}">
+                                        <small>Tối đa ${r.ExtensionMaxInfants}</small>
                                     </label>
+                                    <p class="ext-party-total" data-party-total>Người lớn + trẻ em tối đa ${r.ExtensionMaxTotal}; bé dưới 2 tuổi tính riêng.</p>
+                                    <p class="ext-party-error" id="ext-party-error-${r.BookingDetailID}" data-party-error role="alert" hidden></p>
                                 </div>
                             </c:if>
                         </c:forEach>

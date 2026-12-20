@@ -4,6 +4,42 @@ html.departure-follow-up {
 
 .departure-page {
     max-width: 1120px;
+    font-family: var(--lx-sans, Arial, sans-serif);
+    font-size: 16px;
+    font-weight: 400;
+    color: #374151;
+    line-height: 1.5;
+    letter-spacing: 0;
+}
+
+.departure-page .workspace-banner {
+    margin-bottom: 24px;
+}
+
+.departure-page .workspace-banner h1 {
+    font-family: var(--lx-sans, Arial, sans-serif);
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0;
+    color: #fffaf0;
+}
+
+.departure-page .workspace-banner > a.btn {
+    padding: 12px 18px;
+    border: 1px solid #efdfb9;
+    border-radius: 12px;
+    background: #f8edcf;
+    color: #174738;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: 0;
+}
+
+.departure-page .workspace-banner > a.btn:hover {
+    background: #efddb5;
+    border-color: #efddb5;
 }
 
 .departure-page-heading,
@@ -17,15 +53,84 @@ html.departure-follow-up {
 
 .departure-page-heading {
     margin-bottom: 1.5rem;
+    padding: 24px;
+    background: #fff;
+    border: 1px solid #e3e6de;
+    border-radius: 16px;
 }
 
 .departure-page-heading h1 {
-    font-size: clamp(1.9rem, 4vw, 2.8rem);
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0;
+    color: #111827;
+}
+
+.departure-page-heading p {
+    font-size: 14px;
+    font-weight: 400;
+    color: #6B7280;
+    margin: 4px 0 0;
+}
+
+.departure-page-heading .btn {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.departure-page .departure-page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 24px;
+    margin-bottom: 0;
+    background: #fff;
+    border: 1px solid #e3e6de;
+    border-radius: 14px;
+    box-shadow: none;
+}
+
+.departure-page .departure-page-heading h1 {
+    margin: 0;
+    color: #111827;
+    font-family: inherit;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0;
+}
+
+.departure-page .departure-page-heading p {
+    margin: 8px 0 0;
+    color: #6b7280;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+.departure-page .departure-page-heading .btn {
+    flex-shrink: 0;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: 0;
+}
+
+@media (max-width: 600px) {
+    .departure-page .departure-page-heading {
+        align-items: flex-start;
+        padding: 20px;
+    }
 }
 
 .departure-card {
-    --departure-ink: #2d261e;
-    --departure-muted: #675746;
+    --departure-ink: #111827;
+    --departure-muted: #6B7280;
     --departure-line: #e3d5c4;
     --departure-action: #624426;
     border: 1px solid var(--departure-line);
@@ -44,14 +149,15 @@ html.departure-follow-up {
     margin: 0;
     color: var(--departure-ink);
     font-family: inherit;
-    font-size: 1.15rem;
-    font-weight: 750;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
 }
 
 .departure-card-heading h2 span {
     color: var(--departure-muted);
-    font-size: .94em;
-    font-weight: 550;
+    font-size: 16px;
+    font-weight: 400;
 }
 
 .departure-status {
@@ -60,8 +166,8 @@ html.departure-follow-up {
     gap: .4rem;
     padding: .32rem .65rem;
     border-radius: 999px;
-    font-size: .82rem;
-    font-weight: 700;
+    font-size: 14px;
+    font-weight: 600;
 }
 
 .departure-status::before {
@@ -105,8 +211,8 @@ html.departure-follow-up {
 .departure-facts dt,
 .departure-note small {
     color: var(--departure-muted);
-    font-size: .82rem;
-    font-weight: 650;
+    font-size: 12px;
+    font-weight: 400;
 }
 
 .departure-facts dd {
@@ -114,7 +220,7 @@ html.departure-follow-up {
     color: var(--departure-ink);
     font-size: 1rem;
     font-variant-numeric: tabular-nums;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .departure-facts .departure-overdue {
@@ -123,8 +229,8 @@ html.departure-follow-up {
 
 .departure-facts .departure-fact-note {
     color: var(--departure-muted);
-    font-size: .8rem;
-    font-weight: 500;
+    font-size: 12px;
+    font-weight: 400;
 }
 
 .departure-note {
@@ -154,7 +260,7 @@ html.departure-follow-up {
     padding: .75rem 1rem;
     color: var(--departure-ink);
     background: #f6f0e7;
-    font-weight: 700;
+    font-weight: 600;
     list-style: none;
     cursor: pointer;
 }
@@ -207,8 +313,8 @@ html.departure-follow-up {
     float: none;
     margin: 0 0 .35rem;
     color: var(--departure-ink);
-    font-size: .88rem;
-    font-weight: 700;
+    font-size: 16px;
+    font-weight: 600;
 }
 
 .departure-date-time-inputs {
@@ -227,6 +333,8 @@ html.departure-follow-up {
 }
 
 .departure-form-actions .btn-primary {
+    font-size: 14px;
+    font-weight: 600;
     background: var(--departure-action) !important;
     border-color: var(--departure-action) !important;
     color: #fff !important;
