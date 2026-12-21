@@ -118,7 +118,12 @@
                         <div class="ro-report-meta"><span>Đơn #${t.BookingID}</span><span><c:out value="${t.DateLabel}"/> · <c:out value="${t.TimeLabel}"/></span><span class="ro-state" data-schedule-start="${t.ScheduledStart}" data-schedule-end="${t.ScheduledEnd}" data-task-complete="${saved}" data-timed="${t.Kind eq 'daily' or t.Kind eq 'extra' or t.Kind eq 'post_checkout'}"><c:out value="${t.State}"/></span></div>
                         <p><c:out value="${t.ActualAdults}" default="—"/> người lớn · <c:out value="${t.ActualChildren}" default="—"/> trẻ em · <c:out value="${t.ActualInfants}" default="—"/> bé dưới 2 tuổi</p>
                         <c:if test="${not empty t.Inspector}"><p class="ro-report-by">Xác nhận bởi <c:out value="${t.Inspector}"/> · <c:out value="${t.CheckedLabel}"/></p></c:if></div>
-                    <c:if test="${staff}"><c:url var="returnUrl" value="/room-operations"><c:if test="${saved and empty report.issues}"><c:param name="view" value="history"/><c:param name="bookingId" value="${t.BookingID}"/></c:if></c:url><a class="ro-button ro-button--secondary" href="${returnUrl}">← Quay lại</a></c:if><c:if test="${not staff}"><div>
+                    <c:if test="${staff}">
+                        <c:choose>
+                            <c:when test="${not empty departureDetail}"><a class="ro-button ro-button--secondary" href="<c:url value='/departure-follow-up'/>#room-departure-${departureDetail}">← Theo dõi bàn giao</a></c:when>
+                            <c:otherwise><c:url var="returnUrl" value="/room-operations"><c:if test="${saved and empty report.issues}"><c:param name="view" value="history"/><c:param name="bookingId" value="${t.BookingID}"/></c:if></c:url><a class="ro-button ro-button--secondary" href="${returnUrl}">← Quay lại</a></c:otherwise>
+                        </c:choose>
+                    </c:if><c:if test="${not staff}"><div>
                         <a class="btn btn-outline-secondary" href="<c:url value='/stay-charges'/>?bookingId=${t.BookingID}">Bảng kê phụ phí</a>
                         <a class="btn btn-outline-secondary" href="${operationsUrl}?view=history&amp;bookingId=${t.BookingID}">Lịch sử của đơn</a>
                     </div></c:if>
@@ -240,6 +245,7 @@
                 <input type="hidden" name="action" value="save">
                 <input type="hidden" name="task" value="${t.TaskID}">
                 <input type="hidden" name="version" value="${t.VersionKey}">
+                <c:if test="${not empty departureDetail}"><input type="hidden" name="departureDetail" value="${departureDetail}"></c:if>
                 <c:choose>
                     <c:when test="${postCheckout}">
                         <h2>Chuẩn bị phòng cho khách tiếp theo</h2>

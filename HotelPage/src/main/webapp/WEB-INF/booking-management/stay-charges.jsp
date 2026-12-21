@@ -72,7 +72,7 @@
                 <%@ include file="stay-finance-exceptions.jspf" %>
                 <%@ include file="extension-requests.jspf" %>
                 <section class="sc-panel" aria-labelledby="exception-title">
-                    <h2 id="exception-title">Miễn phụ phí trả phòng muộn</h2>
+                    <h2 id="exception-title">Ngoại lệ giờ bàn giao và phụ phí trả muộn</h2>
                     <%@ include file="departure-cases.jspf" %>
                 </section>
             </c:when>

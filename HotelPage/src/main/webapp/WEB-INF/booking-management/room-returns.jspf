@@ -1,8 +1,21 @@
 <%@ page pageEncoding="UTF-8" %>
 <section id="room-returns" class="eq-surface eq-return" tabindex="-1">
+    <c:set var="hasSelectableReturn" value="${false}"/>
+    <c:set var="hasRegularReturn" value="${false}"/>
+    <c:set var="hasUnpostedHandover" value="${false}"/>
+    <c:set var="hasPendingRegularInspection" value="${false}"/>
+    <c:forEach var="r" items="${operations.rooms}">
+        <c:set var="follow" value="${operations.departureStates[r.BookingDetailID]}"/>
+        <c:if test="${not empty r.StayStartedAt and empty r.StayEndedAt and empty r.MissedAt and (empty follow or follow.ready)}">
+            <c:set var="hasSelectableReturn" value="${true}"/>
+            <c:if test="${empty follow}"><c:set var="hasRegularReturn" value="${true}"/></c:if>
+            <c:if test="${not empty follow and empty r.HandedBackAt}"><c:set var="hasUnpostedHandover" value="${true}"/></c:if>
+            <c:if test="${roomOperationsEnabled and empty roomReadiness[r.BookingDetailID].CheckedAt}"><c:set var="hasPendingRegularInspection" value="${true}"/></c:if>
+        </c:if>
+    </c:forEach>
     <div class="eq-section-heading">
         <h2>Trả phòng · Bàn giao phòng</h2>
-        <c:if test="${roomOperationsEnabled or not empty equipmentInspections}">
+        <c:if test="${hasSelectableReturn and (hasPendingRegularInspection or not roomOperationsEnabled and not empty equipmentInspections)}">
             <a class="eq-button eq-button--secondary" href="#equipment-inspection">Kiểm đếm đồ dùng và thiết bị</a>
         </c:if>
     </div>
@@ -18,16 +31,26 @@
             <c:set var="returnReady" value="${false}"/>
             <div class="col-12 d-flex gap-3 flex-wrap">
                 <c:forEach var="r" items="${operations.rooms}">
+                    <c:set var="follow" value="${operations.departureStates[r.BookingDetailID]}"/>
                     <c:choose>
                         <c:when test="${not empty r.MissedAt}"><span>Khách không đến</span></c:when>
                         <c:when test="${empty r.StayStartedAt}"><span>Chờ nhận · <c:out value="${r.RoomTypeName}"/></span></c:when>
                         <c:when test="${not empty r.StayEndedAt}"><span>#${r.RoomNumber} · Đã trả</span></c:when>
+                        <c:when test="${not empty follow and not follow.ready}">
+                            <div class="eq-room-choice">
+                                <strong>#${r.RoomNumber}</strong> · Chờ xác minh giờ bàn giao
+                                <small class="guest-hint">${not empty roomReadiness[r.BookingDetailID].CheckedAt ? 'Đã kiểm tra đồ dùng và thiết bị' : 'Theo dõi tại hồ sơ bàn giao'}</small>
+                                <a class="eq-button eq-button--secondary" href="<c:url value='/departure-follow-up'/>#room-departure-${r.BookingDetailID}">Xử lý xác minh</a>
+                            </div>
+                        </c:when>
                         <c:otherwise>
                             <c:set var="pendingRoomInspection" value="${roomOperationsEnabled and empty roomReadiness[r.BookingDetailID].CheckedAt}"/>
                             <c:if test="${not pendingRoomInspection}"><c:set var="returnReady" value="${true}"/></c:if>
                             <label class="eq-room-choice"><input type="checkbox" name="returnRoom" value="${r.BookingDetailID}" ${pendingRoomInspection ? 'disabled' : ''}>
-                                <strong>#${r.RoomNumber}</strong> · ${empty r.HandedBackAt ? 'Đang ở' : 'Đã bàn giao'}
+                                <strong>#${r.RoomNumber}</strong> · ${not empty r.HandedBackAt ? 'Đã bàn giao' : (not empty follow ? 'Đã xác minh bàn giao' : 'Đang ở')}
                                 <c:if test="${pendingRoomInspection}"><small class="guest-hint">Chờ kiểm tra bàn giao</small></c:if>
+                                <c:if test="${not empty follow and not pendingRoomInspection}"><small class="guest-hint">${follow.finding eq 'vacant_no_basis' ? 'Kết thúc xác minh: không đủ căn cứ tính phụ phí; dùng giờ thu hồi phòng' : (follow.finding eq 'vacant_pending' ? 'Admin đang theo dõi phụ phí; dùng giờ thu hồi phòng' : (follow.finding eq 'vacant_assessed' ? 'Phụ phí theo quyết định đã ghi trong bảng quyết toán' : (empty r.HandedBackAt ? 'Dùng giờ bàn giao đã xác minh' : 'Phụ phí đã ghi nhận')))}</small></c:if>
+                                <c:if test="${not empty follow and empty r.HandedBackAt and follow.finding ne 'vacant_pending' and follow.finding ne 'vacant_assessed' and follow.finding ne 'vacant_no_basis'}"><small class="guest-hint">Phụ phí dự kiến: <ui:money amount="${follow.fee}"/></small></c:if>
                                 <c:if test="${r.ActualAdults gt 0 or r.ActualChildren gt 0 or r.ActualInfants gt 0}">
                                     <small class="guest-hint">
                                         <c:if test="${r.ActualAdults gt 0}"><span>${r.ActualAdults} người lớn</span></c:if>
@@ -36,10 +59,12 @@
                                     </small>
                                 </c:if>
                             </label>
+                            <c:if test="${not empty follow and empty r.HandedBackAt}"><a class="eq-button eq-button--secondary" href="<c:url value='/departure-follow-up'/>#room-departure-${r.BookingDetailID}">Xem hồ sơ bàn giao #${r.RoomNumber}</a></c:if>
                         </c:otherwise>
                     </c:choose>
                 </c:forEach>
             </div>
+            <c:if test="${hasRegularReturn}">
             <label><input type="checkbox" data-manual-handover aria-controls="handover-fields"> Nhập giờ bàn giao thực tế</label>
             <fieldset id="handover-fields" hidden disabled>
                 <label class="eq-field">Giờ bàn giao
@@ -49,7 +74,10 @@
                     <input name="handoverReason" maxlength="150" required pattern=".*\S.*">
                 </label>
             </fieldset>
-            <c:if test="${operations.earlyCheckout or needsEarlyConfirmation}">
+            </c:if>
+            <c:if test="${hasSelectableReturn}">
+            <c:if test="${hasUnpostedHandover}"><p class="guest-hint">Khi xác nhận trả phòng, phụ phí dự kiến sẽ được ghi theo giờ đã xác minh. Nếu phòng cuối còn khoản phải thu, hồ sơ sẽ chờ quyết toán.</p></c:if>
+            <c:if test="${hasRegularReturn and (operations.earlyCheckout or needsEarlyConfirmation)}">
                 <label><input type="checkbox" name="earlyCheckoutAccepted" value="yes"> Đã thông báo giữ nguyên tiền phòng khi trả sớm</label>
             </c:if>
             <c:if test="${operations.hasRentalReturns}">
@@ -57,6 +85,7 @@
             </c:if>
             <c:if test="${roomOperationsEnabled and not returnReady}"><p class="mb-0">Cần hoàn tất báo cáo kiểm tra bàn giao của phòng trước khi trả.</p></c:if>
             <div><button class="eq-button eq-button--primary" ${roomOperationsEnabled and not returnReady ? 'disabled' : ''}>Xác nhận trả phòng đã chọn</button></div>
+            </c:if>
         </form>
         <c:forEach var="r" items="${operations.rooms}">
             <c:if test="${not empty r.StayEndedAt and r.NeedsCleaning}">

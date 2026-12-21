@@ -1,0 +1,7 @@
+<%@ page pageEncoding="UTF-8" %>
+<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+<input type="hidden" name="bookingId" value="${rd.id}">
+<input type="hidden" name="detail" value="${rd.detail}">
+<input type="hidden" name="due" value="${rd.due}">
+<input type="hidden" name="requestKey" value="${departureRequestKey}">
+<input type="hidden" name="version" value="<c:out value='${rd.version}'/>">

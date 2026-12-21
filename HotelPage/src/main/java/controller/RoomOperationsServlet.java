@@ -30,13 +30,31 @@ public class RoomOperationsServlet extends HttpServlet {
         try {
             Integer booking=optional(r,"bookingId");
             Integer task=optional(r,"task");
+            Integer departureDetail=admin?null:optional(r,"departureDetail");
             LocalDate date=r.getParameter("date")==null?ReportPeriod.today():LocalDate.parse(r.getParameter("date"));
             boolean history=admin||"history".equals(r.getParameter("view"));
             r.setAttribute("history",history);
             r.setAttribute("operationDate",date.toString());
             r.setAttribute("bookingFilter",booking);
+            if(departureDetail!=null&&task==null) {
+                if(booking==null||history) throw new IllegalArgumentException("Chọn phòng cần kiểm tra bàn giao.");
+                dao.prepare(booking,user.getId(),departureDetail);
+                var readiness=dao.readiness(booking).get(departureDetail);
+                if(readiness==null) throw new IllegalArgumentException("Không tìm thấy phòng cần kiểm tra.");
+                Number target=(Number)readiness.get("PendingIssue");
+                if(target==null) target=(Number)readiness.get("CheckoutTask");
+                if(target==null) throw new IllegalArgumentException("Chưa có báo cáo kiểm tra của phòng. Tải lại danh sách bàn giao.");
+                s.sendRedirect(r.getContextPath()+"/room-operations?task="+target.intValue()+"&departureDetail="+departureDetail);
+                return;
+            }
             if(task!=null) {
-                r.setAttribute("report",dao.report(task,admin));
+                var report=dao.report(task,admin);
+                if(departureDetail!=null) {
+                    var reportTask=(java.util.Map<?,?>)report.get("task");
+                    if(!departureDetail.equals(reportTask.get("BookingDetailID"))) throw new IllegalArgumentException("Báo cáo không thuộc phòng bàn giao.");
+                    r.setAttribute("departureDetail",departureDetail);
+                }
+                r.setAttribute("report",report);
             } else {
                 if(booking!=null&&!admin&&!history) dao.prepare(booking,user.getId());
                 r.setAttribute("workspace",dao.page(booking,date,history));
@@ -75,8 +93,24 @@ public class RoomOperationsServlet extends HttpServlet {
                 case "save":
                     int task=required(r,"task");
                     destination+="?task="+task;
-                    dao.save(user.getId(),task,AuthSupport.text(r.getParameter("version")),r.getParameterMap());
+                    Integer departureDetail=optional(r,"departureDetail");
+                    if(departureDetail!=null) destination+="&departureDetail="+departureDetail;
+                    var savedReport=dao.save(user.getId(),task,AuthSupport.text(r.getParameter("version")),r.getParameterMap());
                     notice="Đã xác nhận báo cáo. Khoản bồi thường phát sinh, nếu có, đã được ghi vào đơn.";
+                    if(departureDetail!=null&&departureDetail.equals(savedReport.get("detail"))) {
+                        if("checkout".equals(savedReport.get("kind"))) {
+                            var session=r.getSession(false);
+                            session.setAttribute(DepartureFollowUpServlet.MESSAGE,"Đã kiểm tra bàn giao. Tiếp tục xác nhận trả phòng sau khi xem số tiền dự kiến.");
+                            session.setAttribute(DepartureFollowUpServlet.MESSAGE_ERROR,false);
+                            session.setAttribute(DepartureFollowUpServlet.MESSAGE_DETAIL,departureDetail);
+                            s.setStatus(303);
+                            s.setHeader("Location",r.getContextPath()+"/departure-follow-up#room-departure-"+departureDetail);
+                            return;
+                        }
+                        if(List.of("arrival","adjust").contains(savedReport.get("kind"))) {
+                            destination="/room-operations?bookingId="+savedReport.get("booking")+"&departureDetail="+departureDetail;
+                        }
+                    }
                     break;
                 case "maintenance":
                     int cleaningTask=required(r,"task");

@@ -215,12 +215,18 @@ public class StayChargeDAO extends OfflineOperationsDAO {
     public List<Map<String,Object>> financeQueue() throws SQLException {
         try (Connection c = getConnection()) {
             if (!installed(c)) return List.of();
+            String overdueBalance=RoomDepartureDAO.followUpInstalled(c)
+                    ? " OR (b.Status='checked_in' AND b.TotalPrice>(SELECT COALESCE(SUM(p.Amount-COALESCE(p.RefundedAmount,0)),0) FROM dbo.Payment p WHERE p.BookingID=b.BookingID AND p.PaymentStatus='paid') "
+                    +"AND EXISTS(SELECT 1 FROM dbo.BookingDetail d WHERE d.BookingID=b.BookingID AND d.HandedBackAt IS NOT NULL AND d.StayEndedAt IS NULL "
+                    +"AND EXISTS(SELECT 1 FROM dbo.RoomDepartureLog h WHERE h.BookingDetailID=d.BookingDetailID AND h.DueDate=d.CheckOutDate AND h.Finding IN ('vacant_verified','waived'))) "
+                    +"AND NOT EXISTS(SELECT 1 FROM dbo.BookingDetail d WHERE d.BookingID=b.BookingID AND d.StayEndedAt IS NULL AND d.MissedAt IS NULL AND d.HandedBackAt IS NULL))"
+                    : "";
             return rows(c,"SELECT b.BookingID,b.Status,b.FolioReason,b.FolioDue,u.DisplayName AS OwnerName,"
                     +"p.PendingCount FROM dbo.Booking b LEFT JOIN dbo.[User] u ON u.UserID=b.FolioOwner "
                     +"CROSS APPLY (SELECT COUNT(*) AS PendingCount FROM dbo.StayCharge s WHERE s.BookingID=b.BookingID "
                     +"AND s.Kind='damage' AND s.Status='pending') p "
                     +"WHERE (b.OnlineDepositPolicy=1 OR b.CreatedByUserID IS NOT NULL) "
-                    +"AND (p.PendingCount>0 OR b.FolioReason IS NOT NULL OR b.Status='checked_out') "
+                    +"AND (p.PendingCount>0 OR b.FolioReason IS NOT NULL OR b.Status='checked_out'"+overdueBalance+") "
                     +"ORDER BY CASE WHEN p.PendingCount>0 THEN 0 ELSE 1 END, b.FolioDue,b.BookingID DESC");
         }
     }

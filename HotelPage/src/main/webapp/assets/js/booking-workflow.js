@@ -89,6 +89,10 @@
             const destination = new URL(response.url);
             if (!response.ok || destination.origin !== location.origin) throw new Error();
             const parsed = new DOMParser().parseFromString(await response.text(), 'text/html');
+            // Fetch strips the fragment of a redirect. Keep room-return feedback in its own tab.
+            if (action === 'return_rooms' && parsed.querySelector('#booking-folio')) {
+                destination.hash = parsed.querySelector('#room-returns') ? 'room-returns' : 'folio-departure';
+            }
             if (parsed.body.classList.contains('guest-preview')) {
                 // The preview transaction has not committed. Keep its one-time signature.
                 const dialog = document.createElement('dialog');

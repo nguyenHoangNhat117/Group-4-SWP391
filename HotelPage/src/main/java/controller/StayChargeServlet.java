@@ -100,6 +100,10 @@ public class StayChargeServlet extends HttpServlet {
                 String messageKey = exceptions ? DepartureFollowUpServlet.MESSAGE : MESSAGE;
                 request.setAttribute("message", session.getAttribute(messageKey));
                 session.removeAttribute(messageKey);
+                if(exceptions) {
+                    request.setAttribute("stayMessageError",session.getAttribute(DepartureFollowUpServlet.MESSAGE_ERROR));
+                    session.removeAttribute(DepartureFollowUpServlet.MESSAGE_ERROR);
+                }
                 if (exceptions && session.getAttribute("extensionDecisionMessage")!=null) {
                     request.setAttribute("message",session.getAttribute("extensionDecisionMessage"));
                     request.setAttribute("stayMessageError",session.getAttribute("extensionDecisionError"));

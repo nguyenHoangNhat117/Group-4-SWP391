@@ -23,6 +23,8 @@ import util.AuthSupport;
 public class DepartureFollowUpServlet extends HttpServlet {
     private static final String PATH = "/departure-follow-up";
     static final String MESSAGE = "departureFollowUpMessage";
+    static final String MESSAGE_ERROR = "departureFollowUpError";
+    static final String MESSAGE_DETAIL = "departureFollowUpDetail";
     private static final String REVIEW_URL = "/stay-charges?tab=exceptions";
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/uuuu")
             .withResolverStyle(ResolverStyle.STRICT);
@@ -50,7 +52,11 @@ public class DepartureFollowUpServlet extends HttpServlet {
         request.setAttribute("review", review);
         synchronized (session) {
             request.setAttribute("message", session.getAttribute(MESSAGE));
+            request.setAttribute("departureError", session.getAttribute(MESSAGE_ERROR));
+            request.setAttribute("departureMessageDetail",session.getAttribute(MESSAGE_DETAIL));
             session.removeAttribute(MESSAGE);
+            session.removeAttribute(MESSAGE_ERROR);
+            session.removeAttribute(MESSAGE_DETAIL);
         }
         request.getRequestDispatcher("/WEB-INF/booking-management/departure-follow-up.jsp").forward(request, response);
     }
@@ -64,13 +70,16 @@ public class DepartureFollowUpServlet extends HttpServlet {
         HttpSession session = request.getSession(false);
         User user = (User) session.getAttribute("loggedUser");
         String action = AuthSupport.text(request.getParameter("action"));
-        boolean review = "admin".equals(user.getRole()) && ("waive".equals(action)||"recheck".equals(action));
-        if (!review && !("staff".equals(user.getRole()) && ("record".equals(action)||"release".equals(action)))) {
+        boolean feeReview=java.util.Set.of("fee_defer","fee_assess","fee_waive","fee_no_basis").contains(action);
+        boolean review = "admin".equals(user.getRole()) && (feeReview||"waive".equals(action)||"recheck".equals(action)||"verify".equals(action));
+        if (!review && !("staff".equals(user.getRole()) && ("record".equals(action)||"release".equals(action)||"stage".equals(action)))) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
         int id = 0;
+        int detail = 0;
         String message;
+        boolean error=false;
         try {
             id = Integer.parseInt(request.getParameter("bookingId"));
             String key = request.getParameter("requestKey");
@@ -81,24 +90,36 @@ public class DepartureFollowUpServlet extends HttpServlet {
             String note = request.getParameter("note");
             OfflineOperationsDAO operations = new OfflineOperationsDAO();
             if(request.getParameter("detail")!=null){
-                int detail=Integer.parseInt(request.getParameter("detail"));
-                if("release".equals(action)){
+                detail=Integer.parseInt(request.getParameter("detail"));
+                if(feeReview) {
+                    String value=AuthSupport.text(request.getParameter("quotedFee"));
+                    String policyDay=AuthSupport.text(request.getParameter("feeDay"));
+                    operations.reviewDepartureFee(id,detail,user.getId(),key,version,action,note,
+                            value.isEmpty()?null:new java.math.BigDecimal(value),LocalDate.parse(AuthSupport.text(request.getParameter("due"))),localTime(request,"nextCheck"),
+                            AuthSupport.text(request.getParameter("feeBasis")),localTime(request,"feeObserved"),policyDay.isEmpty()?null:LocalDate.parse(policyDay));
+                    message="fee_defer".equals(action)?"Admin đã nhận theo dõi phụ phí. Hoàn tất kiểm tra bàn giao rồi xác nhận trả phòng; khoản phí vẫn chờ xử lý."
+                            :"fee_no_basis".equals(action)?"Đã kết thúc xác minh do không đủ căn cứ tính phụ phí. Không miễn hoặc xóa các khoản nợ đã ghi nhận."
+                            :"Đã lưu quyết định phụ phí. Kiểm tra bảng quyết toán của đơn.";
+                }else if("release".equals(action)){
                     message=operations.releaseVerifiedRoom(id,user.getId(),key,detail,version,
                             "yes".equals(request.getParameter("equipmentReturned")));
+                }else if("stage".equals(action)){
+                    message=operations.stageVerifiedRoom(id,user.getId(),key,detail,version,
+                            "yes".equals(request.getParameter("equipmentReturned")));
                 }else{
-                    String value=AuthSupport.text(request.getParameter("observed"));
                     operations.recordRoomDeparture(id,detail,user.getId(),key,version,action,
                             AuthSupport.text(request.getParameter("finding")),note,
-                            value.isEmpty()?null:LocalDateTime.parse(value),LocalDate.parse(request.getParameter("due")));
+                            localTime(request,"observed"),LocalDate.parse(AuthSupport.text(request.getParameter("due"))),
+                            AuthSupport.text(request.getParameter("contact")),AuthSupport.text(request.getParameter("roomState")),
+                            localTime(request,"checked"),localTime(request,"nextCheck"));
                     if (review) {
-                        message = "waive".equals(action)
-                                ? "Đã duyệt miễn phụ phí trả muộn cho phòng thuộc đơn #" + id + "."
-                                : "Đã yêu cầu lễ tân xác minh lại giờ bàn giao của đơn #" + id + ".";
+                        message = "waive".equals(action)?"Đã duyệt miễn phụ phí trả muộn."
+                                : "verify".equals(action)?"Đã xác nhận giờ bàn giao.":"Đã giao lễ tân xác minh lại theo hạn đã chọn.";
                     } else {
-                        message = "Đã lưu xác minh. Phí chỉ ghi khi trả phòng.";
+                        message = "Đã lưu kết quả xác minh. Tiếp tục theo dõi hoặc kiểm tra bàn giao theo tình trạng phòng.";
                     }
                 }
-            } else if ("recheck".equals(action)||"release".equals(action)){
+            } else if ("recheck".equals(action)||"release".equals(action)||"stage".equals(action)||"verify".equals(action)){
                 throw new IllegalArgumentException("Chọn phòng cần xử lý.");
             } else if (review) {
                 operations.reviewUnverifiedDeparture(id, user.getId(), key, version, note);
@@ -113,18 +134,29 @@ public class DepartureFollowUpServlet extends HttpServlet {
                 message = "Đã lưu kết quả xác minh cho đơn #" + id + ".";
             }
         } catch (NumberFormatException ex) {
+            error=true;
             message = "Mã đơn không hợp lệ.";
         } catch (DateTimeParseException ex) {
-            message = "Nhập ngày hợp lệ theo dạng dd/mm/yyyy và giờ theo dạng HH:mm.";
+            error=true;
+            message = "Nhập ngày và giờ hợp lệ.";
         } catch (IllegalArgumentException ex) {
+            error=true;
             message = ex.getMessage();
         } catch (SQLException ex) {
+            error=true;
             log("Unable to save departure follow-up for booking " + id, ex);
             message = "Chưa xác nhận được kết quả. Tải lại danh sách trước khi thử lại.";
         }
         session.setAttribute(MESSAGE, message);
+        session.setAttribute(MESSAGE_ERROR,error);
+        if(!review&&detail>0) session.setAttribute(MESSAGE_DETAIL,detail);
         response.setStatus(HttpServletResponse.SC_SEE_OTHER);
-        response.setHeader("Location", request.getContextPath() + (review ? REVIEW_URL : PATH + (id > 0 ? "#departure-" + id : "")));
+        response.setHeader("Location", request.getContextPath() + (review ? REVIEW_URL : PATH + (detail > 0 ? "#room-departure-" + detail : id > 0 ? "#departure-" + id : "")));
+    }
+
+    private static LocalDateTime localTime(HttpServletRequest request,String name) {
+        String value=AuthSupport.text(request.getParameter(name));
+        return value.isEmpty()?null:LocalDateTime.parse(value);
     }
 
     private static LocalDateTime observedTime(HttpServletRequest request) {

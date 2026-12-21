@@ -1,5 +1,13 @@
 # Group 4 SWP391
 
+## Cập nhật theo dõi bàn giao phòng
+
+Sau các migration `room_departure.sql`, `room_operations_v2.sql` và `room_supply_allocation_v3.sql`, chạy [room_departure_follow_up_v2.sql](HotelPage/src/main/resources/db/room_departure_follow_up_v2.sql) trên database đang dùng. Script thêm các trường theo dõi vào nhật ký hiện có, có thể chạy lại và giữ nguyên hồ sơ cũ. Clean and Build, sau đó triển khai lại WAR.
+
+Staff mở **Quá hạn chưa bàn giao** để thấy phòng sắp đến hạn trong 30 phút và phòng quá hạn theo giờ trả có hiệu lực. Ghi riêng tình trạng liên hệ, tình trạng phòng và hạn theo dõi tiếp. Khi biết giờ khách trả, chỉ nhập giờ bàn giao thực tế; nếu chưa rõ giờ thì ghi giờ kiểm tra phòng. Khi đã thu hồi phòng, dùng báo cáo kiểm tra của đúng phòng trong **Dọn phòng và bàn giao**. Sau khi xác nhận báo cáo, hệ thống trở về hồ sơ bàn giao. Bấm **Xác nhận trả phòng** để ghi phụ phí trả muộn một lần và trả phòng nếu đủ điều kiện, hoặc giữ hồ sơ chờ quyết toán nếu còn khoản phải xử lý. Chỉ khi trả phòng hoàn tất mới tạo lượt dọn sau checkout theo quy trình hiện có.
+
+Nếu đã thu hồi phòng nhưng không biết giờ khách rời đi, ghi giờ kiểm tra để Admin xác nhận giờ có căn cứ hoặc miễn phụ phí. Admin có thể yêu cầu xác minh bổ sung một lần. Phòng cuối đã chốt bàn giao còn nợ xuất hiện tại **Ngoại lệ lưu trú → Điều chỉnh và theo dõi quyết toán**, nơi Admin có thể nhận theo dõi và đặt hạn để staff hoàn tất trả phòng.
+
 ## Cập nhật quản lý lưu trú, dọn phòng và checkout (phat/checkout-room-operations)
 
 1. Dừng ứng dụng và sao lưu database đang dùng. Chọn đúng database ứng dụng trong SSMS (HotelDB hoặc bản sao của nhóm).

@@ -8,7 +8,7 @@
                 <p role="alert" class="alert alert-warning">Chưa tải được danh sách. Vui lòng thử lại.</p>
             </c:when>
             <c:when test="${queue.unavailable}">
-                <p role="alert" class="alert alert-warning">Cần chạy migration departure_follow_up.sql sau late_checkout.sql.</p>
+                <p role="alert" class="alert alert-warning">${queue.roomUpgrade ? 'Cần chạy migration room_departure_follow_up_v2.sql sau room_departure.sql.' : 'Cần chạy migration departure_follow_up.sql sau late_checkout.sql.'}</p>
             </c:when>
             <c:when test="${empty queue.cases}">
                 <p class="card card-body">${review ? 'Chưa có yêu cầu miễn phụ phí trả phòng muộn cần xử lý.' : 'Không có đơn quá hạn cần xử lý.'}</p>
