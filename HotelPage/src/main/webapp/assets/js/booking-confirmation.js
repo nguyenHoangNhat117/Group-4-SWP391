@@ -42,6 +42,7 @@ import {enhanceBookingSelect} from './booking-select.js';
         policyPlans.forEach(policy => { policy.hidden = policy.dataset.policyPlan !== plan.value; });
         const isDeposit = plan.value === 'deposit';
         const paymentDue = isDeposit ? (net + 1n) / 2n : net;
+        form.elements.namedItem('quotedDue').value = paymentDue.toString();
         due.textContent = money.format(paymentDue);
         let needsTopUp = false;
         if (wallet) {
@@ -64,7 +65,7 @@ import {enhanceBookingSelect} from './booking-select.js';
     plan.addEventListener('change', update);
     voucher.addEventListener('change', update);
     form.addEventListener('submit', event => {
-        if (event.submitter?.name === 'back-to-rooms' && !submitting) {
+        if (['back-to-rooms', 'remove-room'].includes(event.submitter?.name) && !submitting) {
             return;
         }
         if (button.disabled) {
@@ -74,7 +75,8 @@ import {enhanceBookingSelect} from './booking-select.js';
         submitting = true;
         update();
     });
-    window.addEventListener('pageshow', () => {
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) return location.reload();
         submitting = false;
         update();
     });

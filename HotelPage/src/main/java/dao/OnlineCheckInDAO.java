@@ -28,7 +28,7 @@ public final class OnlineCheckInDAO {
     private static final String ROOM_CHANGED = "Phòng đã chọn vừa thay đổi hoặc có lịch trùng. Vui lòng tải lại và chọn lại.";
     private static final String ELIGIBLE_ROOM = "r.RoomTypeID=? AND r.Status='available' AND r.NeedsCleaning=0 "
             + "AND NOT EXISTS (SELECT 1 FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
-            + "WHERE d.RoomNumber=r.RoomNumber AND (b.BookingID<>? OR d.StayStartedAt IS NOT NULL) AND ((b.Status='checked_in' AND d.StayEndedAt IS NULL AND d.MissedAt IS NULL) OR ("
+            + "WHERE d.RoomNumber=r.RoomNumber AND d.IsProvisionalRoom=0 AND (b.BookingID<>? OR d.StayStartedAt IS NOT NULL) AND ((b.Status='checked_in' AND d.StayEndedAt IS NULL AND d.MissedAt IS NULL) OR ("
             + RoomOccupancySql.overlaps("b", "d") + ")))";
 
     private OnlineCheckInDAO() {
@@ -245,8 +245,8 @@ public final class OnlineCheckInDAO {
         }
 
         for (int room : uniqueRooms) {
-            if (OfflineOperationsDAO.money(c, "SELECT COUNT(*) FROM BookingDetail WHERE BookingID=? AND RoomNumber=? AND StayStartedAt IS NULL AND MissedAt IS NULL", bookingId, room).signum() > 0) {
-                for (Map<String,Object> other : OfflineOperationsDAO.rows(c, "SELECT BookingDetailID FROM BookingDetail WHERE BookingID=? AND RoomNumber=? AND StayStartedAt IS NULL AND MissedAt IS NULL", bookingId, room))
+            if (OfflineOperationsDAO.money(c, "SELECT COUNT(*) FROM BookingDetail WHERE BookingID=? AND RoomNumber=? AND IsProvisionalRoom=0 AND StayStartedAt IS NULL AND MissedAt IS NULL", bookingId, room).signum() > 0) {
+                for (Map<String,Object> other : OfflineOperationsDAO.rows(c, "SELECT BookingDetailID FROM BookingDetail WHERE BookingID=? AND RoomNumber=? AND IsProvisionalRoom=0 AND StayStartedAt IS NULL AND MissedAt IS NULL", bookingId, room))
                     if (!assignments.containsKey(other.get("BookingDetailID"))) throw new IllegalArgumentException("Phòng đang giữ cho dòng chưa nhận. Chọn phòng khác.");
             }
         }
@@ -297,7 +297,7 @@ public final class OnlineCheckInDAO {
             throw new IllegalArgumentException("Số khách thực tế vượt sức chứa của các phòng đã chọn.");
         }
         try (PreparedStatement ps = c.prepareStatement(
-                "UPDATE BookingDetail SET RoomNumber=?,AssignedRoomNumber=?,IsProvisionalRoom=0,StayStartedAt=SYSUTCDATETIME() WHERE BookingID=? AND BookingDetailID=?")) {
+                "UPDATE BookingDetail SET RoomNumber=?,AssignedRoomNumber=?,IsProvisionalRoom=0,StayStartedAt=SYSUTCDATETIME() WHERE BookingID=? AND BookingDetailID=? AND StayStartedAt IS NULL AND StayEndedAt IS NULL AND MissedAt IS NULL")) {
             for (Map.Entry<Integer, Integer> assignment : assignments.entrySet()) {
                 ps.setInt(1, assignment.getValue());
                 ps.setInt(2, assignment.getValue());
@@ -373,7 +373,7 @@ public final class OnlineCheckInDAO {
                 + "CASE WHEN b.CreatedByUserID IS NULL AND b.OnlineDepositPolicy=1 THEN 1 ELSE 0 END OnlineHold "
                 + "FROM BookingDetail d JOIN Booking b ON b.BookingID=d.BookingID "
                 + "LEFT JOIN RoomType t ON t.RoomTypeID=d.RoomTypeID "
-                + "WHERE d.BookingID=? AND d.StayStartedAt IS NULL AND d.MissedAt IS NULL ORDER BY d.BookingDetailID";
+                + "WHERE d.BookingID=? AND d.StayStartedAt IS NULL AND d.StayEndedAt IS NULL AND d.MissedAt IS NULL ORDER BY d.BookingDetailID";
 
         List<Slot> slots = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
@@ -455,18 +455,10 @@ public final class OnlineCheckInDAO {
     }
 
     private static Map<Integer, Integer> suggest(List<Slot> slots) {
-        Map<Integer, Integer> preferred = suggest(slots, true);
-        return preferred.size() == slots.size() ? preferred : suggest(slots, false);
-    }
-
-    private static Map<Integer, Integer> suggest(List<Slot> slots, boolean preferHeldRooms) {
         Map<Integer, Integer> selected = new LinkedHashMap<>();
         Map<Integer, List<Slot>> byType = new LinkedHashMap<>();
         for (Slot slot : slots) {
             if (slot.retained) {
-                selected.put(slot.id, slot.assigned);
-            } else if (preferHeldRooms && slot.provisional && slot.assigned != null
-                    && slot.options.contains(slot.assigned) && !selected.containsValue(slot.assigned)) {
                 selected.put(slot.id, slot.assigned);
             } else {
                 byType.computeIfAbsent(slot.typeId, type -> new ArrayList<>()).add(slot);

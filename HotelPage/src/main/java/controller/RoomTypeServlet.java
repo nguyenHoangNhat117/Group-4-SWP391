@@ -131,6 +131,14 @@ public class RoomTypeServlet extends HttpServlet {
                                 listResult(request, response, "&sale-updated=1", 200,
                                         Boolean.parseBoolean(active) ? "Đã mở bán hạng phòng." : "Đã ngừng bán hạng phòng.");
                                 break;
+                            case MISSING_BOTH:
+                                listResult(request, response, "&error=missing-sale-requirements", 409,
+                                        "Cần ít nhất một phòng đang khai thác và cấu hình ít nhất một loại thiết bị để mở bán.");
+                                break;
+                            case NO_EQUIPMENT:
+                                listResult(request, response, "&error=no-equipment", 409,
+                                        "Cần cấu hình ít nhất một loại thiết bị để mở bán.");
+                                break;
                             case NO_ROOMS:
                                 listResult(request, response, "&error=no-operating-room", 409,
                                         "Cần ít nhất một phòng đang khai thác để mở bán.");
@@ -264,7 +272,7 @@ public class RoomTypeServlet extends HttpServlet {
         }
         switch (result) {
             case SAVED:
-                redirectToList(request, response, "&saved=1");
+                redirectToList(request, response, existing == null ? "&saved=1&type-created=1" : "&saved=1");
                 return;
             case DUPLICATE_NAME:
                 showError(request, response, existing, values, hasImage, "Tên hạng phòng đã tồn tại.");

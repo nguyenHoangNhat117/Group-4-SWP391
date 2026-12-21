@@ -4,8 +4,9 @@
     <c:param name="id" value="${group.id}"/>
     <c:param name="page-index" value="1"/>
 </c:url>
-<c:set var="saleAction" value="${group.active ? 'Ngừng bán' : 'Mở bán lại'}"/>
-<c:set var="salePrompt" value="${group.active ? 'Ngừng bán “{name}”? Hạng phòng sẽ ngừng nhận đặt phòng mới. Các đơn hiện có vẫn được giữ nguyên.' : 'Mở bán lại “{name}”? Hạng phòng sẽ xuất hiện trong kết quả tìm kiếm khi còn phòng trống.'}"/>
+<c:set var="saleBlockReason" value="${operatingCount == 0 ? (group.equipmentConfigured ? 'Cần ít nhất một phòng đang khai thác để mở bán.' : 'Cần ít nhất một phòng đang khai thác và cấu hình ít nhất một loại thiết bị để mở bán.') : (group.equipmentConfigured ? '' : 'Cần cấu hình ít nhất một loại thiết bị để mở bán.')}"/>
+<c:set var="saleAction" value="${group.active ? 'Ngừng bán' : 'Mở bán'}"/>
+<c:set var="salePrompt" value="${group.active ? 'Ngừng bán “{name}”? Hạng phòng sẽ ngừng nhận đặt phòng mới. Các đơn hiện có vẫn được giữ nguyên.' : 'Mở bán “{name}”? Hạng phòng sẽ xuất hiện trong kết quả tìm kiếm khi còn phòng trống.'}"/>
 <c:set var="typeDeleteLocked" value="${group.roomCount > 0 or group.bookingCount > 0 or not empty group.linkedDiscounts}"/>
 <div class="rm-menu rm-type-actions" role="group" aria-label="Thao tác hạng phòng ${group.name}">
     <button type="button" class="rm-icon-btn" data-open="type-${group.id}" aria-haspopup="dialog"
@@ -27,8 +28,8 @@
         <input type="hidden" name="id" value="${group.id}">
         <input type="hidden" name="page-index" value="1">
         <c:choose>
-            <c:when test="${not group.active and operatingCount == 0}">
-                <button class="rm-icon-btn is-reopen" type="button" data-sale-unavailable
+            <c:when test="${not group.active and not empty saleBlockReason}">
+                <button class="rm-icon-btn is-reopen" type="button" data-sale-unavailable="${saleBlockReason}"
                         aria-haspopup="dialog" aria-controls="sale-unavailable"
                         aria-label="${saleAction}" title="${saleAction}">
                     <ui:actionIcon name="power"/>

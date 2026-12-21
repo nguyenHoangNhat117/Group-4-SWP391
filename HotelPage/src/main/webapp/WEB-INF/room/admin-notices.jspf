@@ -19,7 +19,7 @@
 
 <c:if test="${param.deleted == '1' or param.saved == '1' or param['sale-updated'] == '1' or param['room-deleted'] == '1'}">
     <p class="alert alert-success" role="status">
-        <span><c:out value="${param.deleted == '1' ? 'Đã xóa hạng phòng.' : param.saved == '1' ? 'Đã lưu hạng phòng.' : param['sale-updated'] == '1' ? 'Đã cập nhật trạng thái mở bán.' : 'Đã xóa phòng.'}"/></span>
+        <span><c:out value="${param.deleted == '1' ? 'Đã xóa hạng phòng.' : param['type-created'] == '1' ? 'Đã tạo hạng phòng. Hạng phòng hiện chưa mở bán.' : param.saved == '1' ? 'Đã lưu hạng phòng.' : param['sale-updated'] == '1' ? 'Đã cập nhật trạng thái mở bán.' : 'Đã xóa phòng.'}"/></span>
     </p>
 </c:if>
 <c:if test="${param.error == 'linked-discount'}">

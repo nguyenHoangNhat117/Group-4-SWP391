@@ -19,3 +19,11 @@ body #room-preview .modal-content .modal-header {
     background-size: 15px;
 }
 #room-preview .modal-header .btn-close:hover { background-color: #e9ddcc; }
+
+.room-selection-page #room-preview .modal-header .btn-close {
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+}
+.room-selection-page #room-preview .btn-close:hover { opacity: 1; }

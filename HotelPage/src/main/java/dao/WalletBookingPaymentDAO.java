@@ -155,7 +155,7 @@ public class WalletBookingPaymentDAO extends DBContext {
         boolean valid;
         try (PreparedStatement ps = query(c, "SELECT p.Amount,COALESCE(p.DiscountAmount,0),CASE WHEN "
                 + "p.WalletExpiresAt>=SYSUTCDATETIME() AND b.Status IN ('pending','confirmed') "
-                + "AND (b.Status<>'pending' OR b.HoldExpiresAt IS NULL OR b.HoldExpiresAt>=SYSUTCDATETIME()) "
+                + "AND " + util.RoomOccupancySql.active("b") + " "
                 + "THEN 1 ELSE 0 END Valid FROM Payment p WITH(UPDLOCK,HOLDLOCK) JOIN Booking b ON b.BookingID=p.BookingID "
                 + "WHERE p.PaymentID=? AND p.PaymentStatus='pending'", paymentId); ResultSet rs = ps.executeQuery()) {
             if (!rs.next()) return;

@@ -301,18 +301,6 @@
     align-items: center;
     margin-left: auto;
 }
-.rm-floor-full {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    border: 1px solid #d5e3db;
-    background: #f4f8f5;
-    color: var(--sub);
-    font-size: .8rem;
-    font-weight: 650;
-}
 .rm-floor-add {
     min-height: 36px;
     padding: 6px 13px;
@@ -321,17 +309,6 @@
     font-size: .84rem;
     background: #fff;
 }
-.rm-floor-bar {
-    display: flex;
-    height: 3px;
-    width: 100%;
-    background: #eef3f0;
-}
-.rm-floor-bar i { display: block; height: 100%; }
-.rm-floor-bar .seg-ready { background: #2e9a6b; }
-.rm-floor-bar .seg-busy { background: #3b7dd8; }
-.rm-floor-bar .seg-dirty { background: #e09a2b; }
-.rm-floor-bar .seg-off { background: #9aa7a3; }
 
 .rm-grid {
     display: grid;
@@ -466,15 +443,6 @@
     height: 6px;
     border-radius: 50%;
     background: currentColor;
-}
-.rm-unit-clean {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    font-size: .72rem;
-    font-weight: 600;
-    color: #4d7a67;
-    white-space: nowrap;
 }
 .rm-unit-flag {
     display: inline-flex;
@@ -1196,7 +1164,8 @@ body:has(.rm-sheet[open]) { overflow:hidden; }
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
 }
-.rm-sheet-actions--3 > :first-child { grid-column: 1 / -1; }
+.rm-sheet-actions--3 > :first-child,
+.rm-sheet-btn[data-room-action="confirm-clean"] { grid-column: 1 / -1; }
 .rm-sheet-btn {
     min-height: 38px;
     padding: 7px 10px;
@@ -1334,26 +1303,6 @@ body:has(.rm-quick[open]) { overflow:hidden; }
 .room-admin-page #room-preview .btn-close:focus-visible { outline:2px solid #876038; outline-offset:2px; }
 
 .rm-panel[aria-busy="true"] { opacity:.75; cursor:progress; }
-#rm-toast:not([hidden]) {
-    position:fixed;
-    z-index:1090;
-    inset: auto 18px 18px auto;
-    display:flex;
-    align-items:center;
-    flex-wrap:wrap;
-    gap:10px;
-    max-width:min(480px, calc(100vw - 36px));
-    padding:12px 16px;
-    border-radius:12px;
-    color:white;
-    background:#155740;
-    box-shadow:0 6px 22px #102d2630;
-}
-#rm-toast.is-error { background:#863128; }
-#rm-toast span { flex:1 1 200px; }
-#rm-toast button { background:transparent; border:0; color:inherit; min-height:36px; }
-#rm-toast [data-retry] { text-decoration:underline; }
-#rm-toast [data-close] { font-size:1.4rem; min-width:36px; }
 @media (prefers-reduced-motion: reduce) {
     .rm-metric, .rm-sheet[open], .rm-sheet-btn, .rm-history-chevron { transition: none; animation: none; }
 }
