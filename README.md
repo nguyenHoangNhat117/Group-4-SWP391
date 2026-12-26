@@ -1,193 +1,254 @@
-# Group 4 SWP391
+# Luxe Escape · Hotel Booking & Operations
 
-## Cập nhật theo dõi bàn giao phòng
+![Java 11](https://img.shields.io/badge/Java-11-996515) ![Jakarta EE 10](https://img.shields.io/badge/Jakarta_EE-10-245782) ![SQL Server](https://img.shields.io/badge/Database-SQL_Server-993333) ![Build status](https://img.shields.io/badge/WAR_build-verified_locally-brightgreen) ![Test status](https://img.shields.io/badge/Tests-SQL_checks_%26_manual_cases-blue)
 
-Sau các migration `room_departure.sql`, `room_operations_v2.sql` và `room_supply_allocation_v3.sql`, chạy [room_departure_follow_up_v2.sql](HotelPage/src/main/resources/db/room_departure_follow_up_v2.sql) trên database đang dùng. Script thêm các trường theo dõi vào nhật ký hiện có, có thể chạy lại và giữ nguyên hồ sơ cũ. Clean and Build, sau đó triển khai lại WAR.
+**EN** · A hotel sells a room category online, but its front desk must hand over a specific room that is clean, available and ready for the arriving party. Luxe Escape connects those two decisions. Guests can book and pay online, receptionists manage each room through checkout, and administrators can trace room availability, charges and revenue.
 
-Staff mở **Quá hạn chưa bàn giao** để thấy phòng sắp đến hạn trong 30 phút và phòng quá hạn theo giờ trả có hiệu lực. Ghi riêng tình trạng liên hệ, tình trạng phòng và hạn theo dõi tiếp. Khi biết giờ khách trả, chỉ nhập giờ bàn giao thực tế; nếu chưa rõ giờ thì ghi giờ kiểm tra phòng. Khi đã thu hồi phòng, dùng báo cáo kiểm tra của đúng phòng trong **Dọn phòng và bàn giao**. Sau khi xác nhận báo cáo, hệ thống trở về hồ sơ bàn giao. Bấm **Xác nhận trả phòng** để ghi phụ phí trả muộn một lần và trả phòng nếu đủ điều kiện, hoặc giữ hồ sơ chờ quyết toán nếu còn khoản phải xử lý. Chỉ khi trả phòng hoàn tất mới tạo lượt dọn sau checkout theo quy trình hiện có.
+**VI** · Khách đặt theo hạng phòng, còn lễ tân phải giao đúng một phòng thực tế đủ sức chứa, đã dọn xong và sẵn sàng đón khách. Luxe Escape kết nối hai khâu này trong cùng ứng dụng. Khách tự đặt và thanh toán, lễ tân theo dõi từng phòng đến khi bàn giao, còn quản trị viên đối chiếu tồn phòng, phụ phí và doanh thu.
 
-Nếu đã thu hồi phòng nhưng không biết giờ khách rời đi, ghi giờ kiểm tra để Admin xác nhận giờ có căn cứ hoặc miễn phụ phí. Admin có thể yêu cầu xác minh bổ sung một lần. Phòng cuối đã chốt bàn giao còn nợ xuất hiện tại **Ngoại lệ lưu trú → Điều chỉnh và theo dõi quyết toán**, nơi Admin có thể nhận theo dõi và đặt hạn để staff hoàn tất trả phòng.
+**SWP391 · Group 4** | Java web application · Ứng dụng web Java
 
-## Cập nhật quản lý lưu trú, dọn phòng và checkout (phat/checkout-room-operations)
+![Luxe Escape lobby artwork used in the booking flow · Ảnh sảnh khách sạn trong giao diện đặt phòng](./HotelPage/src/main/webapp/assets/img/lobby.jpg)
 
-1. Dừng ứng dụng và sao lưu database đang dùng. Chọn đúng database ứng dụng trong SSMS (HotelDB hoặc bản sao của nhóm).
-2. Chạy [room_operations_v2.sql](HotelPage/src/main/resources/db/room_operations_v2.sql) trên schema 17.12 hiện hành. File có giao dịch và có thể chạy lại; không nhập lại dump dữ liệu.
-3. Chạy [room_supply_allocation_v3.sql](HotelPage/src/main/resources/db/room_supply_allocation_v3.sql) để tách định mức theo độ tuổi và hạng phòng. File có thể chạy lại.
-4. Với bộ dữ liệu demo 17.12, chạy [cleanup_legacy_demo_damage.sql](HotelPage/src/main/resources/db/cleanup_legacy_demo_damage.sql) để đóng hồ sơ demo cũ còn chờ duyệt.
-5. Clean and Build WAR mới, triển khai lại trên Tomcat.
 
-Admin vào Đồ dùng phòng, cấu hình riêng theo độ tuổi (người lớn, trẻ em, bé dưới 2 tuổi) hoặc tổng số lượng theo từng hạng phòng. Mỗi món chọn một cách cấp; cấu hình mới áp dụng cho lượt nhận phòng tiếp theo. Admin kiểm tra hai mức bồi thường thiết bị trong danh mục. Migration cung cấp định mức khởi tạo cho các món hiện có; mức hư hại ban đầu bằng 50% mức tối đa đã cấu hình để Admin đối chiếu và sửa theo bảng giá thực tế của khách sạn.
+## Contents · Mục lục
 
-Staff vào **Dọn phòng** để chỉnh lịch mặc định (tầng 1–3: 11:00–11:30, tầng 4–6: 11:30–12:00), tạo lượt dọn bổ sung và ghi báo cáo. Từ chi tiết đơn, mở **Đồ dùng, trang thiết bị và bàn giao** để xác nhận cấp ban đầu, cấp thêm/thu hồi và kiểm tra checkout. Mỗi lượt kiểm tra đề xuất bổ sung đồ dùng miễn phí đến định mức hiện tại của phòng, kể cả lượt dọn bổ sung trong ngày; bồi thường đồ dùng hoặc thiết bị được ghi phí khi chốt báo cáo, không phát sinh hồ sơ chờ duyệt mới. Admin xem báo cáo bàn giao với bộ lọc có hoặc không phát sinh bồi thường. Các thao tác điều chỉnh giảm, theo dõi quyết toán và hồ sơ cũ còn chờ duyệt nằm tại Ngoại lệ lưu trú.
+[Features / Tính năng](#features) · [Architecture / Kiến trúc](#architecture) · [Database / Dữ liệu](#database) · [Engineering / Kỹ thuật](#engineering) · [Repository / Thư mục](#structure) · [Quick start / Chạy thử](#quick-start) · [Contributions & roadmap / Đóng góp và hướng phát triển](#contributions)
 
-Các phòng đang lưu trú từ trước migration giữ số lượng, giá đã chốt và có thể xác nhận lại số đang được cấp qua công việc ban đầu. Báo cáo dọn phòng và bàn giao đã lưu là dữ liệu lịch sử. Các báo cáo sử dụng phiên bản số lượng từng món để ngăn ghi đúp khi nhiều tab hoặc nhân viên mở đồng thời.
+<a id="features"></a>
 
-Thiết bị cùng loại có nhiều chiếc có thể ghi thêm dòng tình trạng nếu các chiếc bị hư hại ở mức khác nhau. Sự cố do khách gây ra trong thời gian lưu trú hoặc khi kiểm tra bàn giao được tính theo mức bồi thường đã chốt. Sự cố lúc cấp ban đầu và khi dọn sau checkout thuộc xử lý của khách sạn. Chuyển từ bị hư hại sang hư hại hoàn toàn hoặc mất chỉ ghi phần chênh lệch đến mức tối đa. Sự cố chưa sửa xuất hiện trong danh sách công việc của Staff ngay sau khi báo cáo được xác nhận. Phòng còn sự cố hoặc chưa dọn xong được loại khỏi số phòng khả dụng và danh sách chọn phòng nhận khách. Đợt chỉnh giao diện và công việc sửa chữa sử dụng các bảng hiện hành, không cần migration bổ sung.
+## Features by role · Chức năng theo vai trò
 
-## Cập nhật database sau khi pull bản 17.12
-
-**Máy đã có database cùng phiên bản 17.12 trước khi dọn bảng và cột**
-
-Dừng Tomcat, sao lưu database và kiểm tra `DB_URL`. Trong SSMS, chọn đúng database ứng dụng rồi chạy từng file theo thứ tự dưới đây. Nếu có lỗi, dừng ở bước đó và đối chiếu dữ liệu trước khi tiếp tục. Mỗi file có giao dịch riêng. Các bước đã thành công vẫn có hiệu lực.
-
-| Thứ tự | File | Thay đổi |
+| Actor · Vai trò | English | Tiếng Việt |
 |---|---|---|
-| 1 | [remove_stay_damage_rate.sql](HotelPage/src/main/resources/db/remove_stay_damage_rate.sql) | Kiểm tra giá đồ dùng và lịch sử phụ phí, gỡ `StayDamageRate` và hai cột liên kết. |
-| 2 | [remove_booking_equipment.sql](HotelPage/src/main/resources/db/remove_booking_equipment.sql) | Gỡ `BookingEquipment` nếu mọi dòng thuê đều thuộc đơn đã hủy. Chi tiết thuê cũ chỉ còn trong backup. |
-| 3 | [remove_unused_columns.sql](HotelPage/src/main/resources/db/remove_unused_columns.sql) | Xóa `BookingDetail.GuestName`, `RoomFloor.RequiredRoomTypeID` và `Equipment.DailyRentalPrice`. Script dừng nếu hai cột đầu có dữ liệu. Giá thuê cũ chỉ còn trong backup. |
-| 4 | [remove_contact_addresses.sql](HotelPage/src/main/resources/db/remove_contact_addresses.sql) | Xóa vĩnh viễn Country, City, Street của AccountContact và Customer cùng Booking.ContactCountry, kể cả khi có dữ liệu. Kiểm tra bản sao lưu trước khi chạy. |
-| 5 | [test_hotel_cleanup.sql](scripts/test_hotel_cleanup.sql) | Kiểm tra các cột, tổng dữ liệu và ràng buộc. Bản chuẩn có 38 bảng, 381 cột. Số dòng có thể khác giữa các máy. |
+| Guest · Khách vãng lai | Search dates and party sizes, compare room categories, prices and reviews, prepare a booking, register or sign in. | Tìm theo ngày và thành phần đoàn, xem hạng phòng, giá và đánh giá, chuẩn bị đơn rồi đăng ký hoặc đăng nhập. |
+| Customer · Khách hàng | Confirm a booking, apply eligible vouchers, pay a 50% deposit or the full amount, top up a wallet via payOS, track payments, cancel eligible bookings and review stays. Manage profile, avatar, password and notifications. | Xác nhận đơn, áp mã đủ điều kiện, đặt cọc 50% hoặc trả đủ, nạp ví qua payOS, xem lịch sử, hủy đơn theo chính sách và đánh giá kỳ nghỉ. Quản lý hồ sơ, ảnh đại diện, mật khẩu và thông báo. |
+| Staff · Lễ tân và vận hành | Handle online arrivals and walk-ins, assign rooms, record actual occupants and collect cash or QR payments. Manage extensions, late departures, cleaning, supplies, inspections and settlement. Look up customers and vouchers, moderate reviews and manage notifications. | Tiếp nhận đơn online hoặc tại quầy, gán phòng, ghi khách thực tế, thu tiền mặt hoặc QR. Xử lý gia hạn, trả muộn, lịch dọn, cấp phát, kiểm kê và quyết toán. Tra khách hàng và voucher, kiểm duyệt đánh giá, quản lý thông báo. |
+| Admin · Quản trị viên | Manage accounts, floors, rooms, room categories, equipment, supply allowances and voucher campaigns. Review handovers, fee adjustments, outstanding balances, wallet records and revenue reports. | Quản lý tài khoản, tầng, phòng, hạng phòng, thiết bị, định mức đồ dùng và chương trình khuyến mãi. Xem báo cáo bàn giao, xử lý điều chỉnh phí và công nợ, theo dõi ví và doanh thu. |
 
-Nếu đã chạy bước 1–3 (38 bảng, 388 cột), chỉ chạy bước 4 và 5. Nếu chưa rõ trạng thái, có thể chạy lại cả năm bước trên bản 17.12. Không nhập lại dump hay tạo lại dữ liệu mẫu trên database đang dùng. Nếu dùng bản sao `HotelDB_Rooms`, cập nhật riêng bản sao đó. Bảng bổ sung của bản sao có thể làm tổng số bảng và cột khác bản chuẩn.
+The dump also contains the legacy role names `manager` and `it_support`. Current login accepts `customer`, `staff` and `admin`. / Schema còn lưu hai tên quyền cũ. Ba quyền đăng nhập hiện hành được xác định trong [AuthSupport.java](./HotelPage/src/main/java/util/AuthSupport.java).
 
-**Máy cài mới**
+<details>
+<summary>Screen guide · Các màn hình nên xem khi demo</summary>
 
-Chỉ khi chưa có database `HotelDB`, chạy [HotelDB_17.12.sql](HotelDB_17.12.sql) đã cập nhật rồi thực hiện bước 5. Bốn migration trên không thay thế các bước nâng cấp từ những phiên bản trước 17.12.
+| Role | Path relative to /hotel · Đường dẫn tương đối | What to look for · Điểm quan sát |
+|---|---|---|
+| Guest | `/home`, `/room` | Search inventory for a stay · Tìm phòng theo kỳ nghỉ |
+| Customer | `/history`, `/wallet` | Booking history and balance · Lịch sử đặt phòng và số dư |
+| Staff | `/booking-management`, `/counter-payment` | Open an order before collecting payment · Mở chi tiết đơn để thu tiền |
+| Staff | `/room-operations`, `/departure-follow-up` | Inspection, handover and follow-up · Kiểm kê, bàn giao và theo dõi quá hạn |
+| Admin | `/room?view=admin-list`, `/room-supplies` | Room lifecycle and supply policies · Vòng đời phòng và định mức cấp phát |
+| Admin | `/dashboard`, `/reports`, `/hotel-wallet` | Revenue and financial oversight · Doanh thu và theo dõi dòng tiền |
 
-Sau khi kiểm tra SQL, Clean and Build dự án, gỡ bản triển khai cũ khỏi Tomcat rồi triển khai WAR mới để loại bỏ servlet `/walkin-account`. Kiểm tra đăng ký thông thường, hồ sơ khách, quản lý tài khoản, danh sách đánh giá và đặt phòng chỉ với họ tên, số điện thoại, email. Mở chi tiết đơn cũ và kiểm tra luồng thu tiền, bàn giao phòng tại quầy.
+</details>
 
-## Database quản lý phòng 30 phòng
+### Product screenshots · Giao diện thực tế
 
-Ứng dụng mặc định kết nối tới `HotelDB`. Để dùng bản sao 30 phòng, đặt biến môi trường hoặc thuộc tính JVM `DB_URL=jdbc:sqlserver://127.0.0.1:1433;databaseName=HotelDB_Rooms;encrypt=false` rồi khởi động lại ứng dụng. Nếu tài khoản SQL Server của máy khác cấu hình mặc định, đặt thêm `DB_USER` và `DB_PASSWORD`.
+**Guest · Tìm phòng.** Available categories, nightly rates and occupancy limits for the selected dates. / Khách so sánh hạng phòng còn trống, giá mỗi đêm và sức chứa trước khi thêm vào giỏ.
 
-Máy đã có `HotelDB_Rooms` với 30 phòng không cần chạy lại. Để dựng trên máy khác từ bản HotelDB có cùng danh mục, ảnh và schema hiện hành, dừng các thao tác ghi rồi chạy trong SSMS theo thứ tự sau.
+![Room search results with prices and available rooms · Kết quả tìm phòng theo ngày lưu trú](./docs/screenshots/room-search.png)
 
-1. [Sao lưu và tạo bản sao độc lập](HotelPage/src/main/resources/db/hotel_rooms_clone.sql). Script từ chối ghi đè database đích. Giữ tệp sao lưu ở nơi hạn chế truy cập vì có dữ liệu khách hàng.
-2. [Thiết lập 6 tầng và 6 hạng](HotelPage/src/main/resources/db/hotel_rooms_30.sql). Script kiểm tra các đơn đang hoạt động và lịch sử trước khi lưu. Nếu báo lỗi, dừng triển khai để kiểm tra dữ liệu nguồn.
+<details>
+<summary>Staff · Kiểm tra bàn giao phòng tại quầy</summary>
 
-Mỗi tầng dùng 5 trong 10 vị trí. Phòng đã rút khỏi mặt bằng vẫn có số phòng lịch sử trong `BookingDetail.AssignedRoomNumber`, các sự kiện dịch vụ tương ứng nằm trong `RoomServiceEventArchive`. Đơn thuộc hạng đã loại bỏ giữ tên và giá lúc đặt. Hai database độc lập, không tự đồng bộ giao dịch mới.
+A confirmed checkout inspection for room 202 shows the items issued, quantities returned in usable condition and compensation. / Báo cáo bàn giao phòng 202 ghi nhận số đồ dùng đã cấp, số còn dùng được và khoản bồi thường.
 
+![Confirmed room handover inspection · Báo cáo kiểm tra bàn giao phòng 202 đã xác nhận](./docs/screenshots/room-handover.png)
 
-## Đồng bộ voucher Customer cho máy demo tháng 12/2026
+</details>
 
-Chỉ dùng trên **HotelDB demo riêng**, đã nhập dữ liệu nền. Sao lưu trước khi chạy và dừng ứng dụng.
-Script **tắt các voucher khác đang bật**, giữ lịch sử thanh toán và tạo phiên bản mới cho mã đã dùng hoặc khác điều kiện.
-Chạy lại sau khi sử dụng voucher sẽ cấp lại 10 lượt cho mã đã dùng. Không chạy trên dữ liệu thật.
+<details>
+<summary>Admin · Dashboard doanh thu</summary>
 
-Từ thư mục gốc của repo, dùng Windows Authentication và sửa địa chỉ nếu SQL Server của ứng dụng khác máy mặc định.
+Administrators can filter by date and compare collections, refunds and net receipts. / Quản trị viên lọc theo kỳ để đối chiếu tổng đã thu, tiền hoàn và số còn lại trên biểu đồ theo ngày.
+
+![Revenue dashboard with collections, refunds and daily chart · Dashboard doanh thu với số tiền thu, hoàn và biểu đồ theo ngày](./docs/screenshots/revenue-dashboard.png)
+
+</details>
+
+<a id="architecture"></a>
+
+## Stack & architecture · Công nghệ và kiến trúc
+
+Luxe Escape ships as one Maven WAR. Servlets coordinate requests, JSPs render HTML, and DAOs execute parameterized SQL via JDBC. / Ứng dụng đóng gói thành một WAR. Servlet điều phối yêu cầu, JSP dựng giao diện phía máy chủ, DAO truy cập SQL Server qua JDBC.
+
+| Layer · Lớp | Implementation · Thành phần |
+|---|---|
+| Runtime & build | Java 11 target, Jakarta EE API 10.0.0 (provided), Apache Maven, Compiler Plugin 3.11.0, WAR Plugin 3.3.2 |
+| Web | Jakarta Servlet, JSP, JSTL API 3.0.2 + GlassFish JSTL 3.0.1, HTML/CSS, JavaScript, Bootstrap 5.0.2, Bootstrap Icons, Litepicker, QRCode.js |
+| Persistence · Dữ liệu | Microsoft SQL Server, T-SQL, Microsoft JDBC Driver 12.8.0.jre11. The POM also declares Jakarta Persistence 3.1.0 and Hibernate Core 6.2.7.Final. / POM cũng khai báo JPA và Hibernate, còn các DAO nghiệp vụ dùng JDBC. |
+| Integrations · Tích hợp | payOS checkout and webhook, Jackson Databind 2.17.2, Jakarta Mail 2.0.1 over Gmail SMTP/STARTTLS |
+| Operations · Vận hành | Servlet context listeners for expiry and reconciliation, server-sent events for notifications · Tác vụ nền xử lý hết hạn, đối soát và luồng thông báo SSE |
+
+```mermaid
+flowchart LR
+    B[Browser / Trình duyệt] --> F[Servlet filters]
+    F --> C[Servlet controllers]
+    C --> V[JSP + JSTL]
+    V --> B
+    C --> D[DAO / JDBC]
+    D --> S[(SQL Server / HotelDB)]
+    C --> P[payOS]
+    P -->|Webhook| C
+    L[Background listeners] --> D
+    L -->|Reconcile| P
+    C --> M[Gmail SMTP]
+```
+
+[Dependency versions · Phiên bản thư viện](./HotelPage/pom.xml) · [Background jobs · Tác vụ nền](./HotelPage/src/main/java/listener)
+
+<a id="database"></a>
+
+## Data model · Thiết kế cơ sở dữ liệu
+
+| Domain · Nhóm | Core relationships · Quan hệ chính |
+|---|---|
+| Identity · Danh tính | `User` supplies login and role. `Customer` and `AccountContact` hold profile data linked by user ID. / Tài khoản liên kết hồ sơ khách hoặc thông tin liên hệ nhân sự qua mã người dùng. |
+| Inventory · Tồn phòng | `RoomFloor` → `Room` ← `RoomType`. A category defines capacity and pricing across physical rooms. / Tầng xác định vị trí, hạng xác định sức chứa và giá cho nhiều phòng vật lý. |
+| Booking · Đặt phòng | `Customer` → `Booking` → `BookingDetail`. Each detail records a booked category and can receive a room number at check-in. / Mỗi dòng giữ hạng đã đặt và có thể được gán phòng khi khách đến. |
+| Operations · Lưu trú | `RoomTypeSupply` and `RoomTypeEquipment` define standard allocations. `RoomOperationTask` tracks work against a booking detail. `RoomDepartureLog` and `StayCharge` retain handover and charge records. / Định mức theo hạng tách khỏi công việc, bàn giao và phụ phí phát sinh của từng lượt ở. |
+| Money · Thanh toán | `Payment` links to a booking and optionally a `Discount`. `DiscountRoomType` scopes offers to categories. `Wallet`, `WalletTransaction` and `WalletTopUp` track balances, movements and top-ups. / Có thể lần từ đơn đến lần thu và mã giảm giá, hoặc từ ví đến lịch sử biến động và yêu cầu nạp. |
+| Feedback · Phản hồi | `Review` refers to a booking. `NotificationRecipient` links a notification to its audience. / Đánh giá gắn với đơn, người nhận thông báo được lưu riêng. |
+
+[Base schema and seed · Schema và dữ liệu mẫu](./HotelDB_Finall.sql) · [Feature migrations · Các bản nâng cấp](./HotelPage/src/main/resources/db) · [Earlier ERD snapshot · Sơ đồ ERD phiên bản trước](./HotelPage/docs/erd/HotelDB_ERD.png)
+
+<details>
+<summary>View the earlier ERD · Xem sơ đồ dữ liệu phiên bản trước</summary>
+
+![Earlier HotelDB entity relationships · Quan hệ giữa các bảng trong phiên bản HotelDB trước](./HotelPage/docs/erd/HotelDB_ERD.png)
+
+</details>
+
+<!-- Replace with the diagram exported after migration / Bỏ dấu chú thích khi có ERD sau migration.
+![Luxe Escape database ERD / Sơ đồ quan hệ dữ liệu](./docs/database-erd.png)
+-->
+
+<a id="engineering"></a>
+
+## Engineering details · Điểm nhấn kỹ thuật
+
+- **Room allocation · Gán phòng.** Online orders reserve a category while reception records the room and actual party at arrival. A multi-room order can therefore track separate arrivals, departures and charges. / Tách hạng đã bán khỏi phòng được giao giúp lễ tân nhận, trả và tính phụ phí riêng từng phòng trong cùng đơn. [Stay workflow · Quy trình lưu trú](./HotelPage/docs/luu-tru-tung-phong.md)
+- **Wallet consistency · Nhất quán số dư.** The payment DAO locks booking and payment rows with `UPDLOCK, HOLDLOCK`. Its debit checks the available balance inside the transaction. / Đọc trạng thái và trừ ví trong cùng giao dịch, có điều kiện đủ số dư khi cập nhật, giúp xử lý hai lần xác nhận đồng thời. [WalletBookingPaymentDAO](./HotelPage/src/main/java/dao/WalletBookingPaymentDAO.java)
+- **Payment reconciliation · Đối soát.** The webhook checks the payOS signature before processing the event. Background jobs also reconcile online and counter QR payments. / Webhook xác minh chữ ký trước khi xử lý, tác vụ nền đối soát các giao dịch online và QR tại quầy còn chờ. [Webhook](./HotelPage/src/main/java/controller/PayOSWebhookServlet.java) · [Reconciler](./HotelPage/src/main/java/listener/OnlinePayOSReconciler.java)
+- **Access and recovery · Phân quyền và khôi phục.** Protected routes reload the account and invalidate stale sessions after a role, password or status change. New passwords use salted PBKDF2-HMAC-SHA256 with 210,000 iterations. Recovery OTPs expire after five minutes. Profile updates check a CSRF token. / Hệ thống kiểm tra lại quyền từ DB, hủy phiên khi tài khoản thay đổi, băm mật khẩu mới với salt riêng và giới hạn thời gian dùng OTP. Form hồ sơ kiểm tra token CSRF. [Filter](./HotelPage/src/main/java/filter/AuthenticationFilter.java) · [Password storage](./HotelPage/src/main/java/util/PasswordUtil.java) · [Recovery](./HotelPage/src/main/java/util/PasswordRecovery.java) · [Profile](./HotelPage/docs/profile.md)
+- **Verification · Kiểm thử.** The local Maven build produced the WAR and reported “No tests to run.” SQL checks validate cleanup migrations. Manual cases cover departure timing, handover and fee decisions. The repository has no configured CI workflow or published coverage figure. / Maven đã đóng gói WAR thành công và không tìm thấy bài test tự động để chạy. Có script kiểm tra migration và kịch bản thủ công cho bàn giao, trả muộn, xử lý phí. Chưa có workflow CI hay số liệu coverage được công bố. [SQL checks](./scripts/test_hotel_cleanup.sql) · [Departure test cases](./HotelPage/DEPARTURE_TEST_CASES.md)
+
+<a id="structure"></a>
+
+## Repository map · Cấu trúc thư mục
+
+```text
+.
+├── HotelDB_Finall.sql           # Base schema + sample rows / Schema gốc và seed
+├── scripts/                    # SQL checks and demo utilities / Kiểm tra và dữ liệu demo
+├── docs/diagrams/              # Guest screen flow / Luồng màn hình khách
+└── HotelPage/
+    ├── pom.xml                 # Maven WAR build / Cấu hình đóng gói
+    ├── docs/                   # Workflows, ERD, DBML / Tài liệu nghiệp vụ
+    └── src/main/
+        ├── java/
+        │   ├── controller/     # HTTP endpoints / Điều phối yêu cầu
+        │   ├── filter/         # Access, language, notifications / Bộ lọc
+        │   ├── listener/       # Scheduled work / Tác vụ nền
+        │   ├── dao/            # Queries and transactions / Truy vấn, giao dịch
+        │   ├── db/             # JDBC connection settings / Kết nối
+        │   ├── model/          # Domain objects and DTOs / Mô hình dữ liệu
+        │   └── util/           # Booking policies and integrations / Quy tắc, tích hợp
+        ├── resources/db/       # Version-specific SQL changes / Migration theo phiên bản
+        └── webapp/             # WEB-INF (JSP), assets, scripts / Giao diện
+```
+
+<a id="quick-start"></a>
+
+## Quick start · Cài đặt và chạy thử
+
+**Prerequisites · Yêu cầu** — JDK 11+, Maven 3, Tomcat 10.1, SQL Server 2019+ with TCP/IP, and SSMS or `sqlcmd`. Commands below use PowerShell from the repository root. / Các lệnh dùng PowerShell tại thư mục chứa `HotelDB_Finall.sql`. Chọn JDK làm `JAVA_HOME` và đặt thư mục `bin` của Maven trên `PATH`.
+
+### 1. Clone · Tải mã nguồn
 
 ```powershell
-sqlcmd -S 127.0.0.1,1433 -E -C -b -f 65001 -i scripts/setup-demo-vouchers.sql
+git clone https://github.com/nguyenHoangNhat117/Group-4-SWP391.git
+cd Group-4-SWP391
 ```
 
-Nếu dùng SSMS, chọn HotelDB và chạy lần lượt từng file UTF-8, dừng khi có lỗi.
+### 2. Initialize HotelDB · Khởi tạo dữ liệu
 
-1. [Cập nhật cấu trúc voucher](HotelPage/src/main/resources/db/voucher_campaign.sql)
-2. [Đồng bộ bốn voucher demo](scripts/sync-demo-vouchers.sql)
-3. [Kiểm tra danh sách Customer](scripts/check-customer-vouchers.sql)
+Use a fresh local instance with no existing `HotelDB`. The dump creates the database (compatibility level 150) and inserts sample data. The first command uses Windows authentication with permission to create a database. / Dùng instance phát triển chưa có `HotelDB`. Lệnh đầu dùng tài khoản Windows có quyền tạo database. Với SSMS, mở dump và chạy toàn bộ, sau đó chọn lại **HotelDB** trước khi chạy từng migration.
 
-Mỗi hạng phòng Deluxe, Standard, Premier, Executive, Grand Family Suite và Presidential Suite cần có đúng một bản ghi đang bật.
-Nếu có thanh toán đang chờ gắn với voucher đang bật, bước đồng bộ sẽ dừng.
-Sau khi chạy thành công, mở lại ứng dụng và vào `/promotions`. Từ 14 đến hết 31/12/2026 theo giờ Việt Nam,
-kết quả cuối cùng gồm DECEMBER2026III (35%), DECEMBER2026II (30%), DECEMBER2026I (25%) và DECEMBER2026 (20%).
-Tổng số bản ghi có thể khác nhau do các mã cũ vẫn được giữ lại. Sau ngày 31/12/2026 cả bốn mã đều hết hạn.
+```powershell
+$server = '127.0.0.1,1433'
+sqlcmd -S $server -E -C -b -i .\HotelDB_Finall.sql
+if ($LASTEXITCODE -ne 0) { throw 'HotelDB import failed' }
 
-## 1. Project Structure
-
-```text
-HotelPage/
-│
-├── nb-configuration.xml
-├── pom.xml
-│
-└── src/
-    ├── main/
-    │   ├── java/
-    │   │   ├── controller/
-    │   │   ├── dao/
-    │   │   ├── db/
-    │   │   ├── filter/
-    │   │   ├── model/
-    │   │   └── util/
-    │   │
-    │   └── webapp/
-    │       ├── assets/
-    │       │   ├── css/
-    │       │   ├── icons/
-    │       │   └── img/
-    │       ├── META-INF/
-    │       ├── script/
-    │       └── WEB-INF/
-    │           ├── booking/
-    │           ├── customer/
-    │           ├── details/
-    │           ├── discount/
-    │           ├── error/
-    │           ├── history/
-    │           ├── include/
-    │           ├── login/
-    │           ├── pay/
-    │           ├── profile/
-    │           ├── register/
-    │           ├── reports/
-    │           ├── room/
-    │           ├── roomType/
-    │           └── web.xml
-    │
-    └── test/
-        └── java/
+$updates = @(
+    'HotelPage/src/main/resources/db/room_inventory_settings.sql'
+    'HotelPage/src/main/resources/db/room_type_sale_policy.sql'
+    'HotelPage/src/main/resources/db/room_operations_v2.sql'
+    'HotelPage/src/main/resources/db/room_supply_allocation_v3.sql'
+    'HotelPage/src/main/resources/db/room_departure_follow_up_v2.sql'
+    'HotelPage/src/main/resources/db/room_departure_fee_review.sql'
+    'scripts/add-account-contact-city.sql'
+    'scripts/add-customer-city.sql'
+)
+foreach ($file in $updates) {
+    sqlcmd -S $server -d HotelDB -E -C -b -f 65001 -i $file
+    if ($LASTEXITCODE -ne 0) { throw "Migration failed at $file" }
+}
 ```
 
-## 2. Database
+The migration directory also contains rollback, cleanup and demo scripts. On an existing database, back up first and select migrations for its current schema. The historical cleanup check expects the city columns to be absent. Run it only at that migration stage. / Với DB đã sử dụng, sao lưu và chọn migration theo phiên bản. Script kiểm tra dọn schema cũ yêu cầu chưa có cột thành phố, trong khi màn hình hồ sơ hiện tại sử dụng cột này.
 
-Chạy [migration voucher](HotelPage/src/main/resources/db/voucher_campaign.sql) trên HotelDB trước khi triển khai UC40 và UC55. Migration có thể chạy lại, giữ liên kết thanh toán hiện có và áp dụng tính duy nhất của mã cho các voucher đang bật. Voucher cũ giữ trần 20% khi tính tiền. Voucher mới hỗ trợ mức giảm 1–100% trên giá phòng cơ bản. Tỷ lệ trên 20% cần mức giảm tối đa, tỷ lệ trên 30% cần xác nhận khi tạo. Hệ thống kiểm tra thời gian hiệu lực của mã, hạng phòng và giới hạn tài khoản khi tính giá thanh toán.
+### 3. Configure the application · Cấu hình ứng dụng
 
-Trước khi triển khai UC-27, chạy [migration trả phòng muộn](HotelPage/src/main/resources/db/late_checkout.sql) trên HotelDB. Thời gian dự trù dọn phòng mặc định 45 phút, điều chỉnh bằng thuộc tính JVM `hotel.lateCheckout.cleaningMinutes`. Giờ nhận phòng lấy từ cấu hình `hotel.stay.checkIn` hiện có.
+Create a SQL login mapped to a database user with read/write access to `HotelDB`. Set these variables in the shell used to start Tomcat. / Tạo login SQL và ánh xạ sang user có quyền đọc, ghi trên `HotelDB`. Thay giá trị mẫu, đặt biến trong cùng cửa sổ khởi động Tomcat. Nếu chạy từ IDE, cấu hình biến cho tiến trình server.
 
-Chạy tiếp [migration theo dõi bàn giao](HotelPage/src/main/resources/db/departure_follow_up.sql) để bật danh sách **Quá hạn chưa bàn giao** trong màn quản lý đặt phòng. Lễ tân ghi nhận tình trạng, nguồn xác minh và giờ bàn giao nếu biết. Giờ ghi chú chỉ phục vụ đối chiếu. Với phòng đã bàn giao nhưng thiếu căn cứ về giờ, tài khoản admin xử lý ngoại lệ tại **Duyệt phụ phí**. Lễ tân tiếp tục quyết toán các khoản đã ghi nhận, trả phòng và xác nhận dọn xong.
-
-Để kiểm tra trên Windows, chạy `mvn verify` từ thư mục `HotelPage`, rồi chạy `java -Dhotel.stay.checkIn=15:00 -cp "target/test-classes;target/classes;target/HotelPage-1.0-SNAPSHOT/WEB-INF/lib/*" dao.LateCheckoutIntegrationCheck`. Bài kiểm tra tạo và xóa một database riêng trên SQL Server theo cấu hình `DBContext`.
-
-Chạy [migration UC-28](HotelPage/src/main/resources/db/stay_charges.sql) sau các migration thiết bị và thanh toán tại quầy. Nếu đã cài UC-28 trước khi có phương thức hoàn vào ví, chạy lại script này. Staff mở **Phụ phí lưu trú** từ chi tiết đơn. Admin mở mục cùng tên để xác minh và duyệt bồi thường. Khi phòng đã trả, Staff vẫn có thể ghi nhận khoản bồi thường vừa được duyệt. Mục **Thu / hoàn tại quầy** mặc định hoàn vào ví cho đơn liên kết tài khoản khách hàng đang hoạt động. Tiền mặt và chuyển khoản ghi nhận sau khi đã thực tế thu hoặc chi. Chạy `dao.StayChargeIntegrationCheck` với cùng classpath để kiểm tra UC-28 trên database riêng.
-
-Khi cài mới, chạy [cấu hình thiết bị](HotelPage/src/main/resources/db/room_equipment_defaults.sql) rồi chạy [room_supplies_checkout.sql](HotelPage/src/main/resources/db/room_supplies_checkout.sql) trên database của ứng dụng. Script tạo danh mục đồ dùng và số lượng mặc định theo giường và sức chứa. Các lần sau giữ nguyên cấu hình đã lưu. Đặt `@ResetCapacityDefaults = 1` nếu muốn áp dụng lại số lượng chuẩn.
-
-Với database cũ đã có `RoomSupply` và `StayDamageRate`, dừng ứng dụng, sao lưu database rồi chạy [remove_stay_damage_rate.sql](HotelPage/src/main/resources/db/remove_stay_damage_rate.sql). Script kiểm tra giá đồ dùng và thông tin phụ phí trước khi gỡ hai cột liên kết và bảng giá cũ. Nếu kiểm tra thất bại, đối chiếu dữ liệu trước khi chạy lại. Bản `HotelDB_17.12.sql` đã cập nhật không cần bước này.
-
-Để thử trên database phát triển đã cài [luồng bàn giao quá hạn](HotelPage/src/main/resources/db/room_departure.sql), đặt `@SeedStaffDemo = 1` ở cuối cùng file đó. Khối mẫu dùng vị trí trống trên mặt bằng và in số phòng, mã đơn. Staff tìm **Mẫu phụ phí** trong **Đơn đặt phòng** để thử kiểm đếm đồ dùng và báo thiết bị hư hoặc mất. Ca cuối nằm trong **Quá hạn chưa bàn giao**. Chạy lại giữ các đơn và kết quả kiểm đếm đã có.
-
-- Admin mở **Đồ dùng phòng** để thêm, sửa hoặc tạm ngưng đồ dùng. Giá 0 là miễn phí. Tại **Cấu hình theo hạng phòng**, nhập tổng số lượng thực cấp cho mỗi phòng, đặt 0 để bỏ món. Khi thêm đồ dùng hoặc hạng phòng mới, cần lưu cấu hình cho hạng phòng tương ứng.
-- Khi nhận từng phòng, hệ thống lưu tên, giá và số lượng đã cấp. Các phòng đã nhận trước khi nâng cấp giữ nguyên dữ liệu cũ.
-- Staff mở mục **Trả phòng**, nhập số còn dùng được và kiểm tra thiết bị. Phí đồ dùng bằng số đã trừ nhân đơn giá lúc nhận phòng. Staff chốt một lần, kể cả khi không phát sinh phí. Thiết bị cố định không cho thuê thêm.
-- Admin mở **Phụ phí lưu trú → Sự cố & Bồi thường** để xem báo cáo và duyệt hoặc từ chối bồi thường thiết bị. Phòng quá hạn cũng cần chốt kiểm tra. Giờ bàn giao và miễn phí trả muộn được xử lý riêng. Chỉ hoàn tất khi đã xử lý các khoản chờ và quyết toán đủ.
-
-Trước khi triển khai UC-26, chạy [migration giữ phòng khi gia hạn](HotelPage/src/main/resources/db/stay_extension.sql) sau khi nhập schema hoặc khi nâng cấp HotelDB. Lượt giữ có hiệu lực 10 phút trên cả luồng đặt online và tại quầy.
-
-Trước khi triển khai thanh toán online bằng ví, chạy [migration thanh toán ví](HotelPage/src/main/resources/db/wallet_booking_payment.sql) trên database đã có `WalletTopUp`. Luồng giữ lựa chọn cọc 50%/trả 100%, nạp phần thiếu tối thiểu 2.000đ và tự thanh toán booking sau khi xác minh nạp tiền. QR ban đầu hết hạn cùng thời gian giữ phòng 15 phút; tiền được xác minh khi booking hết hạn/hủy chỉ được cộng vào ví.
-
-Kiểm tra tích hợp ví: từ thư mục `HotelPage`, chạy `mvn test-compile package -DskipTests`, rồi `java -cp "target/test-classes;target/classes;target/HotelPage-1.0-SNAPSHOT/WEB-INF/lib/*" dao.WalletBookingPaymentIntegrationCheck` (Windows). Kiểm tra dùng SQL Server theo cấu hình `DBContext`, tạo database `WalletBookingTest_*` riêng và tự xóa sau khi chạy; tài khoản kiểm thử cần quyền tạo/xóa database. Không gọi payOS hay sửa dữ liệu trong database ứng dụng.
-
-```text
-NewDB.sql
+```powershell
+$env:DB_URL = 'jdbc:sqlserver://127.0.0.1:1433;databaseName=HotelDB;encrypt=true;trustServerCertificate=true'
+$env:DB_USER = '<local-sql-login>'
+$env:DB_PASSWORD = '<local-sql-password>'
+$env:APP_BASE_URL = 'http://localhost:8080/hotel'
+$env:CATALINA_HOME = 'C:\Tools\apache-tomcat-10.1'  # actual installation / đường dẫn thực tế
 ```
 
-Dữ liệu mẫu liên kết: [`HotelDB.seed.sql`](HotelDB.seed.sql). Xem tài khoản, tình huống và cách chạy tại [`DATABASE_SAMPLE.md`](DATABASE_SAMPLE.md).
+| Feature · Chức năng | Additional settings · Cấu hình bổ sung |
+|---|---|
+| Recovery and account mail · Email OTP và tài khoản | `SMTP_USER`, `SMTP_APP_PASSWORD` for Gmail SMTP, plus `APP_BASE_URL` for account links · Dùng Gmail và mật khẩu ứng dụng, đặt URL gốc để tạo liên kết. |
+| Online payments and QR · Thanh toán và QR | `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`, `HOTEL_PUBLIC_BASE_URL` (public HTTPS URL including context, e.g. `https://your-host.example/hotel`). Register `/payment/payos-webhook` under that base with payOS. / Đặt khóa của kênh thanh toán và URL HTTPS có context, cấu hình webhook tương ứng trong payOS. |
+| Avatar uploads · Tải ảnh đại diện | Give Tomcat write access to the configured `avatarStoragePath`, default `C:/HotelUploads/avatars`. / Cấp quyền ghi thư mục ảnh hoặc chỉnh đường dẫn trong [web.xml](./HotelPage/src/main/webapp/WEB-INF/web.xml). |
 
-[Script khởi tạo danh mục thiết bị](HotelPage/src/main/resources/db/equipment_rental.sql) dành cho máy chưa cài tính năng này. Nếu đã có danh mục, làm theo [hướng dẫn cập nhật 17.12](#cập-nhật-database-sau-khi-pull-bản-1712) ở đầu tài liệu để giữ dữ liệu cục bộ.
+### 4. Build and deploy · Đóng gói và triển khai
 
-Trước khi triển khai chức năng quản lý phòng, chạy [migration quản lý phòng](HotelPage/src/main/resources/db/room_management.sql) trên HotelDB. Migration tạo danh mục 5 tầng, cho phép đổi số phòng và giữ liên kết với đặt phòng và lịch sử dịch vụ. Migration giữ tầng đã gán. Admin có thể dùng bộ lọc **Chưa gán tầng** để tìm và gán tầng thực tế.
+```powershell
+mvn -f HotelPage/pom.xml clean package
+if ($LASTEXITCODE -ne 0) { throw 'WAR build failed' }
+Copy-Item .\HotelPage\target\HotelPage-1.0-SNAPSHOT.war "$env:CATALINA_HOME\webapps\hotel.war"
+& "$env:CATALINA_HOME\bin\catalina.bat" run
+```
 
-Với DB cũ, chạy [migration xóa lịch bảo trì phòng](HotelPage/src/main/resources/db/remove_room_maintenance.sql) trước khi nâng cấp ứng dụng. Script xóa lịch sử bảo trì và dừng nếu còn lịch đang mở.
+Open the home page, search for a future stay, then open a room category. To test a customer flow with a password you control, register a local account. / Mở trang chủ, chọn ngày lưu trú trong tương lai và xem một hạng phòng. Đăng ký tài khoản cục bộ để thử luồng khách hàng với mật khẩu tự đặt. [Home · Trang chủ](http://localhost:8080/hotel/home) · [Register · Đăng ký](http://localhost:8080/hotel/register)
 
-Trước khi triển khai bản **Quản lý phòng**, chạy [migration vận hành phòng](HotelPage/src/main/resources/db/room_operations.sql) sau `room_management.sql`. Sau khi áp dụng các migration đặt phòng theo hạng và giữ phòng online, chạy [migration vòng đời phòng](HotelPage/src/main/resources/db/room_lifecycle.sql). Migration bổ sung tên hạng đã đặt và số phòng đã gán. Tên hạng của đơn cũ được điền theo dữ liệu còn truy được khi nâng cấp. Các phòng cũ ngoài mặt bằng cần Admin đối chiếu trên danh sách.
+### 5. Seed accounts · Tài khoản mẫu
 
-Admin chọn số lượng cần thêm theo tầng và chọn hạng phòng chung hoặc theo từng số dự kiến. Hệ thống cấp số trống nhỏ nhất theo [mặt bằng khách sạn](HotelPage/src/main/java/model/HotelRoomLayout.java). Cả phòng hoạt động và ngừng khai thác đều tính trong 10 phòng vật lý mỗi tầng. Số phòng và tầng cố định sau khi tạo. Dùng các thao tác **Sửa**, **Ngừng khai thác** hoặc **Mở lại** ngay tại danh sách phòng.
+| Actor · Vai trò | Username | Entry point · Điểm vào |
+|---|---|---|
+| Guest · Khách vãng lai | No login · Không cần đăng nhập | `/home` |
+| Customer · Khách hàng | `customer` | `/history` |
+| Staff · Nhân viên | `staff` | `/staff/dashboard` |
+| Admin · Quản trị viên | `admin` | `/dashboard` |
 
-Với HotelDB đang dùng, chạy [migration giữ phòng online](HotelPage/src/main/resources/db/online_room_reservations.sql) trước khi triển khai bản có giữ phòng theo số phòng và lưu người lớn, trẻ em theo từng phòng.
+The dump stores password hashes for these users. Obtain the demo passwords from the project maintainer for staff and admin walkthroughs. / Dump lưu mật khẩu các tài khoản trên ở dạng băm. Để demo nghiệp vụ nhân viên và quản trị, lấy mật khẩu tương ứng từ người quản lý dữ liệu mẫu.
 
-Trước khi triển khai luồng tìm phòng và tính phụ thu trẻ em, chạy [migration sức chứa và phụ thu](HotelPage/src/main/resources/db/online_room_party_pricing.sql) sau `online_room_reservations.sql`. Có thể chạy lại migration này nếu đã dùng bản tính bé dưới 2 tuổi vào tổng sức chứa. Tổng sức chứa áp dụng cho khách từ 2 tuổi trở lên. Bé dưới 2 tuổi có giới hạn riêng theo hạng phòng. Với lần chạy đầu, các hạng phòng hiện có giữ tổng số suất, có phụ thu 0đ và nhận bé dưới 2 tuổi sau khi admin cấu hình.
+<a id="contributions"></a>
 
-Để ghi nhận khách thực tế theo từng nhóm trong đơn online, chạy [migration khách đến theo nhóm](HotelPage/src/main/resources/db/online_arrival_party.sql) sau `offline_room_actual_guest_count.sql` và `online_room_party_pricing.sql`. Tổng số khách đã ghi trước đây vẫn được giữ nguyên để lễ tân đối chiếu.
+## Contributions & roadmap · Đóng góp cá nhân và hướng phát triển
 
-Với HotelDB đã cài, chọn database đó trong SSMS rồi chạy [migration xóa bảng thông số phòng](HotelPage/src/main/resources/db/drop_room_type_specifications.sql). Bản cài mới từ `NewDB.sql` đã bỏ bảng này.
+**Personal contribution · Phần việc cá nhân** — Replace the bracketed fields with one feature you owned and evidence a reviewer can inspect. / Điền một tính năng bạn phụ trách và dẫn chứng có thể đối chiếu.
 
-Trước khi triển khai UC65, chạy [migration đối soát thanh toán online](HotelPage/src/main/resources/db/online_payos_reconciliation.sql) trên database ứng dụng sau khi nhập schema gốc hoặc khi nâng cấp. Migration bổ sung dữ liệu đối soát cho các giao dịch payOS của khách hàng và có thể chạy lại.
+| Name & role · Họ tên và vai trò | Scope · Phạm vi | Decision & trade-off · Quyết định và đánh đổi | Evidence & outcome · Minh chứng và kết quả |
+|---|---|---|---|
+| [Name / Họ tên] · [Role / Vai trò] | [Use case, module] | [Constraint, solution, reason / Ràng buộc, cách xử lý, lý do] | [PR or commit / PR hoặc commit] · [Test case or measured result / Ca kiểm thử hoặc kết quả đo] |
 
-## 3. Main Components
+**Planned work · Kế hoạch dự kiến** — Fill in after the team agrees on scope. / Điền sau khi nhóm thống nhất phạm vi.
 
-- Controller: Handle HTTP requests and application flow
-- DAO: Handle database access
-- Model: Represent application data
-- Filter: Handle authentication
-- JSP Views: Provide web pages
-- Assets: CSS, JavaScript, icons and images
+- [ ] [Feature / Tính năng] — [Who benefits and how / Người dùng và giá trị] — [Acceptance criterion / Tiêu chí nghiệm thu]
+- [ ] [Engineering improvement / Cải tiến kỹ thuật] — [Current limitation / Hạn chế hiện tại] — [Verification method / Cách kiểm chứng]
